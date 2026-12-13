@@ -74,7 +74,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'I walk back toward Spadina with wet cuffs, weirdly touched that six—wait, eight—grown men spent four hours defending a transit reader’s dignity.',
     realCrowleyContrast:
-      'In Crowley’s *The Vision and the Voice* (Liber 418), there are strictly thirty Enochian Aethyrs (from the 30th, TEX, to the 1st, LIL), not thirty-one, and none are triggered by municipal fare gates.'
+      'In Crowley’s The Vision and the Voice (Liber 418), there are strictly thirty Enochian Aethyrs (from the 30th, TEX, to the 1st, LIL), not thirty-one, and none are triggered by municipal fare gates.'
   },
   {
     id: 'tv_02_501_transfer',
@@ -172,7 +172,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Twelve hours hemming wizard capes on the third floor, and I still get yelled at by delivery riders for free on the walk home. At least the boys make it sound majestic.',
     realCrowleyContrast:
-      'While Franz Mesmer’s 1779 *Mémoire* (Prop. 16) indeed states animal magnetism is propagated and heightened by sound, Crowley’s A∴A∴ system never treats bicycle bells as Supernal invocations.'
+      'While Franz Mesmer’s 1779 Mémoire (Prop. 16) indeed states animal magnetism is propagated and heightened by sound, Crowley’s A∴A∴ system never treats bicycle bells as Supernal invocations.'
   },
   {
     id: 'tv_04_broken_umbrella',
@@ -221,7 +221,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'For one brief second I thought about how nice a brass reading lamp and a dry doormat would look in a bookstore of my own. Then Dellon spilled stout on my shoe.',
     realCrowleyContrast:
-      'In Crowley’s *Book of Thoth* and *Liber 418*, Babalon’s Cup receives the life-blood of the Adept crossing the Abyss into Binah (Magister Templi, 8°=3□; 10th Aethyr, ZAX), not storm runoff in cheap polyester.'
+      'In Crowley’s Book of Thoth and Liber 418, Babalon’s Cup receives the life-blood of the Adept crossing the Abyss into Binah (Magister Templi, 8°=3□; 10th Aethyr, ZAX), not storm runoff in cheap polyester.'
   },
   {
     id: 'tv_05_short_turn',
@@ -264,13 +264,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon checks the timetable gently: "Actually, Tzimtzum is Lurianic Qabalah rather than Crowley’s core *Book of Thoth* schema, and the 13th Path of Gimel links Kether to Tiphareth, which is The Priestess..."',
+      'Dillon checks the timetable gently: "Actually, Tzimtzum is Lurianic Qabalah rather than Crowley’s core Book of Thoth schema, and the 13th Path of Gimel links Kether to Tiphareth, which is The Priestess..."',
     cutOffBy:
       'Dyrron — [saluting the departing empty streetcar] "Gimel means camel, Dillon, and a streetcar is basically an electric camel crossing the desert of Bathurst! Keep up!"',
     dillonExitThought:
       'An electric camel. Honestly, after three hours of sewing shoulder pads on velvet robes, calling the TTC an electric camel feels kinder than what I usually call it.',
     realCrowleyContrast:
-      'In Crowley’s *Liber 777* and *The Book of Thoth*, Path 13 (Gimel, "Camel") links Kether to Tiphareth via Atu II The Priestess, whereas Tzimtzum belongs to Isaac Luria’s 16th-century Kabbalah.'
+      'In Crowley’s Liber 777 and The Book of Thoth, Path 13 (Gimel, "Camel") links Kether to Tiphareth via Atu II The Priestess, whereas Tzimtzum belongs to Isaac Luria’s 16th-century Kabbalah.'
   },
   {
     id: 'tv_06_storm_drain',
@@ -313,13 +313,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon steps back from the splash: "Wait—du Potet’s magic mirror in *La Magie Dévoilée* was pulverized charcoal laid flat on cloth or paper to induce clairvoyant fascination, not frozen slush..."',
+      'Dillon steps back from the splash: "Wait—du Potet’s magic mirror in La Magie Dévoilée was pulverized charcoal laid flat on cloth or paper to induce clairvoyant fascination, not frozen slush..."',
     cutOffBy:
       'Dollon — [grinning wildly] "Paper, cloth, storm-drain slush—it’s all Assiah, bro! Stare at the gutter until your HGA waves back!"',
     dillonExitThought:
       'If my Holy Guardian Angel ever manifests inside a Dundas storm drain wearing an old salt crust, I am politely asking for a transfer to a quiet bookstore.',
     realCrowleyContrast:
-      'Baron du Potet’s magnetic mirror (*La Magie Dévoilée*, 1852) used dry powdered charcoal spread on a flat surface to focus the subject’s gaze, not icy street runoff.'
+      'Baron du Potet’s magnetic mirror (La Magie Dévoilée, 1852) used dry powdered charcoal spread on a flat surface to focus the subject’s gaze, not icy street runoff.'
   },
   {
     id: 'tv_07_poultry_coupon',
@@ -368,7 +368,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'I earn actual unfeathered poultry pieces for twelve hours a day at the sweatshop, and somehow these guys made a laminated coupon feel more dignified than my paycheck.',
     realCrowleyContrast:
-      'Crowley’s *Liber Oz* (Liber 77) is a single-page manifesto of five fundamental human liberties grounded in *Liber AL vel Legis*, not an override for expired retail coupons.'
+      'Crowley’s Liber Oz (Liber 77) is a single-page manifesto of five fundamental human liberties grounded in Liber AL vel Legis, not an override for expired retail coupons.'
   },
   {
     id: 'tv_08_red_puddle',
@@ -417,7 +417,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Four inches of unexplained red liquid every night of the year, and I am the only person in this neighborhood who owns a spare pair of wool socks.',
     realCrowleyContrast:
-      'Mesmer’s *Mémoire* (Prop. 5) compares animal magnetism’s flux to planetary tides acting on human bodies, whereas Crowley’s Sea of Binah is the Great Mother sephirah, not street drainage.'
+      'Mesmer’s Mémoire (Prop. 5) compares animal magnetism’s flux to planetary tides acting on human bodies, whereas Crowley’s Sea of Binah is the Great Mother sephirah, not street drainage.'
   },
   {
     id: 'tv_09_dropped_drumstick',
@@ -564,7 +564,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'A twelve-hour shift followed by a philosophical defense of why Foreman Malachi doesn’t owe us four minutes. Still, getting LMD right by total accident is the kind of luck that keeps me fond of them.',
     realCrowleyContrast:
-      'In *The Book of Thoth*, Atu VIII Adjustment corresponds to Hebrew Lamed (ל = 30, whose letter name למד sums to 74) and the sign Libra, representing exact equilibrium rather than waived overtime.'
+      'In The Book of Thoth, Atu VIII Adjustment corresponds to Hebrew Lamed (ל = 30, whose letter name למד sums to 74) and the sign Libra, representing exact equilibrium rather than waived overtime.'
   },
   {
     id: 'tv_12_squeaky_pedal',
@@ -662,7 +662,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Watching eight adults toast curdled decaf at midnight makes me strangely nostalgic for my old kitchen kettle—just hot water, dry tea leaves, and zero symbolic curds.',
     realCrowleyContrast:
-      'In *The Book of Thoth*, Atu XIV Art (Samekh, Sagittarius) depicts the reconciliation of opposites in the alchemical *Solve et Coagula*, not temperature-shocked non-dairy creamer.'
+      'In The Book of Thoth, Atu XIV Art (Samekh, Sagittarius) depicts the reconciliation of opposites in the alchemical Solve et Coagula, not temperature-shocked non-dairy creamer.'
   },
   {
     id: 'tv_14_19_kale',
@@ -711,7 +711,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'I couldn’t even finish correcting Qoph = 100 and Path 29 before Dyrron started chewing raw boutique kale in the rain. Honestly, I respect the commitment.',
     realCrowleyContrast:
-      'In Crowley’s *Liber 777* and *The Book of Thoth*, Qoph (ק) has a gematria value of 100 and rules the 29th Path (Atu XVIII The Moon, Pisces), not the number 19.'
+      'In Crowley’s Liber 777 and The Book of Thoth, Qoph (ק) has a gematria value of 100 and rules the 29th Path (Atu XVIII The Moon, Pisces), not the number 19.'
   },
   {
     id: 'tv_15_timbit_pentacles',
@@ -758,9 +758,9 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     cutOffBy:
       'Dorron — [licking glaze off his thumb] "Consuming the ritual implements at the end is literally standard Gnostic Mass protocol, Dillon! Look it up!"',
     dillonExitThought:
-      'In *Liber XV*, the Priest consumes the Host and Wine, not an unguarded sour-cream Timbit off damp cardboard. Yet somehow Dorron sounded almost papal saying it.',
+      'In Liber XV, the Priest consumes the Host and Wine, not an unguarded sour-cream Timbit off damp cardboard. Yet somehow Dorron sounded almost papal saying it.',
     realCrowleyContrast:
-      'In Hermetic Qabalah adopted by Crowley, the Pentagrammaton יהשוה inserts Shin (Spirit) into Tetragrammaton (יהוה), while consumption of the elements in *Liber XV* follows formal consecration.'
+      'In Hermetic Qabalah adopted by Crowley, the Pentagrammaton יהשוה inserts Shin (Spirit) into Tetragrammaton (יהוה), while consumption of the elements in Liber XV follows formal consecration.'
   },
   {
     id: 'tv_16_pickle_jar',
@@ -803,7 +803,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon catches the rolling lid: "Wait—breaking a vacuum seal by tapping the rim just lets air equalize the pressure, and crossing the Abyss in *Liber 418* requires surrendering every possession in the Cup of Babalon, not..."',
+      'Dillon catches the rolling lid: "Wait—breaking a vacuum seal by tapping the rim just lets air equalize the pressure, and crossing the Abyss in Liber 418 requires surrendering every possession in the Cup of Babalon, not..."',
     cutOffBy:
       'Dyrron — [holding up a dripping pickle like a wand] "Surrendering pride?! We literally passed this jar around eight times looking foolish, Dillon! That WAS ego-annihilation!"',
     dillonExitThought:
@@ -858,7 +858,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'I admire how Dirron can turn a bad $9 espresso tonic into Khephra at midnight in under four seconds. If only my bookstore dream had half that marketing confidence.',
     realCrowleyContrast:
-      'Crowley’s *Liber Resh vel Helios* (Liber 200) prescribes four brief solar adorations at dawn (Ra), noon (Ahathoor), sunset (Tum), and midnight (Khephra), without botanical espresso cocktails.'
+      'Crowley’s Liber Resh vel Helios (Liber 200) prescribes four brief solar adorations at dawn (Ra), noon (Ahathoor), sunset (Tum), and midnight (Khephra), without botanical espresso cocktails.'
   },
   {
     id: 'tv_18_split_pea_stain',
@@ -901,13 +901,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon gently offers a club soda packet: "Actually, Atu XX The Aeon does feature Ra-Hoor-Khuit, the Crowned and Conquering Child, though Crowley’s *Liber 777* links green to Venus and Earth—not split-pea soup..."',
+      'Dillon gently offers a club soda packet: "Actually, Atu XX The Aeon does feature Ra-Hoor-Khuit, the Crowned and Conquering Child, though Crowley’s Liber 777 links green to Venus and Earth—not split-pea soup..."',
     cutOffBy:
       'Darron — [wrapping Dollon’s stained scarf around his own neck like a stole] "Venus AND Earth?! That’s literal Love under Will in Assiah, bro! I’m wearing this to Lodge!"',
     dillonExitThought:
       'Walking away, I wonder if Ewk once spilled soup on my cardigan too—or if I only remember the color green and made up the rest. The scaffolding drips steadily behind me.',
     realCrowleyContrast:
-      'Crowley’s *The Book of Thoth* depicts Atu XX The Aeon with Nuit, Hadit, and Ra-Hoor-Khuit (Heru-ra-ha) announcing the New Aeon of Horus, rather than soup-stain augury.'
+      'Crowley’s The Book of Thoth depicts Atu XX The Aeon with Nuit, Hadit, and Ra-Hoor-Khuit (Heru-ra-ha) announcing the New Aeon of Horus, rather than soup-stain augury.'
   },
   {
     id: 'tv_19_radiator_morse',
@@ -950,13 +950,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon fans himself with an old notebook: "Actually, when Aiwass dictated *Liber AL* in Cairo in April 1904, Crowley heard a deep, musical voice behind his shoulder, not air pockets banging in cast-iron plumbing..."',
+      'Dillon fans himself with an old notebook: "Actually, when Aiwass dictated Liber AL in Cairo in April 1904, Crowley heard a deep, musical voice behind his shoulder, not air pockets banging in cast-iron plumbing..."',
     cutOffBy:
       'Dellon — [opening a frosted window three inches] "Cairo didn’t have Toronno rent-control radiators, bro! Aiwass adapts to local infrastructure!"',
     dillonExitThought:
       'It is ninety-three degrees in that walk-up, and nobody will turn the valve because they think steam hammer is the Secret Chiefs. Somehow I still prefer it to the sweatshop.',
     realCrowleyContrast:
-      'In Crowley’s *The Equinox of the Gods*, Aiwass dictated *The Book of the Law* in Cairo over three hours on April 8–10, 1904 as an audible inner/behind-shoulder voice, not heating-pipe knockings.'
+      'In Crowley’s The Equinox of the Gods, Aiwass dictated The Book of the Law in Cairo over three hours on April 8–10, 1904 as an audible inner/behind-shoulder voice, not heating-pipe knockings.'
   },
   {
     id: 'tv_20_raccoon_bin',
@@ -999,13 +999,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon murmurs from behind the screen door: "Technically, raccoons are procyonids rather than marsupials, and in *Liber XXV* the Star Ruby invokes Babalon and Therion rather than scaring off local wildlife..."',
+      'Dillon murmurs from behind the screen door: "Technically, raccoons are procyonids rather than marsupials, and in Liber XXV the Star Ruby invokes Babalon and Therion rather than scaring off local wildlife..."',
     cutOffBy:
       'Dollon — [tossing half a pretzel onto the lawn] "Biology is Restriction, Dillon! Look—he ate the pretzel! Pact sealed with the Guardian of Harbord!"',
     dillonExitThought:
       'The raccoon got a pretzel, free coffee grounds, and an impromptu Star Ruby, while I still owe Foreman Malachi three velvet collars before sunrise.',
     realCrowleyContrast:
-      'Crowley’s *Star Ruby* (Liber XXV) is a Thelemic banishing ritual of the pentagram invoking Greek divine names and the Beasts/Guardians of the four quarters, not compost-bin pest control.'
+      'Crowley’s Star Ruby (Liber XXV) is a Thelemic banishing ritual of the pentagram invoking Greek divine names and the Beasts/Guardians of the four quarters, not compost-bin pest control.'
   },
   {
     id: 'tv_21_intercom_static',
@@ -1048,13 +1048,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon catches his breath on the second landing: "Wait—the 19th Aethyr is actually POP, yes, though in *Liber 418* it’s a vision of inverted identities and mutual consumption (the Daughter is the 9th Aethyr, ZIP), and Suite 102 is probably just a nurse trying to sleep..."',
+      'Dillon catches his breath on the second landing: "Wait—the 19th Aethyr is actually POP, yes, though in Liber 418 it’s a vision of inverted identities and mutual consumption (the Daughter is the 9th Aethyr, ZIP), and Suite 102 is probably just a nurse trying to sleep..."',
     cutOffBy:
       'Duroon — [whispering loudly on the stairs] "A nurse of the Scarlet Woman, Dillon! Everything here has layers, huge layers—quiet, don’t wake the Black Lodge in 102!"',
     dillonExitThought:
       'Quietly apologizing under my breath to poor Suite 102 while tiptoeing behind eight cloaked men carrying clinking six-packs up dusty carpet.',
     realCrowleyContrast:
-      'In Crowley’s *The Vision and the Voice* (Liber 418), the 19th Aethyr (POP) explores dizzying paradoxes of identity and mutual consumption (while the Virgin Daughter appears in the 9th Aethyr, ZIP), received via clairvoyant scrying rather than vestibule intercom buzzers.'
+      'In Crowley’s The Vision and the Voice (Liber 418), the 19th Aethyr (POP) explores dizzying paradoxes of identity and mutual consumption (while the Virgin Daughter appears in the 9th Aethyr, ZIP), received via clairvoyant scrying rather than vestibule intercom buzzers.'
   },
   {
     id: 'tv_22_faucet_drip',
@@ -1103,7 +1103,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'I turned it back just enough to satisfy myself that the water bill wouldn’t double, and slipped out while they resumed counting plinks.',
     realCrowleyContrast:
-      'While Hebrew Ben (בן = 52) means "Son" in Qabalistic gematria, Franz Mesmer’s *baquet* was a magnetized oak tub with iron rods and water bottles, unrelated to leaky bathroom washers.'
+      'While Hebrew Ben (בן = 52) means "Son" in Qabalistic gematria, Franz Mesmer’s baquet was a magnetized oak tub with iron rods and water bottles, unrelated to leaky bathroom washers.'
   },
   {
     id: 'tv_23_terracotta_key',
@@ -1152,7 +1152,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Sometimes I feel like my entire role in Toronno is gently lifting welcome mats while eight mystics applaud me for piercing cosmic veils.',
     realCrowleyContrast:
-      'In Crowley’s *Liber 777* and *Book of Thoth*, Da’ath ("Knowledge") sits in the Abyss below the Supernal Triad as a non-Sephirah, not beneath suburban porch planters.'
+      'In Crowley’s Liber 777 and Book of Thoth, Da’ath ("Knowledge") sits in the Abyss below the Supernal Triad as a non-Sephirah, not beneath suburban porch planters.'
   },
   {
     id: 'tv_24_landlord_beige',
@@ -1201,7 +1201,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'They got Tzaddi = Emperor right for three glorious seconds before turning the hallway light into a Mesmeric disco strobe. Progress comes in strange inches.',
     realCrowleyContrast:
-      'Per *Liber AL vel Legis* I:57 ("Tzaddi is not the Star"), Crowley reassigned Tzaddi to Atu IV The Emperor and Heh to Atu XVII The Star, reversing Golden Dawn orthodoxy.'
+      'Per Liber AL vel Legis I:57 ("Tzaddi is not the Star"), Crowley reassigned Tzaddi to Atu IV The Emperor and Heh to Atu XVII The Star, reversing Golden Dawn orthodoxy.'
   },
   {
     id: 'tv_25_expired_library',
@@ -1250,7 +1250,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'I quietly put the wet card back in Duroon’s hand. If I ever get my own bookstore, I won’t even use barcodes—just a pencil, a ledger, and quiet chairs.',
     realCrowleyContrast:
-      'In Crowley’s *Book of Thoth*, Atu I The Magus is assigned to Beth (ב = 2, Mercury), whereas Daleth (ד = 4, Venus) belongs to Atu III The Empress.'
+      'In Crowley’s Book of Thoth, Atu I The Magus is assigned to Beth (ב = 2, Mercury), whereas Daleth (ד = 4, Venus) belongs to Atu III The Empress.'
   },
   {
     id: 'tv_26_overdue_fine',
@@ -1299,7 +1299,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'I flip open Pseudo-Dionysius to check the margin notes, half-hoping to see Ewk’s small slanted handwriting—just blank cream paper and one faint coffee ring.',
     realCrowleyContrast:
-      'In Crowley’s *Book of Thoth*, Kaph (כ = 20) corresponds to Atu X Fortune (Jupiter) and Lamed (ל = 30) to Atu VIII Adjustment (Libra/Ma’at), unrelated to municipal library fee policies.'
+      'In Crowley’s Book of Thoth, Kaph (כ = 20) corresponds to Atu X Fortune (Jupiter) and Lamed (ל = 30) to Atu VIII Adjustment (Libra/Ma’at), unrelated to municipal library fee policies.'
   },
   {
     id: 'tv_27_fading_receipt',
@@ -1342,13 +1342,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon glances at the strip: "Actually, thermal paper usually turns *black* under high heat, so it probably faded from oil or friction in your pocket—and Harpocrates is indeed the Lord of Silence in Atu 0 The Fool..."',
+      'Dillon glances at the strip: "Actually, thermal paper usually turns black under high heat, so it probably faded from oil or friction in your pocket—and Harpocrates is indeed the Lord of Silence in Atu 0 The Fool..."',
     cutOffBy:
       'Darron — [pressing a finger dramatically to his lips] "SHHH! You just spoke out loud about the Lord of Silence, Dillon! Drink a sip and enter the Fool’s leap!"',
     dillonExitThought:
       'Even when they shush me using Harpocrates, they manage to shout while doing it. I take a quiet sip of water and rest my feet.',
     realCrowleyContrast:
-      'In Crowley’s *The Book of Thoth*, Harpocrates (Hoor-paar-kraat, Lord of Silence) is linked to Atu 0 The Fool and the Child in the Egg, not oxidized thermal receipts.'
+      'In Crowley’s The Book of Thoth, Harpocrates (Hoor-paar-kraat, Lord of Silence) is linked to Atu 0 The Fool and the Child in the Egg, not oxidized thermal receipts.'
   },
   {
     id: 'tv_28_err_93_meter',
@@ -1421,7 +1421,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Derron',
         absurdityLevel: 3,
-        text: '[pointing at the peeled corner] No, wait—if gold symbolizes spiritual attainment, then a *peeling* sticker offering cash for gold symbolizes the decay of the counterfeit economy of enlightenment!'
+        text: '[pointing at the peeled corner] No, wait—if gold symbolizes spiritual attainment, then a peeling sticker offering cash for gold symbolizes the decay of the counterfeit economy of enlightenment!'
       },
       {
         speaker: 'Duroon',
@@ -1446,7 +1446,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Honestly, slapping a soggy "We Buy Gold" sticker onto a cheap aluminum can and calling it Solar alchemy is almost good enough to be performance art on Queen West.',
     realCrowleyContrast:
-      'In Hermetic Qabalah and *Liber 777*, Gold corresponds to the Sun and Tiphareth (the 6th Sephirah), representing the Harmony of the Great Work rather than pawn-shop arbitrage.'
+      'In Hermetic Qabalah and Liber 777, Gold corresponds to the Sun and Tiphareth (the 6th Sephirah), representing the Harmony of the Great Work rather than pawn-shop arbitrage.'
   },
   {
     id: 'tv_30_condo_tower_flyer',
@@ -1495,7 +1495,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Watching them celebrate the collapse of a hypothetical luxury tower while standing ankle-deep in crimson slush gave me the warmest laugh I’ve had all week.',
     realCrowleyContrast:
-      'In Crowley’s *The Book of Thoth*, Atu XVI The Tower (Peh, Mars, "Mouth") signifies the destruction of rigid ego-structures by the Eye of Shiva, not condo pre-sale marketing.'
+      'In Crowley’s The Book of Thoth, Atu XVI The Tower (Peh, Mars, "Mouth") signifies the destruction of rigid ego-structures by the Eye of Shiva, not condo pre-sale marketing.'
   },
   {
     id: 'tv_31_plastic_trophy',
@@ -1538,13 +1538,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon catches the broken plastic arm: "Actually, the \'Bornless One\' (Akephalos) in *Liber Samekh* refers to the supreme creative spirit beyond ego-consciousness rather than a decapitated bowling figurine—and AL I:44 really does warn against lust of result..."',
+      'Dillon catches the broken plastic arm: "Actually, the \'Bornless One\' (Akephalos) in Liber Samekh refers to the supreme creative spirit beyond ego-consciousness rather than a decapitated bowling figurine—and AL I:44 really does warn against lust of result..."',
     cutOffBy:
       'Dellon — [waving the broken plastic arm like a wand] "Too late, Dillon! I’m invoking the Akephalos Bowler of 2014 right now—strike on every lane!"',
     dillonExitThought:
-      'Even a cracked plastic bowling trophy becomes a sacred vessel of *Liber Samekh* when these guys are half a six-pack deep. Honestly, it beats Foreman Malachi’s productivity charts.',
+      'Even a cracked plastic bowling trophy becomes a sacred vessel of Liber Samekh when these guys are half a six-pack deep. Honestly, it beats Foreman Malachi’s productivity charts.',
     realCrowleyContrast:
-      'Crowley’s *Liber Samekh* uses the Greco-Egyptian "Headless/Bornless One" (Akephalos) invocation for Knowledge and Conversation of the Holy Guardian Angel, not broken plastic novelties.'
+      'Crowley’s Liber Samekh uses the Greco-Egyptian "Headless/Bornless One" (Akephalos) invocation for Knowledge and Conversation of the Holy Guardian Angel, not broken plastic novelties.'
   },
   {
     id: 'tv_32_wind_combover',
@@ -1593,7 +1593,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'The wind off the lake cuts right through my coat, yet watching Dorron try to hold a noble Aries pose while his hair slaps his left eyebrow warms me right up.',
     realCrowleyContrast:
-      'In *The Book of Thoth*, Atu IV The Emperor corresponds to Tzaddi (per *Liber AL* I:57) and Aries (the Ram, commanding solar authority), not gale-force hairstyles.'
+      'In The Book of Thoth, Atu IV The Emperor corresponds to Tzaddi (per Liber AL I:57) and Aries (the Ram, commanding solar authority), not gale-force hairstyles.'
   },
   {
     id: 'tv_33_tremendous_towers',
@@ -1622,7 +1622,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Derron',
         absurdityLevel: 4,
-        text: '[laughing into his scarf] Stop! Arguing over whose card depicting the destruction of pride is *superior* is the single purest meta-symbolic loop in history! You’re building a second Tower out of pride in your Tower card!'
+        text: '[laughing into his scarf] Stop! Arguing over whose card depicting the destruction of pride is superior is the single purest meta-symbolic loop in history! You’re building a second Tower out of pride in your Tower card!'
       },
       {
         speaker: 'Dyrron',
@@ -1642,7 +1642,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Derron actually nailed the paradox for half a heartbeat—bragging about whose symbol of shattered pride is biggest—before the wind stole the card and saved everyone from self-awareness.',
     realCrowleyContrast:
-      'In Crowley and Frieda Harris’s *Book of Thoth*, Atu XVI The Tower depicts the Eye of Shiva (with the Mouth of Dis below) and a dove/serpent shattering an ego-tower of false conceptions, not competitive masonry.'
+      'In Crowley and Frieda Harris’s Book of Thoth, Atu XVI The Tower depicts the Eye of Shiva (with the Mouth of Dis below) and a dove/serpent shattering an ego-tower of false conceptions, not competitive masonry.'
   },
   {
     id: 'tv_34_shawarma_foil',
@@ -1691,7 +1691,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Honestly, at 1:30 a.m. in the damp drizzle, warm falafel wrapped in fake gold foil feels far closer to a religious miracle than half the books I can’t afford yet.',
     realCrowleyContrast:
-      'Crowley’s Cakes of Light in *Liber AL* III:23–25 are consecrated Eucharistic wafers baked from meal, honey, oil, and specific sacramental ingredients, not foil-wrapped takeout.'
+      'Crowley’s Cakes of Light in Liber AL III:23–25 are consecrated Eucharistic wafers baked from meal, honey, oil, and specific sacramental ingredients, not foil-wrapped takeout.'
   },
   {
     id: 'tv_35_neon_deals',
@@ -1734,13 +1734,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon pulls Dyrron half a step back from the curb: "Actually, Ail (איל = 41) really does mean ram or strength, and AL (אל = 31) really is a central key of *Liber AL*, though burned-out neon transformers usually just need a technician..."',
+      'Dillon pulls Dyrron half a step back from the curb: "Actually, Ail (איל = 41) really does mean ram or strength, and AL (אל = 31) really is a central key of Liber AL, though burned-out neon transformers usually just need a technician..."',
     cutOffBy:
       'Dollon — [waving both arms at the buzzing window] "Do NOT call an electrician, Dillon! You’ll repair the Veil back over the Secret Chief’s message!"',
     dillonExitThought:
       'If I ever open my bookstore on Yonge or Queen, I am definitely keeping one broken letter in the front window just to watch these eight spend a whole winter decoding it.',
     realCrowleyContrast:
-      'Crowley’s *Liber AL vel Legis* treats AL (אל = 31) and LA (לא = 31) as central mathematical keys, whereas *Liber 418* never assigns prophecy to dead neon ballasts.'
+      'Crowley’s Liber AL vel Legis treats AL (אל = 31) and LA (לא = 31) as central mathematical keys, whereas Liber 418 never assigns prophecy to dead neon ballasts.'
   },
   {
     id: 'tv_36_four_aces',
@@ -1783,13 +1783,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon gently slides the extra Ace of Diamonds aside: "Wait—in *The Book of Thoth*, the four Aces really do represent the Roots of the Powers of Fire, Water, Air, and Earth in Kether, though a standard Tarot deck only has one Ace per suit..."',
+      'Dillon gently slides the extra Ace of Diamonds aside: "Wait—in The Book of Thoth, the four Aces really do represent the Roots of the Powers of Fire, Water, Air, and Earth in Kether, though a standard Tarot deck only has one Ace per suit..."',
     cutOffBy:
       'Darron — [shoving the duplicate Ace back into Duroon’s hand] "Double Earth, bro! Extra Root! Buy the next pitcher, Dillon, you lost to Kether!"',
     dillonExitThought:
       'Somehow I ended up buying a round of fries after pointing out that a pinochle deck has duplicate cards. That feels like a very accurate summary of my life in Toronno.',
     realCrowleyContrast:
-      'In Crowley’s *The Book of Thoth*, the four Aces represent the Roots of the Powers of Fire (Wands), Water (Cups), Air (Swords), and Earth (Disks) in Kether—one per suit.'
+      'In Crowley’s The Book of Thoth, the four Aces represent the Roots of the Powers of Fire (Wands), Water (Cups), Air (Swords), and Earth (Disks) in Kether—one per suit.'
   },
   {
     id: 'tv_37_9_percent_battery',
@@ -1838,7 +1838,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'Everyone groping for the curb with my tiny keychain light because they refused to plug in a dying phone for spiritual reasons. I love these idiots.',
     realCrowleyContrast:
-      'In Crowley’s *Liber 777* and *Book of Thoth*, Yesod is the 9th Sephirah (Moon) and Teth (ט = 9) is Atu XI Lust (Leo), unrelated to lithium-ion voltage estimation curves.'
+      'In Crowley’s Liber 777 and Book of Thoth, Yesod is the 9th Sephirah (Moon) and Teth (ט = 9) is Atu XI Lust (Leo), unrelated to lithium-ion voltage estimation curves.'
   },
   {
     id: 'tv_38_bluetooth_scooter',
@@ -1934,9 +1934,9 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     cutOffBy:
       'Dirron — [yanking Darron back by the hood] "Orange Hod confirmed by Dillon! Every green light is just Chesed’s illusion anyway, bro!"',
     dillonExitThought:
-      'Even when I momentarily double-check the *Liber 777* Four Worlds color scales in my head and get Hod’s Queen Scale orange right, they immediately use it to justify jaywalking in front of a taxi.',
+      'Even when I momentarily double-check the Liber 777 Four Worlds color scales in my head and get Hod’s Queen Scale orange right, they immediately use it to justify jaywalking in front of a taxi.',
     realCrowleyContrast:
-      'In Crowley’s *Liber 777* Four Colour Scales, Hod is Violet-Purple in Atziluth (King), Orange in Briah (Queen), and Red-Russet in Yetzirah (Emperor), though pedestrian countdown glitches remain civic wiring faults.'
+      'In Crowley’s Liber 777 Four Colour Scales, Hod is Violet-Purple in Atziluth (King), Orange in Briah (Queen), and Red-Russet in Yetzirah (Emperor), though pedestrian countdown glitches remain civic wiring faults.'
   },
   {
     id: 'tv_40_velvet_static',
@@ -1979,13 +1979,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon winces as Dollon taps his elbow: "Wait—I actually sewed those sleeve linings from synthetic fleece because Foreman Malachi cheaped out on cotton, and Mesmer’s Proposition 10 refers to poles in animate bodies, not cheap acrylic static..."',
+      'Dillon winces as Dollon taps his elbow: "Wait—I actually sewed those sleeve linings from synthetic fleece because Foreman Malachi cheaped out on cotton, and Mesmer’s Proposition 9 refers to poles in animate bodies, not cheap acrylic static..."',
     cutOffBy:
       'Darron — [shaking his wool hood vigorously] "Acrylic conducts Spirit better than silk, Dillon! Science proved it just now on Duroon’s nose!"',
     dillonExitThought:
       'Foreman Malachi cutting costs with discount acrylic fleece accidentally created eight amateur Franz Mesmers in the Osgoode vestibule. I almost want to write an HR memo about it.',
     realCrowleyContrast:
-      'Mesmer’s Proposition 10 (*Mémoire*, 1779) compares the human body to a magnet with opposite poles, whereas acrylic-fleece triboelectric shocks are ordinary static discharge.'
+      'Mesmer’s Proposition 9 (Mémoire, 1779) compares the human body to a magnet with opposite poles, whereas acrylic-fleece triboelectric shocks are ordinary static discharge.'
   },
   {
     id: 'tv_41_pretzel_vending',
@@ -2009,7 +2009,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Derron',
         absurdityLevel: 3,
-        text: '[holding both bags like scales] Think about the shape of a pretzel: three loops knotted out of one strand of dough! Receiving *two* bags of three-looped knots for one coin is literally a meta-commentary on the Trinity doubling itself!'
+        text: '[holding both bags like scales] Think about the shape of a pretzel: three loops knotted out of one strand of dough! Receiving two bags of three-looped knots for one coin is literally a meta-commentary on the Trinity doubling itself!'
       },
       {
         speaker: 'Dyrron',
@@ -2028,7 +2028,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon taps the coin-return button once for Darron: "Actually, Beth (2) and Daleth (4) sum to 6, yes, though in *Liber 777* Chokmah is the Supernal Father rather than a rusty snack spiral—also your loonie just dropped into the return tray..."',
+      'Dillon taps the coin-return button once for Darron: "Actually, Beth (2) and Daleth (4) sum to 6, yes, though in Liber 777 Chokmah is the Supernal Father rather than a rusty snack spiral—also your loonie just dropped into the return tray..."',
     cutOffBy:
       'Duroon — [scooping out Darron’s returned loonie] "Reincarnation! The loonie passed through Malkuth’s coil and returned reborn! Tremendous monetary cycle!"',
     dillonExitThought:
@@ -2077,7 +2077,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon gently wipes his own fogged spectacles with a clean cotton handkerchief: "Actually, Pseudo-Dionysius’s *Mystical Theology* describes \'the Darkness beyond light\' precisely because human concepts fog up like cold lenses—though wiping them lets us read the menu..."',
+      'Dillon gently wipes his own fogged spectacles with a clean cotton handkerchief: "Actually, Pseudo-Dionysius’s Mystical Theology describes \'the Darkness beyond light\' precisely because human concepts fog up like cold lenses—though wiping them lets us read the menu..."',
     cutOffBy:
       'Dellon — [snatching Dillon’s clean handkerchief and waving it like a white flag] "Surrender to the Cloud, Dillon! Order blind by pure Intuition!"',
     dillonExitThought:
@@ -2107,12 +2107,12 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Derron',
         absurdityLevel: 3,
-        text: '[peering over the pink cardboard] Wait—no! A stray urban pigeon feather tucked inside a *vegan* pastry box is an existential contradiction! An animal byproduct invading vegan symbolism to announce Ma’at!'
+        text: '[peering over the pink cardboard] Wait—no! A stray urban pigeon feather tucked inside a vegan pastry box is an existential contradiction! An animal byproduct invading vegan symbolism to announce Ma’at!'
       },
       {
         speaker: 'Dyrron',
         absurdityLevel: 4,
-        text: '[holding the feather toward the alley lamp] Grey! Grey is Chokmah in the Queen Scale! Plus a cruller is a twisted torus—a Mobius ring of Nuit and Hadit! That feather didn’t blow in, it *materialized* from the 2nd Sephirah!'
+        text: '[holding the feather toward the alley lamp] Grey! Grey is Chokmah in the Queen Scale! Plus a cruller is a twisted torus—a Mobius ring of Nuit and Hadit! That feather didn’t blow in, it materialized from the 2nd Sephirah!'
       },
       {
         speaker: 'Dirron',
@@ -2126,13 +2126,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon watches the feather drift into the mist: "Actually, Chokmah’s Queen Scale color in *Liber 777* really IS grey—pearl grey, like Wisdom—and Ma’at’s ostrich feather does weigh the heart in the Hall of Truth, though a bakery breeze is more likely..."',
+      'Dillon watches the feather drift into the mist: "Actually, Chokmah’s Queen Scale color in Liber 777 really IS grey—pearl grey, like Wisdom—and Ma’at’s ostrich feather does weigh the heart in the Hall of Truth, though a bakery breeze is more likely..."',
     cutOffBy:
       'Dollon — [biting straight into the cruller] "Chokmah grey confirmed! And I just assimilated the torus! Zero guilt in the Hall of Truth, boys!"',
     dillonExitThought:
       'Half the time my role is saying "yes, Chokmah really is grey in the Queen Scale" and then watching someone inhale a pastry before I can add the rest of the sentence.',
     realCrowleyContrast:
-      'In Crowley’s *Liber 777*, Chokmah’s Queen Scale color is indeed pearl grey, and Ma’at’s feather appears in Egyptian judgment, though neither normally manifests inside Kensington pastry boxes.'
+      'In Crowley’s Liber 777, Chokmah’s Queen Scale color is indeed pearl grey, and Ma’at’s feather appears in Egyptian judgment, though neither normally manifests inside Kensington pastry boxes.'
   },
   {
     id: 'tv_44_twin_puddles',
@@ -2156,7 +2156,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Derron',
         absurdityLevel: 3,
-        text: '[squinting between both reflections] Wait—if there are *two* inverted spires down here for *one* real spire up there, then Malkuth isn’t just mirroring Kether—it’s fracturing Kether into duplicate simulacra! That’s Choronzon pothole optics!'
+        text: '[squinting between both reflections] Wait—if there are two inverted spires down here for one real spire up there, then Malkuth isn’t just mirroring Kether—it’s fracturing Kether into duplicate simulacra! That’s Choronzon pothole optics!'
       },
       {
         speaker: 'Dyrron',
@@ -2175,13 +2175,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon hands Duroon a dry napkin for his cuff: "Actually, the *Emerald Tablet* says \'that which is below is as that which is above\' to describe the unity of the One Thing—not two crooked reflections in asphalt..."',
+      'Dillon hands Duroon a dry napkin for his cuff: "Actually, the Emerald Tablet says \'that which is below is as that which is above\' to describe the unity of the One Thing—not two crooked reflections in asphalt..."',
     cutOffBy:
       'Darron — [splashing the still puddle with a stick] "Now both Pillars are wiggly, Dillon! Unity restored!"',
     dillonExitThought:
       'Two potholes named Jachin and Boaz on Front Street, and Duroon soaked up to his kneecap proving the Emerald Tablet. Honestly, Hermes Trismegistus might have smiled.',
     realCrowleyContrast:
-      'The *Emerald Tablet* of Hermes Trismegistus teaches macrocosmic-microcosmic correspondence ("that which is below is like that which is above") for the Great Work, not pothole optics.'
+      'The Emerald Tablet of Hermes Trismegistus teaches macrocosmic-microcosmic correspondence ("that which is below is like that which is above") for the Great Work, not pothole optics.'
   },
   {
     id: 'tv_45_93_hst',
@@ -2244,12 +2244,12 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dorron',
         absurdityLevel: 1,
-        text: 'Wait—did you say Crowley mapped the 36 Minor cards to the 36 Chaldean *pecans*? Like, roasted nuts?'
+        text: 'Wait—did you say Crowley mapped the 36 Minor cards to the 36 Chaldean pecans? Like, roasted nuts?'
       },
       {
         speaker: 'Dellon',
         absurdityLevel: 2,
-        text: '[talking over Dorron] No, man—*decans*! Wait, or did he? Actually a pecan shell has two halves inside one husk—Chokmah and Binah inside Kether!'
+        text: '[talking over Dorron] No, man—decans! Wait, or did he? Actually a pecan shell has two halves inside one husk—Chokmah and Binah inside Kether!'
       },
       {
         speaker: 'Derron',
@@ -2273,13 +2273,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon laughs warmly and holds out a tissue: "Wait—Dirron actually got the Three of Disks (Mars in Capricorn, Work) right, and Crowley really did map the 36 small cards 2–10 onto the 36 ten-degree Chaldean *decans*—not pecans..."',
+      'Dillon laughs warmly and holds out a tissue: "Wait—Dirron actually got the Three of Disks (Mars in Capricorn, Work) right, and Crowley really did map the 36 small cards 2–10 onto the 36 ten-degree Chaldean decans—not pecans..."',
     cutOffBy:
       'Darron — [shaking the empty nut cone like a rattle] "History is written by the guys holding the snacks, Dillon! From tonight onward, it’s 36 Chaldean Pecans!"',
     dillonExitThought:
       'Candied pecans in the cold drizzle actually taste amazing after a long walk, and "36 Chaldean Pecans" might be the funniest harmless heresy I’ve ever witnessed.',
     realCrowleyContrast:
-      'In *The Book of Thoth*, Crowley assigns the 36 numbered Minor Arcana cards (2 through 10 across all four suits) to the 36 ten-degree Chaldean astrological decans—never roasted nuts.'
+      'In The Book of Thoth, Crowley assigns the 36 numbered Minor Arcana cards (2 through 10 across all four suits) to the 36 ten-degree Chaldean astrological decans—never roasted nuts.'
   },
   {
     id: 'tv_47_washroom_steps',
@@ -2322,13 +2322,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon squeezes politely past to let an annoyed stranger use the stairs: "Actually, Path 11 really is Aleph (0 The Fool) and Path 21 really is Kaph (X Fortune) in *Liber 777*—though the Paths are numbered 11 through 32, not 1 through 22..."',
+      'Dillon squeezes politely past to let an annoyed stranger use the stairs: "Actually, Path 11 really is Aleph (0 The Fool) and Path 21 really is Kaph (X Fortune) in Liber 777—though the Paths are numbered 11 through 32, not 1 through 22..."',
     cutOffBy:
       'Dellon — [saluting from the bottom tile] "Then we just have to dig ten more basement steps under the bar, Dillon! Grab a spoon!"',
     dillonExitThought:
       'At least nobody tried to dig through the basement concrete with a bar spoon. Probably only because the bartender shouted "Last call for wings."',
     realCrowleyContrast:
-      'In Crowley’s *Liber 777*, the 22 Tarot Trumps occupy Paths 11 (Aleph, Atu 0 The Fool) through 32 (Tau, Atu XXI The Universe) on the Tree of Life, following the 10 Sephiroth.'
+      'In Crowley’s Liber 777, the 22 Tarot Trumps occupy Paths 11 (Aleph, Atu 0 The Fool) through 32 (Tau, Atu XXI The Universe) on the Tree of Life, following the 10 Sephiroth.'
   },
   {
     id: 'tv_48_tab_princess_disks',
@@ -2377,6 +2377,6 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
     dillonExitThought:
       'None of them will remember to e-transfer me tomorrow, and my boots are about to fill back up with Spadina red liquid. Yet walking out behind eight damp wizards still chanting "93!" at a streetlamp, I don’t even regret covering the twenty percent.',
     realCrowleyContrast:
-      'In Crowley’s *The Book of Thoth*, the Princess of Disks is Earth of Earth (Heh-final of Assiah), signifying material fruition and grounded realization—never an excuse to stiff a bartender.'
+      'In Crowley’s The Book of Thoth, the Princess of Disks is Earth of Earth (Heh-final of Assiah), signifying material fruition and grounded realization—never an excuse to stiff a bartender.'
   }
 ];

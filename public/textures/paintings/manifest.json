@@ -1,0 +1,434 @@
+[
+  {
+    "file": "painting_01.jpg",
+    "title": "Gray and Silver:  A Nocturne",
+    "artist": "Walter Greaves (British, 1841–1930)",
+    "date": "c. 1880–1900",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1964.361"
+  },
+  {
+    "file": "painting_02.jpg",
+    "title": "The House in Moonlight",
+    "artist": "Henri Le Sidaner (French, 1862–1939)",
+    "date": "1909",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "2005.292"
+  },
+  {
+    "file": "painting_03.jpg",
+    "title": "A View of the Sea by Moonlight",
+    "artist": "Thomas Major (British, 1714–1799)",
+    "date": "1757",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1926.314"
+  },
+  {
+    "file": "painting_04.jpg",
+    "title": "Bridge in Moonlight",
+    "artist": "Otto H. Bacher (American, 1856–1909)",
+    "date": "late 19th-early 20th century",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1938.139"
+  },
+  {
+    "file": "painting_05.jpg",
+    "title": "Nocturne:  Palaces",
+    "artist": "James McNeill Whistler (American, 1834–1903)",
+    "date": "1879–80",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1922.461"
+  },
+  {
+    "file": "painting_06.jpg",
+    "title": "Starry Night, Alassio",
+    "artist": "John Copley (British, 1875–1950)",
+    "date": "1928",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1939.450"
+  },
+  {
+    "file": "painting_07.jpg",
+    "title": "Interior of St. Stephen's Cathedral in Vienna",
+    "artist": "Karl Friedrich Schinkel (German, 1781–1841)",
+    "date": "c. 1810",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1998.8"
+  },
+  {
+    "file": "painting_08.jpg",
+    "title": "Gothic Church among Oaks",
+    "artist": "Karl Friedrich Schinkel (German, 1781–1841)",
+    "date": "1810",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1940.1173"
+  },
+  {
+    "file": "painting_09.jpg",
+    "title": "Antwerp Cathedral",
+    "artist": "Wenceslaus Hollar (Bohemian, 1607–1677)",
+    "date": "1649",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1965.67"
+  },
+  {
+    "file": "painting_10.jpg",
+    "title": "Ruin by the Sea",
+    "artist": "Arnold Böcklin (Swiss, 1827–1901)",
+    "date": "1881",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1979.57"
+  },
+  {
+    "file": "painting_11.jpg",
+    "title": "Ruins of an Ancient City",
+    "artist": "John Martin (British, 1789–1854)",
+    "date": "c. 1810–20",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1981.13"
+  },
+  {
+    "file": "painting_12.jpg",
+    "title": "Prisoners on a Projecting Platform, Plate 10",
+    "artist": "Giovanni Battista Piranesi (Italian, 1720–1778)",
+    "date": "1749–50",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1941.26.8"
+  },
+  {
+    "file": "painting_13.jpg",
+    "title": "A Scientist Seated at a Desk by Candlelight",
+    "artist": "Anna Dorothea Therbusch (German, 1721/22–1782)",
+    "date": "1755",
+    "theme": "candlelit_interiors_libraries",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "2023.1"
+  },
+  {
+    "file": "painting_14.jpg",
+    "title": "The Alchymist, in Search of the Philosopher's Stone, Discovers Phosphorus, and Prays for the Successful Conclusion of his Operation, as was the Custom of the Ancient Chymical Astrologers",
+    "artist": "William Pether (British, c. 1738–1821)",
+    "date": "1775",
+    "theme": "candlelit_interiors_libraries",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1995.2"
+  },
+  {
+    "file": "painting_15.jpg",
+    "title": "St. Jerome in his Study",
+    "artist": "Albrecht Dürer (German, 1471–1528)",
+    "date": "1514",
+    "theme": "candlelit_interiors_libraries",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1972.29"
+  },
+  {
+    "file": "painting_16.jpg",
+    "title": "Memento Mori, \"To This Favour\"",
+    "artist": "William Michael Harnett (American, 1848–1892)",
+    "date": "1879",
+    "theme": "candlelit_interiors_libraries",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1965.235"
+  },
+  {
+    "file": "painting_17.jpg",
+    "title": "Interior",
+    "artist": "Gwen John (British, 1876–1939)",
+    "date": "1915",
+    "theme": "candlelit_interiors_libraries",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1982.6"
+  },
+  {
+    "file": "painting_18.jpg",
+    "title": "The Hearth",
+    "artist": "Édouard Vuillard (French, 1868–1940)",
+    "date": "1899",
+    "theme": "candlelit_interiors_libraries",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1951.65.9"
+  },
+  {
+    "file": "painting_19.jpg",
+    "title": "Scenes of Witchcraft: Night",
+    "artist": "Salvator Rosa (Italian, 1615–1673)",
+    "date": "c. 1645–49",
+    "theme": "candlelit_interiors_libraries",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1977.37.4"
+  },
+  {
+    "file": "painting_20.jpg",
+    "title": "The Witch (Night Piece)",
+    "artist": "Jan van de Velde II (Dutch, 1593–1641)",
+    "date": "1626",
+    "theme": "occult_alchemical_celestial",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1943.635"
+  },
+  {
+    "file": "painting_21.jpg",
+    "title": "Melencolia I",
+    "artist": "Albrecht Dürer (German, 1471–1528)",
+    "date": "1514",
+    "theme": "occult_alchemical_celestial",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1926.211"
+  },
+  {
+    "file": "painting_22.jpg",
+    "title": "Faust",
+    "artist": "Rembrandt van Rijn (Dutch, 1606–1669)",
+    "date": "c. 1652",
+    "theme": "occult_alchemical_celestial",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1961.317"
+  },
+  {
+    "file": "painting_23.jpg",
+    "title": "Astrology (from the Tarocchi, series C:  Liberal Arts, #29)",
+    "artist": "Master of the E-Series Tarocchi (Italian, active 1460s)",
+    "date": "before 1467",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1924.432.29"
+  },
+  {
+    "file": "painting_24.jpg",
+    "title": "Luna (from the Tarocchi, series A:  Firmaments of the Universe, #41)",
+    "artist": "Master of the E-Series Tarocchi (Italian, active 1460s)",
+    "date": "before 1467",
+    "theme": "occult_alchemical_celestial",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1924.432.41"
+  },
+  {
+    "file": "painting_25.jpg",
+    "title": "Perched upon a Bust of Pallas",
+    "artist": "Édouard Manet (French, 1832–1883)",
+    "date": "1875",
+    "theme": "ravens_owls_memento_mori",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1926.297"
+  },
+  {
+    "file": "painting_26.jpg",
+    "title": "The Raven",
+    "artist": "Félix Bracquemond (French, 1833–1914)",
+    "date": "1854",
+    "theme": "ravens_owls_memento_mori",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "2005.234"
+  },
+  {
+    "file": "painting_27.jpg",
+    "title": "The Owl",
+    "artist": "Félix Hilaire Buhot (French, 1847–1898)",
+    "date": "1883",
+    "theme": "ravens_owls_memento_mori",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "2013.271"
+  },
+  {
+    "file": "painting_28.jpg",
+    "title": "Seven Deities: Nox (Night)",
+    "artist": "Hendrick Goltzius (Dutch, 1558–1617)",
+    "date": "1588–1590",
+    "theme": "ravens_owls_memento_mori",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1990.86"
+  },
+  {
+    "file": "painting_29.jpg",
+    "title": "Coat of Arms with a Skull",
+    "artist": "Albrecht Dürer (German, 1471–1528)",
+    "date": "1503",
+    "theme": "ravens_owls_memento_mori",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1953.9"
+  },
+  {
+    "file": "painting_30.jpg",
+    "title": "Knight, Death, and the Devil",
+    "artist": "Albrecht Dürer (German, 1471–1528)",
+    "date": "1513",
+    "theme": "occult_alchemical_celestial",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1965.231"
+  },
+  {
+    "file": "painting_31.jpg",
+    "title": "Storm in the Mountains",
+    "artist": "Frederic Edwin Church (American, 1826–1900)",
+    "date": "1847",
+    "theme": "misty_harbours_storms",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1969.52"
+  },
+  {
+    "file": "painting_32.jpg",
+    "title": "The Clove - A Storm Scene in the Catskill Mountains",
+    "artist": "Jasper F. Cropsey (American, 1823–1900)",
+    "date": "1851",
+    "theme": "misty_harbours_storms",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1946.494"
+  },
+  {
+    "file": "painting_33.jpg",
+    "title": "The Dock of Deauville",
+    "artist": "Eugène Boudin (French, 1824–1898)",
+    "date": "1891",
+    "theme": "misty_harbours_storms",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1939.165"
+  },
+  {
+    "file": "painting_34.jpg",
+    "title": "Moonlight on the Medway at Chatham",
+    "artist": "Frank Short (British, 1857–1945)",
+    "date": "1920",
+    "theme": "nocturnal_skies",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "2010.574"
+  },
+  {
+    "file": "painting_35.jpg",
+    "title": "Norwegian Seacoast During a Storm",
+    "artist": "Johan Christian Clausen Dahl (Norwegian, 1788–1857)",
+    "date": "1819",
+    "theme": "misty_harbours_storms",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "2022.249"
+  },
+  {
+    "file": "painting_36.jpg",
+    "title": "Night, from On Death, Part I, Opus XI (Nacht, Vom Tode, Erster Teil, Opus XI)",
+    "artist": "Max Klinger (German, 1857–1920)",
+    "date": "1889",
+    "theme": "misty_harbours_storms",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1933.126.1"
+  },
+  {
+    "file": "painting_37.jpg",
+    "title": "Portrait of a Woman",
+    "artist": "Rembrandt van Rijn (Dutch, 1606–1669)",
+    "date": "1635 or earlier",
+    "theme": "brooding_portraits",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1944.90"
+  },
+  {
+    "file": "painting_38.jpg",
+    "title": "A Young Man with a Chain",
+    "artist": "Rembrandt van Rijn (Dutch, 1606–1669)",
+    "date": "c. 1629 or 1632",
+    "theme": "brooding_portraits",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1942.644"
+  },
+  {
+    "file": "painting_39.jpg",
+    "title": "Portrait of Tieleman Roosterman",
+    "artist": "Frans Hals (Dutch, c. 1581–1666)",
+    "date": "1634",
+    "theme": "brooding_portraits",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1999.173"
+  },
+  {
+    "file": "painting_40.jpg",
+    "title": "Mme L . . . (Laure Borreau)",
+    "artist": "Gustave Courbet (French, 1819–1877)",
+    "date": "1863",
+    "theme": "brooding_portraits",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1962.2"
+  },
+  {
+    "file": "painting_41.jpg",
+    "title": "Portrait of a Prelate",
+    "artist": "Girolamo da Carpi (Italian, c. 1501–1556)",
+    "date": "mid-1500s",
+    "theme": "brooding_portraits",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1947.210"
+  },
+  {
+    "file": "painting_42.jpg",
+    "title": "Hamlet: Hamlet Rushes to Follow the Ghost of His Father",
+    "artist": "Eugène Delacroix (French, 1798–1863)",
+    "date": "1835",
+    "theme": "brooding_portraits",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1941.215.2"
+  },
+  {
+    "file": "painting_43.jpg",
+    "title": "The Lonely Tower",
+    "artist": "Samuel Palmer (British, 1805–1881)",
+    "date": "1879",
+    "theme": "eerie_landscapes_forests",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1966.199"
+  },
+  {
+    "file": "painting_44.jpg",
+    "title": "Etchings of Paris:  Molière's Tomb in Père Lachaise Cemetery",
+    "artist": "Charles Meryon (French, 1821–1868)",
+    "date": "1854",
+    "theme": "eerie_landscapes_forests",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1954.896"
+  },
+  {
+    "file": "painting_45.jpg",
+    "title": "Ruins of a Monastery",
+    "artist": "Alphonse Legros (French, 1837–1911)",
+    "date": "c. 1857–1911",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1920.554"
+  },
+  {
+    "file": "painting_46.jpg",
+    "title": "Autumn, a Wood Path",
+    "artist": "Sanford Robinson Gifford (American, 1823–1880)",
+    "date": "1876",
+    "theme": "eerie_landscapes_forests",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1922.220"
+  },
+  {
+    "file": "painting_47.jpg",
+    "title": "Interior of a Church",
+    "artist": "Emanuel de Witte (Dutch, c. 1617–1692)",
+    "date": "c. 1680",
+    "theme": "gothic_cathedrals_ruins",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1971.1"
+  },
+  {
+    "file": "painting_48.jpg",
+    "title": "In My Dream I Saw in the Sky a Face of Mystery",
+    "artist": "Odilon Redon (French, 1840–1916)",
+    "date": "1885",
+    "theme": "occult_alchemical_celestial",
+    "source": "Cleveland Museum of Art (CC0)",
+    "accession": "1927.344.1"
+  }
+]

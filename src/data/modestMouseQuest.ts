@@ -132,7 +132,7 @@ export const MUSICIAN_MODEST_MOUSE_HINTS: Record<
     reply:
       'Man, do NOT get me started on that tiny dude! Everybody calls him the Modest Mouse, right? He walked right past my puddle at 3:33 AM, critiqued my sunglasses, and bragged about ordering the whole planet like a custom studio rig. Chat up the named street mice around town and they will point you straight to him.',
     dillonNote:
-      'Apparently the Modest Mouse has been insulting every musician in Toronto all night.'
+      'Apparently the Modest Mouse has been insulting every musician in Toronno all night.'
   }
 };
 
@@ -155,7 +155,7 @@ export const MODEST_MOUSE_REWARD_BOOK: SecretQuestRewardBook = {
     {
       text: 'The Universe is the Practical Joke of the General at the Expense of the Particular, quoth FRATER PERDURABO, and laughed.',
       author: 'Aleister Crowley',
-      source: 'The Book of Lies (Liber 333), Ch. 2'
+      source: 'The Book of Lies (Liber 333), Ch. 14 ("Onion-Peelings")'
     },
     {
       text: 'Do not seek to know the answer before you have endured the exact shape of the question.',

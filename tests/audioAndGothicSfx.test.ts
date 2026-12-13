@@ -262,6 +262,12 @@ describe('Gothic Environment SFX, Tactile UI Clicks, Word Reveal Ticks & Reverbe
     sound.stopNpcGibberish();
     expect(gibSrc.stopped).toBe(true);
 
+    // Dillon's own distinct warm reed-formant gibberish uses dedicated oscillators (different from NPC sample)
+    const dillonOscBefore = mock.createdOscillators.length;
+    sound.playDillonGibberish(1.1);
+    expect(mock.createdOscillators.length).toBeGreaterThanOrEqual(dillonOscBefore + 2);
+    sound.stopDillonGibberish();
+
     // Thelema chorus spawns overlapping voices and fades out cleanly
     const chorusBefore = mock.createdSources.length;
     sound.setThelemaChorusIntensity(4);

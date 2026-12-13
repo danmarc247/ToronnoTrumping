@@ -32,7 +32,7 @@ export const ANDY_RYAN_EXCHANGES: AndyRyanExchange[] = [
     dillonWeaselAttempt:
       'Right, okay, noted, no "please." Look, I really just wanted to know if utilities are included and then I have to run across Queen Street...',
     andyRelentlessCounter:
-      'Oh no you do not, stand still! "Utilities included" is the exact slogan used by the looters in Atlas Shrugged! Every kilowatt of heat in that radiator is the product of an heroic prime mover, not a municipal handout! You want warmth? Earn the wattage through uncompromising individual enterprise!',
+      'Oh no you do not, stand still! "Utilities included" is the exact slogan used by the looters in Atlas Shrugged! Every kilowatt of heat in that radiator is the product of a heroic prime mover, not a municipal handout! You want warmth? Earn the wattage through uncompromising individual enterprise!',
     dillonOverwhelmedAside:
       'I literally only asked whether the radiator works and somehow I am being compared to a fictional socialist railroad lobbyist.'
   },
@@ -178,7 +178,7 @@ export const ANDY_RYAN_EXCHANGES: AndyRyanExchange[] = [
     andyRelentlessCounter:
       'Oh, you are not pivoting to feline mysticism on my watch! Notice why the cat succeeds: zero manners, zero compromises, zero committee meetings! Now imagine YOUR bookshop run with the cold, magnificent indifference of a tabby sitting on a warm radiator! Sign the lease and embrace the sneer!',
     dillonOverwhelmedAside:
-      'Somehow Andy Ryan has managed to praise both Ayn Rand and the laziest cats in Toronto in the same breath.'
+      'Somehow Andy Ryan has managed to praise both Ayn Rand and the laziest cats in Toronno in the same breath.'
   },
   {
     id: 'andy_14_final_escape_attempt',

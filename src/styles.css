@@ -1625,6 +1625,14 @@ body.modal-overlay-open .pickup-stack {
   color: #ffe28a;
 }
 
+.dock-btn.debug-dock-right {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 58;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.75), 0 0 12px rgba(245, 197, 66, 0.28);
+}
+
 .dock-btn.debug-btn:hover,
 .dock-btn.debug-btn.active {
   border-color: #ffd45c;

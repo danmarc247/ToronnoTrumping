@@ -9,13 +9,13 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
     targetCardId: 'major_21',
     zenParadoxTitle: 'The Finger, the Moon, and One Damp Spadina Hem',
     dillonOpener:
-      'Coalbucket, I am trapped in Malkuth. Foreman Mordecai chained me to the serger for a twelve-hour shift and the red slush outside Spadina feels like the literal coagulation of the thirty-second path. How do I pierce the veil of Atu XXI?',
+      'Coalbucket, I am trapped in Malkuth. Foreman Malachi chained me to the serger for a twelve-hour shift and the red slush outside Spadina feels like the literal coagulation of the thirty-second path. How do I pierce the veil of Atu XXI?',
     coalbucketRant:
-      'Ach, Dillon, sit down and stop talking like a nineteenth-century pamphlet. There is no "veil." Put your hand on the black wool in front of you. Feel how heavy and scratchy it is. Feel the cold steel treadle under your boot and the sore ache in your thumbs. That is it! That raw, leaden, stubborn weight IS reality—not a diagram of Saturn, not the Hebrew letter Tau, not some crocodile chewing on your overtime sheet at the Spadina sweatshop. Look straight at Foreman Mordecai’s miserable brass yardstick without naming it a "cosmic boundary" and you might finally notice the door is unlocked.',
+      'Ach, Dillon, sit down and stop talking like a nineteenth-century pamphlet. There is no "veil." Put your hand on the black wool in front of you. Feel how heavy and scratchy it is. Feel the cold steel treadle under your boot and the sore ache in your thumbs. That is it! That raw, leaden, stubborn weight IS reality—not a diagram of Saturn, not the Hebrew letter Tau, not some crocodile chewing on your overtime sheet at the Spadina sweatshop. Look straight at Foreman Malachi’s miserable brass yardstick without naming it a "cosmic boundary" and you might finally notice the door is unlocked.',
     dillonReplies: [
       {
         label:
-          'Incredible… so the scratchy black wool IS the Saturnian lead of Tau, and I must confront Foreman Mordecai inside the Spadina sweatshop to unstitch Malkuth!',
+          'Incredible… so the scratchy black wool IS the Saturnian lead of Tau, and I must confront Foreman Malachi inside the Spadina sweatshop to unstitch Malkuth!',
         coalbucketComeback:
           'Mein Gott, I handed you a brick and you turned it into a cathedral. No! I meant your thumbs hurt because you have been sewing wizard robes for twelve hours! Whatever—if you are going to argue Qabalah with your foreman, at least pull your sleeves back from the needle and change your socks afterward.'
       },
@@ -90,7 +90,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
     targetCardId: 'major_18',
     zenParadoxTitle: 'Muddy Water Is Not a Prophecy',
     dillonOpener:
-      'Every time I stare into the crimson puddles, I see feral hounds wearing Foreman Mordecai’s lanyard. Is the Astral Light of Atu XVIII trying to drive me insane?',
+      'Every time I stare into the crimson puddles, I see feral hounds wearing Foreman Malachi’s lanyard. Is the Astral Light of Atu XVIII trying to drive me insane?',
     coalbucketRant:
       'You are sleep-deprived and staring into filthy runoff, Dillon—of course your tired brain paints monsters in it! Look directly at the water: it is cold, wet, crimson slush smelling faintly of rusted iron and old canal silt. Nothing more. The moment you drop your panic down by the Lower Don Canal, you stop hallucinating jackals and notice an ordinary little beetle skittering over the mud, doing its quiet business without needing Qoph or Pisces or Éliphas Lévi to explain how to walk. Breathe through your nose and look at what is actually there!',
     dillonReplies: [
@@ -482,7 +482,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
         label:
           'Self-command IS the radiant Positive Pole of Animal Magnetism! I’ll ascend Casa Loma Obsidian Bastion and cross my ankles into Sulfur!',
         coalbucketComeback:
-          'If you trip while crossing your ankles on wet castle stone, do not blame an old man who only asked you to stand up straight! Still—I am genuinely glad you are done slouching for Foreman Mordecai.'
+          'If you trip while crossing your ankles on wet castle stone, do not blame an old man who only asked you to stand up straight! Still—I am genuinely glad you are done slouching for Foreman Malachi.'
       }
     ]
   },
@@ -834,7 +834,7 @@ export const DISBAR_CHANNEL_POSTS: DisbarChannelPost[] = [
     badge: 'NIGHT SERGER',
     timestamp: '23:46',
     content:
-      'Foreman Mordecai said the ankle-deep red liquid seeping under the Spadina loading dock "builds Saturnian character" and refused to buy us rubber mats. My left boot squelches in D-minor.'
+      'Foreman Malachi said the ankle-deep red liquid seeping under the Spadina loading dock "builds Saturnian character" and refused to buy us rubber mats. My left boot squelches in D-minor.'
   },
   {
     channel: 'sweatshop-venting',
@@ -850,7 +850,7 @@ export const DISBAR_CHANNEL_POSTS: DisbarChannelPost[] = [
     badge: 'SPADINA ACOLYTE',
     timestamp: '23:54',
     content:
-      '@Coalbucket "Walk out the front door" = astral projection out of Malkuth through Path 32! Brilliant! As soon as I solve Mordecai’s Saturnian riddle I’ll break the loom trance!',
+      '@Coalbucket "Walk out the front door" = astral projection out of Malkuth through Path 32! Brilliant! As soon as I solve Malachi’s Saturnian riddle I’ll break the loom trance!',
     relatedCardId: 'major_21'
   },
   {
@@ -863,7 +863,7 @@ export const DISBAR_CHANNEL_POSTS: DisbarChannelPost[] = [
   },
   {
     channel: 'sweatshop-venting',
-    author: 'ForemanMordecai',
+    author: 'ForemanMalachi',
     badge: 'SPADINA MANAGEMENT',
     timestamp: '00:03',
     content:
@@ -875,7 +875,7 @@ export const DISBAR_CHANNEL_POSTS: DisbarChannelPost[] = [
     badge: 'CAPE CUTTER',
     timestamp: '01:12',
     content:
-      'Somebody microwaved an unfeathered street-chicken piece in the sweatshop breakroom and summoned a low-grade piscean fog that ruined six satin hoods. HR blamed "unaligned Mercury."'
+      'Somebody microwaved an unfeathered street-chicken piece in the sweatshop breakroom and summoned a low-grade Piscean fog that ruined six satin hoods. HR blamed "unaligned Mercury."'
   },
   {
     channel: 'sweatshop-venting',
@@ -893,7 +893,7 @@ export const SWEATSHOP_HR_MEMOS: string[] = [
   'HR MEMO #03 — BREAKROOM MICROWAVE INCIDENT: Do NOT heat scavenged unfeathered street-chicken pieces in the second-floor microwave. Tuesday’s poultry steam opened a minor Pisces rift and stained fourteen ceremonial velvet cowls.',
   'HR MEMO #04 — PROHIBITION OF DISBAR DURING SERGING: Checking messages from cranky German elders while operating high-speed arcane sewing machines is strictly forbidden. "Direct perception" does not exempt employees from hem-quota targets.',
   'HR MEMO #05 — OVERGARMENT STAR-COUNT AUDITS: Every hooded cloak shipped to the Financial District must contain exactly 418 hand-stitched stars. Acolytes caught substituting 417 stars and calling it "ironic Thelema" will be docked two poultry vouchers.',
-  'HR MEMO #06 — FOREMAN MORDECAI’S MONOCLE: Staring directly into Foreman Mordecai’s monocle in hopes of inducing Puységur’s magnetic somnambulism to escape shift duties has been reclassified as Time Theft.',
+  'HR MEMO #06 — FOREMAN MALACHI’S MONOCLE: Staring directly into Foreman Malachi’s monocle in hopes of inducing Puységur’s magnetic somnambulism to escape shift duties has been reclassified as Time Theft.',
   'HR MEMO #07 — PROPER USE OF CHALK-LINES: Tailoring chalk is for black wool bolts only—NOT for drawing protective pentagrams around your sewing stool or banishing middle management.',
   'HR MEMO #08 — MORALE & AMOR FATI: Management has posted Nietzsche’s doctrine of Amor Fati above the time-clock. Please love your fate quietly and at a minimum speed of six velvet sleeves per hour.',
   'HR MEMO #09 — UNAUTHORIZED ENLIGHTENMENT: Achieving liberation from the Wheel of Samsara, crossing the Abyss, or attaining Knowledge and Conversation of your Holy Guardian Angel does NOT constitute valid two weeks’ notice.',

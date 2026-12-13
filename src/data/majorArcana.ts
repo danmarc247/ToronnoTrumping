@@ -43,11 +43,11 @@ export const MAJOR_ARCANA: TarotCard[] = [
       x: -66,
       z: 42,
       summary:
-        'Foreman Mordecai refuses to clock Dillon out of his twelve-hour Spadina shift until he proves he understands the final letter Tau and the heavy Saturnian knot binding Earth to the Astral Foundation.',
+        'Foreman Malachi refuses to clock Dillon out of his twelve-hour Spadina shift until he proves he understands the final letter Tau and the heavy Saturnian knot binding Earth to the Astral Foundation.',
       steps: [
         {
           id: 'm21_s1',
-          description: 'Enter the Spadina Wizard-Overgarment Sweatshop and confront Foreman Mordecai beside the chanting looms.',
+          description: 'Enter the Spadina Wizard-Overgarment Sweatshop and confront Foreman Malachi beside the chanting looms.',
           hint: 'The sweatshop sits directly west of Spadina Avenue at (-66, 42), smelling of damp wool and managerial admonition.'
         },
         {
@@ -57,7 +57,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
         },
         {
           id: 'm21_s3',
-          description: 'Answer Mordecai’s Saturnian examination to break the trance of the twelve-hour shift and claim Atu XXI: The Universe.',
+          description: 'Answer Malachi’s Saturnian examination to break the trance of the twelve-hour shift and claim Atu XXI: The Universe.',
           hint: 'Recall the Hebrew letter Tau, the planet Saturn, and the path climbing from Malkuth (10) to Yesod (9).'
         }
       ],
@@ -67,19 +67,19 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Lay the chalk-line across the black wool bolt and name the true nature of the thirty-second path from Malkuth.',
       riddleQuestion:
-        'Foreman Mordecai snaps his brass yardstick. "Before I clock you out of Malkuth, pass this Thelemapedia check: On what exact date was Aleister Crowley initiated into the Hermetic Order of the Golden Dawn in London, taking the motto Frater Perdurabo?"',
+        'Foreman Malachi snaps his brass yardstick. "Before I clock you out of Malkuth, pass this Thelemapedia check: On what exact date was Aleister Crowley initiated into the Hermetic Order of the Golden Dawn in London, taking the motto Frater Perdurabo?"',
       riddleChoices: [
         {
           label: 'November 18, 1898, in the Isis-Urania Temple',
           correct: true,
           response:
-            'Mordecai’s monocle fogs over. The loom needles halt in unison, and Atu XXI: The Universe slides out from beneath a stack of unfinished sleeves.'
+            'Malachi’s monocle fogs over. The loom needles halt in unison, and Atu XXI: The Universe slides out from beneath a stack of unfinished sleeves.'
         },
         {
           label: 'April 8, 1904, in the Boulaq Museum',
           correct: false,
           response:
-            'Mordecai snaps his ruler. "That is Cairo and Liber AL, not his Golden Dawn initiation. Check Thelemapedia and try again."'
+            'Malachi snaps his ruler. "That is Cairo and Liber AL, not his Golden Dawn initiation. Check Thelemapedia and try again."'
         },
         {
           label: 'October 12, 1907, at Boleskine House',
@@ -1579,7 +1579,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
       source: 'Thus Spoke Zarathustra, Part I: "On the Thousand and One Goals"'
     },
     personalInsight:
-      'Climbing the northern escarpment to Casa Loma’s obsidian ramparts, Dillon sees all of crimson Toronno spread out like a chessboard of wet asphalt. He wasn’t born to be a subject of Foreman Mordecai—every citizen of the New Aeon is a sovereign sitting on their own cube of stone.',
+      'Climbing the northern escarpment to Casa Loma’s obsidian ramparts, Dillon sees all of crimson Toronno spread out like a chessboard of wet asphalt. He wasn’t born to be a subject of Foreman Malachi—every citizen of the New Aeon is a sovereign sitting on their own cube of stone.',
     primaryAspect: 'will',
     secondaryAspect: 'matter',
     quest: {
@@ -1993,7 +1993,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
             'The Child laughs so brightly the red mist recoils. "If zero stayed asleep, there would be no stars, no coffee, and no Toronno! Look again at Liber AL I:28."'
         },
         {
-          label: '0 = 99, the exact number of chicken pieces required to bribe Foreman Mordecai.',
+          label: '0 = 99, the exact number of chicken pieces required to bribe Foreman Malachi.',
           correct: false,
           response:
             '"Deliciously absurd, Acolyte, almost Fool-worthy! Yet seek the true equation of Nuit and Hadit: None, and Two."'

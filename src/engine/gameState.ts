@@ -19,6 +19,7 @@ import {
 } from '../data/secretQuests';
 import { BUILDINGS, PLAYER_START_POS, WORLD_BOUNDS, getBuildingById, getDistrictAt } from '../data/worldMap';
 import { computeEconomyProgress, getDynamicBookPrice, getDynamicProducePrice } from '../data/economyPricing';
+import { BUILD_NUMBER } from '../buildInfo';
 import type {
   BrowserEngineMode,
   BuildingId,
@@ -35,7 +36,9 @@ import type {
 } from '../types/game';
 
 const SAVE_KEY = 'toronno_trumping_save_v1';
+const SAVE_BACKUP_KEY = 'toronno_trumping_save_v1_backup';
 const SAVE_SLOTS_KEY = 'toronno_trumping_slots_v1';
+const SAVE_SLOTS_BACKUP_KEY = 'toronno_trumping_slots_v1_backup';
 
 export const SAVE_SLOT_IDS = ['slot_1', 'slot_2', 'slot_3', 'slot_4', 'slot_5', 'slot_6'] as const;
 export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number];
@@ -128,11 +131,28 @@ function sanitizeNumberRecord(value: unknown, fallback: Record<string, number>, 
 
 export function normalizeSaveState(parsed: unknown): SaveState | null {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
-  const rawObj = parsed as Record<string, unknown>;
-  const p = parsed as Partial<SaveState>;
-  // Forward & backward compatible: accept version >= 1, or legacy saves lacking version that carry phase/collectedCardIds
+  // Unwrap legacy or exported wrapper envelopes ({ state: ... }, { save: ... }, { data: ... })
+  let candidate = parsed as Record<string, unknown>;
+  if (
+    candidate.version === undefined &&
+    candidate.phase === undefined &&
+    !Array.isArray(candidate.collectedCardIds)
+  ) {
+    const inner = candidate.state ?? candidate.save ?? candidate.data;
+    if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
+      candidate = inner as Record<string, unknown>;
+    }
+  }
+  const rawObj = candidate;
+  const p = candidate as Partial<SaveState>;
+  // Forward & backward compatible: accept version >= 1, or legacy saves lacking version that carry phase/collectedCardIds/playerX
   const hasValidVersion = typeof p.version === 'number' && Number.isFinite(p.version) && p.version >= 1;
-  const looksLikeLegacySave = p.version === undefined && (typeof p.phase === 'string' || Array.isArray(p.collectedCardIds));
+  const looksLikeLegacySave =
+    p.version === undefined &&
+    (typeof p.phase === 'string' ||
+      Array.isArray(p.collectedCardIds) ||
+      typeof p.playerX === 'number' ||
+      typeof p.totalStepsInBlood === 'number');
   if (!hasValidVersion && !looksLikeLegacySave) return null;
   const defaults = createInitialSaveState();
   const rawSettingsObj =
@@ -185,12 +205,32 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
 
   const completedSecretQuestIds = sanitizeUniqueStrings(p.completedSecretQuestIds, []);
   const completedSecretSet = new Set(completedSecretQuestIds);
+  const activeSecretQuestId =
+    typeof p.activeSecretQuestId === 'string' &&
+    getSecretQuestById(p.activeSecretQuestId) &&
+    !completedSecretSet.has(p.activeSecretQuestId)
+      ? p.activeSecretQuestId
+      : null;
+  const startedSecretQuestIds = sanitizeUniqueStrings(
+    activeSecretQuestId ? [...(Array.isArray(p.startedSecretQuestIds) ? p.startedSecretQuestIds : []), activeSecretQuestId] : p.startedSecretQuestIds,
+    []
+  );
+  const resolvedPhase: GamePhase = isGamePhase(p.phase) ? p.phase : defaults.phase;
+  const dillonStoreRented =
+    typeof p.dillonStoreRented === 'boolean'
+      ? p.dillonStoreRented
+      : resolvedPhase === 'modern_toronto';
 
   // Preserve unknown future fields (and future settings keys) so forward/backward schema evolution never breaks saves.
   const normalizedBase = {
     ...rawObj,
     version: 1 as const,
-    phase: isGamePhase(p.phase) ? p.phase : defaults.phase,
+    schemaBuild:
+      typeof (rawObj as { schemaBuild?: unknown }).schemaBuild === 'number' &&
+      Number.isFinite((rawObj as { schemaBuild?: number }).schemaBuild)
+        ? (rawObj as { schemaBuild: number }).schemaBuild
+        : BUILD_NUMBER,
+    phase: resolvedPhase,
     playerX,
     playerZ,
     currentBuildingId,
@@ -231,23 +271,25 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
               typeof c.catId === 'string' &&
               typeof c.name === 'string'
           )
+          .map((c) => ({
+            ...c,
+            locationLabel: typeof c.locationLabel === 'string' ? c.locationLabel : 'Toronno Streets',
+            caption: typeof c.caption === 'string' ? c.caption : 'Spotted along the crimson cobblestones.',
+            fed: typeof c.fed === 'boolean' ? c.fed : false,
+            spottedAt: typeof c.spottedAt === 'string' ? c.spottedAt : '3:33 AM'
+          }))
           .slice(0, 40)
       : [],
     dreamBookstoreName:
       typeof p.dreamBookstoreName === 'string' && p.dreamBookstoreName.trim().length > 0
         ? p.dreamBookstoreName.trim().slice(0, 64)
         : defaults.dreamBookstoreName,
-    dillonStoreRented: typeof p.dillonStoreRented === 'boolean' ? p.dillonStoreRented : false,
+    dillonStoreRented,
     pirateRadioOn: typeof p.pirateRadioOn === 'boolean' ? p.pirateRadioOn : defaults.pirateRadioOn,
     answeredPayphoneIds: sanitizeUniqueStrings(p.answeredPayphoneIds, []),
     readMarginaliaIds: sanitizeUniqueStrings(p.readMarginaliaIds, []),
-    activeSecretQuestId:
-      typeof p.activeSecretQuestId === 'string' &&
-      getSecretQuestById(p.activeSecretQuestId) &&
-      !completedSecretSet.has(p.activeSecretQuestId)
-        ? p.activeSecretQuestId
-        : null,
-    startedSecretQuestIds: sanitizeUniqueStrings(p.startedSecretQuestIds, []),
+    activeSecretQuestId,
+    startedSecretQuestIds,
     metSecretEntityIds: sanitizeUniqueStrings(p.metSecretEntityIds, []),
     completedSecretQuestIds,
     unlockedSecretBookIds: sanitizeUniqueStrings(p.unlockedSecretBookIds, []),
@@ -404,7 +446,17 @@ export class GameStore {
   public saveToStorage(): void {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+        const payload = JSON.stringify({ ...this.state, schemaBuild: BUILD_NUMBER });
+        // Keep previous known-good save in rolling backup key before overwriting primary
+        const prev = localStorage.getItem(SAVE_KEY);
+        if (prev && prev.length > 20) {
+          try {
+            localStorage.setItem(SAVE_BACKUP_KEY, prev);
+          } catch {
+            // Ignore quota on backup write
+          }
+        }
+        localStorage.setItem(SAVE_KEY, payload);
       }
     } catch {
       // Ignore storage quota / private mode issues
@@ -412,33 +464,48 @@ export class GameStore {
   }
 
   public loadFromStorage(): SaveState | null {
-    try {
-      if (typeof localStorage === 'undefined') return null;
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return null;
-      return normalizeSaveState(JSON.parse(raw));
-    } catch {
-      return null;
+    if (typeof localStorage === 'undefined') return null;
+    for (const key of [SAVE_KEY, SAVE_BACKUP_KEY]) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const normalized = normalizeSaveState(JSON.parse(raw));
+        if (normalized) return normalized;
+      } catch {
+        // Try backup key if primary save JSON was truncated or corrupted
+      }
     }
+    return null;
   }
 
   private readAllSlotRecords(): Partial<Record<SaveSlotId, SaveSlotRecord>> {
-    try {
-      if (typeof localStorage === 'undefined') return {};
-      const raw = localStorage.getItem(SAVE_SLOTS_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw) as Partial<Record<SaveSlotId, SaveSlotRecord>>;
-      if (!parsed || typeof parsed !== 'object') return {};
-      return parsed;
-    } catch {
-      return {};
+    if (typeof localStorage === 'undefined') return {};
+    for (const key of [SAVE_SLOTS_KEY, SAVE_SLOTS_BACKUP_KEY]) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as Partial<Record<SaveSlotId, SaveSlotRecord>>;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      } catch {
+        // Try backup slot bank if primary JSON was corrupted
+      }
     }
+    return {};
   }
 
   private writeAllSlotRecords(records: Partial<Record<SaveSlotId, SaveSlotRecord>>): void {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(records));
+        const payload = JSON.stringify(records);
+        const prev = localStorage.getItem(SAVE_SLOTS_KEY);
+        if (prev && prev.length > 2) {
+          try {
+            localStorage.setItem(SAVE_SLOTS_BACKUP_KEY, prev);
+          } catch {
+            // Ignore backup quota issues
+          }
+        }
+        localStorage.setItem(SAVE_SLOTS_KEY, payload);
       }
     } catch {
       // Ignore storage quota / private mode issues

@@ -270,10 +270,10 @@ describe('Toronno Trumping — Full DOM UI Integration Walkthrough', () => {
     root.querySelector<HTMLElement>('[data-action="close-modal"]')!.click();
 
     // 8. Progressive Altar Barter (Kensington Wax-Foundry)
-    // Progress is now 2 (1 card + 1 book) -> 2 + floor(2/2) = 3 progressive items shown!
+    // Early game stays intentionally compact (2 modest items until progress >= 3!)
     for (let i = 0; i < 4; i++) store.logSweatshopShift();
     ui.openAltar('wax_foundry');
-    expect(root.querySelectorAll('[data-action="buy-item"]')).toHaveLength(3);
+    expect(root.querySelectorAll('[data-action="buy-item"]')).toHaveLength(2);
     const buyBtn = root.querySelector<HTMLButtonElement>('[data-action="buy-item"]:not([disabled])');
     expect(buyBtn).not.toBeNull();
     buyBtn!.click();

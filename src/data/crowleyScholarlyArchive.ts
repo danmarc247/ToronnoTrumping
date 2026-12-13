@@ -1156,7 +1156,7 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
     archiveId: 'hermetic_library',
     bookTheme: 'true_will_ethics',
     footnote: 'Summarizes Crowley\'s argument in Chapter XLVIII that the New Aeon transfers sovereign responsibility from herd institutions to the individual.',
-    dillonMarginNote: 'Four words to remember whenever Foreman Mordecai snaps his brass yardstick.',
+    dillonMarginNote: 'Four words to remember whenever Foreman Malachi snaps his brass yardstick.',
     relatedCards: ['major_4', 'major_20']
   },
 

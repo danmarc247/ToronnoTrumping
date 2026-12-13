@@ -32,49 +32,49 @@ export interface DynamicPriceQuote {
 
 export const ECONOMY_TIERS: readonly EconomyTier[] = [
   {
-    id: 'peak_inflation',
-    label: 'Peak Toronno Inflation',
-    multiplier: 1.75,
+    id: 'quiet_neighbourhood',
+    label: 'Quiet Neighbourhood Shelf',
+    multiplier: 0.75,
     minScore: 0,
-    description: 'Early night markup hits hard until shopkeepers know your face. Earn poultry or run midnight errands to get started.',
-    dillonReaction: 'Toronno inflation is unbelievable tonight. I have to haul half a crate of street poultry just to afford one paperback.',
-    accentColor: '#e85d68'
+    description: 'Only a couple of modest starter picks are out early in the night at friendly neighbourhood prices.',
+    dillonReaction: 'Not bad at all for a couple of modest early-night picks. Give them an hour and the artisanal markups will probably triple.',
+    accentColor: '#6be3b0'
   },
   {
-    id: 'late_night_markdown',
-    label: 'Late-Night Markdown',
-    multiplier: 1.40,
-    minScore: 3,
-    description: 'Clerks recognize your wet boots from a couple wards over and trim the steepest surcharges.',
-    dillonReaction: 'Still pricey, though at least the sticker shock no longer makes my knees buckle.',
-    accentColor: '#e89b5a'
-  },
-  {
-    id: 'midnight_regular',
-    label: 'Midnight Regular Rate',
-    multiplier: 1.15,
-    minScore: 10,
-    description: 'Word travels fast along Queen and Spadina. Regulars get close to the honest shelf price.',
-    dillonReaction: 'Now we are talking. Walking six wards in red puddles finally earned a civilized price tag.',
-    accentColor: '#e8c468'
-  },
-  {
-    id: 'night_regular_discount',
-    label: 'Toronno Night-Regular Discount',
-    multiplier: 0.90,
-    minScore: 20,
-    description: 'Known across the midnight avenues. Clerks quietly knock ten percent off the cover price.',
-    dillonReaction: 'They actually knocked money off the cover price for me. Maybe Toronno has a soft spot under the wet brick.',
+    id: 'midnight_standard',
+    label: 'Standard Midnight Shelf',
+    multiplier: 1.0,
+    minScore: 4,
+    description: 'More crates and rare print runs roll out onto the tables at full downtown sticker price.',
+    dillonReaction: 'More shelves just opened up, and the sticker prices definitely noticed.',
     accentColor: '#8ad492'
   },
   {
-    id: 'arcane_patron',
-    label: 'Arcane Patron Discount',
-    multiplier: 0.70,
+    id: 'artisanal_curated',
+    label: 'Artisanal Curated Markup',
+    multiplier: 1.25,
+    minScore: 11,
+    description: 'Rare occult folios and small-batch heirloom greens appear with a proud twenty-five percent boutique surcharge.',
+    dillonReaction: 'Every time they roll out another rare crate, the chalk price tags creep up another five dollars.',
+    accentColor: '#e8c468'
+  },
+  {
+    id: 'boutique_surge',
+    label: 'Boutique Toronno Surge',
+    multiplier: 1.5,
+    minScore: 22,
+    description: 'Word is out that a dedicated collector is browsing the wards. Curated stock expands alongside steep midnight markups.',
+    dillonReaction: 'They literally saw my damp coat coming down the block and added a fifty percent "curatorial fee."',
+    accentColor: '#e89b5a'
+  },
+  {
+    id: 'peak_gentrification',
+    label: 'Peak Toronno Gentrification',
+    multiplier: 1.8,
     minScore: 34,
-    description: 'Every bookseller and grocer in Toronno keeps a warm mug ready and gives you the deep patron discount.',
-    dillonReaction: 'Thirty percent off across the whole city. At these prices I might finally clear out every midnight print run.',
-    accentColor: '#6be3b0'
+    description: 'Full back-room vaults and ultra-rare artisanal crates are unlocked at wildly extravagant Toronno boutique prices.',
+    dillonReaction: 'Peak Toronno gentrification. Every rare shelf is open now, priced like a downtown condo.',
+    accentColor: '#e85d68'
   }
 ];
 

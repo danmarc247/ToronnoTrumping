@@ -352,7 +352,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Remarkable! Just as I finished sketching a scarab in my leather notebook, you stepped off Bloor Street carrying a bronze Egyptian amulet and damp crimson cuffs—pure acausal synchronicity!',
     ramblingTheory:
-      'Toronno is not suffering from a flood; it is undergoing collective individuation! The obsidian ROM crystal is an eruption of the Self, the red tide is the alchemical *rubedo* leaking onto the sidewalk, and every grumpy Coalbucket message on your Disbar phone is obviously an eruption of your unintegrated Shadow—wearing German spectacles.',
+      'Toronno is not suffering from a flood; it is undergoing collective individuation! The obsidian ROM crystal is an eruption of the Self, the red tide is the alchemical rubedo leaking onto the sidewalk, and every grumpy Coalbucket message on your Disbar phone is obviously an eruption of your unintegrated Shadow—wearing German spectacles.',
     questNudge:
       'Enter the ROM Crystal Vault nearby to meet Atu II, The Priestess—Gimel, the silver-veiled bridge of the anima crossing the Abyss.',
     dillonAttempt:
@@ -406,7 +406,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Do not look at me, tailor—look at your fractured reflection inside that red puddle! That misrecognition is the very birth of your ego, stitched together out of crooked signifiers!',
     ramblingTheory:
-      'The unconscious is structured like a Spadina garment invoice! What you call "the Tarot" is merely the Symbolic Order chasing the lost *objet petit a*—which in Toronno happens to resemble an unfeathered chicken drumstick that slips through your fingers every time you try to name it. Meanwhile, the Real is simply the cold water seeping into your socks!',
+      'The unconscious is structured like a Spadina garment invoice! What you call "the Tarot" is merely the Symbolic Order chasing the lost objet petit a—which in Toronno happens to resemble an unfeathered chicken drumstick that slips through your fingers every time you try to name it. Meanwhile, the Real is simply the cold water seeping into your socks!',
     questNudge:
       'Peer into the St. Lawrence Star-Cistern, where the Queen of Cups—Water of Water—mirrors every illusion in veiled, shimmering stillness.',
     dillonAttempt:
@@ -460,7 +460,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Good evening, young tailor! You may keep that scuffed brass sewing thimble in your pocket—neither purely inside your mind nor merely a piece of Toronno scrap, it is your transitional object!',
     ramblingTheory:
-      'A city does not need a *perfect* sky—it only needs a "good-enough" holding environment! When Queen’s Park fails just slightly—drizzling red mist instead of sunny morning—it gives weary tailors room to play, draw Tarot diagrams, and grow real skin without collapsing into false compliance beneath Foreman Malachi’s clock.',
+      'A city does not need a perfect sky—it only needs a "good-enough" holding environment! When Queen’s Park fails just slightly—drizzling red mist instead of sunny morning—it gives weary tailors room to play, draw Tarot diagrams, and grow real skin without collapsing into false compliance beneath Foreman Malachi’s clock.',
     questNudge:
       'Begin at the base of the Tree inside the Sweatshop with Atu XXI, The Universe—Tau, Malkuth—the good-enough material world where every initiation takes root.',
     dillonAttempt:
@@ -545,7 +545,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Follow the Lower Don Crimson Canal toward Atu XVIII, The Moon—Qoph, Pisces—walking steadily between the twin towers through the flowing twilight fringe.',
     dillonAttempt:
-      'Professor James, your "stream of consciousness" and *Varieties of Religious Experience* echo Crowley’s scientific illuminism—testing mystical states by their real fruit—',
+      'Professor James, your "stream of consciousness" and Varieties of Religious Experience echo Crowley’s scientific illuminism—testing mystical states by their real fruit—',
     interruption:
       'Hold everything—did my brother Henry send you out here to critique my comma placement?! Tell Henry my sentences flow just fine and his coat lapels are way too narrow!',
     dillonSigh:
@@ -630,7 +630,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Step inside the Distillery Alchemical Crucible for Atu XIV, Art—Samekh, Sagittarius—where fire and water dissolve and coagulate into one living current.',
     dillonAttempt:
-      'Your *panta rhei* and hidden harmony of opposites are the very soul of Solve et Coagula in Atu XIV Art—the Arrow shot straight through—',
+      'Your panta rhei and hidden harmony of opposites are the very soul of Solve et Coagula in Atu XIV Art—the Arrow shot straight through—',
     interruption:
       'Hush! You tried to pronounce "Ephesus" while stepping over a curb! One must speak in dark riddles by copper kilns, not sound like an enthusiastic tour guide!',
     dillonSigh:
@@ -707,11 +707,11 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Careful of the glass dust on my workbench, friend—it is bad for the lungs, though splendid for polishing telescope lenses in the red mist off Dundas.',
     ramblingTheory:
-      'People curse the red liquid in the street or pray to jealous sky-monarchs to drain it! Demonstrate it *more geometrico*: there is only one infinite Substance—*Deus sive Natura*—expressed under Thought and Extension. That noodle steam drifting out of Chinatown, that wet cobblestone, and your aching tailor-back are all necessary modes of the same divine architecture!',
+      'People curse the red liquid in the street or pray to jealous sky-monarchs to drain it! Demonstrate it more geometrico: there is only one infinite Substance—Deus sive Natura—expressed under Thought and Extension. That noodle steam drifting out of Chinatown, that wet cobblestone, and your aching tailor-back are all necessary modes of the same divine architecture!',
     questNudge:
       'Walk east to Allan Gardens Glass-House for Atu VI, The Lovers—Zain—where divided polarities rush back into geometric, intellectual love of the One.',
     dillonAttempt:
-      'Master Baruch, your *amor Dei intellectualis* resolves dualism in the exact spirit of Liber AL I:29—"For I am divided for love’s sake, for the chance of union"—',
+      'Master Baruch, your amor Dei intellectualis resolves dualism in the exact spirit of Liber AL I:29—"For I am divided for love’s sake, for the chance of union"—',
     interruption:
       'Wait—are those reading spectacles on your nose?! Good grief, who ground that concave bevel—a blacksmith?! Take them off before my professional pride suffers an affective passion!',
     dillonSigh:
@@ -734,7 +734,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Fourteen minutes past midnight—precisely on schedule as I round Osgoode Hall’s wrought-iron cow-gates! Set your pocket watch by my gait, young tailor.',
     ramblingTheory:
-      'You hold a drumstick and ask what it is *in itself*? We can NEVER know the noumenal Chicken-in-Itself! We know only phenomenal poultry filtered through the a priori forms of Space, Time, and twelve Categories—plus a fair bit of Spadina grease! Yet never compromise universal duty: act only on that maxim whereby you can will every tailor to keep dry socks!',
+      'You hold a drumstick and ask what it is in itself? We can NEVER know the noumenal Chicken-in-Itself! We know only phenomenal poultry filtered through the a priori forms of Space, Time, and twelve Categories—plus a fair bit of Spadina grease! Yet never compromise universal duty: act only on that maxim whereby you can will every tailor to keep dry socks!',
     questNudge:
       'Step inside Osgoode Hall of Ma’at for Atu VIII, Adjustment—Lamed, Libra—where cosmic law weighs every deed with uncompromising crystalline exactness.',
     dillonAttempt:
@@ -761,7 +761,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Splendid velvet cloak—though kindly show me the sensory impression corresponding to this mysterious "Self" you claim is wearing it! All I see is a bundle of damp perceptions.',
     ramblingTheory:
-      'Every time the 504 streetcar splashes past Adelaide, you suppose one event *necessarily causes* wet trousers! Nonsense—you only observe constant conjunction and let habit fill in the glue! Tomorrow the puddle could leap upward and sing Scottish ballads—unlikely, perhaps, yet logic cannot forbid Fortune’s wheel from spinning backward.',
+      'Every time the 504 streetcar splashes past Adelaide, you suppose one event necessarily causes wet trousers! Nonsense—you only observe constant conjunction and let habit fill in the glue! Tomorrow the puddle could leap upward and sing Scottish ballads—unlikely, perhaps, yet logic cannot forbid Fortune’s wheel from spinning backward.',
     questNudge:
       'Stroll northwest to Bay Street’s Obsidian Necropolis and find Broker Peh for Atu X, Fortune—Kaph, Jupiter—the spinning wheel of probability, custom, and sudden turning.',
     dillonAttempt:
@@ -815,7 +815,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Should I step over this Church Street puddle, or stand still until morning? Step over it, you will regret it; stay dry, you will also regret it—both lead to melancholy!',
     ramblingTheory:
-      'The Hegelian professors at Old College think life is a tidy system of footnotes, forgetting that existence is lived *forward* in trembling subjectivity! Look at St. James’s black spire: dead habit attends Sunday pews out of aesthetic boredom, while the true individual leaps straight into the absurd—and still manages to look like an ordinary tax-collector buying groceries.',
+      'The Hegelian professors at Old College think life is a tidy system of footnotes, forgetting that existence is lived forward in trembling subjectivity! Look at St. James’s black spire: dead habit attends Sunday pews out of aesthetic boredom, while the true individual leaps straight into the absurd—and still manages to look like an ordinary tax-collector buying groceries.',
     questNudge:
       'Step inside St. James Secret Nave for Atu V, The Hierophant—Vau—where living inward initiation breathes inside the ancient stone nail of tradition.',
     dillonAttempt:
@@ -869,7 +869,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Do not utter a vague metaphysical noun near my chalk diagram, tailor! The world is everything that is the case—and right now the case is wet red pavement at Dundas & University.',
     ramblingTheory:
-      'Ninety percent of occult confusion comes from bewitchment of our intelligence by means of language! Wizards treat "The Abyss" like a municipal subway stop instead of a grammatical limit. My *Tractatus* cuts clean through nonsense like a steel sword—and once you climb the ladder of propositions, kick the ladder away and keep silent!',
+      'Ninety percent of occult confusion comes from bewitchment of our intelligence by means of language! Wizards treat "The Abyss" like a municipal subway stop instead of a grammatical limit. My Tractatus cuts clean through nonsense like a steel sword—and once you climb the ladder of propositions, kick the ladder away and keep silent!',
     questNudge:
       'Climb The Citadel for the Ace of Swords—Root of the Powers of Air—the razor blade inscribed with Thelema that severs false grammar from crystalline Silence.',
     dillonAttempt:
@@ -923,13 +923,13 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Notice the difference between labour, work, and action, young tailor: stitching endless shrouds for Malachi is mere labour, whereas building a free city square where citizens actually speak is political action.',
     ramblingTheory:
-      'Most people expect cosmic evil to wear horns and breathe sulphur like that dragon in the Distillery—yet the real danger in Spadina’s twelve-hour sweatshop is sheer *thoughtlessness*! Clerks following memos without ever pausing to think what they are doing to another human’s midnight. True natality—the miracle of beginning something genuinely new—happens only when we refuse to stop thinking.',
+      'Most people expect cosmic evil to wear horns and breathe sulphur like that dragon in the Distillery—yet the real danger in Spadina’s twelve-hour sweatshop is sheer thoughtlessness! Clerks following memos without ever pausing to think what they are doing to another human’s midnight. True natality—the miracle of beginning something genuinely new—happens only when we refuse to stop thinking.',
     questNudge:
       'Return to Spadina’s looming workhouse for the Three of Disks—Works, Mars in Capricorn—where disciplined constructive craft replaces blind, thoughtless toil.',
     dillonAttempt:
       'Dr. Arendt, your concept of natality—every newcomer bearing the power to begin anew—resonates deeply with both Nietzsche’s Child and Crowley’s Three of Disks—',
     interruption:
-      'Hold on—did you seriously let a Harbourfront gull steal half a pickled herring off your coat pocket while we were discussing the *vita activa*?! Guard your pockets, Dillon!',
+      'Hold on—did you seriously let a Harbourfront gull steal half a pickled herring off your coat pocket while we were discussing the vita activa?! Guard your pockets, Dillon!',
     dillonSigh:
       'I lost a pocket snack to a gull during a seminar on civic responsibility. Toronno humbles everyone equally.',
     quote:
@@ -1012,7 +1012,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Walk southeast to St. James Secret Nave and speak with Friar Vau for the Six of Disks—Success, Moon in Taurus—where measured balance turns noble craft into earthly harmony.',
     dillonAttempt:
-      'Your *eudaimonia* through habitual craft fits Tiphareth in Assiah—Six of Disks—where golden equilibrium expresses itself in concrete—',
+      'Your eudaimonia through habitual craft fits Tiphareth in Assiah—Six of Disks—where golden equilibrium expresses itself in concrete—',
     interruption:
       'Hold on, slow down half a pace! Your stride is 0.74 metres while mine is 0.68—how can we establish a proper peripatetic Golden Mean if you keep loping ahead like an undisciplined colt?!',
     dillonSigh:
@@ -1089,11 +1089,11 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Why sprint up the northern escarpment sweating wool and worrying about seventy-eight cards, friend? The water flows downhill without a single committee meeting, and still fills Lake Aleister.',
     ramblingTheory:
-      'The Toronno that can be mapped on a clipboard is not the eternal Toronno! Foreman Malachi shouts for twelve hours and produces only torn hems; the sage practices *wu wei*—unforced action—letting the mist curl, the lantern burn, and the Nine of Cups fill by itself until nothing is left undone.',
+      'The Toronno that can be mapped on a clipboard is not the eternal Toronno! Foreman Malachi shouts for twelve hours and produces only torn hems; the sage practices wu wei—unforced action—letting the mist curl, the lantern burn, and the Nine of Cups fill by itself until nothing is left undone.',
     questNudge:
       'Drift southeast down to the Harbourfront Chapel of Shapes & Miracles and visit Dr. Franz-Anton Mesmer for the Nine of Cups—Happiness, Jupiter in Pisces—where every chalice overflows effortlessly.',
     dillonAttempt:
-      'Master Laozi, Aleister Crowley actually translated the *Tao Teh King* himself and linked *wu wei* directly to True Will moving without friction—',
+      'Master Laozi, Aleister Crowley actually translated the Tao Teh King himself and linked wu wei directly to True Will moving without friction—',
     interruption:
       'Shh! Look—my water-buffalo just sat down squarely across Forest Hill Ravensgate and refuses to budge! Help me coax him off the cobblestones, and stop reciting chapters—he gets drowsy after Verse 12!',
     dillonSigh:
@@ -1170,7 +1170,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Halt beside the ravine balustrade, initiate! Observe how the Astral Light pools like dark mercury beneath Rosedale’s stone bridge—ready to obey any sovereign Will that dares command it!',
     ramblingTheory:
-      'Before my *Dogme et Rituel de la Haute Magie*, half of Europe treated the Tarot like a tavern pastime! I revealed the twenty-two Hebrew letters binding the Trumps to the Tree of Life, and explained how Mesmer’s fluid is none other than the Azoth—the universal magnetic agent. Remember the fourfold Sphinx: To Know, To Will, To Dare, and To Keep Silent!',
+      'Before my Dogme et Rituel de la Haute Magie, half of Europe treated the Tarot like a tavern pastime! I revealed the twenty-two Hebrew letters binding the Trumps to the Tree of Life, and explained how Mesmer’s fluid is none other than the Azoth—the universal magnetic agent. Remember the fourfold Sphinx: To Know, To Will, To Dare, and To Keep Silent!',
     questNudge:
       'Head southwest to the Lower Don Crimson Canal and speak with Vespera for Atu XIII, Death—Nun, Scorpio—where stale forms shed their husks so new life can rise.',
     dillonAttempt:
@@ -1195,7 +1195,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     relatedArcanaId: 'swords_2',
     relatedArcanaName: 'Two of Swords',
     greeting:
-      'Behold the eastern viaduct glowing through the fog, tailor! You are witnessing the World-Spirit (*Weltgeist*) riding a nocturnal subway car from abstract immediacy into concrete self-consciousness!',
+      'Behold the eastern viaduct glowing through the fog, tailor! You are witnessing the World-Spirit (Weltgeist) riding a nocturnal subway car from abstract immediacy into concrete self-consciousness!',
     ramblingTheory:
       'Every contradiction in Toronno sublates itself into a higher unity! Thesis: dry socks. Antithesis: ankle-deep crimson street slush. Synthesis: a philosophically fortified boot that comprehends moisture as a necessary moment of Absolute Spirit! The Owl of Minerva spreads its wings only with the falling of the dusk—which explains why this city has been dusk since 1998.',
     questNudge:
@@ -1224,7 +1224,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'You stand upon the easternmost clearing of the Bluffs, tailor—thrown into Toronno without having asked to be thrown—yet still gossiping about ordinary beings while forgetting the Question of Being itself!',
     ramblingTheory:
-      'When your Spadina sewing needle works smoothly, it is quietly *ready-to-hand*; only when the thread snaps at 2 a.m. does the needle leap out as starkly *present-at-hand* and shatter your sleepy absorption in "the They"! So too does this endless red midnight smash our cosy small-talk like Atu XVI, forcing *Dasein* to face its own authentic horizon.',
+      'When your Spadina sewing needle works smoothly, it is quietly ready-to-hand; only when the thread snaps at 2 a.m. does the needle leap out as starkly present-at-hand and shatter your sleepy absorption in "the They"! So too does this endless red midnight smash our cosy small-talk like Atu XVI, forcing Dasein to face its own authentic horizon.',
     questNudge:
       'Walk southwest to Bay Street’s Obsidian Necropolis and find Broker Peh for Atu XVI, The Tower—Peh, Mars—where the lightning of Shiva’s Eye shatters false shelter.',
     dillonAttempt:
@@ -1249,9 +1249,9 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     relatedArcanaId: 'disks_4',
     relatedArcanaName: 'Four of Disks',
     greeting:
-      'Stand beside this warm brick kiln for one minute, tailor—I am recording social facts! Notice how even six loud acolytes arguing over lager generate measurable *collective effervescence*!',
+      'Stand beside this warm brick kiln for one minute, tailor—I am recording social facts! Notice how even six loud acolytes arguing over lager generate measurable collective effervescence!',
     ramblingTheory:
-      'Psychologists blame everything on private neuroses, missing how a city’s shared rituals hold fragile mortals together! When twelve-hour garment shifts tear apart neighbourly solidarity, modern *anomie* floods the avenues faster than crimson slush—whereas shared sacred symbols fortify the civic square like the four sturdy towers of the Four of Disks.',
+      'Psychologists blame everything on private neuroses, missing how a city’s shared rituals hold fragile mortals together! When twelve-hour garment shifts tear apart neighbourly solidarity, modern anomie floods the avenues faster than crimson slush—whereas shared sacred symbols fortify the civic square like the four sturdy towers of the Four of Disks.',
     questNudge:
       'Climb northwest to Casa Loma Obsidian Bastion and speak with Archon Tzaddi for the Four of Disks—Power, Sun in Capricorn—where structured order anchors earthly stability.',
     dillonAttempt:
@@ -1311,7 +1311,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     dillonAttempt:
       'Emperor Marcus, that inner citadel untouched by external chaos echoes Crowley’s silent stillness in Four of Swords—Jupiter bringing lucid order to—',
     interruption:
-      'Wait—please do not read over my shoulder! These *Meditations* were private journal notes to myself; I never intended half of Toronno’s ferry commuters to quote them on coffee mugs!',
+      'Wait—please do not read over my shoulder! These Meditations were private journal notes to myself; I never intended half of Toronno’s ferry commuters to quote them on coffee mugs!',
     dillonSigh:
       'Even a Roman emperor gets embarrassed when you peek at his midnight notebook.',
     quote:
@@ -1359,7 +1359,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Listen! Did you hear that tiny silver bell chime inside the ferry shelter? That is an astral telegram precipitated straight from the Himalayas onto the Humber pier—pay no attention to the loose tram wire overhead!',
     ramblingTheory:
-      'Materialist doctors scoff at Mesmer’s fluid and call the Akashic Ether a fairy tale! Yet open *Isis Unveiled* beside Lake Aleister at midnight and you will see one unbroken Secret Doctrine running from ancient Alexandria straight through the Tarot’s Princess of Cups—turning mist into visionary crystal before the skeptics can finish lighting their spectacles.',
+      'Materialist doctors scoff at Mesmer’s fluid and call the Akashic Ether a fairy tale! Yet open Isis Unveiled beside Lake Aleister at midnight and you will see one unbroken Secret Doctrine running from ancient Alexandria straight through the Tarot’s Princess of Cups—turning mist into visionary crystal before the skeptics can finish lighting their spectacles.',
     questNudge:
       'Journey northeast to Allan Gardens Hermetic Glass-House and visit Zain & Solve for the Princess of Cups—Earth of Water—drawing clear crystalline forms out of twilight fog.',
     dillonAttempt:
@@ -1529,7 +1529,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Walk southwest to Queen’s Park and visit the Silent Busker (Hoor-paar-kraat) for the Ace of Disks—Root of the Powers of Earth—where grounded reality takes tangible, unshakeable form.',
     dillonAttempt:
-      'Mr. Locke, starting with a clean *tabula rasa* before inscribing one’s own True Will echoes Crowley’s "Method of Science" and the living disk of the Ace of Disks—',
+      'Mr. Locke, starting with a clean tabula rasa before inscribing one’s own True Will echoes Crowley’s "Method of Science" and the living disk of the Ace of Disks—',
     interruption:
       'Excuse me—did you lock your sweatshop door before wandering all the way out to Dupont East? No property consent without a sturdy latch, young man—here, buy a brass deadbolt!',
     dillonSigh:
@@ -1560,7 +1560,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     interruption:
       'AHA! You heard that raccoon hiss behind the brick pile! Without a sovereign covenant, even Leslieville wildlife descends into a state of nature! Stand behind my umbrella!',
     dillonSigh:
-      'The author of *Leviathan* is currently negotiating a social contract with an unimpressed Leslieville raccoon.',
+      'The author of Leviathan is currently negotiating a social contract with an unimpressed Leslieville raccoon.',
     quote:
       'And the life of man, solitary, poor, nasty, brutish, and short.',
     quoteAuthor: 'Thomas Hobbes (Leviathan, Chapter XIII)'
@@ -1579,11 +1579,11 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Ah, a Spadina tailor with dust on his knees and seventy-eight cards to claim! Tell me, young prince: is it better for an initiate to be loved by Foreman Malachi, or feared by Bay Street?',
     ramblingTheory:
-      'Naive idealists study how Toronno *ought* to behave and immediately lose their boots in a storm-drain! A shrewd strategist watches how fortune actually shifts—combining the lion’s nerve with the fox’s cunning—so he never falls into the hollow, spiteful trap of the Five of Swords.',
+      'Naive idealists study how Toronno ought to behave and immediately lose their boots in a storm-drain! A shrewd strategist watches how fortune actually shifts—combining the lion’s nerve with the fox’s cunning—so he never falls into the hollow, spiteful trap of the Five of Swords.',
     questNudge:
       'Travel northwest to Yonge-Dundas Pan-Crossroads and challenge Barnaby the Pan-Barker for the Five of Swords—Defeat, Venus in Aquarius—outsmarting spiteful games before they trap you.',
     dillonAttempt:
-      'Signor Machiavelli, your pairing of *virtù* and *fortuna* resembles how an adept meets Venus in Aquarius—Five of Swords—with cold realism rather than self-pity—',
+      'Signor Machiavelli, your pairing of virtù and fortuna resembles how an adept meets Venus in Aquarius—Five of Swords—with cold realism rather than self-pity—',
     interruption:
       'Hush! Never explain your stratagem aloud within earshot of harbour gulls! One of those birds works for the Medici—or possibly City Hall licensing!',
     dillonSigh:
@@ -1637,7 +1637,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Head southeast to Harbourfront and ascend The Citadel to meet Brother Tahuti for the Knight of Swords—Fire of Air—whose swift, fearless wit slices straight through solemn nonsense.',
     dillonAttempt:
-      'Monsieur Voltaire, Crowley actually loved puncturing pompous occultists with razor satire too—especially in *The Book of Lies*, matching the lightning rush of Knight of Swords—',
+      'Monsieur Voltaire, Crowley actually loved puncturing pompous occultists with razor satire too—especially in The Book of Lies, matching the lightning rush of Knight of Swords—',
     interruption:
       'Splendid! Though if you quote one more Latin motto before fetching me a forty-first cup of black coffee, I shall publish a devastating three-act farce starring your pointed hat!',
     dillonSigh:

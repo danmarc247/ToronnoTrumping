@@ -395,7 +395,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     quote: {
       text: 'There is no grace: there is no guilt: this is the Law: DO WHAT THOU WILT!',
       author: 'Aleister Crowley',
-      source: 'The Vision and the Voice (Liber 418), 14th Aethyr (VTA)'
+      source: 'Liber XLIV: The Mass of the Phoenix (The Book of Lies, Ch. 44)'
     },
     aspects: { will: 1, fluid: 1 }
   },
@@ -1001,8 +1001,8 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'A city that widened its rails by two stubborn inches and then lost a footrace to poultry deserves its own chapter in Liber 777.',
     quote: {
-      text: 'Stability is change, and the Charioteer holds fast his reins though the road crawl beneath the iron wheels.',
-      author: 'Aleister Crowley',
+      text: 'Stability is change, and the Charioteer holds no reins as the four sphinxes draw the car forward.',
+      author: 'Aleister Crowley (paraphrase)',
       source: 'The Book of Thoth, Atu VII Commentary'
     },
     aspects: { matter: 1, silence: 1 }
@@ -1115,7 +1115,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Basketball played on top of hidden arctic ice while five hundred orange pizza ovens outpace hockey glory since 1967. Toronno sports lore is pure Atu X Fortune.',
     quote: {
-      text: 'Visitas interiora terrae rectificando invenies occultum lapidem.',
+      text: 'Visita interiora terrae rectificando invenies occultum lapidem.',
       author: 'Basilius Valentinus',
       source: 'V.I.T.R.I.O.L. Alchemical Motto (Atu XIV Art)'
     },
@@ -1134,9 +1134,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Twenty-two years to dine at every vegetarian kitchen in the city, one year per Major Trump. I am currently stuck on year one, mostly lentil soup and sesame bagels.',
     quote: {
-      text: 'The earth is the throne of the Ace, and daily bread is no mean sacrament.',
-      author: 'Meister Eckhart',
-      source: 'German Sermons (on daily attention)'
+      text: 'If the only prayer you ever say in your entire life is thank you, it will be enough.',
+      author: 'Meister Eckhart (attributed)',
+      source: 'Rhineland Sermons (on daily gratitude)'
     },
     aspects: { matter: 2 }
   },

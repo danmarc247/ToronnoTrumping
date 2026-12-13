@@ -458,7 +458,169 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const sharedDoorArchGeo = new THREE.TorusGeometry(1.35, 0.28, 6, 12, Math.PI);
   const sharedSconceArmGeo = new THREE.BoxGeometry(0.14, 0.42, 0.35);
   const sharedPortalRingGeo = new THREE.RingGeometry(1.18, 1.32, 36);
+  const sharedEntryCircleGeo = new THREE.PlaneGeometry(1, 1);
   const sharedHouseFallbackGeo = new THREE.BoxGeometry(1, 1, 1);
+
+  type EntryCircleKind = 'sanctuary' | 'bookstore' | 'produce' | 'parlour' | 'house' | 'thelema';
+  const entryCircleMatCache = new Map<EntryCircleKind, THREE.MeshBasicMaterial>();
+  const animatedEntryCircles: { mesh: THREE.Mesh; baseScale: number; phase: number; speed: number }[] = [];
+
+  const getEntryCircleMat = (kind: EntryCircleKind): THREE.MeshBasicMaterial => {
+    const cached = entryCircleMatCache.get(kind);
+    if (cached) return cached;
+    const palette: Record<EntryCircleKind, { stroke: string; glow: string; fill: string }> = {
+      sanctuary: { stroke: '#f7d27a', glow: 'rgba(247, 210, 122, 0.42)', fill: 'rgba(247, 210, 122, 0.14)' },
+      bookstore: { stroke: '#ffb85c', glow: 'rgba(255, 184, 92, 0.44)', fill: 'rgba(255, 184, 92, 0.14)' },
+      produce: { stroke: '#6be697', glow: 'rgba(107, 230, 151, 0.44)', fill: 'rgba(107, 230, 151, 0.15)' },
+      parlour: { stroke: '#cca0ff', glow: 'rgba(204, 160, 255, 0.42)', fill: 'rgba(204, 160, 255, 0.14)' },
+      house: { stroke: '#88c8ff', glow: 'rgba(136, 200, 255, 0.4)', fill: 'rgba(136, 200, 255, 0.13)' },
+      thelema: { stroke: '#ff526b', glow: 'rgba(255, 82, 107, 0.48)', fill: 'rgba(255, 82, 107, 0.16)' }
+    };
+    const colors = palette[kind];
+    let tex: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        const cx = 64;
+        const cy = 64;
+        // Soft radial portal aura
+        const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 60);
+        grad.addColorStop(0, colors.fill);
+        grad.addColorStop(0.68, colors.glow);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+
+        // Outer double threshold circle + cardinal ticks
+        ctx.strokeStyle = colors.stroke;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 43, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 43, cy + Math.sin(a) * 43);
+          ctx.lineTo(cx + Math.cos(a) * 52, cy + Math.sin(a) * 52);
+          ctx.stroke();
+        }
+
+        // Distinct center emblem per building/shop category
+        ctx.lineWidth = 2.6;
+        ctx.fillStyle = colors.stroke;
+        if (kind === 'sanctuary') {
+          // 8-point Hermetic star
+          ctx.beginPath();
+          for (let i = 0; i < 16; i++) {
+            const a = (i * Math.PI) / 8 - Math.PI / 2;
+            const r = i % 2 === 0 ? 24 : 9.5;
+            if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        } else if (kind === 'bookstore') {
+          // Open book emblem
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 12);
+          ctx.quadraticCurveTo(cx - 13, cy - 18, cx - 24, cy - 10);
+          ctx.lineTo(cx - 24, cy + 14);
+          ctx.quadraticCurveTo(cx - 12, cy + 8, cx, cy + 15);
+          ctx.quadraticCurveTo(cx + 12, cy + 8, cx + 24, cy + 14);
+          ctx.lineTo(cx + 24, cy - 10);
+          ctx.quadraticCurveTo(cx + 13, cy - 18, cx, cy - 12);
+          ctx.moveTo(cx, cy - 12);
+          ctx.lineTo(cx, cy + 15);
+          ctx.stroke();
+        } else if (kind === 'produce') {
+          // Organic botanical leaf emblem
+          ctx.beginPath();
+          ctx.moveTo(cx - 18, cy + 16);
+          ctx.quadraticCurveTo(cx - 20, cy - 16, cx + 18, cy - 18);
+          ctx.quadraticCurveTo(cx + 18, cy + 18, cx - 18, cy + 16);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - 20, cy + 18);
+          ctx.lineTo(cx + 12, cy - 12);
+          ctx.stroke();
+        } else if (kind === 'parlour') {
+          // Crescent moon & salon star
+          ctx.beginPath();
+          ctx.arc(cx - 3, cy, 18, 0.55, Math.PI * 2 - 0.55, false);
+          ctx.arc(cx + 6, cy, 14, Math.PI * 2 - 0.85, 0.85, true);
+          ctx.closePath();
+          ctx.stroke();
+        } else if (kind === 'house') {
+          // Warm hearth lantern diamond
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 21);
+          ctx.lineTo(cx + 15, cy);
+          ctx.lineTo(cx, cy + 21);
+          ctx.lineTo(cx - 15, cy);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Thelema crimson hexagram / 93 emblem
+          for (const rot of [0, Math.PI]) {
+            ctx.beginPath();
+            for (let i = 0; i < 3; i++) {
+              const a = rot - Math.PI / 2 + (i * Math.PI * 2) / 3;
+              const px = cx + Math.cos(a) * 23;
+              const py = cy + Math.sin(a) * 23;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+        tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+      }
+    }
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex ?? undefined,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    entryCircleMatCache.set(kind, mat);
+    return mat;
+  };
+
+  const createAnimatedEntryCircle = (
+    kind: EntryCircleKind,
+    diameter = 3.0,
+    phase = 0
+  ): THREE.Mesh => {
+    const mesh = new THREE.Mesh(sharedEntryCircleGeo, getEntryCircleMat(kind));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.scale.set(diameter, diameter, 1);
+    mesh.userData.noBatch = true;
+    animatedEntryCircles.push({
+      mesh,
+      baseScale: diameter,
+      phase,
+      speed: kind === 'thelema' ? 0.55 : kind === 'sanctuary' ? 0.36 : 0.28
+    });
+    return mesh;
+  };
 
   // Cached portal ring & glow materials (quantized to a cohesive nocturnal occult palette to slash GPU material count!)
   const portalRingMatCache = new Map<string, THREE.MeshBasicMaterial>();
@@ -1043,16 +1205,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     };
     addCollider(bCollider);
 
-    // Subtle, delicate animated arcane threshold halo on the street side
+    // Unified color-coded, animated 3D Entry Circle with category symbol (Star = Sanctuary)
     const doorPos = getBuildingDoorPosition(b);
     const portalGroup = new THREE.Group();
-    portalGroup.position.set(doorPos.x, 0.08, doorPos.z);
+    portalGroup.position.set(doorPos.x, 0.09, doorPos.z);
 
-    const ring = new THREE.Mesh(
-      sharedPortalRingGeo,
-      getPortalRingMat(b.accentColor, 0.44)
-    );
-    ring.rotation.x = -Math.PI / 2;
+    const ring = createAnimatedEntryCircle('sanctuary', 3.1, doorPortals.length * 0.65);
     portalGroup.add(ring);
 
     const archGlow = new THREE.Sprite(getPortalGlowMat(b.accentColor, 0.34));
@@ -1693,12 +1851,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     uvAttr.needsUpdate = true;
     const plaque = new THREE.Mesh(plaqueGeo, signAtlasMat);
     plaque.position.set(0, 4.35, 0);
-    signGroup.add(plaque);
+    // Invisible raycast-only hit box covering pole + plaque (zero GPU render cost because signHitMat.visible = false!)
+    const signHit = new THREE.Mesh(signHitGeo, signHitMat);
+    signHit.position.set(0, 2.4, 0);
+    signHit.userData = { interactType: 'signpost', streetLabel: label };
+    signGroup.add(plaque, signHit);
     signGroup.userData = { interactType: 'signpost', streetLabel: label };
     group.add(signGroup);
     signpostNodes.push({ label, x: sx, z: sz, mesh: signGroup });
   }
-  void signHitGeo;
   signpostPoleInst.instanceMatrix.needsUpdate = true;
   group.add(signpostPoleInst);
 
@@ -4388,8 +4549,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const glow = new THREE.Sprite(getBsGlowMat(bs.windowGlow));
     glow.position.set(0, 3.2, 0);
     glow.scale.set(9.5, 9.5, 1);
+    const bsEntryCircle = createAnimatedEntryCircle('bookstore', 2.95, bsSlotIdx * 0.7);
+    bsEntryCircle.position.set(0, 0.1, 3.85);
+    bsEntryCircle.userData = { interactType: 'bookstore', bookstoreId: bs.id };
 
-    g.add(visualGroup, glow);
+    g.add(visualGroup, glow, bsEntryCircle);
     g.userData = { interactType: 'bookstore', bookstoreId: bs.id };
     group.add(g);
     occluderMeshes.push(g);
@@ -4461,8 +4625,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const glow = new THREE.Sprite(produceSpriteMat);
     glow.position.set(0, 3.0, 0);
     glow.scale.set(8.5, 8.5, 1);
+    const psEntryCircle = createAnimatedEntryCircle('produce', 2.95, psSlotIdx * 0.9);
+    psEntryCircle.position.set(0, 0.1, 3.65);
+    psEntryCircle.userData = { interactType: 'produce', produceId: ps.id };
 
-    g.add(visualGroup, glow);
+    g.add(visualGroup, glow, psEntryCircle);
     g.userData = { interactType: 'produce', produceId: ps.id };
     group.add(g);
     occluderMeshes.push(g);
@@ -4686,12 +4853,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const dillonWindowGlow = new THREE.Sprite(dillonWindowGlowMat);
   dillonWindowGlow.position.set(4.5, 2.3, 0);
   dillonWindowGlow.scale.set(4.2, 3.6, 1);
-  const dillonPortalRing = new THREE.Mesh(
-    new THREE.RingGeometry(1.18, 1.3, 32),
-    getPortalRingMat('#f2c16b', 0.36)
-  );
-  dillonPortalRing.rotation.x = -Math.PI / 2;
+  const dillonPortalRing = createAnimatedEntryCircle('bookstore', 2.95, 2.2);
   dillonPortalRing.position.set(5.4, 0.1, 0);
+  dillonPortalRing.userData = { interactType: 'dillon_bookstore' };
   dillonBookstoreGroup.add(dillonShopShell, dillonWindowPane, dillonWindowGlow, dillonPortalRing);
   dillonBookstoreGroup.userData = { interactType: 'dillon_bookstore' };
   group.add(dillonBookstoreGroup);
@@ -4759,14 +4923,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
     const pDoor = getBuildingDoorPosition(pb);
     const pPortal = new THREE.Group();
-    pPortal.position.set(pDoor.x, 0.08, pDoor.z);
+    pPortal.position.set(pDoor.x, 0.09, pDoor.z);
     pPortal.visible = false;
-    const doubleDia = new THREE.Mesh(
-      parlourDoubleTriGeo,
-      parlourPortalRingMat
-    );
-    doubleDia.rotation.x = -Math.PI / 2;
-    pPortal.add(doubleDia);
+    const parlourCircle = createAnimatedEntryCircle('parlour', 2.95, pIdx * 0.8);
+    pPortal.add(parlourCircle);
     pPortal.userData = { interactType: 'building', buildingId: pb.id };
     group.add(pPortal);
     doorPortals.push({ building: pb, mesh: pPortal, doorX: pDoor.x, doorZ: pDoor.z });
@@ -4832,15 +4992,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const hPortal = new THREE.Group();
     hPortal.position.set(hDoor.x, 0.08, hDoor.z);
     hPortal.visible = false;
-    const hRing = new THREE.Mesh(
-      sharedPortalRingGeo,
-      housePortalRingMat
-    );
-    hRing.rotation.x = -Math.PI / 2;
+    const hCircle = createAnimatedEntryCircle('house', 2.85, hIdx * 0.55);
     const hGlow = new THREE.Sprite(getPortalGlowMat(nh.accentColor, 0.28));
     hGlow.position.y = 1.5;
     hGlow.scale.set(2.5, 2.9, 1);
-    hPortal.add(hRing, hGlow);
+    hPortal.add(hCircle, hGlow);
     hPortal.userData = { interactType: 'building', buildingId: nh.id };
     group.add(hPortal);
     doorPortals.push({ building: nh, mesh: hPortal, doorX: hDoor.x, doorZ: hDoor.z });
@@ -5723,12 +5879,41 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   questBeacon.visible = false;
   group.add(questBeacon);
 
-  // 7. NIGHT SKY STARS, ROMANTIC MOON + DRIFTING CANDLE MOTES + BURNING FINALE EMBER STORM!
+  // 7. NIGHT SKY STARS, ROMANTIC 3D NASA MOON MESH + DRIFTING CANDLE MOTES + BURNING FINALE EMBER STORM!
+  const moonGroup = new THREE.Group();
+  moonGroup.position.set(-124, 134, -308);
+  moonGroup.rotation.y = 0.36; // Point iconic Earth-facing Near Side straight at downtown Toronno
   const moonMesh = new THREE.Mesh(
     new THREE.SphereGeometry(10.5, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffeacc })
+    new THREE.MeshBasicMaterial({ color: 0xffeacc, fog: false })
   );
-  moonMesh.position.set(-124, 134, -308);
+  moonGroup.add(moonMesh);
+  const moonGlbMaterials: THREE.MeshStandardMaterial[] = [];
+  void tryAttachGlbModel('sky_moon', moonGroup, {
+    targetHeight: 23,
+    yOffset: -11.5,
+    hideFallbackChildren: true
+  }).then((attached) => {
+    if (!attached) return;
+    moonGroup.traverse((obj: THREE.Object3D) => {
+      if (obj === moonMesh) return;
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        if (!m) continue;
+        const std = m as THREE.MeshStandardMaterial;
+        std.fog = false;
+        if (std.color) std.color.setHex(0xffeacc);
+        if (std.emissive) {
+          std.emissive.setHex(0xffeacc);
+          std.emissiveIntensity = 1.22;
+        }
+        std.needsUpdate = true;
+        moonGlbMaterials.push(std);
+      }
+    });
+  });
   const moonHalo = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTexture,
@@ -5736,12 +5921,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       transparent: true,
       opacity: 0.5,
       blending: THREE.AdditiveBlending,
-      depthWrite: false
+      depthWrite: false,
+      fog: false
     })
   );
-  moonHalo.position.copy(moonMesh.position);
-  moonHalo.scale.set(58, 58, 1);
-  group.add(moonMesh, moonHalo);
+  moonHalo.position.copy(moonGroup.position);
+  moonHalo.scale.set(62, 62, 1);
+  group.add(moonGroup, moonHalo);
 
   // Drifting warm candle-sparks & romantic nocturnal incense motes across expanded 720x442m Toronno (GPU-animated!)
   const moteCount = 460;
@@ -5846,6 +6032,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     mistGroup,
     embers,
     questBeacon,
+    moonGroup,
     moonMesh,
     moonHalo,
     immaculateLadyBenchGroup,
@@ -6141,6 +6328,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         pineFoliageMat.color.setHex(isDay ? 0x245e35 : 0x121f1a);
         oakFoliageMat.color.setHex(isDay ? 0x32753d : 0x18261e);
         (moonMesh.material as THREE.MeshBasicMaterial).color.setHex(isDay ? 0xfff5c0 : 0xffeacc);
+        for (let i = 0; i < moonGlbMaterials.length; i++) {
+          const m = moonGlbMaterials[i];
+          m.color?.setHex(isDay ? 0xfff5c0 : 0xffeacc);
+          m.emissive?.setHex(isDay ? 0xfff5c0 : 0xffeacc);
+          m.emissiveIntensity = isDay ? 1.38 : 1.22;
+        }
         moonHalo.material.opacity = isDay ? 0.85 : 0.55;
 
         // Swap each gothic facade cleanly to sunlit glass (and back to its own distinct architectural facade!)
@@ -6466,6 +6659,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const runAmbientTick = ambientWorldAccum >= ambientInterval;
       if (runAmbientTick) {
         ambientWorldAccum = 0;
+        // Gently rotate & breathe all color-coded animated entry portal circles across Toronno
+        for (let i = 0; i < animatedEntryCircles.length; i++) {
+          const ec = animatedEntryCircles[i];
+          if (!ec.mesh.parent || !ec.mesh.parent.visible) continue;
+          ec.mesh.rotation.z = time * ec.speed + ec.phase;
+          const s = ec.baseScale * (1 + Math.sin(time * 2.1 + ec.phase) * 0.065);
+          ec.mesh.scale.set(s, s, 1);
+        }
       }
 
       // Distance-cull & gently stream GPU-instanced decor, 28 outer enterable houses & outer-district GLB buildings

@@ -685,6 +685,73 @@ function createObsidianMirrorTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+// =========================================================================
+// 48 UNIQUE STYLIZED MUSEUM WALL PAINTINGS (Cleveland Museum of Art CC0)
+// Strict 1-to-1 global assignment across all non-shop houses, parlours &
+// flagship sanctuaries — ZERO duplicates anywhere in Toronno!
+// (Bookstores & Produce Shops have ZERO wall pictures; wall-to-wall shelves instead.)
+// =========================================================================
+export const HOUSE_PAINTING_ASSIGNMENTS: Record<string, number[]> = {
+  // 8 Crowley Parlours (3 unique paintings each = 24)
+  parlour_clinical: [1, 13, 37],
+  parlour_clinic_london: [2, 14, 38],
+  parlour_psychical: [3, 19, 25],
+  parlour_prieure: [4, 15, 20],
+  parlour_letters: [5, 16, 39],
+  parlour_monist: [6, 21, 40],
+  parlour_heteronyms: [17, 22, 41],
+  parlour_berlin: [18, 23, 42],
+  // 20 Neighbourhood Houses (1 unique centerpiece painting over hearth each = 20)
+  house_humber_mill: [7],
+  house_humber_landing: [8],
+  house_high_park_lodge: [9],
+  house_high_park_south: [10],
+  house_roncesvalles_parlor: [11],
+  house_parkdale_garret: [12],
+  house_forest_hill_study: [24],
+  house_dupont_atelier: [26],
+  house_lawrence_observatory: [27],
+  house_st_clair_manse: [28],
+  house_eglinton_conservatory: [29],
+  house_yorkville_mews: [30],
+  house_rosedale_vicarage: [31],
+  house_danforth_lantern: [32],
+  house_riverdale_manse: [33],
+  house_pape_bindery: [34],
+  house_leslieville_kiln: [35],
+  house_bluffs_beacon: [36],
+  house_bluffs_north: [43],
+  house_beaches_boathouse: [44],
+  // 4 Flagship Gothic Sanctuaries (1 unique centerpiece painting each = 4 -> total 48/48!)
+  velvet_salon: [45],
+  casa_loma: [46],
+  osgoode_hall: [47],
+  philosopher_cloister: [48]
+};
+
+const sharedPaintingTextureCache = new Map<number, THREE.Texture>();
+const sharedPaintingLoader = new THREE.TextureLoader();
+
+function resolvePublicAssetPath(relPath: string): string {
+  const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  return `${normalizedBase}${relPath.replace(/^\//, '')}`;
+}
+
+function getSharedMuseumPaintingTexture(paintingNumber: number): THREE.Texture {
+  const cached = sharedPaintingTextureCache.get(paintingNumber);
+  if (cached) return cached;
+  const numStr = String(paintingNumber).padStart(2, '0');
+  const url = resolvePublicAssetPath('textures/paintings/painting_' + numStr + '.jpg');
+  const tex = sharedPaintingLoader.load(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  sharedPaintingTextureCache.set(paintingNumber, tex);
+  return tex;
+}
+
 function createSalonPortraitTexture(seed: number, accentHex: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -2724,7 +2791,15 @@ export function createInteriorScene(
     );
     group.add(hearth);
 
-    // Framed salon portraits along the back and side walls
+    // Unique stylized public-domain museum wall paintings (ZERO duplicates across all houses & parlours!)
+    const assignedPaintings = HOUSE_PAINTING_ASSIGNMENTS[building.id] ?? [];
+    const paintingSlots: [number, number, number, number, number, number][] = [
+      [0, 5.75, -roomD / 2 + 0.54, 2.5, 3.0, 0],
+      [-6.1, 5.15, -roomD / 2 + 0.54, 1.85, 2.35, 0],
+      [6.1, 5.15, -roomD / 2 + 0.54, 1.85, 2.35, 0],
+      [-roomW / 2 + 0.54, 5.1, -0.9, 1.9, 2.4, Math.PI / 2],
+      [roomW / 2 - 0.54, 5.1, -0.9, 1.9, 2.4, -Math.PI / 2]
+    ];
     const portraitBaseSeed = hashBuildingSeed(`portraits:${building.id}`);
     const addFramedPortrait = (
       px: number,
@@ -2733,10 +2808,17 @@ export function createInteriorScene(
       pw: number,
       ph: number,
       rotY: number,
-      idx: number
+      paintingNum: number | null,
+      fallbackIdx: number
     ): void => {
-      const tex = createSalonPortraitTexture(portraitBaseSeed + idx, building.accentColor);
-      localTextures.push(tex);
+      const tex: THREE.Texture =
+        paintingNum !== null
+          ? getSharedMuseumPaintingTexture(paintingNum)
+          : (() => {
+              const t = createSalonPortraitTexture(portraitBaseSeed + fallbackIdx, building.accentColor);
+              localTextures.push(t);
+              return t;
+            })();
       const frameGroup = new THREE.Group();
       frameGroup.position.set(px, py, pz);
       frameGroup.rotation.y = rotY;
@@ -2749,11 +2831,11 @@ export function createInteriorScene(
       frameGroup.add(frame, painting);
       group.add(frameGroup);
     };
-    addFramedPortrait(0, 5.75, -roomD / 2 + 0.54, 2.5, 3.0, 0, 0);
-    addFramedPortrait(-6.1, 5.15, -roomD / 2 + 0.54, 1.85, 2.35, 0, 1);
-    addFramedPortrait(6.1, 5.15, -roomD / 2 + 0.54, 1.85, 2.35, 0, 2);
-    addFramedPortrait(-roomW / 2 + 0.54, 5.1, -0.9, 1.9, 2.4, Math.PI / 2, 3);
-    addFramedPortrait(roomW / 2 - 0.54, 5.1, -0.9, 1.9, 2.4, -Math.PI / 2, 4);
+    assignedPaintings.forEach((paintingNum, slotIdx) => {
+      const slot = paintingSlots[slotIdx];
+      if (!slot) return;
+      addFramedPortrait(slot[0], slot[1], slot[2], slot[3], slot[4], slot[5], paintingNum, slotIdx);
+    });
 
     // Bookcases flanking both side walls
     buildBookshelf(-10.8, -5.2, 0, false, 11);
@@ -3310,6 +3392,23 @@ export function createInteriorScene(
     theme !== 'bookstore_shop' &&
     theme !== 'produce_shop'
   ) {
+    // Mount unique stylized museum wall painting in flagship gothic sanctuaries (45..48 -> all 48/48 unique!)
+    const sanctuaryPaintings = HOUSE_PAINTING_ASSIGNMENTS[building.id];
+    if (sanctuaryPaintings && sanctuaryPaintings.length > 0) {
+      const tex = getSharedMuseumPaintingTexture(sanctuaryPaintings[0]);
+      const frameGroup = new THREE.Group();
+      frameGroup.position.set(-roomW / 2 + 0.54, 5.15, -1.2);
+      frameGroup.rotation.y = Math.PI / 2;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.34, 2.84, 0.16), goldTrimMat);
+      const painting = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.0, 2.5),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      painting.position.z = 0.095;
+      frameGroup.add(frame, painting);
+      group.add(frameGroup);
+    }
+
     const furnitureAlcove = new THREE.Group();
     furnitureAlcove.position.set(-roomW * 0.32, 0, -roomD * 0.24);
     furnitureAlcove.userData.noBatch = true;
@@ -3472,10 +3571,11 @@ export function createInteriorScene(
       z: number,
       rotY: number,
       targetHeight: number,
-      maxExtent: number
+      maxExtent: number,
+      y = 0
     ) => {
       const h = new THREE.Group();
-      h.position.set(x, 0, z);
+      h.position.set(x, y, z);
       h.rotation.y = rotY;
       h.userData.noBatch = true;
       parent.add(h);
@@ -3483,21 +3583,32 @@ export function createInteriorScene(
       return h;
     };
 
-    // Checkout counter + distinct 3D clerk behind it (shared architectural focal point at north end)
+    // Checkout counter + vintage cash register + distinct 3D clerk behind it (4 professors + 4 produce clerks!)
     const counterStation = new THREE.Group();
     counterStation.position.set(0, 0, -4.4);
     placeStoreGlb(counterStation, 'prop_shop_counter', 0, 0, 0, 1.32, 3.1);
+    placeStoreGlb(counterStation, 'prop_cash_register', 0.78, 0.08, -0.18, 0.48, 0.72, 1.12);
+    const bookstoreClerks: ModelSlotId[] = [
+      'clerk_bookstore_1',
+      'clerk_bookstore_2',
+      'clerk_bookstore_3',
+      'clerk_bookstore_4'
+    ];
+    const produceClerks: ModelSlotId[] = [
+      'clerk_produce_1',
+      'clerk_produce_2',
+      'clerk_produce_3',
+      'clerk_produce_4'
+    ];
     const clerkSlot: ModelSlotId =
       theme === 'bookstore_shop'
-        ? shopSeed % 2 === 0
-          ? 'clerk_bookstore_1'
-          : 'clerk_bookstore_2'
-        : shopSeed % 2 === 0
-          ? 'clerk_produce_1'
-          : 'clerk_produce_2';
-    placeStoreGlb(counterStation, clerkSlot, 0, -1.25, 0, 1.96, 1.3);
+        ? bookstoreClerks[shopSeed % bookstoreClerks.length]
+        : produceClerks[shopSeed % produceClerks.length];
+    placeStoreGlb(counterStation, clerkSlot, 0, -1.25, 0, 1.94, 1.3);
 
     if (theme === 'bookstore_shop') {
+      placeStoreGlb(counterStation, 'prop_bookshop_lamp', -0.86, 0.05, 0.25, 0.56, 0.65, 1.12);
+      placeStoreGlb(counterStation, 'prop_bookshop_open_book', -0.12, 0.14, 0.08, 0.16, 0.52, 1.12);
       const bookChar = BOOKSTORE_CHARACTERS[building.id];
       registerStation(
         `station_clerk_${building.id}`,
@@ -3512,27 +3623,41 @@ export function createInteriorScene(
         counterStation
       );
 
-      // Floor-to-ceiling packed wooden bookshelves lining back, west, and east walls (LOTS of books!)
+      // Floor-to-ceiling packed wooden bookshelves lining back, west, and east walls (ZERO wall pictures!)
       const wallShelves: [number, number, number][] = [
-        [-7.2, -8.35, 0],
-        [-3.9, -8.35, 0],
-        [3.9, -8.35, 0],
-        [7.2, -8.35, 0],
-        [-10.2, -5.2, Math.PI / 2],
-        [-10.2, -1.6, Math.PI / 2],
-        [-10.2, 2.0, Math.PI / 2],
-        [10.2, -5.2, -Math.PI / 2],
-        [10.2, -1.6, -Math.PI / 2],
-        [10.2, 2.0, -Math.PI / 2]
+        [-7.4, -8.35, 0],
+        [-4.1, -8.35, 0],
+        [4.1, -8.35, 0],
+        [7.4, -8.35, 0],
+        [-10.2, -5.6, Math.PI / 2],
+        [-10.2, -2.1, Math.PI / 2],
+        [-10.2, 1.4, Math.PI / 2],
+        [-10.2, 4.7, Math.PI / 2],
+        [10.2, -5.6, -Math.PI / 2],
+        [10.2, -2.1, -Math.PI / 2],
+        [10.2, 1.4, -Math.PI / 2],
+        [10.2, 4.7, -Math.PI / 2]
       ];
-      for (const [sx, sz, sRot] of wallShelves) {
-        placeStoreGlb(group, 'prop_bookshop_shelf_full', sx, sz, sRot, 2.65, 2.6);
-      }
+      wallShelves.forEach(([sx, sz, sRot], idx) => {
+        const shelfSlot: ModelSlotId =
+          (idx + shopSeed) % 2 === 0 ? 'prop_bookshop_shelf_full' : 'prop_bookshop_shelf_tall';
+        placeStoreGlb(group, shelfSlot, sx, sz, sRot, 2.68, 2.7);
+      });
 
-      // Interactive West Browsing Table + Tall Book Stacks -> Browse Volumes & Buy
+      // Library ladders leaning against the back wall bookshelves
+      placeStoreGlb(group, 'prop_bookshop_ladder', -5.75, -7.55, 0.08, 2.52, 1.2);
+      placeStoreGlb(group, 'prop_bookshop_ladder', 5.75, -7.55, -0.08, 2.52, 1.2);
+
+      // Cozy club armchairs + floor lamps in the front reading nooks
+      placeStoreGlb(group, 'prop_bookshop_armchair', -7.6, 3.8, 0.65, 1.04, 1.35);
+      placeStoreGlb(group, 'prop_bookshop_armchair', 7.6, 3.8, -0.65, 1.04, 1.35);
+
+      // Interactive West Browsing Table + Open Folio + Desk Lamp + Tall Book Stacks -> Browse Volumes & Buy
       const browseStation = new THREE.Group();
       browseStation.position.set(-4.3, 0, -0.4);
       placeStoreGlb(browseStation, 'prop_bookstore_display_table', 0, 0, 0.14, 1.25, 2.4);
+      placeStoreGlb(browseStation, 'prop_bookshop_open_book', -0.42, 0.12, 0.24, 0.16, 0.56, 0.88);
+      placeStoreGlb(browseStation, 'prop_bookshop_lamp', 0.52, -0.1, -0.35, 0.54, 0.62, 0.88);
       placeStoreGlb(browseStation, 'prop_book_stack_tall', -1.45, 0.9, 0.4, 0.95, 1.2);
       placeStoreGlb(browseStation, 'prop_book_stack_tall', 1.35, -0.8, -0.5, 0.85, 1.1);
       registerStation(
@@ -3548,10 +3673,12 @@ export function createInteriorScene(
         browseStation
       );
 
-      // Interactive East Rare Lore Reading Table + Tall Stacks -> Lore & Margin Notes
+      // Interactive East Rare Lore Reading Table + Open Folio + Desk Lamp + Tall Stacks -> Lore & Margin Notes
       const loreStation = new THREE.Group();
       loreStation.position.set(4.3, 0, -0.4);
       placeStoreGlb(loreStation, 'prop_bookstore_display_table', 0, 0, -0.18, 1.25, 2.4);
+      placeStoreGlb(loreStation, 'prop_bookshop_open_book', 0.36, 0.1, -0.22, 0.16, 0.56, 0.88);
+      placeStoreGlb(loreStation, 'prop_bookshop_lamp', -0.48, -0.12, 0.4, 0.54, 0.62, 0.88);
       placeStoreGlb(loreStation, 'prop_book_stack_tall', 1.4, 0.85, -0.35, 0.98, 1.2);
       placeStoreGlb(loreStation, 'prop_book_stack_tall', -1.3, -0.85, 0.55, 0.82, 1.1);
       registerStation(
@@ -3568,10 +3695,13 @@ export function createInteriorScene(
       );
 
       // Extra cozy book stacks near entrance corners
-      placeStoreGlb(group, 'prop_book_stack_tall', -6.8, 4.4, 0.3, 0.9, 1.2);
-      placeStoreGlb(group, 'prop_book_stack_tall', 6.8, 4.4, -0.4, 0.92, 1.2);
+      placeStoreGlb(group, 'prop_book_stack_tall', -6.2, 5.2, 0.3, 0.9, 1.2);
+      placeStoreGlb(group, 'prop_book_stack_tall', 6.2, 5.2, -0.4, 0.92, 1.2);
     } else {
-      // PRODUCE SHOP: shelves of cans & jars, tiered vegetable racks, overflowing crates, clerk, AND GLOWING TOMATO!
+      // PRODUCE SHOP: wall-to-wall shelves of cans & jars, tiered vegetable racks, overflowing apple/greens/tomato crates,
+      // grocer's weighing scale, clerk, AND GLOWING TOMATO! (ZERO wall pictures!)
+      placeStoreGlb(counterStation, 'prop_produce_scale', -0.78, 0.12, 0.1, 0.18, 0.52, 1.12);
+      placeStoreGlb(counterStation, 'prop_produce_basket', -0.12, 0.08, -0.15, 0.38, 0.56, 1.12);
       const prodSpec = PRODUCE_SHOPS.find((p) => p.id === building.id);
       registerStation(
         `station_pclerk_${building.id}`,
@@ -3579,79 +3709,92 @@ export function createInteriorScene(
         2.5,
         -5.4,
         prodSpec?.clerkName ?? 'Produce Clerk',
-        'HEALTHY ORGANIC ONLY · CHECKOUT & TALK',
+        'TALK TO CLERK · ORGANIC ONLY',
         '#7be396',
         'produce',
-        'basket',
+        'trade',
         counterStation
       );
 
-      // Rustic grocery shelves packed with vintage tin cans & preserve jars along walls
+      // Rustic grocery shelves packed with vintage tin cans & artisanal preserve jars along walls
       const canShelves: [number, number, number][] = [
-        [-7.2, -8.35, 0],
-        [-3.9, -8.35, 0],
-        [3.9, -8.35, 0],
-        [7.2, -8.35, 0],
-        [-10.2, -4.8, Math.PI / 2],
-        [10.2, -4.8, -Math.PI / 2]
+        [-7.4, -8.35, 0],
+        [-4.1, -8.35, 0],
+        [4.1, -8.35, 0],
+        [7.4, -8.35, 0],
+        [-10.2, -5.2, Math.PI / 2],
+        [10.2, -5.2, -Math.PI / 2]
       ];
       for (const [cx, cz, cRot] of canShelves) {
-        placeStoreGlb(group, 'prop_produce_cans_shelf', cx, cz, cRot, 2.15, 2.2);
+        placeStoreGlb(group, 'prop_produce_cans_shelf', cx, cz, cRot, 2.2, 2.3);
       }
+      // Artisanal preserve jar shelves perched beside the back wall racks
+      placeStoreGlb(group, 'prop_produce_jars_shelf', -5.75, -8.0, 0, 1.35, 1.6);
+      placeStoreGlb(group, 'prop_produce_jars_shelf', 5.75, -8.0, 0, 1.35, 1.6);
 
-      // Tiered wooden farmers-market vegetable racks on side walls
+      // Tiered wooden farmers-market vegetable racks lining both side walls
       const vegRacks: [number, number, number][] = [
-        [-10.1, -0.6, Math.PI / 2],
-        [-10.1, 3.0, Math.PI / 2],
-        [10.1, -0.6, -Math.PI / 2],
-        [10.1, 3.0, -Math.PI / 2]
+        [-10.1, -1.6, Math.PI / 2],
+        [-10.1, 1.6, Math.PI / 2],
+        [-10.1, 4.7, Math.PI / 2],
+        [10.1, -1.6, -Math.PI / 2],
+        [10.1, 1.6, -Math.PI / 2],
+        [10.1, 4.7, -Math.PI / 2]
       ];
       for (const [rx, rz, rRot] of vegRacks) {
-        placeStoreGlb(group, 'prop_produce_veg_rack', rx, rz, rRot, 1.65, 2.2);
+        placeStoreGlb(group, 'prop_produce_veg_rack', rx, rz, rRot, 1.68, 2.2);
       }
 
-      // Interactive West Produce Crates & Veg Display -> Fill Produce Basket
+      // Interactive West Produce Crates & Veg Display (greens, apples, wicker baskets) -> Fill Produce Basket
       const cratesStation = new THREE.Group();
       cratesStation.position.set(-4.3, 0, -0.4);
       placeStoreGlb(cratesStation, 'prop_produce_veg_rack', 0, -0.7, 0.12, 1.55, 2.1);
-      placeStoreGlb(cratesStation, 'prop_produce_crate_veg', -1.25, 0.85, 0.28, 0.95, 1.35);
-      placeStoreGlb(cratesStation, 'prop_produce_crate_veg', 0.2, 1.05, -0.18, 0.92, 1.35);
-      placeStoreGlb(cratesStation, 'prop_produce_crate_veg', 1.35, 0.65, 0.42, 0.88, 1.35);
+      placeStoreGlb(cratesStation, 'prop_produce_greens_crate', -1.25, 0.85, 0.28, 0.56, 1.05);
+      placeStoreGlb(cratesStation, 'prop_produce_apples_crate', 0.18, 1.08, -0.18, 0.64, 1.05);
+      placeStoreGlb(cratesStation, 'prop_produce_crate_veg', 1.38, 0.65, 0.42, 0.92, 1.35);
+      placeStoreGlb(cratesStation, 'prop_produce_basket', -1.55, -0.35, 0.45, 0.5, 0.72);
       registerStation(
         `station_crates_${building.id}`,
         -4.3,
         2.0,
         -0.4,
         'Fresh Organic Crates',
-        'BROWSE GREENS & FILL BASKET',
+        'HEALTHY GREENS · FILL BASKET',
         '#69d494',
         'produce',
         'browse',
         cratesStation
       );
 
-      // Interactive East Canned Goods & Poultry Barter Crates -> Trade & Stamp Card
+      // Interactive East Canned Goods, Preserve Jars & Poultry Barter -> Clerk & Trade
       const tradeStation = new THREE.Group();
       tradeStation.position.set(4.3, 0, -0.4);
-      placeStoreGlb(tradeStation, 'prop_produce_cans_shelf', 0, -0.65, -0.14, 1.95, 2.0);
-      placeStoreGlb(tradeStation, 'prop_produce_crate_veg', -1.1, 0.95, -0.25, 0.92, 1.35);
-      placeStoreGlb(tradeStation, 'prop_produce_crate_veg', 1.15, 0.85, 0.35, 0.95, 1.35);
+      placeStoreGlb(tradeStation, 'prop_produce_cans_shelf', 0, -0.65, -0.14, 2.0, 2.05);
+      placeStoreGlb(tradeStation, 'prop_produce_jars_shelf', -1.2, 0.95, 0.22, 1.05, 1.35);
+      placeStoreGlb(tradeStation, 'prop_produce_greens_crate', 1.15, 0.88, -0.32, 0.56, 1.05);
+      placeStoreGlb(tradeStation, 'prop_produce_basket', 0.08, 1.12, 0.18, 0.52, 0.75);
       registerStation(
         `station_trade_${building.id}`,
         4.3,
         2.0,
         -0.4,
-        'Jars, Cans & Barter',
-        'SELL POULTRY & STAMP CARD',
+        'Basket & Checkout',
+        'PAY CASH, BARTER & STAMP CARD',
         '#f4cc70',
         'produce',
-        'trade',
+        'basket',
         tradeStation
       );
 
-      // CENTERPIECE: OMINOUSLY GLOWING RED HEIRLOOM TOMATO UNDER A GLASS CLOCHE!
+      // Extra overflowing organic crates flanking the front entrance
+      placeStoreGlb(group, 'prop_produce_apples_crate', -6.8, 4.6, 0.32, 0.64, 1.05);
+      placeStoreGlb(group, 'prop_produce_greens_crate', 6.8, 4.6, -0.28, 0.58, 1.05);
+
+      // CENTERPIECE: OMINOUSLY GLOWING RED HEIRLOOM TOMATO UNDER A GLASS CLOCHE (flanked by heirloom tomato crates!)
       const tomatoStation = new THREE.Group();
       tomatoStation.position.set(0, 0, -0.45);
+      placeStoreGlb(tomatoStation, 'prop_produce_tomato_crate', -1.25, 0.25, 0.28, 0.52, 0.95);
+      placeStoreGlb(tomatoStation, 'prop_produce_tomato_crate', 1.25, 0.25, -0.28, 0.52, 0.95);
       const pedBase = new THREE.Mesh(
         new THREE.CylinderGeometry(0.58, 0.72, 1.02, 12),
         new THREE.MeshStandardMaterial({ color: 0x2a1419, roughness: 0.78 })

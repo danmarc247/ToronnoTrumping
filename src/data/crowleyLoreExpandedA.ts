@@ -422,9 +422,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'babalon_cl_5',
-      topicTag: 'Liber XV Gnostic Mass & No Grace, No Guilt',
+      topicTag: 'Liber XLIV Mass of the Phoenix & No Grace, No Guilt',
       dillonSpeech:
-        'The line in Crowley’s Liber XV, the Gnostic Mass—"There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!"—strips away centuries of anxious moral bookkeeping and harmonizes directly with Nietzsche’s innocence of becoming, turning even a damp night on Queen West into—',
+        'The line in Crowley’s Liber XLIV, The Mass of the Phoenix—"There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!"—strips away centuries of anxious moral bookkeeping and harmonizes directly with Nietzsche’s innocence of becoming, turning even a damp night on Queen West into—',
       npcInterrupt:
         'Into a party, provided you stop standing near the coat rack like an apologetic tax collector! Take off that soggy wool scarf and sit down, Dillon.',
       dillonQuietNote:

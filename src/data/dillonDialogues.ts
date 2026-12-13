@@ -1371,7 +1371,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     darronCut:
       'CHARCOAL MIRROR! Dude, I stared into the blackened bottom of my buddy’s barbecue grill after six lagers and saw my future—it told me to order garlic bread, 93/93!',
     dirronCut:
-      'Dillon, bro, stop naming French barons nobody follows on Instagram! Astral Light is obviously just ring-light illumination for my late-night 418 livestream!',
+      'Dillon, bro, stop naming French barons nobody follows on Finstergram! Astral Light is obviously just ring-light illumination for my late-night 418 livestream!',
     duroonCut:
       'My Magic Mirror is the cleanest, blackest charcoal you’ve ever seen, folks—zero smudges, tremendous Astral Light, when I look into it I see the greatest Magus in Toronno staring right back!',
     dollonCut:

@@ -255,6 +255,7 @@ type ActiveModal =
       checkoutSummary: { items: string[]; note: string; hadTomato: boolean } | null;
       feedback: string | null;
       tomatoSpecialId: string | null;
+      clerkStep?: 0 | 1 | 2;
       objectedToPrice?: boolean;
     }
   | { kind: 'payphone'; spotId: string; callIdx: number; step: 0 | 1 | 2 }
@@ -864,16 +865,25 @@ export class GameUI {
         if (!item.el.isConnected || !item.textEl.isConnected) return;
         item.el.style.opacity = '1';
         item.el.style.transform = 'translateY(0)';
+        const speakerHeader = (item.el.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
+        const isDillonVoice =
+          item.el.classList.contains('dillon-followup-thought') ||
+          /^dillon\b/i.test(speakerHeader) ||
+          /^dillon\s*:/i.test(item.fullText);
         const words = item.fullText.split(/\s+/);
         if (words.length <= 2) {
           item.textEl.textContent = item.fullText;
           revealIndex(idx + 1);
           return;
         }
+        const stepMs = Math.max(24, Math.min(44, Math.round(1280 / Math.max(8, words.length))));
+        if (isDillonVoice) {
+          const dillonDur = Math.min(1.65, Math.max(0.42, (words.length * stepMs) / 1000));
+          this.sound.playDillonGibberish?.(dillonDur);
+        }
         item.textEl.classList.add('is-typing');
         let wordIdx = 0;
         let pauseTicks = 0;
-        const stepMs = Math.max(24, Math.min(44, Math.round(1280 / Math.max(8, words.length))));
         const iv = window.setInterval(() => {
           if (!item.textEl.isConnected) {
             window.clearInterval(iv);
@@ -886,7 +896,7 @@ export class GameUI {
           wordIdx++;
           item.textEl.textContent = words.slice(0, wordIdx).join(' ');
           const w = words[wordIdx - 1] ?? '';
-          if (wordIdx === 1 || wordIdx % 3 === 1 || /[.!?:;]$/.test(w)) {
+          if (!isDillonVoice && (wordIdx === 1 || wordIdx % 3 === 1 || /[.!?:;]$/.test(w))) {
             this.sound.playTextRevealTick?.(tickStyle);
           }
           if (/[.!?]["”’]?$/.test(w) && wordIdx < words.length) {
@@ -896,6 +906,7 @@ export class GameUI {
             window.clearInterval(iv);
             item.textEl.textContent = item.fullText;
             item.textEl.classList.remove('is-typing');
+            if (isDillonVoice) this.sound.stopDillonGibberish?.();
             revealIndex(idx + 1);
           }
         }, stepMs);
@@ -921,7 +932,7 @@ export class GameUI {
       this.modal.kind === 'secret_entity' ||
       this.modal.kind === 'quest_mouse' ||
       (this.modal.kind === 'payphone' && this.modal.step === 1) ||
-      (this.modal.kind === 'bookstore' && this.modal.tab === 'shopkeeper' && (this.modal.shopStep ?? 0) === 0) ||
+      (this.modal.kind === 'bookstore' && this.modal.tab === 'shopkeeper') ||
       (this.modal.kind === 'produce' && this.modal.tab === 'trade');
 
     if (isSpokenModal) {
@@ -946,6 +957,7 @@ export class GameUI {
         this.root.querySelectorAll<HTMLElement>('.dialog-bottom-box .rpg-dialog-card, .modal-box .rpg-dialog-card')
       );
       let lineEl: HTMLElement | null = null;
+      let primaryIsDillon = false;
       for (const card of dialogCards) {
         const speakerLabel = (card.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
         if (/^dillon\b/i.test(speakerLabel)) continue;
@@ -953,6 +965,19 @@ export class GameUI {
         if (candidate && (candidate.textContent ?? '').trim().length > 2) {
           lineEl = candidate;
           break;
+        }
+      }
+      // If only Dillon is speaking on this beat (e.g. Dillon's own spoken reply/sigh), use Dillon's distinct voice!
+      if (!lineEl) {
+        for (const card of dialogCards) {
+          const speakerLabel = (card.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
+          if (!/^dillon\b/i.test(speakerLabel)) continue;
+          const candidate = card.querySelector<HTMLElement>('.rpg-dialog-line:not(.quiet)');
+          if (candidate && (candidate.textContent ?? '').trim().length > 2) {
+            lineEl = candidate;
+            primaryIsDillon = true;
+            break;
+          }
         }
       }
       if (!lineEl) {
@@ -963,14 +988,18 @@ export class GameUI {
 
       const fullText = (lineEl.textContent ?? '').trim();
       const followups = this.collectSequentialFollowups(lineEl);
-      const sig = `spoken|${this.modal.kind}|${speakerId}|${fullText}|${followups.map((f) => f.fullText).join('|')}`;
+      const sig = `spoken|${this.modal.kind}|${primaryIsDillon ? 'dillon' : speakerId}|${fullText}|${followups.map((f) => f.fullText).join('|')}`;
       if (sig === this.lastSpokenSignature) return;
       this.lastSpokenSignature = sig;
       this.stopNpcTypewriter();
 
       // Brisk natural game speech cadence (~10-11ms/char, capped ~1.4s)
       const durSec = Math.min(1.45, Math.max(0.36, fullText.length * 0.0115));
-      this.sound.playNpcGibberish?.(speakerId, durSec);
+      if (primaryIsDillon) {
+        this.sound.playDillonGibberish?.(durSec);
+      } else {
+        this.sound.playNpcGibberish?.(speakerId, durSec);
+      }
 
       if (this.isHeadlessTestEnv() || fullText.length <= 4) return;
 
@@ -1505,7 +1534,8 @@ export class GameUI {
     const s = this.store.state;
     const progress = s.collectedCardIds.length + s.ownedBookIds.length + s.ownedProduceIds.length;
     const pool = hideOwned ? items.filter((item) => !ownedIds.has(item.id)) : items;
-    const limit = Math.min(pool.length, 2 + Math.floor(progress / 2));
+    // Start with very few items early (2 modest picks) and expand stock gradually as the night progresses
+    const limit = Math.min(pool.length, progress < 3 ? 2 : 2 + Math.floor((progress - 1) / 2));
 
     let hash = 2166136261;
     for (let i = 0; i < shopSeedKey.length; i++) {
@@ -1519,26 +1549,21 @@ export class GameUI {
       }
       return h >>> 0;
     };
+    const getBasePrice = (x: T): number => {
+      const rec = x as unknown as { dollarDisplay?: string; priceTag?: string };
+      return parseBaseDollar(rec.dollarDisplay ?? rec.priceTag ?? '$24', 24);
+    };
+    // Sort by price tier first (modest picks appear early, pricier luxury stock rolls out later!)
     const ordered = [...pool].sort((a, b) => {
       const aOwned = ownedIds.has(a.id) ? 1 : 0;
       const bOwned = ownedIds.has(b.id) ? 1 : 0;
       if (aOwned !== bOwned) return aOwned - bOwned;
+      const aBucket = Math.floor(getBasePrice(a) / 6);
+      const bBucket = Math.floor(getBasePrice(b) / 6);
+      if (aBucket !== bBucket) return aBucket - bBucket;
       return fnvMix(hash, a.id) - fnvMix(hash, b.id);
     });
     const shown = ordered.slice(0, limit);
-    // Ensure early shops always include at least one starter-friendly affordable pick (<= $24 base) when unowned
-    if (progress < 4 && shown.length > 0) {
-      const getBasePrice = (x: T): number => {
-        const rec = x as unknown as { dollarDisplay?: string; priceTag?: string };
-        return parseBaseDollar(rec.dollarDisplay ?? rec.priceTag ?? '$99', 99);
-      };
-      if (!shown.some((item) => getBasePrice(item) <= 24)) {
-        const affordable = ordered.find((item) => !ownedIds.has(item.id) && getBasePrice(item) <= 24);
-        if (affordable && !shown.includes(affordable)) {
-          shown[shown.length - 1] = affordable;
-        }
-      }
-    }
     return { shown, totalCount: items.length, unownedCount: pool.length };
   }
 
@@ -1591,8 +1616,13 @@ export class GameUI {
     for (let i = 0; i < produceId.length; i++) {
       shopHash = (shopHash * 31 + produceId.charCodeAt(i)) >>> 0;
     }
+    // Hold back the Red-Level Tomato joke until later in the game so early produce visits stay wholesome!
+    const tomatoJokeUnlocked =
+      this.store.state.collectedCardIds.length >= 4 || this.store.state.ownedProduceIds.length >= 2;
     const showTomatoSpecial =
-      unownedTomatoes.length > 0 && (forceTomato || (this.produceVisitCounter + shopHash) % 4 === 0);
+      tomatoJokeUnlocked &&
+      unownedTomatoes.length > 0 &&
+      (forceTomato || (this.produceVisitCounter + shopHash) % 4 === 0);
     const tomatoSpecialId = showTomatoSpecial
       ? unownedTomatoes[(this.produceVisitCounter + shopHash) % unownedTomatoes.length].id
       : null;
@@ -1603,9 +1633,12 @@ export class GameUI {
       basketIds: [],
       checkoutSummary: null,
       feedback: forceTomato
-        ? 'A crimson heirloom tomato pulses beneath its glass cloche on the central pedestal. Dillon feels a cold shiver down his spine.'
+        ? tomatoJokeUnlocked
+          ? 'A crimson heirloom tomato pulses beneath its glass cloche on the central pedestal. Dillon feels a cold shiver down his spine.'
+          : 'The glass cloche on the central pedestal is still empty for now. A tiny chalk card reads: "Arriving later tonight: extremely overpriced heirloom nightshade." Dillon exhales in relief.'
         : null,
-      tomatoSpecialId
+      tomatoSpecialId,
+      clerkStep: 0
     };
     this.render();
   }
@@ -2084,19 +2117,19 @@ export class GameUI {
         caption.textContent = '';
         caption.classList.add('is-typing');
         const stepMs = Math.max(28, Math.min(48, Math.round(1500 / Math.max(8, words.length))));
+        const dillonMusingDur = Math.min(1.15, Math.max(0.45, (words.length * stepMs) / 1000));
+        this.sound.playDillonGibberish?.(dillonMusingDur);
         this.thoughtTypeTimer = window.setInterval(() => {
           if (!caption.isConnected) {
             if (this.thoughtTypeTimer !== null) {
               window.clearInterval(this.thoughtTypeTimer);
               this.thoughtTypeTimer = null;
             }
+            this.sound.stopDillonGibberish?.();
             return;
           }
           wIdx++;
           caption.textContent = words.slice(0, wIdx).join(' ');
-          if (wIdx === 1 || wIdx % 3 === 1) {
-            this.sound.playTextRevealTick?.('parchment');
-          }
           if (wIdx >= words.length) {
             if (this.thoughtTypeTimer !== null) {
               window.clearInterval(this.thoughtTypeTimer);
@@ -2505,14 +2538,14 @@ export class GameUI {
         <button class="dock-btn ${this.modal?.kind === 'settings' ? 'active' : ''}" data-action="open-settings">
           ⚙️ Menu
         </button>
-        ${
-          this.debugButtonVisible
-            ? `<button class="dock-btn debug-btn ${this.modal?.kind === 'debug' ? 'active' : ''}" data-action="open-debug" title="Open Debug Menu (Events, Buildings, Arcana, Ending, Perf)">
+      </div>
+      ${
+        this.debugButtonVisible
+          ? `<button class="dock-btn debug-btn debug-dock-right pointer-auto ${this.modal?.kind === 'debug' ? 'active' : ''}" data-action="open-debug" title="Open Debug Menu (Events, Buildings, Arcana, Ending, Perf)">
           🛠️ DEBUG
         </button>`
-            : ''
-        }
-      </div>
+          : ''
+      }
 
       ${this.showPerfHud ? this.renderPerfHudPill() : ''}
       ${this.phoneOpen ? this.renderPhone() : ''}
@@ -4368,7 +4401,7 @@ export class GameUI {
             </div>
             ${m.feedback ? `<div class="disbar-msg coalbucket" style="margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
             ${tabBody}
-            ${this.renderPlaceMicroDetailsSection(bs.id)}
+            ${activeTab === 'lore' ? this.renderPlaceMicroDetailsSection(bs.id) : ''}
           </div>
         </div>
       </div>
@@ -4592,38 +4625,63 @@ export class GameUI {
         `;
       }
     } else {
-      const objected = Boolean(m.objectedToPrice);
+      // Natural step-by-step conversation with the grumpy anti-capitalist organic produce clerk (1 calm beat at a time!)
+      const clerkStep: 0 | 1 | 2 = m.clerkStep ?? (m.objectedToPrice ? 2 : 0);
+      let dialogHtml = '';
+      if (clerkStep === 0) {
+        dialogHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:#7be396;margin-bottom:10px">
+            <div class="rpg-speaker-name"><span>🧑‍🌾 ${esc(ps.clerkName)}</span><span style="font-size:0.74rem;opacity:0.84">${esc(ps.clerkTitle)}</span></div>
+            <div class="rpg-dialog-line" style="font-family:var(--font-serif);font-size:1.02rem;line-height:1.58">“${esc(ps.clerkGreeting)}”</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn-primary" style="font-size:0.84rem;padding:7px 14px" data-action="produce-clerk-step" data-step="1">💬 "Rough shift tonight?"</button>
+              <button class="btn-secondary" style="font-size:0.84rem;padding:7px 14px" data-action="produce-object-price">🤨 "Why is this so expensive?"</button>
+            </div>
+          </div>
+        `;
+      } else if (clerkStep === 1) {
+        dialogHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:#7be396;margin-bottom:10px">
+            <div class="rpg-speaker-name"><span>🧑‍🌾 ${esc(ps.clerkName)}</span><span style="font-size:0.74rem;opacity:0.84">Sighs Heavily</span></div>
+            <div class="rpg-dialog-line" style="font-family:var(--font-serif);font-size:1.02rem;line-height:1.58">“${esc(ps.clerkAntiCapitalistLament)}”</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn-primary" style="font-size:0.84rem;padding:7px 14px" data-action="produce-object-price">🤨 "Wait—if you hate capitalism, why these prices?"</button>
+              <button class="btn-secondary" style="font-size:0.84rem;padding:7px 14px" data-action="produce-clerk-step" data-step="0">← Back</button>
+            </div>
+          </div>
+        `;
+      } else {
+        dialogHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:#7be396;margin-bottom:10px">
+            <div class="rpg-speaker-name"><span>🧑‍🌾 ${esc(ps.clerkName)}</span><span style="font-size:0.74rem;opacity:0.84">Condescending Glare</span></div>
+            <div class="rpg-dialog-line" style="font-family:var(--font-serif);font-size:1.02rem;line-height:1.58">${esc(ps.clerkPriceObjectionGlare)}</div>
+          </div>
+          <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#a8f5be;background:rgba(16,38,24,0.52);margin-bottom:10px">
+            <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.74rem;opacity:0.8">Healthy Organic Food, Overpriced</span></div>
+            <div class="rpg-dialog-line" style="font-size:0.93rem;font-style:italic;color:#dcfae4">“${esc(ps.dillonAdmirationNote)}”</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <button class="btn-primary" style="font-size:0.84rem;padding:7px 14px" data-action="produce-tab" data-tab="browse">🥬 Browse Organic Crates</button>
+            <button class="btn-secondary" style="font-size:0.84rem;padding:7px 14px" data-action="produce-clerk-step" data-step="0">↺ Chat Again</button>
+          </div>
+        `;
+      }
+
       tabBody = `
-        <div class="rpg-dialog-card" style="border-left-color:#7be396;margin-bottom:10px">
-          <div class="rpg-speaker-name"><span>🧑‍🌾 ${esc(ps.clerkName)}</span><span style="font-size:0.74rem;opacity:0.84">${esc(ps.clerkTitle)}</span></div>
-          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">${esc(ps.clerkBio)}</div>
-          <div class="rpg-dialog-line" style="font-family:var(--font-serif);font-size:1.01rem;line-height:1.58">${objected ? esc(ps.clerkPriceObjectionGlare) : `“${esc(ps.clerkAntiCapitalistLament)}”`}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            ${
-              objected
-                ? `<button class="btn-secondary" style="font-size:0.82rem;padding:6px 12px" data-action="produce-tab" data-tab="browse">🥬 Fine, Back to the Organic Crates</button>`
-                : `<button class="btn-primary" style="font-size:0.82rem;padding:6px 12px" data-action="produce-object-price">🤨 Object: "Why is this so expensive if you hate capitalism?"</button>`
-            }
+        ${dialogHtml}
+        <details class="lore-disclosure" style="margin-top:8px">
+          <summary>💱 Poultry Barter, Pricing Tier (${esc(econTierLabel)} ${multiplierTag}) &amp; Stamp Card</summary>
+          <div style="margin-top:10px">
+            <div class="item-card" style="padding:10px 12px;margin-bottom:10px">
+              <div style="font-size:0.86rem;color:#d6f5df;margin-bottom:8px">Need cash for greens? Sell collected poultry for <strong>+$14 CAD</strong> each or run a quick midnight errand.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                ${curChicken > 0 ? `<button class="btn-primary" style="font-size:0.82rem;padding:6px 12px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
+                <button class="btn-secondary" style="font-size:0.82rem;padding:6px 12px" data-action="open-poultry-mission">🍗 Midnight Poultry Errand</button>
+              </div>
+            </div>
+            ${renderNightStampCardHtml(this.store.state.ownedBookIds.length + this.store.state.ownedProduceIds.length, true)}
           </div>
-        </div>
-        <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#a8f5be;background:rgba(16,38,24,0.52);margin-bottom:10px">
-          <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.74rem;opacity:0.8">Healthy Organic Produce, Totally Overpriced</span></div>
-          <div class="rpg-dialog-line" style="font-size:0.92rem;font-style:italic;color:#dcfae4">“${esc(objected ? ps.dillonAdmirationNote : `${econTier.dillonReaction} Still, the healthy organic greens look honest.`)}”</div>
-        </div>
-        <div class="item-card" style="border-color:${esc(econTier.accentColor)};padding:10px 12px;margin-bottom:10px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <strong style="color:${esc(econTier.accentColor)};font-size:0.88rem">🏷️ ${esc(econTierLabel)} (${multiplierTag})</strong>
-            <span style="font-size:0.82rem;color:var(--text-muted)">${esc(econTier.description)}</span>
-          </div>
-        </div>
-        <div class="item-card" style="padding:12px;margin-bottom:10px">
-          <div style="font-size:0.88rem;color:#d6f5df;margin-bottom:8px">Need pocket money? Sell collected poultry for <strong>+$14 CAD</strong> each or take a quick midnight errand.</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${curChicken > 0 ? `<button class="btn-primary" style="font-size:0.84rem;padding:8px 14px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
-            <button class="btn-secondary" style="font-size:0.84rem;padding:8px 14px" data-action="open-poultry-mission">🍗 Midnight Poultry Errand</button>
-          </div>
-        </div>
-        ${renderNightStampCardHtml(this.store.state.ownedBookIds.length + this.store.state.ownedProduceIds.length, true)}
+        </details>
       `;
     }
 
@@ -4650,7 +4708,6 @@ export class GameUI {
             </div>
             ${m.feedback ? `<div class="disbar-msg coalbucket" style="margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
             ${tabBody}
-            ${this.renderPlaceMicroDetailsSection(ps.id)}
           </div>
         </div>
       </div>
@@ -8712,8 +8769,16 @@ export class GameUI {
       if (nextTab === 'browse') this.modal.checkoutSummary = null;
       this.modal.feedback = null;
       this.render();
+    } else if (action === 'produce-clerk-step' && this.modal?.kind === 'produce') {
+      const nextStep = Math.max(0, Math.min(2, parseInt(el.dataset.step ?? '0', 10) || 0)) as 0 | 1 | 2;
+      this.modal.tab = 'trade';
+      this.modal.clerkStep = nextStep;
+      this.modal.objectedToPrice = nextStep === 2;
+      this.modal.feedback = null;
+      this.render();
     } else if (action === 'produce-object-price' && this.modal?.kind === 'produce') {
       this.modal.tab = 'trade';
+      this.modal.clerkStep = 2;
       this.modal.objectedToPrice = true;
       this.modal.feedback = null;
       this.sound.playNpcGibberish?.(`produce_${this.modal.produceId}`, 1.15);

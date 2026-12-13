@@ -696,7 +696,7 @@ export const CROWLEY_SALON_NPCS: SalonNpcSpec[] = [
       },
       {
         id: 'joad_train_ticket',
-        label: 'Ask how he arrived at the Chalk-Town parlour tonight',
+        label: 'Ask how he arrived at the Lesser-Veil parlour tonight',
         reply:
           'Let us simply say my transit arrangements were philosophically flexible and leave the streetcar conductor out of it. Dillon: "Did you try debating the fare box?" Joad-Block: "It depends what you mean by a fare, Dillon. The driver seemed unusually literal-minded about two coins."'
       }
@@ -790,7 +790,7 @@ export const CROWLEY_SALON_NPCS: SalonNpcSpec[] = [
         id: 'carus_monist_editing',
         label: 'Ask what monist editing actually means',
         reply:
-          'It means mind, matter, religion, and science are all one unified order, and therefore every guest in this room must agree on whether "parlour" takes a u! Dillon: "Wait, you are arguing with Bertrand Rustle about spelling?" Care-Us: "I am harmonizing him! He keeps dropping his Oxford commas like crumbs on the rug."'
+          'It means mind, matter, religion, and science are all one unified order, and therefore every guest in this room must agree on whether "parlour" takes a u! Dillon: "Wait, you are arguing with Ananda Cooma-Swervy about spelling?" Care-Us: "I am harmonizing him! And Bertrand Rustle keeps mailing me postcards with missing Oxford commas too."'
       },
       {
         id: 'carus_punctuation_police',
@@ -849,7 +849,7 @@ export const CROWLEY_SALON_NPCS: SalonNpcSpec[] = [
         id: 'huxley_cafe_company',
         label: 'Ask how he finds the rest of the cafe table',
         reply:
-          'Sullivan is humming Beethoven while sketching four-dimensional spacetime on a napkin, and Fernando over there has ordered four coffees for himself under different names. Dillon: "Sounds like a normal night on Queen-Hex West." Hux-Leaf: "Precisely. A brave old parlour with astonishingly decent scones."'
+          'Sully-Van is humming Beethoven while sketching four-dimensional spacetime on a napkin, and rumor says Fernando Per-Sona across town has ordered four coffees for himself under different names. Dillon: "Sounds like a normal night in Toronno." Hux-Leaf: "Precisely. A brave old parlour with astonishingly decent scones."'
       }
     ],
     assignedCardIds: []

@@ -108,16 +108,33 @@ export type ModelSlotId =
   | 'musician_workds'
   | 'clerk_bookstore_1'
   | 'clerk_bookstore_2'
+  | 'clerk_bookstore_3'
+  | 'clerk_bookstore_4'
   | 'clerk_produce_1'
   | 'clerk_produce_2'
+  | 'clerk_produce_3'
+  | 'clerk_produce_4'
   | 'npc_non_fisherman'
   | 'prop_bookshop_shelf_full'
+  | 'prop_bookshop_shelf_tall'
+  | 'prop_bookshop_open_book'
+  | 'prop_bookshop_ladder'
+  | 'prop_bookshop_armchair'
+  | 'prop_bookshop_lamp'
+  | 'prop_cash_register'
   | 'prop_book_stack_tall'
   | 'prop_produce_crate_veg'
+  | 'prop_produce_apples_crate'
+  | 'prop_produce_greens_crate'
+  | 'prop_produce_jars_shelf'
+  | 'prop_produce_scale'
+  | 'prop_produce_basket'
+  | 'prop_produce_tomato_crate'
   | 'prop_shop_counter'
   | 'prop_produce_cans_shelf'
   | 'prop_produce_veg_rack'
   | 'prop_bookstore_display_table'
+  | 'sky_moon'
   | 'chicken_drumstick'
   | 'arcane_relic'
   | 'bench'
@@ -253,16 +270,33 @@ export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   musician_workds: '/models/musician_workds.glb',
   clerk_bookstore_1: '/models/clerk_bookstore_1.glb',
   clerk_bookstore_2: '/models/clerk_bookstore_2.glb',
+  clerk_bookstore_3: '/models/clerk_bookstore_3.glb',
+  clerk_bookstore_4: '/models/clerk_bookstore_4.glb',
   clerk_produce_1: '/models/clerk_produce_1.glb',
   clerk_produce_2: '/models/clerk_produce_2.glb',
+  clerk_produce_3: '/models/clerk_produce_3.glb',
+  clerk_produce_4: '/models/clerk_produce_4.glb',
   npc_non_fisherman: '/models/npc_non_fisherman.glb',
   prop_bookshop_shelf_full: '/models/prop_bookshop_shelf_full.glb',
+  prop_bookshop_shelf_tall: '/models/prop_bookshop_shelf_tall.glb',
+  prop_bookshop_open_book: '/models/prop_bookshop_open_book.glb',
+  prop_bookshop_ladder: '/models/prop_bookshop_ladder.glb',
+  prop_bookshop_armchair: '/models/prop_bookshop_armchair.glb',
+  prop_bookshop_lamp: '/models/prop_bookshop_lamp.glb',
+  prop_cash_register: '/models/prop_cash_register.glb',
   prop_book_stack_tall: '/models/prop_book_stack_tall.glb',
   prop_produce_crate_veg: '/models/prop_produce_crate_veg.glb',
+  prop_produce_apples_crate: '/models/prop_produce_apples_crate.glb',
+  prop_produce_greens_crate: '/models/prop_produce_greens_crate.glb',
+  prop_produce_jars_shelf: '/models/prop_produce_jars_shelf.glb',
+  prop_produce_scale: '/models/prop_produce_scale.glb',
+  prop_produce_basket: '/models/prop_produce_basket.glb',
+  prop_produce_tomato_crate: '/models/prop_produce_tomato_crate.glb',
   prop_shop_counter: '/models/prop_shop_counter.glb',
   prop_produce_cans_shelf: '/models/prop_produce_cans_shelf.glb',
   prop_produce_veg_rack: '/models/prop_produce_veg_rack.glb',
   prop_bookstore_display_table: '/models/prop_bookstore_display_table.glb',
+  sky_moon: '/models/sky_moon.glb',
   chicken_drumstick: '/models/chicken_drumstick.glb',
   arcane_relic: '/models/arcane_relic.glb',
   bench: '/models/bench.glb',
@@ -408,16 +442,33 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   musician_workds: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_bookstore_1: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_bookstore_2: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_bookstore_3: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_bookstore_4: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_produce_1: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_produce_2: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_produce_3: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_produce_4: { maxTriangles: 6500, maxTextureSize: 512 },
   npc_non_fisherman: { maxTriangles: 6500, maxTextureSize: 512 },
   prop_bookshop_shelf_full: { maxTriangles: 4500, maxTextureSize: 512 },
+  prop_bookshop_shelf_tall: { maxTriangles: 4500, maxTextureSize: 512 },
+  prop_bookshop_open_book: { maxTriangles: 2000, maxTextureSize: 512 },
+  prop_bookshop_ladder: { maxTriangles: 2000, maxTextureSize: 512 },
+  prop_bookshop_armchair: { maxTriangles: 2500, maxTextureSize: 512 },
+  prop_bookshop_lamp: { maxTriangles: 4000, maxTextureSize: 512 },
+  prop_cash_register: { maxTriangles: 4000, maxTextureSize: 512 },
   prop_book_stack_tall: { maxTriangles: 2500, maxTextureSize: 512 },
   prop_produce_crate_veg: { maxTriangles: 4500, maxTextureSize: 512 },
+  prop_produce_apples_crate: { maxTriangles: 3000, maxTextureSize: 512 },
+  prop_produce_greens_crate: { maxTriangles: 3500, maxTextureSize: 512 },
+  prop_produce_jars_shelf: { maxTriangles: 3500, maxTextureSize: 512 },
+  prop_produce_scale: { maxTriangles: 2000, maxTextureSize: 512 },
+  prop_produce_basket: { maxTriangles: 3000, maxTextureSize: 512 },
+  prop_produce_tomato_crate: { maxTriangles: 3500, maxTextureSize: 512 },
   prop_shop_counter: { maxTriangles: 3000, maxTextureSize: 512 },
   prop_produce_cans_shelf: { maxTriangles: 4200, maxTextureSize: 512 },
   prop_produce_veg_rack: { maxTriangles: 4500, maxTextureSize: 512 },
   prop_bookstore_display_table: { maxTriangles: 4200, maxTextureSize: 512 },
+  sky_moon: { maxTriangles: 3000, maxTextureSize: 1024 },
   chicken_drumstick: { maxTriangles: 1800, maxTextureSize: 256 },
   arcane_relic: { maxTriangles: 2200, maxTextureSize: 256 },
   bench: { maxTriangles: 2000, maxTextureSize: 512 },
@@ -1760,15 +1811,32 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
   'building_extra_24',
   'clerk_bookstore_1',
   'clerk_bookstore_2',
+  'clerk_bookstore_3',
+  'clerk_bookstore_4',
   'clerk_produce_1',
   'clerk_produce_2',
+  'clerk_produce_3',
+  'clerk_produce_4',
   'prop_bookshop_shelf_full',
+  'prop_bookshop_shelf_tall',
+  'prop_bookshop_open_book',
+  'prop_bookshop_ladder',
+  'prop_bookshop_armchair',
+  'prop_bookshop_lamp',
+  'prop_cash_register',
   'prop_book_stack_tall',
   'prop_bookstore_display_table',
   'prop_produce_crate_veg',
+  'prop_produce_apples_crate',
+  'prop_produce_greens_crate',
+  'prop_produce_jars_shelf',
+  'prop_produce_scale',
+  'prop_produce_basket',
+  'prop_produce_tomato_crate',
   'prop_produce_cans_shelf',
   'prop_produce_veg_rack',
   'prop_shop_counter',
+  'sky_moon',
 ];
 
 export const DEFERRED_INTERIOR_SLOTS: ModelSlotId[] = [

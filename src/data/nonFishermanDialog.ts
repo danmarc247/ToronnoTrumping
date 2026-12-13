@@ -201,7 +201,7 @@ export const NON_FISHERMAN_NODES: Record<string, NonFishermanNode> = {
     id: 'nf_trout_psychology',
     heading: 'Aquatic Empathy',
     speech:
-      'Put yourself in a walleye’s scales for two seconds. Every other string dangling off a Toronto pier ends in a concealed steel triangle disguised as a shiny bug. Total betrayal! Then along comes my line: bare, honest, tasteless, completely devoid of sharp metal. It is the only trustworthy string in the entire harbour, and the fish respect the transparency.',
+      'Put yourself in a walleye’s scales for two seconds. Every other string dangling off a Toronno pier ends in a concealed steel triangle disguised as a shiny bug. Total betrayal! Then along comes my line: bare, honest, tasteless, completely devoid of sharp metal. It is the only trustworthy string in the entire harbour, and the fish respect the transparency.',
     dillonAside:
       'I am starting to worry he might be making sense, which means I have been awake far too long.',
     choices: [
@@ -293,7 +293,7 @@ export const NON_FISHERMAN_NODES: Record<string, NonFishermanNode> = {
       {
         label: 'How did this whole habit start in the first place?',
         nextNodeId: 'nf_origin_story',
-        dillonLeadIn: 'Did you used to fish with hooks before you switched to this?'
+        dillonLeadIn: 'Did you use to fish with hooks before you switched to this?'
       }
     ]
   },
@@ -308,10 +308,10 @@ export const NON_FISHERMAN_NODES: Record<string, NonFishermanNode> = {
       {
         label: 'Could non-fishing actually be a kind of Zen practice?',
         nextNodeId: 'nf_paradox_loop',
-        dillonLeadIn: 'My friend coalbucket would probably call this Zen, which is terrifying.'
+        dillonLeadIn: 'My friend Coalbucket would probably call this Zen, which is terrifying.'
       },
       {
-        label: 'Wait, did you used to fish the normal way?',
+        label: 'Wait, did you use to fish the normal way?',
         nextNodeId: 'nf_origin_story',
         dillonLeadIn: 'Were you a regular fisherman before you gave up hooks?'
       },
@@ -356,9 +356,9 @@ export const NON_FISHERMAN_NODES: Record<string, NonFishermanNode> = {
       'Fourteen notebooks of timestamps all stuck at 3:33 AM documenting zero fish.',
     choices: [
       {
-        label: 'Why reel in three inches if nothing is attached?',
+        label: 'Why reel in three inches instead of just dipping a plain stick in the water?',
         nextNodeId: 'nf_stick_heresy',
-        dillonLeadIn: 'Wait, why bother turning the reel handle at all?'
+        dillonLeadIn: 'Wait, if nothing is attached, why bother with a reel instead of dipping a plain stick?'
       },
       {
         label: 'What if a duck tries to eat the bare string?',

@@ -303,7 +303,7 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
       visualKind: 'ice_prince',
       ambientBark: 'NEXT AEON IS OUR YEAR! 1967 WAS MERELY THE EQUINOX OF THE GODS!',
       greeting:
-        'WHOOSH! Keep your head up in the neutral zone, tailor! Do you smell ozone and frozen zamboni exhaust? That is pure championship destiny warming up!',
+        'WHOOSH! Keep your head up in the neutral zone, tailor! Do you smell ozone and frozen Zamboni exhaust? That is pure championship destiny warming up!',
       monologue:
         'Watch this wrist shot straight into the crimson fog! Every night at 3:33 AM I lace my astral blades, tape my cursed birch stick, and rehearse the victory parade down Yonge Street! Next Aeon is Our Year! 1967 Was Merely the Equinox of the Gods! Every game seven heartbreak was simply a Qabalistic ordeal purifying our defensive zone coverage! Wait, is that organic produce in your coat? Hand over 1 crisp organic item for my phantom knees before my third period cramps return!',
       dillonReaction:
@@ -581,7 +581,7 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
     introPitch:
       'Keep your voice down, tailor. Between us old musicians on the strip, there is a famous street mouse running around Toronno that folks call the "Modest Mouse." Word is that Hurry, Glenn Ghoul, and The Workds have all crossed paths with it lately, and the other mice in the gutters know exactly where it scurries. Go ask the musicians and the named street mice around town and track that Modest Mouse down.',
     dillonAcceptLine:
-      'Wait, you want me to interview Toronto street mice to track down a famous modest rodent? Honestly, after tonight, why not.',
+      'Wait, you want me to interview Toronno street mice to track down a famous modest rodent? Honestly, after tonight, why not.',
     inProgressReminder:
       'Check with the other musicians (Hurry, Glenn Ghoul, The Workds) for rumors, and watch for street mice with nameplates now. Ask them where the "Modest Mouse" is hiding!',
     errand: {

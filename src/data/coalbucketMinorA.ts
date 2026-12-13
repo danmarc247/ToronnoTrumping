@@ -542,7 +542,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
     targetCardId: 'cups_10',
     zenParadoxTitle: 'One Spoonful Past Full Tastes Like Sadness.',
     dillonOpener:
-      'Coalbucket, I ate an entire tray of unfeathered chicken pieces at 2 a.m., and instead of eternal bliss I just feel weirdly heavy and ready to walk into Lake Aleister.',
+      'Coalbucket, I ate an entire tray of spiced midnight samosas and roasted heirloom beets at 2 a.m., and instead of eternal bliss I just feel weirdly heavy and ready to walk into Lake Aleister.',
     coalbucketRant:
       'Because your stomach has a physical rim, idiot! Notice that exact bodily sensation—too full, stretched tight, one extra drop making the whole cup tilt and spill across the tablecloth. When something hits the absolute brim, you feel a restless urge to tip the table and start fresh; that is plain gut-sense, not cosmic doom. Just watch that eerie Kether Child over at Queen’s Park pouring ten brimful bowls until the red grass overflows.',
     dillonReplies: [
@@ -550,7 +550,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
         label:
           'Ten cups arranged upon the Tree of Life, tilted and brimming—Mars in Pisces at Malkuth! Fulfillment pushed past capacity until it aches for change—the Ten of Cups, Satiety! Off to the Kether Child at Queen’s Park!',
         coalbucketComeback:
-          'Herrgott nochmal! I give you basic portion-control advice after a 2 a.m. chicken binge, and you deduce Mars in Pisces at Malkuth! I am literally the worst direct-perception teacher in German history.'
+          'Herrgott nochmal! I give you basic portion-control advice after a 2 a.m. samosa binge, and you deduce Mars in Pisces at Malkuth! I am literally the worst direct-perception teacher in German history.'
       },
       {
         label:

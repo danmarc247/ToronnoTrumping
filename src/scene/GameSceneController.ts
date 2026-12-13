@@ -678,21 +678,29 @@ export class GameSceneController {
       screenY: 0,
       opacity: 1
     }));
-    this.doorPortalLabels = this.world.doorPortals.map((p) => ({
-      id: `bld_${p.building.id}`,
-      text: p.building.name,
-      sub: 'Click to Enter',
-      accent: p.building.accentColor,
-      kind: 'building' as const,
-      targetId: p.building.id,
-      screenX: 0,
-      screenY: 0,
-      opacity: 1
-    }));
+    this.doorPortalLabels = this.world.doorPortals.map((p) => {
+      const catTag =
+        p.building.interiorTheme === 'parlour'
+          ? p.building.id.startsWith('parlour_')
+            ? '☕ Parlour · Click to Enter'
+            : '🕯️ House · Click to Enter'
+          : '✦ Sanctuary · Click to Enter';
+      return {
+        id: `bld_${p.building.id}`,
+        text: p.building.name,
+        sub: catTag,
+        accent: p.building.accentColor,
+        kind: 'building' as const,
+        targetId: p.building.id,
+        screenX: 0,
+        screenY: 0,
+        opacity: 1
+      };
+    });
     this.bookstoreLabels = ALL_BOOKSTORES.map((bs) => ({
       id: `book_${bs.id}`,
       text: `📚 ${bs.name}`,
-      sub: 'Bookstore',
+      sub: 'Bookstore · Click to Enter',
       accent: '#ffbe6b',
       kind: 'bookstore' as const,
       targetId: bs.id,
@@ -703,7 +711,7 @@ export class GameSceneController {
     this.produceLabels = PRODUCE_SHOPS.map((ps) => ({
       id: `prod_${ps.id}`,
       text: `🥬 ${ps.name}`,
-      sub: 'Organic Produce',
+      sub: 'Organic Produce · Click to Enter',
       accent: '#7be396',
       kind: 'produce' as const,
       targetId: ps.id,

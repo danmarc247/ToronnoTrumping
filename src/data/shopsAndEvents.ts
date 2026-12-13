@@ -182,7 +182,7 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     synopsis:
       'Places Pseudo-Dionysius’s via negativa beside twelve-hour garment lofts, demonstrating that the ultimate dark cloud of unknowing is trying to figure out what a wizard actually wears underneath an overgarment.',
     dillonComment:
-      'Wait—this guy quotes Meister Eckhart and then immediately critiques wool-blend seam allowance. Did he used to sit at sewing machine four before I got hired?',
+      'Wait—this guy quotes Meister Eckhart and then immediately critiques wool-blend seam allowance. Did he use to sit at sewing machine four before I got hired?',
     quote: {
       text: 'We pray that we may come unto this Darkness which is beyond light, and, without seeing and without knowing, to see and to know that which is above vision and knowledge.',
       author: 'Pseudo-Dionysius the Areopagite',
@@ -220,7 +220,7 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     synopsis:
       'A slim, stapled monograph on spectrality, différance, and the uncanny phenomenon of remembering an acquaintance’s three-letter name with total conviction while forgetting their voice, height, and decade.',
     dillonComment:
-      'Hold on. Why is "Ewk" in the actual title of a printed book?! Let me check the colophon—no, it’s just an smudged ink stamp from a café that closed before I moved to Toronno. Weird.',
+      'Hold on. Why is "Ewk" in the actual title of a printed book?! Let me check the colophon—no, it’s just a smudged ink stamp from a café that closed before I moved to Toronno. Weird.',
     quote: {
       text: 'In language there are only differences. Even more important: a difference generally implies positive terms between which the difference is set up; but in language there are only differences without positive terms.',
       author: 'Ferdinand de Saussure',
@@ -1080,7 +1080,7 @@ export const THELEMA_CHORUS_WAVES: ThelemaAcolyteLine[][] = [
     },
     {
       speaker: 'Dollon',
-      line: 'Wait, did someone say "Ewk"? Bro, I swear Ewk owed me six bucks for a pitch of lager in the Old Aeon—or was that a goat? Whatever, 93!',
+      line: 'Wait, did someone say "Ewk"? Bro, I swear Ewk owed me six bucks for a pitcher of lager in the Old Aeon—or was that a goat? Whatever, 93!',
       gesture: 'scratches chin vaguely'
     },
     {

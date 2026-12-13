@@ -709,6 +709,12 @@ export class SoundEngine {
   private npcGibberishBuffer: AudioBuffer | null = null;
   private npcGibberishLoading: Promise<AudioBuffer | null> | null = null;
   private activeNpcVoice: { src: AudioBufferSourceNode; gain: GainNode; cleanup: () => void } | null = null;
+  private activeDillonVoice: {
+    oscs: OscillatorNode[];
+    masterGain: GainNode;
+    cleanup: () => void;
+    endTimer: number | null;
+  } | null = null;
   private thelemaChorusVoices: {
     acolyteIdx: number;
     src: AudioBufferSourceNode;
@@ -3171,7 +3177,201 @@ export class SoundEngine {
     }
   }
 
+  /**
+   * Plays Dillon's own unmistakable, calm, bookish baritone reed-formant gibberish
+   * whenever Dillon speaks or murmurs aloud himself — completely distinct in timbre,
+   * rhythm, and warmth from the NPCs' `npc_gibberish.mp3` chatter.
+   */
+  public playDillonGibberish(durationSec = 1.25): void {
+    this.stopDillonGibberish();
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const dur = Math.max(0.32, Math.min(3.8, durationSec));
+
+    const masterGain = ctx.createGain();
+    const fadeIn = Math.min(0.04, dur * 0.16);
+    const fadeOut = Math.min(0.08, dur * 0.25);
+    masterGain.gain.setValueAtTime(0.0004, now);
+    masterGain.gain.linearRampToValueAtTime(0.115, now + fadeIn);
+    masterGain.gain.setValueAtTime(0.115, now + Math.max(fadeIn + 0.02, dur - fadeOut));
+    masterGain.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+    // Warm low-mid vocal tract shaping (soft woodwind/hum character — never harsh or squeaky)
+    const formant1 = ctx.createBiquadFilter();
+    formant1.type = 'bandpass';
+    formant1.frequency.setValueAtTime(460, now);
+    formant1.Q.setValueAtTime(2.6, now);
+
+    const formant2 = ctx.createBiquadFilter();
+    formant2.type = 'bandpass';
+    formant2.frequency.setValueAtTime(1180, now);
+    formant2.Q.setValueAtTime(3.2, now);
+
+    const warmth = ctx.createBiquadFilter();
+    warmth.type = 'lowpass';
+    warmth.frequency.setValueAtTime(1820, now);
+    warmth.Q.setValueAtTime(0.65, now);
+
+    const f1Gain = ctx.createGain();
+    f1Gain.gain.setValueAtTime(0.85, now);
+    const f2Gain = ctx.createGain();
+    f2Gain.gain.setValueAtTime(0.45, now);
+
+    formant1.connect(f1Gain);
+    formant2.connect(f2Gain);
+    f1Gain.connect(warmth);
+    f2Gain.connect(warmth);
+    warmth.connect(masterGain);
+    masterGain.connect(this.sfxGain);
+
+    const extraNodes: AudioNode[] = [formant1, formant2, f1Gain, f2Gain, warmth, masterGain];
+    if (this.sfxReverbSend) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.34, now);
+      masterGain.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      extraNodes.push(wet);
+    }
+
+    // Two gentle oscillators: mellow triangle voice + soft sine chest resonance
+    const voiceOsc = ctx.createOscillator();
+    voiceOsc.type = 'triangle';
+    const subOsc = ctx.createOscillator();
+    subOsc.type = 'sine';
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(0.42, now);
+    const sylGain = ctx.createGain();
+    sylGain.gain.setValueAtTime(0.0005, now);
+
+    voiceOsc.connect(sylGain);
+    subOsc.connect(subGain);
+    subGain.connect(sylGain);
+    sylGain.connect(formant1);
+    sylGain.connect(formant2);
+    extraNodes.push(subGain, sylGain);
+
+    // Gentle, thoughtful conversational syllable contour (low-mid baritone 134..182 Hz)
+    const syllableNotes = [146, 158, 140, 165, 152, 136, 162, 148, 132, 154];
+    const vowelF1 = [420, 560, 390, 610, 480, 360, 540, 440];
+    const vowelF2 = [1040, 1380, 960, 1480, 1180, 920, 1320, 1120];
+    const seedOffset = Math.floor(Math.random() * syllableNotes.length);
+
+    let t = now + 0.012;
+    let step = 0;
+    while (t < now + dur - 0.05) {
+      const sylDur = 0.088 + (step % 3) * 0.024 + Math.random() * 0.018;
+      const gap = step % 4 === 3 ? 0.058 : 0.026;
+      const baseHz =
+        syllableNotes[(step + seedOffset) % syllableNotes.length] * (0.97 + Math.random() * 0.06);
+      const endHz = baseHz * (step % 3 === 2 ? 0.91 : 1.05);
+      const f1 = vowelF1[(step + seedOffset) % vowelF1.length];
+      const f2 = vowelF2[(step + seedOffset) % vowelF2.length];
+
+      voiceOsc.frequency.setValueAtTime(baseHz, t);
+      voiceOsc.frequency.linearRampToValueAtTime(endHz, t + sylDur);
+      subOsc.frequency.setValueAtTime(baseHz * 0.5, t);
+      subOsc.frequency.linearRampToValueAtTime(endHz * 0.5, t + sylDur);
+      formant1.frequency.setValueAtTime(f1, t);
+      formant2.frequency.setValueAtTime(f2, t);
+
+      sylGain.gain.setValueAtTime(0.0005, t);
+      sylGain.gain.linearRampToValueAtTime(0.95, t + Math.min(0.022, sylDur * 0.3));
+      sylGain.gain.exponentialRampToValueAtTime(0.0008, t + sylDur);
+
+      t += sylDur + gap;
+      step++;
+    }
+
+    const cleanup = () => {
+      for (const n of extraNodes) {
+        try {
+          n.disconnect();
+        } catch {
+          // ignore
+        }
+      }
+      try {
+        voiceOsc.disconnect();
+        subOsc.disconnect();
+      } catch {
+        // ignore
+      }
+    };
+
+    const stopAt = now + dur + 0.04;
+    const endTimer =
+      typeof window !== 'undefined'
+        ? window.setTimeout(() => {
+            if (this.activeDillonVoice?.masterGain === masterGain) {
+              this.activeDillonVoice = null;
+              cleanup();
+            }
+          }, Math.round((dur + 0.14) * 1000))
+        : null;
+
+    this.activeDillonVoice = {
+      oscs: [voiceOsc, subOsc],
+      masterGain,
+      cleanup,
+      endTimer
+    };
+
+    try {
+      voiceOsc.start(now);
+      subOsc.start(now);
+      voiceOsc.stop(stopAt);
+      subOsc.stop(stopAt);
+    } catch {
+      if (endTimer !== null && typeof window !== 'undefined') window.clearTimeout(endTimer);
+      this.activeDillonVoice = null;
+      cleanup();
+    }
+  }
+
+  public stopDillonGibberish(): void {
+    const cur = this.activeDillonVoice;
+    if (!cur) return;
+    this.activeDillonVoice = null;
+    if (cur.endTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(cur.endTimer);
+    }
+    if (this.ctx && this.ctx.state === 'running') {
+      const now = this.ctx.currentTime;
+      try {
+        cur.masterGain.gain.cancelScheduledValues(now);
+        const v = Math.max(0.0005, cur.masterGain.gain.value || 0.08);
+        cur.masterGain.gain.setValueAtTime(v, now);
+        cur.masterGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.05);
+        for (const osc of cur.oscs) {
+          try {
+            osc.stop(now + 0.06);
+          } catch {
+            // already stopped
+          }
+        }
+        if (typeof window !== 'undefined') {
+          window.setTimeout(() => cur.cleanup(), 90);
+        } else {
+          cur.cleanup();
+        }
+      } catch {
+        cur.cleanup();
+      }
+    } else {
+      for (const osc of cur.oscs) {
+        try {
+          osc.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      cur.cleanup();
+    }
+  }
+
   public stopNpcGibberish(): void {
+    this.stopDillonGibberish();
     const cur = this.activeNpcVoice;
     if (!cur) return;
     this.activeNpcVoice = null;

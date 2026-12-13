@@ -57,7 +57,7 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Release of the Ten Crossed Bars',
       ritualPrompt: 'Unbuckle the twin Dorje clamps and let the trapped fire breathe above the Spadina looms.',
       riddleQuestion:
-        'Foreman Mordecai taps his yardstick. "Thelemapedia check before your break: In what year did Crowley issue the one-page Thelemic charter of rights Liber OZ (sub figura LXXVII), and what does the Hebrew word OZ (עז) mean?"',
+        'Foreman Malachi taps his yardstick. "Thelemapedia check before your break: In what year did Crowley issue the one-page Thelemic charter of rights Liber OZ (sub figura LXXVII), and what does the Hebrew word OZ (עז) mean?"',
       riddleChoices: [
         {
           label: '1941, and OZ (77) means "Strength" or "Goat"',
@@ -3835,7 +3835,7 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Raising the Three-Wheeled Pyramid',
       ritualPrompt: 'Press the Sulfur, Mercury, and Salt pedals in clean threefold time until the cloak stitches itself in gold.',
       riddleQuestion:
-        'Foreman Mordecai taps his ruler. "Book of Thoth alchemy check: Crowley assigns the three classical alchemical principles (Mercury, Salt, and Sulfur) to which three Major Arcana?"',
+        'Foreman Malachi taps his ruler. "Book of Thoth alchemy check: Crowley assigns the three classical alchemical principles (Mercury, Salt, and Sulfur) to which three Major Arcana?"',
       riddleChoices: [
         {
           label: 'Mercury = The Fool (0), Salt = The Hermit (IX), Sulfur = The Tower (XVI)',
