@@ -266,18 +266,19 @@ describe('Toronno Trumping — Startup, Spoiler-Free Title, Save/Load & 2D Fallb
     fallback.interactByLabel('npc', 'npc_foreman');
     expect(callbacks.onInteractNpc).toHaveBeenCalledWith('npc_foreman');
 
-    fallback.interactByLabel('building', 'citadel');
-    expect(store.state.currentBuildingId).toBe('citadel');
-    expect(callbacks.onEnterBuilding).toHaveBeenCalledWith('citadel');
+    // Use Sweatshop (unlocked from start) for generic fallback enter/altar/exit checks; Citadel lock is tested separately
+    fallback.interactByLabel('building', 'sweatshop');
+    expect(store.state.currentBuildingId).toBe('sweatshop');
+    expect(callbacks.onEnterBuilding).toHaveBeenCalledWith('sweatshop');
 
     // Run one more animation frame while indoors
     scheduledRaf!(16);
     expect(callbacks.onOverlayTick).toHaveBeenCalledTimes(2);
 
-    fallback.interactByLabel('altar', 'citadel');
-    expect(callbacks.onInteractAltar).toHaveBeenCalledWith('citadel');
+    fallback.interactByLabel('altar', 'sweatshop');
+    expect(callbacks.onInteractAltar).toHaveBeenCalledWith('sweatshop');
 
-    fallback.interactByLabel('exit', 'citadel');
+    fallback.interactByLabel('exit', 'sweatshop');
     expect(store.state.currentBuildingId).toBeNull();
     expect(callbacks.onExitBuilding).toHaveBeenCalled();
 

@@ -1181,8 +1181,31 @@ export class SoundEngine {
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => {});
     }
+    if (this.modeTransitionTimer !== null) {
+      window.clearTimeout(this.modeTransitionTimer);
+      this.modeTransitionTimer = null;
+    }
+    this.clearMidiInterludeTimer();
+    this.midiInterludeActive = false;
+    this.stopSequencer();
+    this.swellMusicGain(this.ctx.currentTime, 0.35, 1.0);
     const track = this.guitarDeck.playTrackByIndex(index, 0.35, this.ctx, this.musicGain);
     return track ? track.title : null;
+  }
+
+  private switchStreetSampleMood(dir: 'next' | 'prev'): void {
+    this.clearMidiInterludeTimer();
+    this.midiInterludeActive = false;
+    this.stopSequencer();
+    if (!this.ctx || !this.musicGain) return;
+    this.swellMusicGain(this.ctx.currentTime, 0.45, 1.0);
+    if (!this.guitarDeck.isRunning()) {
+      this.guitarDeck.start(this.ctx, this.musicGain);
+    } else if (dir === 'next') {
+      this.guitarDeck.crossfadeToNext(0.5);
+    } else {
+      this.guitarDeck.crossfadeToPrev(0.5);
+    }
   }
 
   public cycleStreetMood(): StreetMood {
@@ -1191,8 +1214,7 @@ export class SoundEngine {
     this.barStep = 0;
     if (this.started && this.mode === 'streets') {
       if (this.usesSampleDeckForMode(this.mode)) {
-        this.stopSequencer();
-        this.guitarDeck.crossfadeToNext(0.5);
+        this.switchStreetSampleMood('next');
       } else {
         this.crossfadeRestartSequencer();
       }
@@ -1210,8 +1232,7 @@ export class SoundEngine {
     this.barStep = 0;
     if (this.started && this.mode === 'streets') {
       if (this.usesSampleDeckForMode(this.mode)) {
-        this.stopSequencer();
-        this.guitarDeck.crossfadeToPrev(0.5);
+        this.switchStreetSampleMood('prev');
       } else {
         this.crossfadeRestartSequencer();
       }
@@ -2949,7 +2970,7 @@ export class SoundEngine {
    * Synthesized via formant-filtered syllables so it works offline with zero external audio assets.
    */
   public playProfessorGibberish(): void {
-    if (!this.ctx || !this.sfxGain || !this.canPlayVoice(true)) return;
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const syllables = 8;
@@ -2957,6 +2978,7 @@ export class SoundEngine {
     const formants = [920, 1340, 780, 1520, 860, 1280, 1060, 740];
     let t = now + 0.02;
     for (let i = 0; i < syllables; i++) {
+      if (!this.canPlayVoice(true)) break;
       const dur = 0.075 + (i % 3) * 0.022;
       const osc = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();

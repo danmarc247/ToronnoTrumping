@@ -548,7 +548,7 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     title: 'Secondhand Folio Manifesto',
     locationLabel: 'Bloo-Ur & Univers-Aethyr Wall',
     x: -27,
-    z: -56,
+    z: -58.5,
     glyph: 'IX',
     chalkText: 'A quiet lamp beats a loud lecture. Leave margin notes in pencil only.',
     dillonReaction: 'Pencil only, always. Ink in a paperback is a minor crime against the next reader.'
@@ -818,7 +818,7 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     title: 'Queen Pentacle Bronze Rider From Delhi',
     locationLabel: "Queen's Pentacle North Plinth",
     x: -16,
-    z: -50,
+    z: -45,
     glyph: 'IV',
     chalkText: 'That stern bronze horseman in the park oval was sculpted for Delhi in 1922, dismantled decades later, and crated straight across two oceans to settle quietly under Toronno oaks.',
     dillonReaction: 'An equestrian monument packed into shipping crates from Delhi to Toronno just to watch pigeons roost on its bronze boots. History moves in strange shipping manifests.'
@@ -827,8 +827,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_40_cloud_gardens_conservatory',
     title: 'Cloud-Aethyr Pocket Greenhouse & Builder Monument',
     locationLabel: 'Cloud-Aethyr Pocket Greenhouse (Bay of Binah)',
-    x: 4,
-    z: 42,
+    x: 22,
+    z: 37,
     glyph: 'XVII',
     chalkText: 'Wedged tight between glass bank towers sits a quiet waterfall, a small tropical greenhouse, and a bronze monument honouring the ironworkers and masons who raised the skyline.',
     dillonReaction: 'Half the suits rushing down Bay of Binah miss this little waterfall completely. Sitting five minutes beside damp fern moss under forty storeys of glass resets your whole pulse.'

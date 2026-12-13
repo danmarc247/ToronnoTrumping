@@ -26,8 +26,40 @@
   box-sizing: border-box;
   user-select: none;
   -moz-user-select: none;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(201, 163, 93, 0.55) rgba(14, 11, 20, 0.9);
+}
+
+/* Always-visible, clear gothic scrollbars across Chrome, Safari, Electron & Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(232, 189, 104, 0.78) rgba(18, 12, 26, 0.92);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(14, 10, 22, 0.92);
+  border-left: 1px solid rgba(232, 189, 104, 0.18);
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(232, 189, 104, 0.78), rgba(184, 134, 62, 0.78));
+  border: 2px solid rgba(14, 10, 22, 0.92);
+  border-radius: 6px;
+  min-height: 36px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #f7dd98, #d9a44e);
+}
+
+::-webkit-scrollbar-corner {
+  background: rgba(14, 10, 22, 0.92);
 }
 
 html {
@@ -217,10 +249,28 @@ body,
 
 .intro-title-echo .title-content-stack {
   animation: none !important;
+  transform: none !important;
+}
+
+.intro-title-echo * {
+  animation-play-state: paused !important;
 }
 
 .intro-title-echo.fading-out {
   opacity: 0;
+}
+
+.title-build-tag {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  z-index: 3;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(232, 189, 104, 0.52);
+  pointer-events: none;
 }
 
 @keyframes titleNebulaPulse {
@@ -818,6 +868,7 @@ body.modal-overlay-open .pickup-stack {
 .modal-body {
   padding: 16px 18px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   flex: 1;
   font-family: var(--font-serif);
   font-size: 1.02rem;
@@ -1191,13 +1242,35 @@ body.modal-overlay-open .pickup-stack {
 /* ===== MAP SVG ===== */
 .toronno-map-wrap {
   display: grid;
-  grid-template-columns: 1fr 270px;
+  grid-template-columns: 1fr 290px;
   gap: 14px;
+  align-items: stretch;
+  height: min(68vh, 580px);
+  min-height: 420px;
+}
+
+.toronno-map-wrap .toronno-atlas-svg {
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.toronno-map-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 @media (max-width: 780px) {
   .toronno-map-wrap {
     grid-template-columns: 1fr;
+    height: auto;
+  }
+  .toronno-map-sidebar {
+    height: 360px;
   }
 }
 

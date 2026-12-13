@@ -121,6 +121,11 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     const sound = createMockSound();
     new GameUI(root, store, scene, sound);
 
+    // Debug button is hidden by default and unlocked by pressing 'd' three times quickly
+    expect(root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')).toBeNull();
+    for (let i = 0; i < 3; i++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+    }
     const debugBtn = root.querySelector<HTMLButtonElement>('[data-action="open-debug"]');
     expect(debugBtn).not.toBeNull();
     debugBtn!.click();

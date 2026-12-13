@@ -46,8 +46,9 @@ export function applyTofuHtml(html: string, enabled: boolean): string {
   if (!enabled || !html) return html;
   // Preserve the Settings toggle label itself so the user can always find & revert the option.
   const shielded = html.replace(/Remove chicken references/g, SETTINGS_PRESERVE_TOKEN);
-  const transformed = shielded.replace(/>([^<]+)</g, (_full, textNode: string) => {
-    return `>${applyTofuText(textNode, true)}<`;
+  const transformed = shielded.replace(/<[^>]*>|([^<]+)/g, (match, textNode?: string) => {
+    if (textNode === undefined) return match;
+    return applyTofuText(textNode, true);
   });
   return transformed.replace(new RegExp(SETTINGS_PRESERVE_TOKEN, 'g'), 'Remove chicken references');
 }

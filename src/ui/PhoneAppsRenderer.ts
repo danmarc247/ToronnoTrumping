@@ -34,7 +34,7 @@ import {
   RABBIT_BANS,
   RABBIT_REMOVED_POSTS
 } from '../data/rabbitAppBans';
-import { PIRATE_RADIO_BULLETINS, TAROT_PULL_DOMAINS } from '../data/toronnoFeatures';
+import { ALLEY_MARGINALIA, PAYPHONE_SPOTS, PIRATE_RADIO_BULLETINS, TAROT_PULL_DOMAINS } from '../data/toronnoFeatures';
 import type { GameStore } from '../engine/gameState';
 import type { TarotCard } from '../types/game';
 
@@ -300,7 +300,7 @@ const SWEATSHIFT_WEEKLY_LOG: readonly { day: string; assigned: string; sewed: st
   { day: 'Mon', assigned: '12h', sewed: '0h', note: 'Walked past Spadina door, sighed, kept walking.' },
   { day: 'Tue', assigned: '12h', sewed: '0h', note: 'Looked at a brass thimble through window mist.' },
   { day: 'Wed', assigned: '12h', sewed: '0h', note: 'Spent 4 hours debating Crowley on a wet curb.' },
-  { day: 'Thu', assigned: '12h', sewed: '0h', note: 'Lamented imaginary overtime to a stray black cat.' },
+  { day: 'Thu', assigned: '12h', sewed: '0h', note: 'Sighed about imaginary overtime to a stray black cat.' },
   { day: 'Fri', assigned: '12h', sewed: '0h', note: 'Read 3 pages of Nietzsche instead of clocking in.' }
 ] as const;
 
@@ -603,6 +603,17 @@ function renderPhoneCallApp(store: GameStore, ps: PhoneAppsState): string {
       headline = 'The Great Work Is Complete!';
       guidance =
         'Ah, Dillon, my boy! Sunlit Toronno is yours. Stroll the bright avenues, visit your bookshop, read every volume in your Grimoire, or chase down any remaining secret quests with the locals.';
+    } else if (s.phase === 'burning_finale' || store.getTotalCollectedCount() >= 78) {
+      const distTree = Math.round(Math.hypot(TREE_OF_LIFE_POS.x - px, TREE_OF_LIFE_POS.z - pz));
+      const dirTree = cardinalDirectionFrom(TREE_OF_LIFE_POS.x - px, TREE_OF_LIFE_POS.z - pz);
+      headline = 'All 78 Arcana Bound: Step Into Daybreak!';
+      guidance =
+        "Ah, Dillon, my boy! Every last Major and Minor Arcana is yours. Step back outside or follow the Final Admonition to let the endless night burn cleanly into an ordinary sunny Toronno Tuesday.";
+      if (!s.currentBuildingId) {
+        quickTargetX = TREE_OF_LIFE_POS.x;
+        quickTargetZ = TREE_OF_LIFE_POS.z;
+        quickLabel = `Queen's Pentacle Park (${distTree}m ${dirTree})`;
+      }
     } else if (dest) {
       const card = dest.card;
       const bld =
@@ -625,6 +636,9 @@ function renderPhoneCallApp(store: GameStore, ps: PhoneAppsState): string {
       const missingItems = (card.quest.requiredItemIds ?? [])
         .filter((id) => (s.inventory[id] ?? 0) <= 0)
         .map((id) => store.itemMap.get(id)?.name ?? id);
+      const curChicken = Number.isFinite(s.chickenCount) ? Math.max(0, Math.floor(s.chickenCount)) : 0;
+      const needChicken = Math.max(0, Math.floor(card.quest.chickenCost ?? 0));
+      const missingChicken = Math.max(0, needChicken - curChicken);
 
       headline = `Next Main Step (${dest.stepNumber}/22): ${card.romanOrRank} ${card.title}`;
       if (insideRightNow) {
@@ -634,10 +648,11 @@ function renderPhoneCallApp(store: GameStore, ps: PhoneAppsState): string {
       } else {
         guidance = `Head ${distM}m ${dir} to ${dest.locationName}${bld ? ' (enter through the door ring)' : ''}, and speak with ${dest.keeperName} about ${card.romanOrRank}: ${card.title}.`;
       }
-      if (aspectGaps.length > 0 || missingItems.length > 0) {
+      if (aspectGaps.length > 0 || missingItems.length > 0 || missingChicken > 0) {
         const parts: string[] = [];
         if (aspectGaps.length > 0) parts.push(`Build ${aspectGaps.join(', ')} via street relics, books, or sanctuary altars.`);
         if (missingItems.length > 0) parts.push(`Pick up or barter for: ${missingItems.join(', ')}.`);
+        if (missingChicken > 0) parts.push(`Carry ${missingChicken} more poultry (pick up on streets, sweatshop shift, or Midnight Poultry Errand).`);
         checklist = parts.join(' ');
       } else {
         checklist = `Your occult aspects are ready right now! Walk over and claim ${card.romanOrRank} ${card.title}.`;
@@ -1306,7 +1321,7 @@ export function renderExtendedPhoneAppScreen(
         <div class="disbar-text">
           Role: <strong>Junior Midnight Shroud Hemmer</strong><br/>
           Assigned: <strong>12 hrs/day</strong> | Actually Sewed: <strong style="color:#7ce6a4">0 hrs</strong><br/>
-          Shifts Lamented: <strong>${s.sweatshopShiftsLogged}</strong> | Wet Steps: <strong>${s.totalStepsInBlood}</strong>
+          Shifts Dodged: <strong>${s.sweatshopShiftsLogged}</strong> | Wet Steps: <strong>${s.totalStepsInBlood}</strong>
         </div>
       </div>
 
@@ -1327,7 +1342,7 @@ export function renderExtendedPhoneAppScreen(
 
       ${
         s.currentBuildingId === 'sweatshop'
-          ? `<button class="btn-secondary" style="width:100%;font-size:0.76rem;padding:7px;margin-bottom:8px" data-action="clock-sweatshop">🧵 Watch Coworkers Sew &amp; Lament (+1 Break-Room Poultry)</button>`
+          ? `<button class="btn-secondary" style="width:100%;font-size:0.76rem;padding:7px;margin-bottom:8px" data-action="clock-sweatshop">🧵 Watch Coworkers Sew &amp; Sigh (+1 Break-Room Poultry)</button>`
           : `<div style="font-size:0.73rem;color:var(--text-muted);margin-bottom:8px">Drop by the Spadina Sweatshop anytime to watch everyone else sew while you sigh.</div>`
       }
 
@@ -1566,8 +1581,8 @@ export function renderExtendedPhoneAppScreen(
   if (ps.notesTab === 'journal') {
     const journalRows = [
       { icon: '🐈‍⬛', label: 'Black cats photographed', val: `${(s.spottedCats ?? []).length}` },
-      { icon: '☎️', label: 'Payphones answered', val: `${(s.answeredPayphoneIds ?? []).length}/6` },
-      { icon: '✏️', label: 'Chalk marginalia read', val: `${(s.readMarginaliaIds ?? []).length}/12` },
+      { icon: '☎️', label: 'Payphones answered', val: `${(s.answeredPayphoneIds ?? []).length}/${PAYPHONE_SPOTS.length}` },
+      { icon: '✏️', label: 'Chalk marginalia read', val: `${(s.readMarginaliaIds ?? []).length}/${ALLEY_MARGINALIA.length}` },
       { icon: '🚃', label: 'Streetcar rides taken', val: `${ps.streetcarRidesTaken}` },
       { icon: '🐇', label: 'Rabbit r/zen bans endured', val: `${ps.rabbitBansCollected}` },
       { icon: '📚', label: 'Books collected', val: `${s.ownedBookIds.length}` },

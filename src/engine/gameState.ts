@@ -158,12 +158,26 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
       ? (p.currentBuildingId as BuildingId)
       : null;
 
+  const collectedCardIds = sanitizeUniqueStrings(
+    p.collectedCardIds,
+    defaults.collectedCardIds,
+    VALID_CARD_IDS
+  );
+  const collectedSet = new Set(collectedCardIds);
+
   const activeQuestCardId: string | null =
     p.activeQuestCardId === null
       ? null
-      : typeof p.activeQuestCardId === 'string' && VALID_CARD_IDS.has(p.activeQuestCardId)
+      : typeof p.activeQuestCardId === 'string' &&
+          VALID_CARD_IDS.has(p.activeQuestCardId) &&
+          !collectedSet.has(p.activeQuestCardId)
         ? p.activeQuestCardId
-        : defaults.activeQuestCardId;
+        : defaults.activeQuestCardId && !collectedSet.has(defaults.activeQuestCardId)
+          ? defaults.activeQuestCardId
+          : null;
+
+  const completedSecretQuestIds = sanitizeUniqueStrings(p.completedSecretQuestIds, []);
+  const completedSecretSet = new Set(completedSecretQuestIds);
 
   return {
     version: 1,
@@ -171,7 +185,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     playerX,
     playerZ,
     currentBuildingId,
-    collectedCardIds: sanitizeUniqueStrings(p.collectedCardIds, defaults.collectedCardIds, VALID_CARD_IDS),
+    collectedCardIds,
     activeQuestCardId,
     discoveredQuestCardIds: sanitizeUniqueStrings(
       p.discoveredQuestCardIds,
@@ -218,12 +232,14 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     answeredPayphoneIds: sanitizeUniqueStrings(p.answeredPayphoneIds, []),
     readMarginaliaIds: sanitizeUniqueStrings(p.readMarginaliaIds, []),
     activeSecretQuestId:
-      typeof p.activeSecretQuestId === 'string' && getSecretQuestById(p.activeSecretQuestId)
+      typeof p.activeSecretQuestId === 'string' &&
+      getSecretQuestById(p.activeSecretQuestId) &&
+      !completedSecretSet.has(p.activeSecretQuestId)
         ? p.activeSecretQuestId
         : null,
     startedSecretQuestIds: sanitizeUniqueStrings(p.startedSecretQuestIds, []),
     metSecretEntityIds: sanitizeUniqueStrings(p.metSecretEntityIds, []),
-    completedSecretQuestIds: sanitizeUniqueStrings(p.completedSecretQuestIds, []),
+    completedSecretQuestIds,
     unlockedSecretBookIds: sanitizeUniqueStrings(p.unlockedSecretBookIds, []),
     exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
     discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
@@ -1138,6 +1154,20 @@ export class GameStore {
       };
     }
     this.state.ownedProduceIds.push(produceId);
+    if (prod.isTomato) {
+      const nextNourishment = Math.max(10, (this.state.organicNourishment ?? 68) - 24);
+      this.state.organicNourishment = nextNourishment;
+      const msg = `🍅 Tomato Misery (Nourishment -24, now ${nextNourishment}%): ${prod.dillonOutrage}`;
+      this.saveToStorage();
+      this.emit({
+        type: 'toast',
+        title: `🍅 Tomato Misery (${prod.name})`,
+        body: `${prod.dillonOutrage} (Nourishment dropped to ${nextNourishment}%)`,
+        tone: 'crimson'
+      });
+      this.emit({ type: 'state_changed' });
+      return { ok: true, message: msg };
+    }
     this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 38);
     const feelBetterNotes = [
       'You feel a little better. Warm organic vegetables take the edge off the wet Toronno night.',
@@ -1309,7 +1339,8 @@ export class GameStore {
       if (have < need) missingAspects.push({ aspect: asp, have, need });
     }
     const chickenCost = card.quest.chickenCost ?? 0;
-    const missingChicken = Math.max(0, chickenCost - this.state.chickenCount);
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+    const missingChicken = Math.max(0, chickenCost - curChicken);
 
     return {
       ready: !blockedByMajorOrder && missingAspects.length === 0 && missingChicken === 0,

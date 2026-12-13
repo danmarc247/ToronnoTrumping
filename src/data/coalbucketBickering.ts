@@ -16,7 +16,7 @@ export interface CoalbucketBickerExchange {
 export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   {
     id: 'bicker_billionaires_books',
-    triggerLabel: 'Lament that billionaires should not exist (buy arcane books instead)',
+    triggerLabel: 'Bring up billionaires vs. arcane books',
     topic: 'Billionaires & Arcane Books',
     turns: [
       {
@@ -85,12 +85,12 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   },
   {
     id: 'bicker_toronno_weather',
-    triggerLabel: 'Lament Toronno weather (too cold, too warm, ALWAYS too moist)',
-    topic: 'Toronno Weather Lamentation',
+    triggerLabel: 'Complain about Toronno weather',
+    topic: 'Toronno Weather',
     turns: [
       {
         speaker: 'Dillon',
-        text: 'Can we talk about the weather in Toronno for one second, Coalbucket? It is always too cold or too warm, never once in between, and ALWAYS way too moist. Everything in my closet smells like damp velvet and lake vapour, and you know what, it is personally insulting.'
+        text: 'Can we talk about the weather in Toronno for one second, Coalbucket? It is always too cold or too warm, never once in between, and always soaking damp. Everything in my closet smells like wet velvet and lake mist. It feels personal.'
       },
       {
         speaker: 'Coalbucket',
@@ -98,7 +98,7 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
       },
       {
         speaker: 'Dillon',
-        text: 'Easy for you to say from behind a dry keyboard! How am I supposed to preserve rare first-edition paperbacks when Toronno swings from bone-freezing sleet to tropical soup inside six hours and stays permanently damp the entire time? And you know what, even the pages curl in protest.'
+        text: 'Easy for you to say from behind a dry keyboard! How am I supposed to preserve rare first-edition paperbacks when Toronno swings from bone-freezing sleet to tropical soup inside six hours and stays sticky the entire time? Even the pages are curling up.'
       },
       {
         speaker: 'Coalbucket',
@@ -1488,8 +1488,8 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   },
   {
     id: 'bicker_lazy_cats_crowley',
-    triggerLabel: 'Lament how lazy Toronno cats are (& whether Crowley knew)',
-    topic: 'Lazy Modern Cats vs Crowley’s Feline Mysticism',
+    triggerLabel: 'Ask why Toronno cats are so lazy',
+    topic: 'Lazy Cats & Crowley',
     turns: [
       {
         speaker: 'Dillon',

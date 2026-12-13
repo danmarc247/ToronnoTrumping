@@ -53,6 +53,7 @@ import { DEEP_DILLON_MONOLOGUE, EXTRA_RARE_PHONE_THOUGHTS, EXTRA_THELEMA_NIGHT_T
 import { BUILDING_PLAQUES, EXTRA_DILLON_THOUGHTS, EXTRA_POULTRY_MISSIONS } from '../data/toronnoDetails';
 import { getDowntownDetailsForPlace } from '../data/downtownToronnoDetails';
 import { applyTofuHtml, applyTofuText } from '../utils/tofuFilter';
+import { BUILD_LABEL } from '../buildInfo';
 import { BOOKSTORE_CHARACTERS, EXTRA_BOOKSTORES, EXTRA_EDGY_BOOKS } from '../data/bookstoreExpanded';
 import { EXTRA_DISBAR_POSTS } from '../data/disbarExpanded';
 import { EXTRA_ORGANIC_PRODUCE, STREET_CORNER_VIGNETTES } from '../data/streetVignettesExpanded';
@@ -410,6 +411,10 @@ export class GameUI {
   private thoughtClearTimer: number | null = null;
   private introWelcomeFallbackTimer: number | null = null;
   private introWelcomeClearTimer: number | null = null;
+  private lastRadarKey = '';
+  private lastRadarMarkup = '';
+  private debugButtonVisible = false;
+  private debugKeyPresses: number[] = [];
 
   constructor(root: HTMLElement, store: GameStore, scene: GameSceneController, sound: SoundEngine) {
     this.root = root;
@@ -481,9 +486,24 @@ export class GameUI {
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (this.store.state.phase === 'title') return;
+      if (this.thelemapediaHandle) return;
       // Block hotkeys during the 78-card ending modal.
       if (this.modal?.kind === 'ending_milestone') return;
       const k = e.key.toLowerCase();
+      if (k === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const now = Date.now();
+        this.debugKeyPresses = this.debugKeyPresses.filter((t) => now - t < 900);
+        this.debugKeyPresses.push(now);
+        if (this.debugKeyPresses.length >= 3) {
+          this.debugKeyPresses = [];
+          if (!this.debugButtonVisible) {
+            this.debugButtonVisible = true;
+            this.pushToast('🛠️ Debug Unlocked', 'Debug button revealed in the bottom dock.', 'info');
+            this.render();
+          }
+        }
+        return;
+      }
       if (k === 'escape') {
         if (this.modal) {
           this.closeCurrentModal();
@@ -493,9 +513,16 @@ export class GameUI {
         }
       } else if (k === 'p') {
         this.phoneOpen = !this.phoneOpen;
+        if (this.phoneOpen) {
+          this.tutorialOpenedPhone = true;
+        }
         this.render();
       } else if (k === 'g') {
-        this.toggleGrimoire('major');
+        if (this.modal?.kind === 'grimoire') {
+          this.toggleGrimoire(this.modal.tab);
+        } else {
+          this.toggleGrimoire(this.store.isGrimoireRevealed() ? 'major' : 'relics');
+        }
       } else if (k === 'i') {
         this.toggleGrimoire('relics');
       } else if (k === 'm') {
@@ -593,6 +620,45 @@ export class GameUI {
       this.pendingTomatoThought = null;
       this.showInnerThought(thought);
     }
+  }
+
+  private resetTransientUiState(): void {
+    this.cancelPendingTimers();
+    this.scene.cancelBurningFinale?.();
+    this.clearInnerThoughtImmediate();
+    this.clearIntroWelcomeImmediate();
+    if (this.thelemapediaHandle) {
+      this.thelemapediaHandle.destroy();
+      this.thelemapediaHandle = null;
+    }
+    this.modal = null;
+    this.dialogZoomOn = false;
+    this.scene.setDialogZoom?.(false);
+    this.ridingStreetcarLabel = null;
+    this.lastPhoneBuzzReason = null;
+    this.phoneOpen = false;
+    this.phoneApp = 'home';
+    this.disbarView = 'coalbucket';
+    this.phoneState = createInitialPhoneAppsState();
+    this.coalbucketChat = [];
+    this.activeBickerId = null;
+    this.activeRumorId = null;
+    this.pinnedMapBuildingId = null;
+    this.tomatoMiseryActive = false;
+    this.tomatoMiseryCursor = 0;
+    this.pendingTomatoThought = null;
+    this.worldClickCount = 0;
+    this.tutorialDismissed = false;
+    this.tutorialOpenedPhone = false;
+    this.tutorialSpokeToNpc = false;
+    this.tutorialVisitedSecretOrShop = false;
+    this.phoneIntroShown = false;
+    this.crowleyWhisperEncounters = 0;
+    this.payphoneCallSeq = 0;
+    this.lastRadarKey = '';
+    this.lastRadarMarkup = '';
+    this.debugButtonVisible = false;
+    this.debugKeyPresses = [];
   }
 
   private cancelPendingTimers(): void {
@@ -710,14 +776,19 @@ export class GameUI {
   private renderMiniRadar(radarSlot: HTMLElement, playerX: number, playerZ: number): void {
     this.lastRadarX = playerX;
     this.lastRadarZ = playerZ;
-    const scale = 1.15;
-    const toRX = (x: number) => 74 + (x - playerX) * scale;
-    const toRY = (z: number) => 74 + (z - playerZ) * scale;
     const activeId = this.store.state.activeQuestCardId;
-    const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
     const treeVisible = Boolean(
       this.store.state.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22
     );
+    const cacheKey = `${playerX.toFixed(2)}|${playerZ.toFixed(2)}|${activeId ?? ''}|${treeVisible ? 1 : 0}`;
+    if (cacheKey === this.lastRadarKey && this.lastRadarMarkup) {
+      radarSlot.innerHTML = this.lastRadarMarkup;
+      return;
+    }
+    const scale = 1.15;
+    const toRX = (x: number) => 74 + (x - playerX) * scale;
+    const toRY = (z: number) => 74 + (z - playerZ) * scale;
+    const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
     let questDot = '';
     if (activeCard) {
       const dx = activeCard.quest.x - playerX;
@@ -755,7 +826,7 @@ export class GameUI {
       .join('');
     const qpX = toRX(TREE_OF_LIFE_POS.x).toFixed(1);
     const qpY = toRY(TREE_OF_LIFE_POS.z).toFixed(1);
-    radarSlot.innerHTML = `
+    const markup = `
       <svg viewBox="0 0 144 144" style="width:100%;height:100%;display:block">
         <defs>
           <radialGradient id="radar-vellum-bg" cx="50%" cy="46%" r="58%">
@@ -810,6 +881,9 @@ export class GameUI {
         <text x="72" y="20.5" fill="#f5d993" font-size="9.5" font-weight="600" text-anchor="middle" font-family="Georgia, serif">N</text>
       </svg>
     `;
+    this.lastRadarKey = cacheKey;
+    this.lastRadarMarkup = markup;
+    radarSlot.innerHTML = markup;
   }
 
   private getNpcExchanges(npcId: string) {
@@ -1158,9 +1232,9 @@ export class GameUI {
       'My commute is honestly brutal, even though I dwell in an endless night. Well, theoretically. If I were actually clocking in for a shift, the commute would definitely be long. Probably. Maybe.',
       'Standing here in endless 3:33 AM drizzle makes me think about how awful my commute is. Technically time is stopped and I am not even at work, yet hypothetically it would take forever. Probably.',
       'Even in eternal night I somehow feel worn out by the commute. I mean, if morning ever came back and I had to take two streetcars to sew velvet collars, it would be exhausting. Maybe.',
-      'The weather in Toronno is unbelievable: always too cold or too warm, never once comfortable, and ALWAYS too moist. And you know what, even my paperbacks are curling at the corners.',
-      'How can a city be freezing at your ankles, muggy around your collar, and perpetually moist all at once? Toronno weather has zero restraint, and you know what, I am tired of pretending it builds character.',
-      'Too cold in the wind, too warm in a coat, and ALWAYS too moist off Lake Aleister. Honestly, and you know what, Toronno weather feels like someone left a damp wool blanket over the entire lakefront.',
+      'The weather in Toronno is unbelievable: always too cold or too warm, never once comfortable, and always damp enough to curl every paperback in my coat.',
+      'Freezing at my ankles, muggy around my collar, and perpetually clammy off the lake. Toronno weather has zero restraint.',
+      'Too cold in the wind, too warm in a coat, and always moist off Lake Aleister. Feels like someone draped a wet wool blanket over the entire lakefront.',
       'Look at the cats in Toronno these days. Dozens of mice are literally running laps across the red bricks and not one cat even stands up. Did Aleister Crowley even know how lazy cats are?',
       'Cats these days refuse to move an inch. In Liber 777 Crowley associates the cat with Bast and solar fire, yet every cat on Spadina just sits there blinking while street mice run a marathon around its paws.',
       'I genuinely wonder if Crowley ever met an actual modern cat. Zero hunting, zero astral dignity, just sitting on a damp curb pretending the mice do not exist.'
@@ -1208,19 +1282,17 @@ export class GameUI {
     }
   }
 
-  public showIntroWelcome(fallbackMs = 11800, holdBlackMs = 3750): void {
+  public showIntroWelcome(fallbackMs = 11800, holdBlackMs = 3750, titleSnapshotHtml?: string): void {
     this.clearIntroWelcomeImmediate();
     this.introZoomActive = true;
     this.root.classList.add('intro-zoom-hidden');
     // 5-beat cinematic opening:
-    // 1. Fade out start screen into pure black (0.85s) while title nocturne fades out
+    // 1. Fade out exact title screen snapshot in place into pure black (0.95s) while title nocturne fades out
     // 2. Brief pure black pause (~0.5s)
     // 3. Welcome plate softly fades in on black (~1.35s) and stays legible (~3.1s)
     // 4. Black curtain smoothly fades into high aerial view (~4.5s) while Citadel descent begins
     // 5. On landing, welcome plate fades out and HUD + world nameplates softly appear
-    this.introWelcomeHost.innerHTML = `
-      <div class="intro-black-curtain"></div>
-      <div class="intro-title-echo" aria-hidden="true">
+    const fallbackTitleInner = `
         <div class="title-bg-nebula"></div>
         <div class="title-content-stack">
           <div class="title-crest">✦ 93 ✦</div>
@@ -1228,7 +1300,10 @@ export class GameUI {
           <h1 class="title-heading" style="font-weight:300;letter-spacing:0.26em;font-size:clamp(2.3rem,5.2vw,4.2rem);margin:6px 0">Toronno Trumping</h1>
           <div style="width:230px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
         </div>
-      </div>
+    `;
+    this.introWelcomeHost.innerHTML = `
+      <div class="intro-black-curtain"></div>
+      <div class="intro-title-echo" aria-hidden="true">${titleSnapshotHtml && titleSnapshotHtml.trim() ? titleSnapshotHtml : fallbackTitleInner}</div>
       <div class="inner-thought-caption intro-welcome-caption pending-reveal">You are Dillon. This is your hometown, Toronno. But what does it all mean?</div>
     `;
 
@@ -1724,9 +1799,13 @@ export class GameUI {
         <button class="dock-btn ${this.modal?.kind === 'settings' ? 'active' : ''}" data-action="open-settings">
           ⚙️ Menu
         </button>
-        <button class="dock-btn debug-btn ${this.modal?.kind === 'debug' ? 'active' : ''}" data-action="open-debug" title="Open Debug Menu (Events, Buildings, Arcana, Ending, Perf)">
+        ${
+          this.debugButtonVisible
+            ? `<button class="dock-btn debug-btn ${this.modal?.kind === 'debug' ? 'active' : ''}" data-action="open-debug" title="Open Debug Menu (Events, Buildings, Arcana, Ending, Perf)">
           🛠️ DEBUG
-        </button>
+        </button>`
+            : ''
+        }
       </div>
 
       ${this.showPerfHud ? this.renderPerfHudPill() : ''}
@@ -1782,6 +1861,7 @@ export class GameUI {
             <div class="title-preload-label" id="title-preload-text">${esc(preloadMsg)}</div>
           </div>
         </div>
+        <div class="title-build-tag">${esc(BUILD_LABEL)}</div>
       </div>
     `;
   }
@@ -1804,24 +1884,18 @@ export class GameUI {
     titleEl?.addEventListener('pointermove', startTitleMusic, { once: true });
 
     this.root.querySelector('#btn-start-game')?.addEventListener('click', () => {
+      const titleSnapshotHtml = this.root.querySelector<HTMLElement>('.title-overlay')?.innerHTML ?? '';
       this.sound.unlock();
       // Fade out title nocturne smoothly before cutting to the black opening screen
       this.sound.setMode('silent');
-      this.cancelPendingTimers();
-      this.scene.cancelBurningFinale?.();
+      this.resetTransientUiState();
       this.store.resetGame();
-      this.coalbucketChat = [];
-      this.phoneState = createInitialPhoneAppsState();
       this.gameStartedAtMs = Date.now();
-      this.phoneIntroShown = false;
-      this.phoneOpen = false;
-      this.phoneApp = 'home';
-      this.modal = null;
       this.scene.teleportExterior(PLAYER_START_POS.x, PLAYER_START_POS.z);
       this.scene.syncProgressVisuals();
       this.render();
-      // 5-beat cinematic opening: complete title fade -> pure black -> welcome plate -> fade into aerial view -> Citadel descent!
-      this.showIntroWelcome(11800, 3750);
+      // 5-beat cinematic opening: exact title snapshot fades straight to black -> welcome plate -> aerial Citadel descent
+      this.showIntroWelcome(11800, 3750, titleSnapshotHtml);
     });
     this.root.querySelector('#btn-load-game')?.addEventListener('click', () => {
       this.sound.unlock();
@@ -1841,6 +1915,8 @@ export class GameUI {
   }
 
   private applyLoadedStateToSceneAndAudio(): void {
+    this.resetTransientUiState();
+    this.gameStartedAtMs = Date.now();
     if (typeof this.scene.syncLoadedSavePosition === 'function') {
       this.scene.syncLoadedSavePosition();
     } else {
@@ -1859,7 +1935,6 @@ export class GameUI {
             : 'indoor_traditional'
           : 'streets'
     );
-    this.modal = null;
     this.render();
   }
 
@@ -3280,7 +3355,7 @@ export class GameUI {
               </button>
               ${
                 b.id === 'sweatshop'
-                  ? `<button class="btn-secondary" data-action="clock-sweatshop">🧵 Watch Coworkers Sew &amp; Lament (+1 Poultry)</button>`
+                  ? `<button class="btn-secondary" data-action="clock-sweatshop">🧵 Watch Coworkers Sew (+1 Poultry)</button>`
                   : ''
               }
             </div>
@@ -3926,7 +4001,7 @@ export class GameUI {
           </div>
         `;
       } else if (secretStatus === 'active') {
-        const needsOath = Boolean(secretQuest.errand.requiresOathChoice && !m.oathPassed);
+        const needsOath = Boolean(secretQuest.errand.requiresOathChoice && !m.oathPassed && readyCheck.ready);
         bodyHtml = `
           <div class="rpg-dialog-card" style="border-left-color:${esc(secretQuest.accentColor)}">
             <div class="rpg-speaker-name" style="color:${esc(secretQuest.accentColor)}"><span>✦ Secret Quest: ${esc(secretQuest.title)}</span><span>Step ${this.store.getActiveSecretQuestStep(secretQuest.id)} / 3</span></div>
@@ -4614,7 +4689,7 @@ export class GameUI {
                 </g>
               </svg>
 
-              <div style="display:flex;flex-direction:column;height:460px;min-height:0">
+              <div class="toronno-map-sidebar">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
                   <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.9rem">Quick Travel</div>
                   <button class="btn-secondary" style="font-size:0.7rem;padding:4px 8px;border-color:${this.showQuestMapPins ? '#ffd45c' : 'rgba(255,255,255,0.2)'}" data-action="toggle-map-quest-pins">${this.showQuestMapPins ? '📍 Quest Pins: ON' : '📍 Quest Pins: OFF'}</button>
@@ -5351,7 +5426,10 @@ export class GameUI {
       <div class="modal-backdrop pointer-auto">
         <div class="modal-box" style="max-width:480px">
           <div class="modal-header">
-            <div class="modal-title">⚙️ Menu &amp; Options</div>
+            <div>
+              <div class="modal-title">⚙️ Menu &amp; Options</div>
+              <div style="font-size:0.74rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:2px">${esc(BUILD_LABEL)}</div>
+            </div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
@@ -5815,7 +5893,7 @@ export class GameUI {
           <button class="btn-secondary" data-action="debug-event-poultry">🍗 Trigger Midnight Poultry Errand</button>
           <button class="btn-secondary" data-action="debug-event-signpost">🪧 Open Random Street Signpost Joke</button>
           <button class="btn-secondary" data-action="debug-event-coalbucket">💬 Force Coalbucket Disbar DM</button>
-          <button class="btn-secondary" data-action="debug-event-thought">💭 Trigger Internal Lamentation / Thought</button>
+          <button class="btn-secondary" data-action="debug-event-thought">💭 Trigger Inner Thought</button>
           <button class="btn-secondary" data-action="debug-event-finstergram">🐈‍⬛ Open FinsterGram (${FINSTERGRAM_POSTS.length} Black Cats)</button>
           <button class="btn-secondary" data-action="debug-event-rabbit">🐇 Open Rabbit (r/zen Bans)</button>
           <button class="btn-secondary" data-action="debug-event-y">𝐘 Open Y App (${Y_APP_BARKS.length} Conspiracies)</button>
@@ -6241,7 +6319,8 @@ export class GameUI {
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.68 });
       this.render();
     } else if (action === 'tutorial-page') {
-      const nextPage = Math.max(0, Math.min(4, Number(el.dataset.page ?? 0)));
+      const parsedPage = Number(el.dataset.page ?? 0);
+      const nextPage = Math.max(0, Math.min(2, Number.isFinite(parsedPage) ? Math.floor(parsedPage) : 0));
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.76 });
       this.modal = { kind: 'tutorial', page: nextPage, tipStep: 0 };
       this.render();
@@ -6249,7 +6328,7 @@ export class GameUI {
       const curTip = this.modal.tipStep ?? 0;
       if (curTip < 2) {
         this.modal.tipStep = curTip + 1;
-      } else if (this.modal.page < 4) {
+      } else if (this.modal.page < 2) {
         this.modal.page += 1;
         this.modal.tipStep = 0;
       }
@@ -6982,15 +7061,29 @@ export class GameUI {
       this.render();
     } else if (action === 'track-card') {
       const cid = el.dataset.card!;
+      const card = this.store.cardMap.get(cid);
+      const req = this.store.checkRitualRequirements(cid);
       const wasFirst = this.store.state.discoveredQuestCardIds.length === 0;
-      this.store.discoverQuest(cid);
-      this.pushToast(
-        wasFirst ? '✦ Quest Tracker Unlocked' : 'Quest Tracked',
-        wasFirst
-          ? 'You picked up your first Arcana quest! Check the Quest Tracker or 📋 Quests anytime.'
-          : 'Golden beacon & Quest Tracker updated.',
-        'gold'
-      );
+      if (req.blockedByMajorOrder && card) {
+        const nextMajor = this.store.getNextMajorArcana();
+        if (nextMajor) {
+          this.store.discoverQuest(nextMajor.id);
+        }
+        this.pushToast(
+          'Main Path Ascends XXI to 0',
+          `${card.romanOrRank} ${card.title} opens after ${req.nextMajorTitle ?? 'earlier Trumps'}.${nextMajor ? ` Beacon set to ${nextMajor.romanOrRank} ${nextMajor.title}.` : ''}`,
+          'info'
+        );
+      } else {
+        this.store.discoverQuest(cid);
+        this.pushToast(
+          wasFirst ? '✦ Quest Tracker Unlocked' : 'Quest Tracked',
+          wasFirst
+            ? 'You picked up your first Arcana quest! Check the Quest Tracker or 📋 Quests anytime.'
+            : 'Golden beacon & Quest Tracker updated.',
+          'gold'
+        );
+      }
       this.render();
     } else if (action === 'teleport-card') {
       const cid = el.dataset.card!;
@@ -7021,7 +7114,12 @@ export class GameUI {
       const cid = el.dataset.card!;
       const card = this.store.cardMap.get(cid);
       if (card) {
-        this.store.discoverQuest(card.id);
+        if (this.store.checkRitualRequirements(card.id).blockedByMajorOrder) {
+          this.store.unlockCoalbucketHint(card.quest.coalbucketHintId, true);
+          this.store.saveToStorage();
+        } else {
+          this.store.discoverQuest(card.id);
+        }
         this.phoneOpen = true;
         this.phoneApp = 'disbar';
         this.disbarView = 'coalbucket';
@@ -7054,11 +7152,22 @@ export class GameUI {
       if (nextStage === 'cards') {
         if (!this.modal.selectedQuestCardId) {
           const cards = this.store.getCardsForNpc(this.modal.npcId);
+          const firstUnlocked = cards.find(
+            (c) =>
+              !this.store.state.collectedCardIds.includes(c.id) &&
+              !this.store.checkRitualRequirements(c.id).blockedByMajorOrder
+          );
           const firstUncollected =
-            cards.find((c) => !this.store.state.collectedCardIds.includes(c.id)) ?? cards[0] ?? null;
+            firstUnlocked ??
+            cards.find((c) => !this.store.state.collectedCardIds.includes(c.id)) ??
+            cards[0] ??
+            null;
           this.modal.selectedQuestCardId = firstUncollected ? firstUncollected.id : null;
         }
-        if (this.modal.selectedQuestCardId) {
+        if (
+          this.modal.selectedQuestCardId &&
+          !this.store.checkRitualRequirements(this.modal.selectedQuestCardId).blockedByMajorOrder
+        ) {
           const wasFirst = this.store.state.discoveredQuestCardIds.length === 0;
           this.store.discoverQuest(this.modal.selectedQuestCardId);
           if (wasFirst) {
@@ -7090,7 +7199,10 @@ export class GameUI {
       this.modal.selectedQuestCardId = el.dataset.card ?? null;
       this.modal.clueStep = 0;
       this.modal.ritualFeedback = null;
-      if (this.modal.selectedQuestCardId) {
+      if (
+        this.modal.selectedQuestCardId &&
+        !this.store.checkRitualRequirements(this.modal.selectedQuestCardId).blockedByMajorOrder
+      ) {
         this.store.discoverQuest(this.modal.selectedQuestCardId);
       }
       this.render();
@@ -7378,24 +7490,6 @@ export class GameUI {
       const targetDollars = curDollars >= price.dollarCost ? curDollars - price.dollarCost : curDollars;
       const targetChicken = curDollars >= price.dollarCost ? curChicken : curChicken - price.chickenCost;
 
-      if (prod.isTomato) {
-        this.store.state.dollars = targetDollars;
-        this.store.state.chickenCount = targetChicken;
-        this.store.state.ownedProduceIds.push(pid);
-        const nextNourishment = Math.max(10, this.store.getOrganicNourishment() - 24);
-        this.store.debugSetNourishment(nextNourishment);
-        this.tomatoMiseryActive = true;
-        const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
-        this.tomatoMiseryCursor++;
-        this.pendingTomatoThought = `🍅 ${lament}`;
-        this.sound.playRegisterChime();
-        this.pushToast('🍅 Tomato Misery', `${lament} (Nourishment dropped to ${nextNourishment}%)`, 'crimson');
-        this.modal.tomatoSpecialId = null;
-        this.modal.feedback = `🍅 Tomato Misery (Nourishment -24, now ${nextNourishment}%): ${prod.dillonOutrage} ${lament}`;
-        this.render();
-        return;
-      }
-
       const staticDollar = Math.max(1, Math.round(parseBaseDollar(prod.priceTag, 22)));
       const staticChicken = Math.max(1, Math.floor(prod.chickenPrice || 1));
       if (this.store.state.dollars < staticDollar && this.store.state.chickenCount < staticChicken) {
@@ -7408,7 +7502,14 @@ export class GameUI {
         this.store.saveToStorage();
         this.sound.playRegisterChime();
         this.checkNightStampRewardToast();
-        if (this.tomatoMiseryActive) {
+        if (prod.isTomato) {
+          this.tomatoMiseryActive = true;
+          const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
+          this.tomatoMiseryCursor++;
+          this.pendingTomatoThought = `🍅 ${lament}`;
+          this.modal.tomatoSpecialId = null;
+          this.modal.feedback = `${res.message} ${lament}`;
+        } else if (this.tomatoMiseryActive) {
           this.tomatoMiseryActive = false;
           this.pendingTomatoThought = null;
           this.modal.feedback = `🌿 Tomato Misery cleared! Proper non-tomato greens wash away the watery nightshade trauma. ${res.message}`;
@@ -7508,28 +7609,19 @@ export class GameUI {
       this.pushToast('Game Saved', 'Progress saved locally.', 'gold');
       this.render();
     } else if (action === 'return-main-menu') {
-      this.cancelPendingTimers();
-      this.scene.cancelBurningFinale?.();
       this.store.saveToStorage();
       this.store.returnToMainMenu();
-      this.modal = null;
-      this.phoneOpen = false;
+      this.resetTransientUiState();
       this.sound.setMode('title_nocturne');
       this.render();
     } else if (action === 'reset-save') {
-      this.cancelPendingTimers();
-      this.scene.cancelBurningFinale?.();
-      this.pendingMilestone = null;
-      this.coalbucketChat = [];
-      this.worldClickCount = 0;
+      this.resetTransientUiState();
       this.store.resetGame();
-      this.phoneState = createInitialPhoneAppsState();
       this.gameStartedAtMs = Date.now();
       this.scene.teleportExterior(PLAYER_START_POS.x, PLAYER_START_POS.z);
       this.scene.playSpaceZoomIntro?.();
       this.scene.syncProgressVisuals();
       this.sound.setMode('streets');
-      this.modal = null;
       this.render();
       this.showIntroWelcome();
     } else if (action === 'visit-tree') {
@@ -7554,20 +7646,22 @@ export class GameUI {
       this.modal = { kind: 'ending_milestone' };
       this.render();
     } else if (action === 'npc-daytime-topic' && this.modal?.kind === 'npc') {
-      this.modal.daytimeTopicIdx = Number(el.dataset.idx ?? '0');
-      this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
+      const parsedTopic = Number(el.dataset.tidx ?? el.dataset.idx ?? '0');
+      this.modal.daytimeTopicIdx = Number.isFinite(parsedTopic) ? parsedTopic : 0;
       this.render();
     } else if (action === 'npc-daytime-next' && this.modal?.kind === 'npc') {
+      this.modal.daytimeTopicIdx = null;
       this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
       this.render();
     } else if (action === 'npc-daytime-back' && this.modal?.kind === 'npc') {
       this.modal.daytimeTopicIdx = null;
       this.render();
     } else if (action === 'wanderer-daytime-topic' && this.modal?.kind === 'wanderer') {
-      this.modal.daytimeTopicIdx = Number(el.dataset.idx ?? '0');
-      this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
+      const parsedTopic = Number(el.dataset.tidx ?? el.dataset.idx ?? '0');
+      this.modal.daytimeTopicIdx = Number.isFinite(parsedTopic) ? parsedTopic : 0;
       this.render();
     } else if (action === 'wanderer-daytime-next' && this.modal?.kind === 'wanderer') {
+      this.modal.daytimeTopicIdx = null;
       this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
       this.render();
     } else if (action === 'wanderer-daytime-back' && this.modal?.kind === 'wanderer') {
@@ -7635,26 +7729,41 @@ export class GameUI {
       }
     } else if (action === 'secret-oath-choice' && this.modal?.kind === 'wanderer') {
       const secretId = (el.dataset.secret ?? '') as SecretQuestId;
-      const choiceIdx = Number(el.dataset.idx ?? '0');
+      const rawChoice = Number(el.dataset.oidx ?? el.dataset.idx ?? '0');
+      const choiceIdx = Number.isFinite(rawChoice) ? rawChoice : 0;
       const sq = getSecretQuestById(secretId);
       const choice = sq?.oathChoices?.[choiceIdx];
       if (sq && choice) {
         this.modal.oathFeedback = choice.npcReply;
-        this.modal.secretFeedback = choice.npcReply;
+        this.modal.secretFeedback = null;
         if (choice.isSolemnOath) {
           this.modal.oathPassed = true;
-          const res = this.store.completeSecretQuest(secretId, true);
+          const res = this.store.completeSecretQuest(secretId, false);
           this.scene.syncProgressVisuals();
           if (res.ok) {
             this.sound.playTarotUnlocked(false);
             this.pushToast(`📖 Secret Folio Awarded`, res.message, 'gold');
+          } else {
+            this.modal.oathPassed = false;
+            this.modal.secretFeedback = res.message;
           }
         }
         this.render();
       }
     } else if (action === 'secret-complete') {
       const secretId = (el.dataset.secret ?? '') as SecretQuestId;
-      const res = this.store.completeSecretQuest(secretId, this.modal?.kind === 'wanderer' ? Boolean(this.modal.oathPassed) : false);
+      const sq = getSecretQuestById(secretId);
+      if (
+        sq?.errand.requiresOathChoice &&
+        this.modal?.kind === 'wanderer' &&
+        !this.modal.oathPassed &&
+        this.store.checkSecretQuestReady(secretId).ready
+      ) {
+        this.modal.secretFeedback = null;
+        this.render();
+        return;
+      }
+      const res = this.store.completeSecretQuest(secretId, false);
       if (res.ok) {
         this.scene.syncProgressVisuals();
         this.sound.playTarotUnlocked(false);

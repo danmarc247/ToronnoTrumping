@@ -389,7 +389,10 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     const sound = createMockSound();
     const ui = new GameUI(root, store, scene, sound);
 
-    // Open DEBUG modal -> Events tab
+    // Unlock DEBUG via triple-'d' then open DEBUG modal -> Events tab
+    for (let i = 0; i < 3; i++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+    }
     root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();
 
     // 1. Enter Toronno Thelema Meetup Hall (thelema_lodge)

@@ -639,6 +639,10 @@ export class GuitarSampleDeck {
     }, Math.ceil((fade + 0.12) * 1000));
   }
 
+  public isRunning(): boolean {
+    return this.running;
+  }
+
   /**
    * Returns metadata for the currently playing (or initial) guitar sample track.
    */

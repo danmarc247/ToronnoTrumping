@@ -306,7 +306,10 @@ describe('Firefox & Electron 100% Hosting Compatibility Suite', () => {
         expect(root.textContent).toContain('Firefox');
         root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
 
-        // 7. DEBUG modal + all 4 tabs
+        // 7. DEBUG modal (unlocked via triple-'d') + all 4 tabs
+        for (let i = 0; i < 3; i++) {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+        }
         root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();
         expect(root.querySelector('.modal-box')).not.toBeNull();
         for (const tab of ['events', 'buildings', 'arcana', 'perf']) {

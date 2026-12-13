@@ -1595,8 +1595,12 @@ export class GameSceneController {
     dom.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('blur', this.onPointerUp);
-    dom.addEventListener('contextmenu', (e) => e.preventDefault());
+    dom.addEventListener('contextmenu', this.onContextMenu);
   }
+
+  private onContextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+  };
 
   private onKeyDown = (e: KeyboardEvent): void => {
     if (this.store.state.phase === 'title') return;
@@ -3543,6 +3547,11 @@ export class GameSceneController {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('blur', this.onPointerUp);
+    const dom = this.renderer.domElement;
+    dom.removeEventListener('pointerdown', this.onPointerDown);
+    dom.removeEventListener('pointermove', this.onPointerMove);
+    dom.removeEventListener('contextmenu', this.onContextMenu);
+    this.fadeCurtain.remove();
     this.orbitalLake.dispose();
     this.renderer.dispose();
   }

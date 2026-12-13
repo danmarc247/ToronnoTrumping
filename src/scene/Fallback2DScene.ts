@@ -38,18 +38,24 @@ export class Fallback2DSceneController {
     this.ctx = this.canvas.getContext('2d')!;
 
     this.resize();
-    window.addEventListener('resize', () => this.resize());
-    this.canvas.addEventListener('click', (e) => {
-      this.sound.unlock();
-      if (this.store.state.phase === 'title') return;
-      const rect = this.canvas.getBoundingClientRect();
-      const dx = (e.clientX - rect.left - rect.width / 2) / 5.5;
-      const dz = (e.clientY - rect.top - rect.height / 2) / 5.5;
-      this.target = { x: this.store.state.playerX + dx, z: this.store.state.playerZ + dz };
-    });
+    window.addEventListener('resize', this.onResize);
+    this.canvas.addEventListener('click', this.onCanvasClick);
 
     this.loop();
   }
+
+  private onResize = (): void => {
+    this.resize();
+  };
+
+  private onCanvasClick = (e: MouseEvent): void => {
+    this.sound.unlock();
+    if (this.store.state.phase === 'title') return;
+    const rect = this.canvas.getBoundingClientRect();
+    const dx = (e.clientX - rect.left - rect.width / 2) / 5.5;
+    const dz = (e.clientY - rect.top - rect.height / 2) / 5.5;
+    this.target = { x: this.store.state.playerX + dx, z: this.store.state.playerZ + dz };
+  };
 
   private resize(): void {
     this.canvas.width = window.innerWidth || 1280;
@@ -105,9 +111,20 @@ export class Fallback2DSceneController {
     this.store.setPlayerPosition(x, z);
     this.target = null;
   }
-  public enterBuildingScene(buildingId: BuildingId): void {
+  public enterBuildingScene(
+    buildingId: BuildingId,
+    _playSound = true,
+    onDone?: () => void,
+    bypassLock = false
+  ): void {
+    if (buildingId === 'citadel' && !bypassLock && !this.store.isCitadelUnlocked()) {
+      this.sound.playUiSelect();
+      this.callbacks.onCitadelSealed?.();
+      return;
+    }
     this.store.enterBuilding(buildingId);
     this.sound.playDoorTransition();
+    onDone?.();
   }
   public exitBuildingScene(): void {
     this.store.exitBuilding();
@@ -138,8 +155,9 @@ export class Fallback2DSceneController {
     else if (kind === 'produce') this.callbacks.onInteractProduce?.(targetId);
     else if (kind === 'thelema') this.callbacks.onInteractThelema?.();
     else if (kind === 'building') {
-      this.enterBuildingScene(targetId as BuildingId);
-      this.callbacks.onEnterBuilding(targetId as BuildingId);
+      this.enterBuildingScene(targetId as BuildingId, true, () => {
+        this.callbacks.onEnterBuilding(targetId as BuildingId);
+      });
     } else if (kind === 'altar') this.callbacks.onInteractAltar(targetId as BuildingId);
     else if (kind === 'exit') {
       this.exitBuildingScene();
@@ -148,6 +166,8 @@ export class Fallback2DSceneController {
   }
   public dispose(): void {
     cancelAnimationFrame(this.animId);
+    window.removeEventListener('resize', this.onResize);
+    this.canvas.removeEventListener('click', this.onCanvasClick);
   }
 
   private loop = (): void => {
