@@ -13,6 +13,7 @@ This handover document is structured for automated coding and QA agents inspecti
   npx tsc --noEmit && npm run build && npx vitest run && node electron/verify-electron-bundle.mjs
   ```
 - **Package policy**: Never run `npm install`, `pip install`, or `npx <uninstalled-package>` without explicit user consent. `electron` and `electron-builder` are intentionally not installed by default.
+- **Model & Subagent Cost Policy**: Use lightweight/cheap models (`flash` / `flash_lite`) for routine, repetitive, or mechanical subtasks (audits, bulk copy/data edits, simple lookups), and reserve high-capability models (`pro` / `inherit`) for complex architecture, Three.js shader/rendering work, and tricky root-cause debugging.
 
 ## 2. Critical Invariants (Do Not Break)
 
