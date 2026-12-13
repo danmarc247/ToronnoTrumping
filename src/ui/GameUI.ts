@@ -711,43 +711,103 @@ export class GameUI {
     this.lastRadarX = playerX;
     this.lastRadarZ = playerZ;
     const scale = 1.15;
-    const toRX = (x: number) => 71 + (x - playerX) * scale;
-    const toRY = (z: number) => 71 + (z - playerZ) * scale;
+    const toRX = (x: number) => 74 + (x - playerX) * scale;
+    const toRY = (z: number) => 74 + (z - playerZ) * scale;
     const activeId = this.store.state.activeQuestCardId;
     const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
+    const treeVisible = Boolean(
+      this.store.state.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22
+    );
     let questDot = '';
     if (activeCard) {
       const dx = activeCard.quest.x - playerX;
       const dz = activeCard.quest.z - playerZ;
       const d = Math.hypot(dx, dz);
       const clamped = Math.min(58, d * scale);
-      const qx = d > 0.1 ? 71 + (dx / d) * clamped : 71;
-      const qy = d > 0.1 ? 71 + (dz / d) * clamped : 71;
-      questDot = `<circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="4.8" fill="#ffd25a" stroke="#d94352" stroke-width="1.5" />`;
+      const qx = d > 0.1 ? 74 + (dx / d) * clamped : 74;
+      const qy = d > 0.1 ? 74 + (dz / d) * clamped : 74;
+      questDot = `
+        <circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="8" fill="rgba(255,212,92,0.22)" />
+        <polygon points="${qx.toFixed(1)},${(qy - 5.2).toFixed(1)} ${(qx + 4.4).toFixed(1)},${qy.toFixed(1)} ${qx.toFixed(1)},${(qy + 5.2).toFixed(1)} ${(qx - 4.4).toFixed(1)},${qy.toFixed(1)}" fill="#ffe07d" stroke="#8f182a" stroke-width="1.2" />
+      `;
     }
     const lakeY = toRY(WORLD_BOUNDS.lakeStartZ);
     const nearbyWandererDots = EXTRA_WANDERERS.filter(
-      (w) => Math.abs(w.pos.x - playerX) <= 68 && Math.abs(w.pos.z - playerZ) <= 68
+      (w) => Math.abs(w.pos.x - playerX) <= 64 && Math.abs(w.pos.z - playerZ) <= 64
     )
       .map(
         (w) =>
-          `<circle cx="${toRX(w.pos.x).toFixed(1)}" cy="${toRY(w.pos.z).toFixed(1)}" r="2.1" fill="#c8a8ff" opacity="0.88" />`
+          `<circle cx="${toRX(w.pos.x).toFixed(1)}" cy="${toRY(w.pos.z).toFixed(1)}" r="2" fill="#d3b8ff" stroke="#120b1a" stroke-width="0.6" opacity="0.88" />`
       )
       .join('');
+    const streetLines = STREETS.map((st) =>
+      st.axis === 'ew'
+        ? `<line x1="${toRX(st.start).toFixed(1)}" y1="${toRY(st.coord).toFixed(1)}" x2="${toRX(st.end).toFixed(1)}" y2="${toRY(st.coord).toFixed(1)}" stroke="#8f2035" stroke-width="2.4" stroke-linecap="round" opacity="0.78" />`
+        : `<line x1="${toRX(st.coord).toFixed(1)}" y1="${toRY(st.start).toFixed(1)}" x2="${toRX(st.coord).toFixed(1)}" y2="${toRY(st.end).toFixed(1)}" stroke="#8f2035" stroke-width="2.4" stroke-linecap="round" opacity="0.78" />`
+    ).join('');
+    const buildingDots = BUILDINGS.filter(
+      (b) => Math.abs(b.x - playerX) <= 68 && Math.abs(b.z - playerZ) <= 68
+    )
+      .map(
+        (b) =>
+          `<circle cx="${toRX(b.x).toFixed(1)}" cy="${toRY(b.z).toFixed(1)}" r="3.4" fill="${esc(b.accentColor)}" stroke="#0b0710" stroke-width="1.1" />`
+      )
+      .join('');
+    const qpX = toRX(TREE_OF_LIFE_POS.x).toFixed(1);
+    const qpY = toRY(TREE_OF_LIFE_POS.z).toFixed(1);
     radarSlot.innerHTML = `
-      <svg viewBox="0 0 142 142" width="142" height="142">
-        ${lakeY < 142 ? `<rect x="0" y="${Math.max(0, lakeY).toFixed(1)}" width="142" height="${Math.max(0, 142 - lakeY).toFixed(1)}" fill="rgba(22,42,74,0.65)" />` : ''}
-        ${STREETS.map((st) =>
-          st.axis === 'ew'
-            ? `<line x1="${toRX(st.start).toFixed(1)}" y1="${toRY(st.coord).toFixed(1)}" x2="${toRX(st.end).toFixed(1)}" y2="${toRY(st.coord).toFixed(1)}" stroke="#6e1726" stroke-width="3" />`
-            : `<line x1="${toRX(st.coord).toFixed(1)}" y1="${toRY(st.start).toFixed(1)}" x2="${toRX(st.coord).toFixed(1)}" y2="${toRY(st.end).toFixed(1)}" stroke="#6e1726" stroke-width="3" />`
-        ).join('')}
-        <circle cx="${toRX(TREE_OF_LIFE_POS.x).toFixed(1)}" cy="${toRY(TREE_OF_LIFE_POS.z).toFixed(1)}" r="8" fill="rgba(232,189,104,0.22)" stroke="#e8bd68" stroke-width="1" />
-        ${nearbyWandererDots}
-        ${BUILDINGS.map((b) => `<circle cx="${toRX(b.x).toFixed(1)}" cy="${toRY(b.z).toFixed(1)}" r="3" fill="${esc(b.accentColor)}" />`).join('')}
-        ${questDot}
-        <circle cx="71" cy="71" r="4" fill="#fff2d6" stroke="#d94352" stroke-width="1.8" />
-        <text x="71" y="13" fill="#c9a35d" font-size="10" text-anchor="middle" font-family="Georgia">N</text>
+      <svg viewBox="0 0 144 144" style="width:100%;height:100%;display:block">
+        <defs>
+          <radialGradient id="radar-vellum-bg" cx="50%" cy="46%" r="58%">
+            <stop offset="0%" stop-color="#1e1326" />
+            <stop offset="68%" stop-color="#110a18" />
+            <stop offset="100%" stop-color="#07040b" />
+          </radialGradient>
+          <linearGradient id="radar-lake-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1a345c" stop-opacity="0.88" />
+            <stop offset="100%" stop-color="#091324" stop-opacity="0.96" />
+          </linearGradient>
+          <radialGradient id="radar-glass-sheen" cx="34%" cy="24%" r="68%">
+            <stop offset="0%" stop-color="rgba(255,238,196,0.12)" />
+            <stop offset="45%" stop-color="rgba(232,189,104,0.02)" />
+            <stop offset="82%" stop-color="rgba(0,0,0,0.06)" />
+            <stop offset="100%" stop-color="rgba(0,0,0,0.48)" />
+          </radialGradient>
+          <radialGradient id="radar-player-halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(255,214,122,0.55)" />
+            <stop offset="100%" stop-color="rgba(255,214,122,0)" />
+          </radialGradient>
+        </defs>
+
+        <rect x="0" y="0" width="144" height="144" fill="url(#radar-vellum-bg)" />
+        <g transform="translate(-2,-2)">
+          <!-- Subtle astrolabe range ring & faint crosshair -->
+          <circle cx="74" cy="74" r="42" fill="none" stroke="rgba(232,189,104,0.12)" stroke-width="0.7" stroke-dasharray="2.5 3.5" />
+          <line x1="74" y1="6" x2="74" y2="142" stroke="rgba(232,189,104,0.07)" stroke-width="0.6" />
+          <line x1="6" y1="74" x2="142" y2="74" stroke="rgba(232,189,104,0.07)" stroke-width="0.6" />
+
+          ${
+            lakeY < 148
+              ? `<rect x="0" y="${Math.max(0, lakeY).toFixed(1)}" width="148" height="${Math.max(0, 148 - lakeY).toFixed(1)}" fill="url(#radar-lake-grad)" />
+                 <line x1="0" y1="${lakeY.toFixed(1)}" x2="148" y2="${lakeY.toFixed(1)}" stroke="#6fa0cc" stroke-width="1.2" opacity="0.82" />`
+              : ''
+          }
+          ${streetLines}
+          <circle cx="${qpX}" cy="${qpY}" r="9" fill="${treeVisible ? 'rgba(232,189,104,0.28)' : 'rgba(34,78,56,0.34)'}" stroke="${treeVisible ? '#f0c96d' : 'rgba(110,186,138,0.45)'}" stroke-width="1" />
+          ${nearbyWandererDots}
+          ${buildingDots}
+          ${questDot}
+
+          <!-- Dillon lantern marker -->
+          <circle cx="74" cy="74" r="11" fill="url(#radar-player-halo)" />
+          <circle cx="74" cy="74" r="4" fill="#fff4d8" stroke="#c93448" stroke-width="1.8" />
+          <circle cx="74" cy="74" r="1.4" fill="#c93448" />
+        </g>
+
+        <!-- Curved glass lens sheen + clean north marker -->
+        <rect x="0" y="0" width="144" height="144" fill="url(#radar-glass-sheen)" />
+        <polygon points="72,4 69.2,10.5 74.8,10.5" fill="#f2cf7e" />
+        <text x="72" y="20.5" fill="#f5d993" font-size="9.5" font-weight="600" text-anchor="middle" font-family="Georgia, serif">N</text>
       </svg>
     `;
   }
@@ -1480,8 +1540,8 @@ export class GameUI {
     if (s.chickenCount > 0) {
       compactChips.push(`<span class="hud-compact-chip" title="Unfeathered poultry">🍗 <strong>${s.chickenCount}</strong></span>`);
     }
-    if ((s.dollars ?? 0) > 0) {
-      compactChips.push(`<span class="hud-compact-chip" title="Cash on hand">💵 <strong>$${s.dollars}</strong></span>`);
+    if (hasExploreTools || (s.dollars ?? 0) > 0) {
+      compactChips.push(`<span class="hud-compact-chip" style="border-color:rgba(130,224,154,0.45);color:#c8f7d4" title="Dillon's Cash on Hand">💵 <strong>$${s.dollars ?? 0}</strong></span>`);
     }
     if (hasExploreTools && !curBuilding) {
       compactChips.push(`<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="open-map" title="Open Toronno Cartography">🗺️ <strong>${exploredPct}%</strong></button>`);
@@ -3455,6 +3515,16 @@ export class GameUI {
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 13px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(232,189,104,0.45);background:linear-gradient(135deg,rgba(42,28,16,0.72),rgba(18,14,24,0.88))">
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+                <span style="font-size:0.96rem;color:#b8f7c8">💵 Cash: <strong style="font-size:1.08rem;color:#e4ffea">$${this.store.state.dollars ?? 0}</strong></span>
+                <span style="font-size:0.92rem;color:#ffd8a6">🍗 Poultry: <strong style="color:#fff0d4">${this.store.state.chickenCount}</strong></span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${this.store.state.chickenCount > 0 ? `<button class="btn-secondary" style="font-size:0.78rem;padding:5px 10px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
+                <button class="btn-secondary" style="font-size:0.78rem;padding:5px 10px" data-action="open-poultry-mission">🍗 Earn Poultry</button>
+              </div>
+            </div>
             <div class="tabs-row" style="margin-bottom:12px">
               <button class="tab-btn ${activeTab === 'books' ? 'active' : ''}" data-action="bookstore-tab" data-tab="books">📚 Front Table</button>
               <button class="tab-btn ${activeTab === 'shopkeeper' ? 'active' : ''}" data-action="bookstore-tab" data-tab="shopkeeper">🕯️ Shopkeeper</button>
@@ -3496,6 +3566,21 @@ export class GameUI {
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
+            <!-- Always-visible Wallet & Nourishment Bar -->
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(123,227,150,0.48);background:linear-gradient(135deg,rgba(18,42,28,0.78),rgba(12,18,16,0.92))">
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+                <span style="font-size:0.98rem;color:#b8f7c8">💵 Cash: <strong style="font-size:1.1rem;color:#e6ffec">$${this.store.state.dollars ?? 0}</strong></span>
+                <span style="font-size:0.92rem;color:#ffd8a6">🍗 Poultry: <strong style="color:#fff0d4">${this.store.state.chickenCount}</strong></span>
+                <span style="font-size:0.86rem;color:#9de8bc">🌿 Energy: <strong>${Math.round(this.store.state.organicNourishment ?? 100)}%</strong> (${this.store.getWalkSpeedMultiplier().toFixed(2)}× walk)</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${this.store.state.chickenCount > 0 ? `<button class="btn-secondary" style="font-size:0.78rem;padding:5px 10px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
+                <button class="btn-secondary" style="font-size:0.78rem;padding:5px 10px" data-action="open-poultry-mission">🍗 Poultry Errand</button>
+              </div>
+            </div>
+            <div style="padding:8px 12px;margin-bottom:10px;border-radius:6px;background:rgba(123,227,150,0.08);border:1px solid rgba(123,227,150,0.22);font-size:0.82rem;color:#d6f5df;line-height:1.45">
+              <strong>How this market works:</strong> Buy green produce with <strong>Cash ($)</strong> or barter <strong>Poultry (🍗)</strong> to refill Dillon's energy &amp; walking speed (and clear Tomato Misery). Short on cash? Sell poultry for <strong>+$14</strong> each or take an errand above.
+            </div>
             <div class="quote-block" style="border-left-color:#7be396">
               “${esc(econTier.dillonReaction)} Still, the greens look honest.”
               <span class="quote-attr">— Dillon</span>
@@ -3527,15 +3612,23 @@ export class GameUI {
                 .map((p) => {
                   const isOwned = owned.has(p.id);
                   const price = getDynamicProducePrice(p.priceTag, p.chickenPrice, econProgress);
+                  const cashVal = parseBaseDollar(price.dollarDisplay);
+                  const canAffordCash = (this.store.state.dollars ?? 0) >= cashVal;
+                  const canAffordPoultry = this.store.state.chickenCount >= price.chickenCost;
+                  const payLabel = canAffordCash
+                    ? `Buy with Cash (${price.dollarDisplay})`
+                    : canAffordPoultry
+                      ? `Barter (${price.chickenCost} 🍗)`
+                      : `Need ${price.dollarDisplay} or ${price.chickenCost} 🍗`;
                   return `
                   <div class="item-card">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                      <strong style="color:#8ee8a6;font-family:var(--font-serif)">${esc(p.name)}</strong>
+                      <strong style="color:#8ee8a6;font-family:var(--font-serif);font-size:0.98rem">${esc(p.name)}</strong>
                       <span class="hud-pill" style="border-color:${esc(econTier.accentColor)};color:${esc(econTier.accentColor)}">${esc(price.dollarDisplay)}</span>
                     </div>
-                    <div style="font-size:0.77rem;color:var(--text-muted);margin:5px 0">${esc(p.description)}</div>
-                    <button class="btn-secondary" style="width:100%;margin-top:4px" data-action="buy-produce" data-produce="${esc(p.id)}" ${isOwned ? 'disabled' : ''}>
-                      ${isOwned ? '✓ Bought (Still Outraged)' : `Grumble &amp; Buy (${esc(price.dollarDisplay)} / 🍗 ${price.chickenCost})`}
+                    <div style="font-size:0.8rem;color:var(--text-muted);margin:5px 0 8px;line-height:1.42">${esc(p.description)}</div>
+                    <button class="${canAffordCash || canAffordPoultry ? 'btn-primary' : 'btn-secondary'}" style="width:100%;margin-top:2px;font-size:0.8rem;padding:7px 10px" data-action="buy-produce" data-produce="${esc(p.id)}" ${isOwned ? 'disabled' : ''}>
+                      ${isOwned ? '✓ Bought &amp; Eaten' : esc(payLabel)}
                     </button>
                   </div>
                 `;
@@ -4261,10 +4354,31 @@ export class GameUI {
           </div>
           <div class="modal-body">
             <div class="toronno-map-wrap">
-              <svg viewBox="0 0 520 460" style="width:100%;background:#0a060c;border:1px solid var(--border-gold);border-radius:6px">
+              <svg viewBox="0 0 520 460" class="toronno-atlas-svg">
                 <defs>
+                  <radialGradient id="atlas-bg-grad" cx="50%" cy="44%" r="64%">
+                    <stop offset="0%" stop-color="#171022" />
+                    <stop offset="68%" stop-color="#0d0814" />
+                    <stop offset="100%" stop-color="#06040a" />
+                  </radialGradient>
+                  <linearGradient id="atlas-lake-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#19335c" stop-opacity="0.86" />
+                    <stop offset="48%" stop-color="#10213d" stop-opacity="0.94" />
+                    <stop offset="100%" stop-color="#07101f" stop-opacity="0.98" />
+                  </linearGradient>
+                  <radialGradient id="atlas-player-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="rgba(255,222,130,0.72)" />
+                    <stop offset="100%" stop-color="rgba(255,222,130,0)" />
+                  </radialGradient>
                   <filter id="fog-blur" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="8" />
+                    <feGaussianBlur stdDeviation="9" />
+                  </filter>
+                  <filter id="atlas-soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="2.4" result="b" />
+                    <feMerge>
+                      <feMergeNode in="b" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
                   </filter>
                   <mask id="fog-of-unknowing-mask">
                     <rect x="0" y="0" width="520" height="460" fill="white" />
@@ -4274,14 +4388,31 @@ export class GameUI {
                         if (sep < 0) return '';
                         const wx = Number(cell.slice(0, sep)) * 32 + 16;
                         const wz = Number(cell.slice(sep + 1)) * 32 + 16;
-                        return `<circle cx="${toMapX(wx).toFixed(1)}" cy="${toMapY(wz).toFixed(1)}" r="34" fill="black" filter="url(#fog-blur)" />`;
+                        return `<circle cx="${toMapX(wx).toFixed(1)}" cy="${toMapY(wz).toFixed(1)}" r="35" fill="black" filter="url(#fog-blur)" />`;
                       })
                       .join('')}
-                    <circle cx="${toMapX(s.playerX).toFixed(1)}" cy="${toMapY(s.playerZ).toFixed(1)}" r="36" fill="black" filter="url(#fog-blur)" />
+                    <circle cx="${toMapX(s.playerX).toFixed(1)}" cy="${toMapY(s.playerZ).toFixed(1)}" r="38" fill="black" filter="url(#fog-blur)" />
                   </mask>
                 </defs>
+
+                <!-- Illuminated Obsidian Atlas Base -->
+                <rect x="0" y="0" width="520" height="460" fill="url(#atlas-bg-grad)" />
+
+                <!-- Delicate Engraved Cartographic Graticule -->
+                <g stroke="rgba(232,189,104,0.065)" stroke-width="0.6">
+                  <line x1="86" y1="10" x2="86" y2="450" />
+                  <line x1="173" y1="10" x2="173" y2="450" />
+                  <line x1="260" y1="10" x2="260" y2="450" />
+                  <line x1="347" y1="10" x2="347" y2="450" />
+                  <line x1="434" y1="10" x2="434" y2="450" />
+                  <line x1="10" y1="92" x2="510" y2="92" />
+                  <line x1="10" y1="184" x2="510" y2="184" />
+                  <line x1="10" y1="276" x2="510" y2="276" />
+                  <line x1="10" y1="368" x2="510" y2="368" />
+                </g>
+
                 <!-- Nocturnal Cartography Tile Layer -->
-                <g opacity="0.52">
+                <g opacity="0.46">
                   ${osmTiles
                     .map(
                       (t) =>
@@ -4290,35 +4421,35 @@ export class GameUI {
                     .join('')}
                 </g>
 
-                <!-- Lake Aleister Southern Shoreline -->
-                <rect x="0" y="${lakeLineY.toFixed(1)}" width="520" height="${Math.max(0, 460 - lakeLineY).toFixed(1)}" fill="rgba(18,36,68,0.62)" />
-                <line x1="0" y1="${lakeLineY.toFixed(1)}" x2="520" y2="${lakeLineY.toFixed(1)}" stroke="#3f6e9c" stroke-width="1.5" opacity="0.85" />
+                <!-- Lake Aleister Southern Shoreline & Engraved Water Contours -->
+                <rect x="0" y="${lakeLineY.toFixed(1)}" width="520" height="${Math.max(0, 460 - lakeLineY).toFixed(1)}" fill="url(#atlas-lake-grad)" />
+                <line x1="0" y1="${lakeLineY.toFixed(1)}" x2="520" y2="${lakeLineY.toFixed(1)}" stroke="#7bb2e0" stroke-width="1.6" opacity="0.88" />
+                <line x1="0" y1="${(lakeLineY + 4.5).toFixed(1)}" x2="520" y2="${(lakeLineY + 4.5).toFixed(1)}" stroke="rgba(123,178,224,0.34)" stroke-width="0.9" stroke-dasharray="10 6" />
+                <line x1="0" y1="${(lakeLineY + 11).toFixed(1)}" x2="520" y2="${(lakeLineY + 11).toFixed(1)}" stroke="rgba(232,189,104,0.16)" stroke-width="0.7" stroke-dasharray="5 9" />
+                <text x="275" y="${Math.min(448, lakeLineY + 26).toFixed(1)}" fill="rgba(196,216,242,0.52)" font-family="Georgia, serif" font-style="italic" font-size="11" letter-spacing="4.2" text-anchor="middle">LAKE ALEISTER</text>
 
-                <!-- Expanded Toronno Street Grid -->
-                ${STREETS.map((st) =>
-                  st.axis === 'ew'
-                    ? `<line x1="${toMapX(st.start).toFixed(1)}" y1="${toMapY(st.coord).toFixed(1)}" x2="${toMapX(st.end).toFixed(1)}" y2="${toMapY(st.coord).toFixed(1)}" stroke="#7a1b2d" stroke-width="1.4" opacity="0.72" />`
-                    : `<line x1="${toMapX(st.coord).toFixed(1)}" y1="${toMapY(st.start).toFixed(1)}" x2="${toMapX(st.coord).toFixed(1)}" y2="${toMapY(st.end).toFixed(1)}" stroke="#7a1b2d" stroke-width="1.4" opacity="0.72" />`
-                ).join('')}
+                <!-- Park Groves (Queen's Pentacle Park, Trinity Bellwoods, Allan Gardens) -->
+                <g opacity="0.55" style="pointer-events:none">
+                  <ellipse cx="${toMapX(-20).toFixed(1)}" cy="${toMapY(-34).toFixed(1)}" rx="15" ry="18" fill="rgba(24,62,44,0.75)" stroke="rgba(116,188,142,0.42)" stroke-width="0.9" />
+                  <ellipse cx="${toMapX(-96).toFixed(1)}" cy="${toMapY(24).toFixed(1)}" rx="12" ry="14" fill="rgba(24,62,44,0.68)" stroke="rgba(116,188,142,0.35)" stroke-width="0.8" />
+                  <ellipse cx="${toMapX(82).toFixed(1)}" cy="${toMapY(-24).toFixed(1)}" rx="11" ry="11" fill="rgba(24,62,44,0.68)" stroke="rgba(116,188,142,0.35)" stroke-width="0.8" />
+                </g>
 
-                <!-- Toronno Road Geometry (works offline too!) -->
-                ${TORONTO_OSM_ROADS.map((road) => {
-                  const pts = road.points
-                    .map(([lat, lon]) => {
-                      const p = latLonToMapXY(lat, lon, 520, 460);
-                      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-                    })
-                    .join(' ');
-                  const stroke =
-                    road.tier === 'water' ? '#2c5a8a' : road.tier === 'major' ? '#8f1f32' : '#5c1824';
-                  const sw = road.tier === 'water' ? 3.5 : road.tier === 'major' ? 1.8 : 1.1;
-                  return `<polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="0.55" />`;
-                }).join('')}
+                <!-- Clean Orthogonal Toronno Street Grid (zero tilted double-line crisscross!) -->
+                <g stroke-linecap="round">
+                  ${STREETS.map((st) =>
+                    st.axis === 'ew'
+                      ? `<line x1="${toMapX(st.start).toFixed(1)}" y1="${toMapY(st.coord).toFixed(1)}" x2="${toMapX(st.end).toFixed(1)}" y2="${toMapY(st.coord).toFixed(1)}" stroke="#240812" stroke-width="3.2" opacity="0.62" />
+                         <line x1="${toMapX(st.start).toFixed(1)}" y1="${toMapY(st.coord).toFixed(1)}" x2="${toMapX(st.end).toFixed(1)}" y2="${toMapY(st.coord).toFixed(1)}" stroke="#9c243a" stroke-width="1.35" opacity="0.82" />`
+                      : `<line x1="${toMapX(st.coord).toFixed(1)}" y1="${toMapY(st.start).toFixed(1)}" x2="${toMapX(st.coord).toFixed(1)}" y2="${toMapY(st.end).toFixed(1)}" stroke="#240812" stroke-width="3.2" opacity="0.62" />
+                         <line x1="${toMapX(st.coord).toFixed(1)}" y1="${toMapY(st.start).toFixed(1)}" x2="${toMapX(st.coord).toFixed(1)}" y2="${toMapY(st.end).toFixed(1)}" stroke="#9c243a" stroke-width="1.35" opacity="0.82" />`
+                  ).join('')}
+                </g>
 
                 <!-- Fog of Unknowing Veil over Unexplored Territory (base map remains faintly visible) -->
                 ${
                   !fogRevealed
-                    ? `<rect x="0" y="0" width="520" height="460" fill="rgba(7, 4, 12, 0.80)" mask="url(#fog-of-unknowing-mask)" style="pointer-events:none" />`
+                    ? `<rect x="0" y="0" width="520" height="460" fill="rgba(7, 4, 14, 0.80)" mask="url(#fog-of-unknowing-mask)" style="pointer-events:none" />`
                     : ''
                 }
 
@@ -4372,13 +4503,14 @@ export class GameUI {
                     : ''
                 }
 
-                <!-- Discovered Enterable Buildings -->
+                <!-- Discovered Enterable Buildings (Double-Ringed Illuminated Sanctuary Seals) -->
                 ${BUILDINGS.filter((b) => isExplored(b.x, b.z)).map((b) => {
                   const bx = toMapX(b.x);
                   const by = toMapY(b.z);
                   return `<g style="cursor:pointer" data-action="teleport-coords" data-x="${getBuildingDoorPosition(b).x}" data-z="${getBuildingDoorPosition(b).z}">
-                    <circle cx="${bx}" cy="${by}" r="5.5" fill="${esc(b.accentColor)}" stroke="#09070d" stroke-width="1.5" />
-                    <text x="${bx}" y="${by - 8}" fill="#ede3d2" font-size="7.8" text-anchor="middle">${esc(b.name.split(' ')[0])}</text>
+                    <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="7.2" fill="${esc(b.accentColor)}22" stroke="${esc(b.accentColor)}" stroke-width="0.9" opacity="0.85" />
+                    <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4.6" fill="${esc(b.accentColor)}" stroke="#0b0712" stroke-width="1.3" />
+                    <text x="${bx.toFixed(1)}" y="${(by - 9.5).toFixed(1)}" fill="#f6ead6" stroke="#08050d" stroke-width="2.4" paint-order="stroke" font-family="Georgia, serif" font-size="8.2" text-anchor="middle">${esc(b.name.split(' ')[0])}</text>
                   </g>`;
                 }).join('')}
 
@@ -4450,8 +4582,33 @@ export class GameUI {
                   return pins.join('');
                 })()}
 
-                <!-- Dillon's Live Position -->
-                <circle cx="${toMapX(s.playerX)}" cy="${toMapY(s.playerZ)}" r="5.5" fill="#fff2d6" stroke="#d94352" stroke-width="2.5" />
+                <!-- Dillon's Live Position (Illuminated Lantern Marker) -->
+                <g filter="url(#atlas-soft-glow)" style="pointer-events:none">
+                  <circle cx="${toMapX(s.playerX).toFixed(1)}" cy="${toMapY(s.playerZ).toFixed(1)}" r="15" fill="url(#atlas-player-glow)" />
+                  <circle cx="${toMapX(s.playerX).toFixed(1)}" cy="${toMapY(s.playerZ).toFixed(1)}" r="8.2" fill="none" stroke="#f5d380" stroke-width="1.1" stroke-dasharray="2.5 2.5" opacity="0.85" />
+                  <circle cx="${toMapX(s.playerX).toFixed(1)}" cy="${toMapY(s.playerZ).toFixed(1)}" r="5.2" fill="#fff5da" stroke="#c92e44" stroke-width="2.2" />
+                </g>
+
+                <!-- Engraved 8-Point Golden Compass Rose (Bottom-Left) -->
+                <g transform="translate(44,414)" opacity="0.88" style="pointer-events:none">
+                  <circle cx="0" cy="0" r="22" fill="rgba(8,6,14,0.68)" stroke="rgba(232,189,104,0.48)" stroke-width="0.9" />
+                  <circle cx="0" cy="0" r="18.5" fill="none" stroke="rgba(232,189,104,0.25)" stroke-width="0.6" stroke-dasharray="2 2.5" />
+                  <polygon points="0,-16 3,-3 16,0 3,3 0,16 -3,3 -16,0 -3,-3" fill="rgba(232,189,104,0.22)" stroke="#e8bd68" stroke-width="0.8" />
+                  <polygon points="0,-16 2.6,-2.6 0,0" fill="#ffe49c" />
+                  <polygon points="0,16 -2.6,2.6 0,0" fill="#a87636" />
+                  <circle cx="0" cy="0" r="2.2" fill="#fff2d2" stroke="#9e2438" stroke-width="0.9" />
+                  <text x="0" y="-19.5" fill="#f7da92" font-family="Georgia, serif" font-size="7.5" font-weight="700" text-anchor="middle">N</text>
+                  <text x="0" y="27" fill="rgba(232,189,104,0.72)" font-family="Georgia, serif" font-size="6.4" text-anchor="middle">S</text>
+                  <text x="23" y="2.4" fill="rgba(232,189,104,0.72)" font-family="Georgia, serif" font-size="6.4" text-anchor="middle">E</text>
+                  <text x="-23" y="2.4" fill="rgba(232,189,104,0.72)" font-family="Georgia, serif" font-size="6.4" text-anchor="middle">W</text>
+                </g>
+
+                <!-- Ornate Double Brass Filigree Border & Corner Brackets -->
+                <g fill="none" style="pointer-events:none">
+                  <rect x="3" y="3" width="514" height="454" rx="5" stroke="rgba(232,189,104,0.44)" stroke-width="1" />
+                  <rect x="7" y="7" width="506" height="446" rx="3" stroke="rgba(232,189,104,0.18)" stroke-width="0.7" />
+                  <path d="M 7 24 L 7 7 L 24 7 M 496 7 L 513 7 L 513 24 M 7 436 L 7 453 L 24 453 M 496 453 L 513 453 L 513 436" stroke="#e8bd68" stroke-width="1.6" />
+                </g>
               </svg>
 
               <div style="display:flex;flex-direction:column;height:460px;min-height:0">

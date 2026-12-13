@@ -678,7 +678,7 @@ function getFallbackGothicStoneTex(): THREE.Texture | null {
   }
   if (!cachedGothicStoneTex) {
     const loader = new THREE.TextureLoader();
-    cachedGothicStoneTex = loader.load('/textures/archivetextures/cathedral_stone.jpg');
+    cachedGothicStoneTex = loader.load(resolveAssetUrl('/textures/archivetextures/cathedral_stone.jpg'));
     cachedGothicStoneTex.wrapS = THREE.RepeatWrapping;
     cachedGothicStoneTex.wrapT = THREE.RepeatWrapping;
     cachedGothicStoneTex.repeat.set(3, 3);

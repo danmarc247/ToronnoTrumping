@@ -1297,27 +1297,42 @@ body.modal-overlay-open .pickup-stack {
   position: fixed;
   bottom: 14px;
   left: 14px;
-  width: 142px;
-  height: 142px;
+  width: 146px;
+  height: 146px;
   padding: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(22, 10, 18, 0.92), rgba(8, 6, 12, 0.96));
-  border: 1.5px solid var(--border-gold);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.78), inset 0 0 18px rgba(186, 46, 62, 0.25), var(--hairline-gold);
+  background: #09060e;
+  border: 2px solid rgba(232, 189, 104, 0.72);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.84), 0 0 18px rgba(186, 46, 62, 0.22);
   overflow: hidden;
   cursor: pointer;
   z-index: 15;
   display: block;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.9s ease-out;
 }
 
 .mini-radar svg {
   pointer-events: none;
   display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .mini-radar:hover {
+  transform: scale(1.03);
   border-color: var(--gold);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.82), 0 0 14px rgba(232, 189, 104, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88), 0 0 20px rgba(232, 189, 104, 0.42);
+}
+
+.toronno-atlas-svg {
+  width: 100%;
+  display: block;
+  background: #08050d;
+  border: 1px solid rgba(232, 189, 104, 0.56);
+  border-radius: 8px;
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.78),
+    inset 0 0 24px rgba(168, 36, 56, 0.18);
 }
 
 /* Full-screen velvet visual crossfade curtain when entering/exiting buildings */

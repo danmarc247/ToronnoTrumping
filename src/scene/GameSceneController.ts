@@ -2653,6 +2653,7 @@ export class GameSceneController {
         if (
           Number.isNaN(this.lastOccPlayerX) ||
           Number.isNaN(this.lastOccCamX) ||
+          this.fadedMaterials.size > 0 ||
           dpX * dpX + dpZ * dpZ > 0.005 ||
           dcX * dcX + dcZ * dcZ > 0.005
         ) {
@@ -3329,29 +3330,55 @@ export class GameSceneController {
 
     if (nearOccluders.length > 0 && !this.spaceZoomActive && !this.idleOrbitActive && this.camZoom < 62) {
       const samplePoints: [number, number, number][] = [
-        [px, 2.2, pz],
-        [px, 0.8, pz],
-        [px, 3.2, pz],
-        [px + 1.2, 1.8, pz - 1.2],
-        [px - 1.2, 1.8, pz + 1.2]
+        [px, 1.9, pz],
+        [px, 0.9, pz]
       ];
-      const maxRayDistSq = Math.max(0.25, (dist - 0.6) * (dist - 0.6));
+      const meshBoxScratch = new THREE.Box3();
 
       for (let i = 0; i < nearOccluders.length; i++) {
         const obj = nearOccluders[i];
         if (!obj.visible) continue;
         let cached = this.occluderBoxCache.get(obj);
-        // Count full descendant tree (NOT just direct children!) so async GLB attachments inside nested visual/shell groups always invalidate stale AABBs!
-        let curDescendantCount = 0;
-        obj.traverse(() => {
-          curDescendantCount++;
+        // Count visible mesh descendants ONLY (excludes hidden fallbacks, glow sprites, and portal rings!)
+        let visibleMeshCount = 0;
+        obj.traverse((child) => {
+          const m = child as THREE.Mesh;
+          if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && m.visible) {
+            let p: THREE.Object3D | null = m.parent;
+            let allVis = true;
+            while (p && p !== obj) {
+              if (!p.visible) {
+                allVis = false;
+                break;
+              }
+              p = p.parent;
+            }
+            if (allVis) visibleMeshCount++;
+          }
         });
-        if (!cached || cached.box.isEmpty() || cached.childCount !== curDescendantCount) {
+        if (!cached || cached.box.isEmpty() || cached.childCount !== visibleMeshCount) {
           obj.updateMatrixWorld(true);
-          const freshBox = new THREE.Box3().setFromObject(obj);
+          const freshBox = new THREE.Box3();
+          obj.traverse((child) => {
+            const m = child as THREE.Mesh;
+            if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !m.visible) return;
+            let p: THREE.Object3D | null = m.parent;
+            while (p && p !== obj) {
+              if (!p.visible) return;
+              p = p.parent;
+            }
+            meshBoxScratch.setFromObject(m);
+            if (!meshBoxScratch.isEmpty() && meshBoxScratch.max.y > 1.8) {
+              freshBox.union(meshBoxScratch);
+            }
+          });
           if (!freshBox.isEmpty()) {
-            freshBox.expandByScalar(0.85);
-            cached = { box: freshBox, childCount: curDescendantCount };
+            // Slight inward shrink on XZ so walking beside/in front of a building NEVER falsely fades it!
+            freshBox.min.x += 0.25;
+            freshBox.max.x -= 0.25;
+            freshBox.min.z += 0.25;
+            freshBox.max.z -= 0.25;
+            cached = { box: freshBox, childCount: visibleMeshCount };
             this.occluderBoxCache.set(obj, cached);
           }
         }
@@ -3363,12 +3390,13 @@ export class GameSceneController {
           this.occChestVec.set(tx, ty, tz);
           this.occDirVec.copy(this.occChestVec).sub(camPos);
           const rLen = this.occDirVec.length();
-          if (rLen < 0.5) continue;
+          if (rLen < 2.5) continue;
+          const rayMaxSq = Math.max(0.25, (rLen - 2.1) * (rLen - 2.1));
           this.occDirVec.multiplyScalar(1 / rLen);
           this.occluderRayHelper.origin.copy(camPos);
           this.occluderRayHelper.direction.copy(this.occDirVec);
           const hitPt = this.occluderRayHelper.intersectBox(cached.box, this.occluderHitPoint);
-          if (hitPt && camPos.distanceToSquared(hitPt) <= maxRayDistSq) {
+          if (hitPt && camPos.distanceToSquared(hitPt) < rayMaxSq) {
             blocked = true;
             break;
           }
@@ -3377,7 +3405,7 @@ export class GameSceneController {
 
         obj.traverse((child) => {
           const mesh = child as THREE.Mesh;
-          if (!mesh.isMesh || !mesh.material) return;
+          if (!mesh.isMesh || !mesh.visible || !mesh.material) return;
           if ((mesh as THREE.InstancedMesh).isInstancedMesh) return;
           if (!mesh.userData.__fadeCloned) {
             if (Array.isArray(mesh.material)) {

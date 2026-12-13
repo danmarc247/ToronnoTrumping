@@ -6011,7 +6011,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       cutawayPlayer.set(playerX, 2.0, playerZ);
       cutawayDir.copy(cutawayPlayer).sub(cutawayCam);
       const rayDist = cutawayDir.length();
-      const maxDistSq = Math.max(0.25, (rayDist - 0.8) * (rayDist - 0.8));
+      const maxDistSq = Math.max(0.25, (rayDist - 2.1) * (rayDist - 2.1));
       if (rayDist > 0.5) cutawayDir.multiplyScalar(1 / rayDist);
       cutawayRay.origin.copy(cutawayCam);
       cutawayRay.direction.copy(cutawayDir);
@@ -6019,12 +6019,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       for (let i = 0; i < cutawayInstances.length; i++) {
         const c = cutawayInstances[i];
         let shouldCut = false;
-        if (active && rayDist > 0.5) {
+        if (active && rayDist > 2.5) {
           const dx = c.x - playerX;
           const dz = c.z - playerZ;
           if (dx * dx + dz * dz < 1444) {
-            cutawayBox.min.set(c.x - c.w * 0.55 - 0.85, 0, c.z - c.d * 0.55 - 0.85);
-            cutawayBox.max.set(c.x + c.w * 0.55 + 0.85, c.h + 2.0, c.z + c.d * 0.55 + 0.85);
+            cutawayBox.min.set(c.x - c.w * 0.48, 0, c.z - c.d * 0.48);
+            cutawayBox.max.set(c.x + c.w * 0.48, c.h + 0.5, c.z + c.d * 0.48);
             const hit = cutawayRay.intersectBox(cutawayBox, cutawayHit);
             if (hit && cutawayCam.distanceToSquared(hit) < maxDistSq) {
               shouldCut = true;
@@ -6654,7 +6654,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       {
         const ds = 1 + Math.sin(time * 1.7) * 0.06;
         dillonPortalRing.scale.set(ds, ds, 1);
-        chalkDecalMat.opacity = 0.30 + Math.sin(time * 1.5) * 0.09;
+        chalkDecalMat.opacity = 0.78 + Math.sin(time * 1.5) * 0.14;
       }
 
       // Rising fire embers during conflagration finale

@@ -1,4 +1,5 @@
 import { FREESOUND_GOTHIC_CLIPS } from './freesoundGothicManifest';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
 export type EerieSfxCategory =
   | 'ambient_night'
@@ -288,7 +289,7 @@ export class EerieSfxBank {
     const promise = (async (): Promise<AudioBuffer | null> => {
       if (typeof fetch !== 'function') return null;
       try {
-        const url = clip.url ?? `${this.basePath}/${clip.file}`;
+        const url = resolveAssetUrl(clip.url ?? `${this.basePath}/${clip.file}`);
         const resp = await fetch(url);
         if (!resp.ok) {
           this.failedClips.add(clip.id);
