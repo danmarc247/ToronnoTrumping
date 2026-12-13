@@ -502,11 +502,12 @@ describe('Comprehensive Side Quests & Optional Activities Audit', () => {
       if (!allCardIds.has(w.relatedArcanaId)) {
         issues.push(`Wanderer ${w.id}: invalid relatedArcanaId "${w.relatedArcanaId}"`);
       }
+      const maxLakeZ = w.id === 'wanderer_non_fisherman' ? WORLD_BOUNDS.lakeStartZ + 0.2 : WORLD_BOUNDS.lakeStartZ - 3;
       if (
         w.pos.x < WORLD_BOUNDS.minX ||
         w.pos.x > WORLD_BOUNDS.maxX ||
         w.pos.z < WORLD_BOUNDS.minZ ||
-        w.pos.z >= WORLD_BOUNDS.lakeStartZ - 3
+        w.pos.z >= maxLakeZ
       ) {
         issues.push(`Wanderer ${w.id}: out of bounds (${w.pos.x},${w.pos.z})`);
       }

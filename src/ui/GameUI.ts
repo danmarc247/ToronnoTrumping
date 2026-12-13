@@ -105,7 +105,7 @@ import {
   type SecretQuestId,
   type SecretWorldEntityId
 } from '../data/secretQuests';
-import { getDaytimeConversationForNpc } from '../data/daytimeMundaneDialogues';
+import { getDaytimeConversationForNpc, getGenericDaytimeName } from '../data/daytimeMundaneDialogues';
 import {
   COALBUCKET_CROWLEY_RUMOR_THREADS,
   getOccasionalCrowleyWhisper
@@ -402,6 +402,7 @@ export class GameUI {
   private showPerfHud = false;
   private worldClickCount = 0;
   private mapListTab: 'houses' | 'books' | 'produce' | 'special' = 'houses';
+  private mapZoomLevel: 1 | 1.6 | 2.4 = 1;
   private showQuestMapPins = true;
   private pinnedMapBuildingId: string | null = null;
   private zenBanterCursor = 0;
@@ -459,6 +460,7 @@ export class GameUI {
   private thoughtTypeTimer: number | null = null;
   private followupRevealTimers: number[] = [];
   private musingReplayIdx = 0;
+  private treeOrbitActive = false;
   private introWelcomeFallbackTimer: number | null = null;
   private introWelcomeClearTimer: number | null = null;
   private lastRadarKey = '';
@@ -541,8 +543,8 @@ export class GameUI {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (this.store.state.phase === 'title') return;
       if (this.thelemapediaHandle) return;
-      // Block hotkeys during the 78-card ending modal.
-      if (this.modal?.kind === 'ending_milestone') return;
+      // Block hotkeys during BOTH the 22-Major Tree Awakening and 78-card Finale milestones (no skipping!).
+      if (this.modal?.kind === 'ending_milestone' || this.modal?.kind === 'tree_milestone') return;
       const k = e.key.toLowerCase();
       if (k === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const now = Date.now();
@@ -552,20 +554,21 @@ export class GameUI {
           this.debugKeyPresses = [];
           if (!this.debugButtonVisible) {
             this.debugButtonVisible = true;
-            this.pushToast('🛠️ Debug Unlocked', 'Debug button revealed in the bottom dock.', 'info');
+            this.pushToast('🛠️ Debug Unlocked', 'Debug button revealed on the bottom right.', 'info');
             this.render();
           }
         }
         return;
       }
-      // Prevent hotkeys (P/G/I/M) from overwriting card_reveal or tree_milestone while milestones are queued
-      if (
-        (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') &&
-        k !== 'escape'
-      ) {
+      // Prevent hotkeys (P/G/I/M) from overwriting card_reveal while milestones are queued
+      if (this.modal?.kind === 'card_reveal' && k !== 'escape') {
         return;
       }
       if (k === 'escape') {
+        if (this.treeOrbitActive) {
+          this.scene.stopTreeAerialOrbit?.();
+          return;
+        }
         if (this.modal) {
           this.closeCurrentModal();
         } else if (this.phoneOpen) {
@@ -624,6 +627,62 @@ export class GameUI {
         this.thelemapediaHandle = null;
       }
     });
+  }
+
+  public setTreeOrbitActive(active: boolean): void {
+    if (this.treeOrbitActive === active) return;
+    this.treeOrbitActive = active;
+    this.render();
+  }
+
+  /** Lifts dark hex colors (e.g. Heavy Black Velvet Offcut #292433) so item titles always have crisp WCAG contrast on dark velvet cards. */
+  private ensureReadableTextHex(hex: string): string {
+    const clean = (hex || '').trim().replace(/^#/, '');
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#f0e2c6';
+    let r = parseInt(clean.slice(0, 2), 16);
+    let g = parseInt(clean.slice(2, 4), 16);
+    let b = parseInt(clean.slice(4, 6), 16);
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (lum >= 148) return `#${clean}`;
+    const targetLum = 178;
+    const blend = Math.min(0.86, Math.max(0.32, (targetLum - lum) / Math.max(1, 232 - lum)));
+    r = Math.round(r + (236 - r) * blend);
+    g = Math.round(g + (226 - g) * blend);
+    b = Math.round(b + (246 - b) * blend);
+    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+  }
+
+  /** Breaks longer Coalbucket or milestone passages into clean, scannable paragraphs with empty-line breathing room. */
+  private formatParagraphsHtml(text: string, maxSentencesPerPara = 2): string {
+    const raw = (text || '').trim();
+    if (!raw) return '';
+    if (raw.includes('\n\n')) {
+      return raw
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((p) => `<p class="cinematic-para">${esc(p)}</p>`)
+        .join('');
+    }
+    const sentences = raw.match(/[^.!?…]+(?:[.!?…]+["”’)]*)?/g)?.map((s) => s.trim()).filter(Boolean) ?? [raw];
+    if (sentences.length <= maxSentencesPerPara && raw.length < 190) {
+      return `<p class="cinematic-para">${esc(raw)}</p>`;
+    }
+    const paragraphs: string[] = [];
+    let buf: string[] = [];
+    let bufLen = 0;
+    for (const sent of sentences) {
+      if (buf.length > 0 && (buf.length >= maxSentencesPerPara || bufLen + sent.length > 220)) {
+        paragraphs.push(buf.join(' '));
+        buf = [sent];
+        bufLen = sent.length;
+      } else {
+        buf.push(sent);
+        bufLen += sent.length;
+      }
+    }
+    if (buf.length > 0) paragraphs.push(buf.join(' '));
+    return paragraphs.map((p) => `<p class="cinematic-para">${esc(p)}</p>`).join('');
   }
 
   public isBlockingWorldClicks(): boolean {
@@ -827,10 +886,25 @@ export class GameUI {
     return out;
   }
 
+  private lockElementHeightForTyping(el: HTMLElement): void {
+    const h = el.getBoundingClientRect().height;
+    if (h > 4) {
+      el.style.minHeight = `${Math.ceil(h)}px`;
+    }
+    const card = el.closest<HTMLElement>('.rpg-dialog-card, .dialogue-bubble, .disbar-msg');
+    if (card) {
+      const ch = card.getBoundingClientRect().height;
+      if (ch > 8) {
+        card.style.minHeight = `${Math.ceil(ch)}px`;
+      }
+    }
+  }
+
   private stageSequentialFollowups(
     followups: { el: HTMLElement; textEl: HTMLElement; fullText: string }[]
   ): void {
     for (const f of followups) {
+      this.lockElementHeightForTyping(f.textEl);
       f.el.style.opacity = '0';
       f.el.style.transform = 'translateY(6px)';
       f.el.style.transition = 'opacity 240ms ease, transform 240ms ease';
@@ -925,13 +999,104 @@ export class GameUI {
       return;
     }
 
+    // 0. DRAMATIC NON-SKIPPABLE CINEMATIC MILESTONE REVEAL (Soft End & Real End — delayed, unhurried, unskippable!)
+    if (this.modal.kind === 'tree_milestone' || this.modal.kind === 'ending_milestone') {
+      const box = this.root.querySelector<HTMLElement>('.cinematic-milestone-box');
+      if (!box) return;
+      const paraEls = Array.from(box.querySelectorAll<HTMLElement>('.cinematic-para')).filter(
+        (el) => (el.textContent ?? '').trim().length > 2
+      );
+      const actionBar = box.querySelector<HTMLElement>('[data-milestone-actions]');
+      if (paraEls.length === 0) return;
+
+      const sig = `cinematic|${this.modal.kind}|${this.modal.step ?? 0}|${paraEls.map((p) => p.textContent).join('|')}`;
+      if (sig === this.lastSpokenSignature) return;
+      this.lastSpokenSignature = sig;
+      this.stopNpcTypewriter();
+
+      if (this.isHeadlessTestEnv()) {
+        if (actionBar) {
+          actionBar.classList.remove('milestone-actions-locked');
+          actionBar.classList.add('milestone-actions-ready');
+        }
+        return;
+      }
+
+      const fullTexts = paraEls.map((el) => (el.textContent ?? '').trim());
+      for (const el of paraEls) {
+        this.lockElementHeightForTyping(el);
+        el.textContent = '';
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 360ms ease';
+      }
+      if (actionBar) {
+        actionBar.classList.add('milestone-actions-locked');
+        actionBar.classList.remove('milestone-actions-ready');
+      }
+
+      const revealParagraph = (pIdx: number) => {
+        if (pIdx >= paraEls.length) {
+          const unlockTimer = window.setTimeout(() => {
+            if (actionBar && actionBar.isConnected) {
+              actionBar.classList.remove('milestone-actions-locked');
+              actionBar.classList.add('milestone-actions-ready');
+            }
+          }, 340);
+          this.followupRevealTimers.push(unlockTimer);
+          return;
+        }
+        const el = paraEls[pIdx];
+        const full = fullTexts[pIdx];
+        const words = full.split(/\s+/);
+        const startDelay = pIdx === 0 ? 480 : 420;
+        const startTimer = window.setTimeout(() => {
+          if (!el.isConnected) return;
+          el.style.opacity = '1';
+          el.classList.add('is-typing');
+          let wIdx = 0;
+          let pauseTicks = 0;
+          const stepMs = 64; // solemn dramatic cadence
+          const iv = window.setInterval(() => {
+            if (!el.isConnected) {
+              window.clearInterval(iv);
+              return;
+            }
+            if (pauseTicks > 0) {
+              pauseTicks--;
+              return;
+            }
+            wIdx++;
+            el.textContent = words.slice(0, wIdx).join(' ');
+            const w = words[wIdx - 1] ?? '';
+            if (wIdx === 1 || wIdx % 3 === 1 || /[.!?:;]$/.test(w)) {
+              this.sound.playTextRevealTick?.('stone');
+            }
+            if (/[.!?…]["”’]?$/.test(w) && wIdx < words.length) {
+              pauseTicks = 3;
+            }
+            if (wIdx >= words.length) {
+              window.clearInterval(iv);
+              el.textContent = full;
+              el.classList.remove('is-typing');
+              revealParagraph(pIdx + 1);
+            }
+          }, stepMs);
+          this.followupRevealTimers.push(iv);
+        }, startDelay);
+        this.followupRevealTimers.push(startTimer);
+      };
+
+      revealParagraph(0);
+      return;
+    }
+
     // 1. SPOKEN NPC / WANDERER / SECRET ENTITY / QUEST MOUSE / PAYPHONE / SHOPKEEPER DIALOG -> brisk char-by-char + voice gibberish
     const isSpokenModal =
       this.modal.kind === 'npc' ||
       this.modal.kind === 'wanderer' ||
       this.modal.kind === 'secret_entity' ||
       this.modal.kind === 'quest_mouse' ||
-      (this.modal.kind === 'payphone' && this.modal.step === 1) ||
+      this.modal.kind === 'payphone' ||
       (this.modal.kind === 'bookstore' && this.modal.tab === 'shopkeeper') ||
       (this.modal.kind === 'produce' && this.modal.tab === 'trade');
 
@@ -1004,6 +1169,7 @@ export class GameUI {
       if (this.isHeadlessTestEnv() || fullText.length <= 4) return;
 
       const targetEl = lineEl;
+      this.lockElementHeightForTyping(targetEl);
       let idx = 0;
       const stepChars = fullText.length > 140 ? 4 : fullText.length > 80 ? 3 : 2;
       const tickMs = Math.max(10, Math.round((durSec * 1000) / Math.max(1, fullText.length / stepChars)));
@@ -1087,6 +1253,8 @@ export class GameUI {
     const lineEl =
       this.root.querySelector<HTMLElement>('.dialog-bottom-box .rpg-dialog-line') ??
       this.root.querySelector<HTMLElement>('.modal-box .rpg-dialog-line') ??
+      this.root.querySelector<HTMLElement>('.dialog-bottom-box .dialogue-bubble') ??
+      this.root.querySelector<HTMLElement>('.modal-box .dialogue-bubble') ??
       this.root.querySelector<HTMLElement>('.modal-box .modal-body p');
     if (!lineEl) {
       this.stopNpcTypewriter();
@@ -1111,11 +1279,16 @@ export class GameUI {
     if (words.length <= 2) return;
 
     const targetEl = lineEl;
+    this.lockElementHeightForTyping(targetEl);
     let wordIdx = 0;
     let pauseTicks = 0;
     targetEl.textContent = '';
     targetEl.classList.add('is-typing');
     this.stageSequentialFollowups(followups);
+    const isDillonNote = /^dillon\s*:/i.test(fullText);
+    if (isDillonNote) {
+      this.sound.playDillonGibberish?.(Math.min(1.6, Math.max(0.45, words.length * 0.042)));
+    }
 
     let finishedAll = false;
     const finishRead = (skipFollowups: boolean) => {
@@ -2276,7 +2449,6 @@ export class GameUI {
       s.collectedCardIds.length === 0
     ) {
       this.phoneIntroShown = true;
-      this.lastPhoneBuzzReason = 'Phone unlocked in the bottom bar (Disbar, Rabbit r/zen, FinsterGram, Y, and tools).';
       this.showInnerThought('My phone buzzed quietly in my pocket. Check the bottom bar whenever you want.');
     }
     const hasExploreTools =
@@ -2360,102 +2532,89 @@ export class GameUI {
           ${compactChips.length > 0 ? `<div class="hud-compact-row">${compactChips.join('')}</div>` : ''}
         </div>
 
-        ${
-          hasQuestTracker && activeCard && s.phase !== 'modern_toronto'
-            ? (() => {
-                const req = this.store.checkRitualRequirements(activeCard.id);
-                const giver = this.store.npcMap.get(activeCard.quest.giverNpcId);
-                const targetBld =
-                  activeCard.quest.locationType === 'building'
-                    ? getBuildingById(activeCard.quest.locationId)
-                    : null;
-                const whereLabel = targetBld
-                  ? targetBld.name
-                  : getDistrictAt(activeCard.quest.x, activeCard.quest.z).name;
-                const missingItemIds = (activeCard.quest.requiredItemIds ?? []).filter(
-                  (id) => !(s.inventory[id] > 0)
-                );
-                let nextStepText = `See ${giver?.name ?? 'the guardian'} (${whereLabel})`;
-                if (missingItemIds.length > 0) {
-                  const firstMissing = this.store.itemMap.get(missingItemIds[0]);
-                  nextStepText = `Find ${firstMissing?.name ?? missingItemIds[0]}`;
-                } else if (req.missingChicken > 0) {
-                  nextStepText = `Need ${req.missingChicken} more poultry`;
-                } else if (req.missingAspects.length > 0) {
-                  const a = req.missingAspects[0];
-                  nextStepText = `Raise ${ASPECT_META[a.aspect].name.split(' ')[0]} ${a.have}/${a.need}`;
-                }
-                return `
-          <div id="hud-quest-tracker" class="hud-card hud-compact-card quest-banner" style="padding:8px 12px !important">
-            <div class="quest-banner-title" style="font-size:0.86rem">
-              <span>${activeCard.kind === 'major' ? `✦ Main Path` : `◈ Side Thread`}</span>
-              ${distText ? `<span style="font-size:0.78rem;color:var(--gold-soft)">${esc(distText)}</span>` : ''}
-            </div>
-            <div style="color:#fff4dc;font-size:0.86rem;line-height:1.38;margin-top:4px">${req.ready ? '★' : '▸'} ${esc(nextStepText)}</div>
-            <div class="quest-banner-actions" style="margin-top:7px">
-              <button class="btn-secondary" style="font-size:0.8rem;padding:5px 11px" data-action="fast-travel-active">🧭 Point Way</button>
-            </div>
-          </div>
-        `;
-              })()
-            : s.phase === 'modern_toronto'
-              ? `
+        ${(() => {
+          if (s.phase === 'modern_toronto') {
+            return `
           <div class="hud-card quest-banner" style="border-left-color:#5bb8f5">
             <div class="quest-banner-title"><span>☀️ All 78 Arcana Exhausted</span></div>
             <div class="quest-banner-meta">The long night has burned into an ordinary Tuesday afternoon in Toronno. Roam freely, or reset to descend once more.</div>
-          </div>
-        `
-              : ''
-        }
-        ${(() => {
-          const activeSecret = s.activeSecretQuestId ? getSecretQuestById(s.activeSecretQuestId) : null;
-          if (!activeSecret || this.store.getSecretQuestStatus(activeSecret.id) === 'completed' || s.phase === 'modern_toronto') {
-            return '';
+          </div>`;
           }
-          const stepNum = this.store.getActiveSecretQuestStep(activeSecret.id);
-          const stepSpec = activeSecret.steps[stepNum - 1];
-          const needsEntity =
-            Boolean(activeSecret.worldEntity) &&
-            !(s.metSecretEntityIds ?? []).includes(activeSecret.worldEntity!.id);
-          const targetPos = needsEntity && activeSecret.worldEntity ? activeSecret.worldEntity.pos : activeSecret.giverPos;
-          const sDist = !s.currentBuildingId
-            ? this.formatCompassBearing(s.playerX, s.playerZ, targetPos.x, targetPos.z)
-            : '';
-          return `
-            <div id="hud-secret-tracker" class="hud-card quest-banner" style="border-left-color:${esc(activeSecret.accentColor)}">
-              <div class="quest-banner-title">
-                <span style="color:${esc(activeSecret.accentColor)}">✦ Secret Quest: ${esc(activeSecret.shortTitle)} (Step ${stepNum}/3)</span>
-                <span style="font-size:0.82rem;color:var(--gold-soft)">${esc(sDist)}</span>
+          if (!hasQuestTracker) return '';
+          const trackedKind = s.trackedQuestKind ?? (activeCard ? 'card' : s.activeSecretQuestId ? 'secret' : 'none');
+          if (trackedKind === 'none') return '';
+
+          // 1. Secret Quest Tracked on HUD (exclusively 1 card at a time!)
+          const activeSecret = s.activeSecretQuestId ? getSecretQuestById(s.activeSecretQuestId) : null;
+          if (
+            trackedKind === 'secret' &&
+            activeSecret &&
+            this.store.getSecretQuestStatus(activeSecret.id) !== 'completed'
+          ) {
+            const stepNum = this.store.getActiveSecretQuestStep(activeSecret.id);
+            const stepSpec = activeSecret.steps[stepNum - 1];
+            const needsEntity =
+              Boolean(activeSecret.worldEntity) &&
+              !(s.metSecretEntityIds ?? []).includes(activeSecret.worldEntity!.id);
+            const targetPos = needsEntity && activeSecret.worldEntity ? activeSecret.worldEntity.pos : activeSecret.giverPos;
+            const sDist = !s.currentBuildingId
+              ? this.formatCompassBearing(s.playerX, s.playerZ, targetPos.x, targetPos.z)
+              : '';
+            return `
+              <div id="hud-secret-tracker" class="hud-card hud-compact-card quest-banner" style="padding:9px 12px !important;border-left-color:${esc(activeSecret.accentColor)}">
+                <div class="quest-banner-title" style="font-size:0.84rem">
+                  <span style="color:${esc(activeSecret.accentColor)}">✦ ${esc(activeSecret.shortTitle)} (${stepNum}/3)</span>
+                  ${sDist ? `<span style="font-size:0.76rem;color:var(--gold-soft);white-space:nowrap">${esc(sDist)}</span>` : ''}
+                </div>
+                <div style="color:#fff4dc;font-size:0.84rem;line-height:1.38;margin-top:4px">▸ ${esc(stepSpec.objective)}</div>
+                <div class="quest-banner-actions" style="margin-top:7px;justify-content:space-between">
+                  <button class="btn-secondary" style="font-size:0.76rem;padding:4px 10px" data-action="walk-secret-active" data-secret="${esc(activeSecret.id)}">🧭 Point Way</button>
+                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 8px;opacity:0.85" data-action="untrack-quest" title="Hide from HUD (stays in Quest Log)">✕ Hide</button>
+                </div>
               </div>
-              <div class="quest-banner-meta">
-                <div style="color:#fff4dc;font-weight:600;font-size:0.93rem;line-height:1.42;margin-bottom:3px">▸ ${esc(stepSpec.objective)}</div>
-                <div style="font-size:0.82rem;color:var(--text-muted)">${esc(stepSpec.hint)}</div>
+            `;
+          }
+
+          // 2. Main or Side Quest Tracked on HUD
+          if (activeCard) {
+            const req = this.store.checkRitualRequirements(activeCard.id);
+            const giver = this.store.npcMap.get(activeCard.quest.giverNpcId);
+            const targetBld =
+              activeCard.quest.locationType === 'building'
+                ? getBuildingById(activeCard.quest.locationId)
+                : null;
+            const whereLabel = targetBld
+              ? targetBld.name
+              : getDistrictAt(activeCard.quest.x, activeCard.quest.z).name;
+            const missingItemIds = (activeCard.quest.requiredItemIds ?? []).filter(
+              (id) => !(s.inventory[id] > 0)
+            );
+            let nextStepText = `See ${giver?.name ?? 'the guardian'} (${whereLabel})`;
+            if (missingItemIds.length > 0) {
+              const firstMissing = this.store.itemMap.get(missingItemIds[0]);
+              nextStepText = `Find ${firstMissing?.name ?? missingItemIds[0]}`;
+            } else if (req.missingChicken > 0) {
+              nextStepText = `Need ${req.missingChicken} more poultry`;
+            } else if (req.missingAspects.length > 0) {
+              const a = req.missingAspects[0];
+              nextStepText = `Raise ${ASPECT_META[a.aspect].name.split(' ')[0]} ${a.have}/${a.need}`;
+            }
+            return `
+              <div id="hud-quest-tracker" class="hud-card hud-compact-card quest-banner" style="padding:9px 12px !important">
+                <div class="quest-banner-title" style="font-size:0.84rem">
+                  <span>${activeCard.kind === 'major' ? `✦ Main Path` : `◈ Side Thread`}</span>
+                  ${distText ? `<span style="font-size:0.76rem;color:var(--gold-soft);white-space:nowrap">${esc(distText)}</span>` : ''}
+                </div>
+                <div style="color:#fff4dc;font-size:0.84rem;line-height:1.38;margin-top:4px">${req.ready ? '★' : '▸'} ${esc(nextStepText)}</div>
+                <div class="quest-banner-actions" style="margin-top:7px;justify-content:space-between">
+                  <button class="btn-secondary" style="font-size:0.76rem;padding:4px 10px" data-action="fast-travel-active">🧭 Point Way</button>
+                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 8px;opacity:0.85" data-action="untrack-quest" title="Hide from HUD (stays in Quest Log)">✕ Hide</button>
+                </div>
               </div>
-              <div class="quest-banner-actions">
-                <button class="btn-secondary" data-action="walk-secret-active" data-secret="${esc(activeSecret.id)}">🧭 Point Way</button>
-                <button class="btn-secondary" data-action="open-secret-log">🔮 Secret Log</button>
-              </div>
-            </div>
-          `;
+            `;
+          }
+          return '';
         })()}
-        ${
-          activeThelema && !curBuilding && s.phase !== 'modern_toronto'
-            ? `
-          <div class="hud-card quest-banner" style="border-left-color:#f5c542">
-            <div class="quest-banner-title">
-              <span>🕯️ Unmarked Lantern-Lit Door</span>
-              <span style="font-size:0.8rem;color:var(--gold-soft)">${esc(thelemaDist)}</span>
-            </div>
-            <div class="quest-banner-meta">
-              A low hum drifts from a lantern-lit doorway near <strong>${esc(activeThelema.name)}</strong>.
-            </div>
-            <div class="quest-banner-actions">
-              <button class="btn-secondary" data-action="guide-thelema">🧭 Point Way to Door</button>
-            </div>
-          </div>
-        `
-            : ''
-        }
         ${this.renderTutorialTracker()}
       </div>
 
@@ -2548,6 +2707,14 @@ export class GameUI {
       }
 
       ${this.showPerfHud ? this.renderPerfHudPill() : ''}
+      ${
+        this.treeOrbitActive
+          ? `<div class="tree-orbit-banner pointer-auto">
+              <span>🌳 Circling the Qabalistic Tree of Life</span>
+              <button class="btn-secondary" style="font-size:0.78rem;padding:4px 12px" data-action="exit-tree-orbit">↓ Return to Street Level</button>
+            </div>`
+          : ''
+      }
       ${this.phoneOpen ? this.renderPhone() : ''}
       ${this.modal ? this.renderModal() : ''}
     `;
@@ -2785,7 +2952,7 @@ export class GameUI {
                     return `
                 <div class="disbar-msg ${msg.author === 'coalbucket' ? 'coalbucket' : ''}">
                   <div class="disbar-author"><span>${msg.author === 'coalbucket' ? 'coalbucket' : 'Dillon'}</span></div>
-                  <div class="disbar-text">${esc(msg.text)}</div>
+                  <div class="disbar-text">${msg.author === 'coalbucket' && msg.text.length > 150 ? this.formatParagraphsHtml(msg.text, 2) : esc(msg.text)}</div>
                   ${
                     msg.author === 'coalbucket' && explainText
                       ? `<details class="lore-disclosure disbar-explain-box" style="margin-top:6px">
@@ -3578,7 +3745,7 @@ export class GameUI {
                     (i) => `
                 <div class="item-card">
                   <div style="display:flex;justify-content:space-between;align-items:center">
-                    <strong style="color:${esc(i.color)};font-family:var(--font-serif)">${esc(i.iconSymbol)} ${esc(i.name)}</strong>
+                    <strong style="color:${esc(this.ensureReadableTextHex(i.color))};font-family:var(--font-serif)">${esc(i.iconSymbol)} ${esc(i.name)}</strong>
                     <span class="hud-pill">×${this.store.state.inventory[i.id]}</span>
                   </div>
                   <div style="font-size:0.78rem;color:var(--text-muted);margin:5px 0">${esc(i.description)}</div>
@@ -3632,7 +3799,7 @@ export class GameUI {
 
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box">
+        <div class="modal-box fixed-tabbed-modal">
           <div class="modal-header">
             <div class="modal-title">${modalHeading}</div>
             <button class="modal-close" data-action="close-modal">✕</button>
@@ -3646,7 +3813,9 @@ export class GameUI {
               <button class="tab-btn ${m.tab === 'stash' ? 'active' : ''}" data-action="grimoire-tab" data-tab="stash">📚 Book Stash &amp; Footnotes</button>
               <button class="tab-btn ${m.tab === 'relics' ? 'active' : ''}" data-action="grimoire-tab" data-tab="relics">🕯️ Relics &amp; Aspects</button>
             </div>
-            ${bodyHtml}
+            <div class="tab-panel-animated" data-tab-key="${esc(m.tab)}">
+              ${bodyHtml}
+            </div>
           </div>
         </div>
       </div>
@@ -3655,11 +3824,12 @@ export class GameUI {
 
   private renderDaytimeMundaneDialog(
     entityId: string,
-    name: string,
+    _nightName: string,
     cycle: number,
     selectedTopicIdx: number | null,
     isWanderer: boolean
   ): string {
+    const name = getGenericDaytimeName(entityId);
     const conv = getDaytimeConversationForNpc(entityId, cycle);
     const catBadge: Record<string, { label: string; color: string }> = {
       work: { label: '💼 Work', color: '#8ab8f5' },
@@ -3809,26 +3979,30 @@ export class GameUI {
         </div>
       `;
     } else if (m.stage === 'greeting') {
-      const greetingBeats = splitIntoCalmBeats(npc.greeting, 165);
+      const rawBeats = splitIntoCalmBeats(npc.greeting, 160);
+      const greetingBeats: { text: string; isWhisper?: boolean; isAside?: boolean }[] = rawBeats.map((text) => ({ text }));
+      if (whisper) {
+        greetingBeats.push({ text: whisper.hesitantSlip, isWhisper: true });
+      } else if (treeHintLine) {
+        greetingBeats.push({ text: treeHintLine, isAside: true });
+      }
       const beatIdx = Math.max(0, Math.min(greetingBeats.length - 1, m.beatStep ?? 0));
+      const curBeat = greetingBeats[beatIdx];
       const hasMoreGreeting = beatIdx < greetingBeats.length - 1;
+      const cardCls = curBeat.isWhisper ? 'rpg-dialog-card rpg-whisper-card' : 'rpg-dialog-card';
+      const speakerPrefix = curBeat.isWhisper
+        ? `${esc(npc.name)} (mutters hesitantly)`
+        : curBeat.isAside
+          ? `${esc(npc.name)} (quiet aside)`
+          : esc(npc.name);
+      const borderCol = curBeat.isWhisper ? 'rgba(232,189,104,0.85)' : curBeat.isAside ? 'rgba(124,230,164,0.72)' : esc(npc.accentColor);
+      const speakerCol = curBeat.isWhisper ? '#ffd882' : curBeat.isAside ? '#8cebb0' : esc(npc.accentColor);
       stageHtml = `
-        <div class="rpg-dialog-card" style="border-left-color:${esc(npc.accentColor)}">
-          <div class="rpg-speaker-name" style="color:${esc(npc.accentColor)}"><span>${esc(npc.name)}</span>${greetingBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${greetingBeats.length}</span>` : ''}</div>
-          <div class="rpg-dialog-line">“${esc(greetingBeats[beatIdx])}”</div>
+        <div class="${cardCls}" style="border-left-color:${borderCol}">
+          <div class="rpg-speaker-name" style="color:${speakerCol}"><span>${speakerPrefix}</span>${greetingBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${greetingBeats.length}</span>` : ''}</div>
+          <div class="rpg-dialog-line">“${esc(curBeat.text)}”</div>
           ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(npc.greeting)}”</span>` : ''}
         </div>
-        ${
-          !hasMoreGreeting && whisper
-            ? `<div style="margin:10px 0 6px;padding:12px 16px;border-left:3px solid rgba(232,189,104,0.75);border-radius:6px;background:rgba(232,189,104,0.11);font-family:var(--font-serif);font-size:1.15rem;line-height:1.62;color:#fff2d6">
-                 <strong style="color:#ffd882;font-style:normal">${esc(npc.name)} murmurs hesitantly:</strong> “${esc(whisper.hesitantSlip)}”
-               </div>`
-            : !hasMoreGreeting && treeHintLine
-              ? `<div style="margin:10px 0 6px;padding:11px 15px;border-left:3px solid rgba(124,230,164,0.68);border-radius:6px;background:rgba(36,78,56,0.22);font-family:var(--font-serif);font-size:1.06rem;line-height:1.56;color:#e6faee">
-                   <strong style="color:#8cebb0;font-style:normal">Quiet aside:</strong> “${esc(treeHintLine)}”
-                 </div>`
-              : ''
-        }
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
           ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
           <button class="${hasMoreGreeting ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="talk">💬 Talk</button>
@@ -4159,7 +4333,7 @@ export class GameUI {
                     const price = item.chickenPrice ?? 1;
                     return `
                       <div class="item-card">
-                        <strong style="color:${esc(item.color)};font-family:var(--font-serif)">${esc(item.iconSymbol)} ${esc(item.name)}</strong>
+                        <strong style="color:${esc(this.ensureReadableTextHex(item.color))};font-family:var(--font-serif)">${esc(item.iconSymbol)} ${esc(item.name)}</strong>
                         <div style="font-size:0.78rem;color:var(--text-muted);margin:4px 0">${esc(item.description)}</div>
                         <button class="btn-secondary" style="width:100%;margin-top:6px" data-action="buy-item" data-item="${esc(item.id)}" ${owned > 0 ? 'disabled' : ''}>
                           ${owned > 0 ? '✓ Owned' : `Barter (🍗 ${price})`}
@@ -4779,8 +4953,9 @@ export class GameUI {
         </div>
         ${
           rumorParts.length > 0
-            ? `<div style="margin:8px 0 12px;padding:9px 13px;border-left:3px solid rgba(138,216,255,0.65);border-radius:6px;background:rgba(20,34,54,0.35);font-size:0.9rem;color:#dceeff;line-height:1.48">
-                 <strong style="color:#9ad8ff">🧭 Street Rumor:</strong> ${esc(rumorParts.join(' '))}
+            ? `<div class="rpg-dialog-card" style="border-left-color:rgba(138,216,255,0.72);background:rgba(20,34,54,0.48);margin:8px 0 12px;padding:10px 14px;min-height:82px">
+                 <div class="rpg-speaker-name" style="color:#9ad8ff"><span>🧭 Street Rumor</span></div>
+                 <div class="rpg-dialog-line" style="font-size:0.96rem;color:#dceeff;line-height:1.5">${esc(rumorParts.join(' '))}</div>
                </div>`
             : ''
         }
@@ -4946,6 +5121,10 @@ export class GameUI {
     const m = this.modal as Extract<ActiveModal, { kind: 'secret_entity' }>;
     const entity = getSecretWorldEntityById(m.entityId);
     if (!entity) return '';
+    const displayName =
+      this.store.state.phase === 'modern_toronto' ? getGenericDaytimeName(entity.id) : entity.name;
+    const displaySub =
+      this.store.state.phase === 'modern_toronto' ? 'Toronto Local' : entity.subtitle;
     const accent = `#${entity.accentHex.toString(16).padStart(6, '0')}`;
     const alreadyMet = (this.store.state.metSecretEntityIds ?? []).includes(entity.id);
     return `
@@ -4953,8 +5132,8 @@ export class GameUI {
         <div class="dialog-bottom-box" style="border-color:${accent}">
           <div class="modal-header">
             <div>
-              <div class="modal-title" style="color:${accent}">✦ ${esc(entity.name)}</div>
-              <div style="font-size:0.84rem;color:var(--text-muted)">${esc(entity.subtitle)} | ${esc(entity.locationLabel)}</div>
+              <div class="modal-title" style="color:${accent}">✦ ${esc(displayName)}</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">${esc(displaySub)} | ${esc(entity.locationLabel)}</div>
             </div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
@@ -4963,7 +5142,7 @@ export class GameUI {
               m.step === 0
                 ? `
               <div class="rpg-dialog-card" style="border-left-color:${accent}">
-                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(entity.name)}</span><span>1 / 2</span></div>
+                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(displayName)}</span><span>1 / 2</span></div>
                 <div class="rpg-dialog-line">“${esc(entity.greeting)}”</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
@@ -4973,7 +5152,7 @@ export class GameUI {
             `
                 : `
               <div class="rpg-dialog-card" style="border-left-color:${accent}">
-                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(entity.name)}</span><span>2 / 2</span></div>
+                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(displayName)}</span><span>2 / 2</span></div>
                 <div class="rpg-dialog-line">“${esc(entity.monologue)}”</div>
               </div>
               <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
@@ -5252,22 +5431,23 @@ export class GameUI {
         `;
       }
     } else if (m.stage === 'greeting') {
-      const greetingBeats = splitIntoCalmBeats(w.greeting, 160);
+      const rawBeats = splitIntoCalmBeats(w.greeting, 160);
+      const greetingBeats: { text: string; isWhisper?: boolean }[] = rawBeats.map((text) => ({ text }));
+      if (whisper) {
+        greetingBeats.push({ text: whisper.hesitantSlip, isWhisper: true });
+      }
       const beatIdx = Math.max(0, Math.min(greetingBeats.length - 1, m.beatStep ?? 0));
+      const curBeat = greetingBeats[beatIdx];
       const hasMore = beatIdx < greetingBeats.length - 1;
+      const cardCls = curBeat.isWhisper ? 'rpg-dialog-card rpg-whisper-card' : 'rpg-dialog-card';
+      const speakerName = curBeat.isWhisper ? `${esc(w.name)} (mutters under their breath)` : esc(w.name);
+      const speakerCol = curBeat.isWhisper ? '#ffd882' : accent;
       bodyHtml = `
-        <div class="rpg-dialog-card" style="border-left-color:${accent}">
-          <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)}</span>${greetingBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${greetingBeats.length}</span>` : ''}</div>
-          <div class="rpg-dialog-line">“${esc(greetingBeats[beatIdx])}”</div>
+        <div class="${cardCls}" style="border-left-color:${speakerCol}">
+          <div class="rpg-speaker-name" style="color:${speakerCol}"><span>${speakerName}</span>${greetingBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${greetingBeats.length}</span>` : ''}</div>
+          <div class="rpg-dialog-line">“${esc(curBeat.text)}”</div>
           ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(w.greeting)}”</span>` : ''}
         </div>
-        ${
-          !hasMore && whisper
-            ? `<div style="margin:10px 0 8px;padding:12px 16px;border-left:3px solid rgba(232,189,104,0.75);border-radius:6px;background:rgba(232,189,104,0.11);font-family:var(--font-serif);font-size:1.15rem;line-height:1.62;color:#fff2d6">
-                 <strong style="color:#ffd882;font-style:normal">${esc(w.name)} mutters under their breath:</strong> “${esc(whisper.hesitantSlip)}”
-               </div>`
-            : ''
-        }
         ${
           !hasMore && m.musicianRumorReply
             ? `<div class="rpg-dialog-card" style="border-left-color:#ff7c5c;margin-top:8px">
@@ -5619,10 +5799,18 @@ export class GameUI {
 
     const discoveredWardsCount = (s.discoveredDistrictIds ?? []).length;
     const isTreeVisibleOnMap = Boolean(s.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22);
+    const zoom = this.mapZoomLevel;
+    const vbW = 520 / zoom;
+    const vbH = 460 / zoom;
+    const playerSvgX = toMapX(s.playerX);
+    const playerSvgY = toMapY(s.playerZ);
+    const vbX = Math.max(0, Math.min(520 - vbW, playerSvgX - vbW / 2));
+    const vbY = Math.max(0, Math.min(460 - vbH, playerSvgY - vbH / 2));
+    const svgViewBox = `${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}`;
 
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box">
+        <div class="modal-box map-modal-wide">
           <div class="modal-header">
             <div>
               <div class="modal-title">🗺️ Toronno Cartography</div>
@@ -5638,8 +5826,25 @@ export class GameUI {
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
+            <div class="toronno-map-toolbar">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span style="font-size:0.78rem;color:var(--gold-soft);letter-spacing:0.06em;text-transform:uppercase">Zoom:</span>
+                <button class="tab-btn ${zoom === 1 ? 'active' : ''}" style="font-size:0.76rem;padding:4px 10px" data-action="map-zoom" data-zoom="1">1× Full City</button>
+                <button class="tab-btn ${zoom === 1.6 ? 'active' : ''}" style="font-size:0.76rem;padding:4px 10px" data-action="map-zoom" data-zoom="1.6">1.6× Ward</button>
+                <button class="tab-btn ${zoom === 2.4 ? 'active' : ''}" style="font-size:0.76rem;padding:4px 10px" data-action="map-zoom" data-zoom="2.4">2.4× Close-Up</button>
+              </div>
+              <div class="toronno-map-legend">
+                <span><strong style="color:#fff5da">●</strong> Dillon</span>
+                <span><strong style="color:#ffd45c">◎</strong> Sanctuary</span>
+                <span><strong style="color:#ffbe6b">■</strong> Bookstore</span>
+                <span><strong style="color:#7be396">●</strong> Produce</span>
+                <span><strong style="color:#c9a0ff">△</strong> Parlour</span>
+                <span><strong style="color:#8cd4ff">◆</strong> House</span>
+              </div>
+            </div>
             <div class="toronno-map-wrap">
-              <svg viewBox="0 0 520 460" class="toronno-atlas-svg">
+              <div class="toronno-map-canvas-shell">
+              <svg viewBox="${svgViewBox}" class="toronno-atlas-svg">
                 <defs>
                   <radialGradient id="atlas-bg-grad" cx="50%" cy="44%" r="64%">
                     <stop offset="0%" stop-color="#171022" />
@@ -5895,6 +6100,7 @@ export class GameUI {
                   <path d="M 7 24 L 7 7 L 24 7 M 496 7 L 513 7 L 513 24 M 7 436 L 7 453 L 24 453 M 496 453 L 513 453 L 513 436" stroke="#e8bd68" stroke-width="1.6" />
                 </g>
               </svg>
+              </div>
 
               <div class="toronno-map-sidebar">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
@@ -6139,12 +6345,17 @@ export class GameUI {
       const mainSteps = nextMajor ? buildChecklistSteps(nextMajor) : [];
       const revealedCount = Math.max(1, Math.min(mainSteps.length, (m.hintStep ?? 0) + 1));
       const hasMoreHints = mainSteps.length > revealedCount;
+      const isMainTracked =
+        Boolean(nextMajor) &&
+        s.activeQuestCardId === nextMajor!.id &&
+        (s.trackedQuestKind ?? 'card') === 'card';
+      const isMainAbandoned = Boolean(nextMajor && (s.abandonedQuestCardIds ?? []).includes(nextMajor.id));
       const nextCardHtml = nextMajor
         ? `
           <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
             <div class="rpg-speaker-name">
               <span>✦ Current Main Thread (Step #${nextMajor.mainOrder} of 22)</span>
-              <span style="font-size:0.8rem">${s.activeQuestCardId === nextMajor.id ? 'ACTIVE BEACON' : ''}</span>
+              <span style="font-size:0.8rem">${isMainTracked ? '★ TRACKED ON HUD' : isMainAbandoned ? 'ABANDONED (RE-PICKABLE)' : 'UNTRACKED'}</span>
             </div>
             <div style="font-size:0.96rem;color:var(--text-main);margin-bottom:6px">${esc(nextMajor.quest.summary)}</div>
             <ul style="margin:8px 0 10px 18px;padding:0;font-size:0.9rem;line-height:1.5">${mainSteps.slice(0, revealedCount).join('')}</ul>
@@ -6154,10 +6365,19 @@ export class GameUI {
                   ? `<button class="btn-secondary" style="font-size:0.84rem;padding:7px 14px" data-action="quest-log-hint-next">Reveal next hint (${revealedCount}/${mainSteps.length}) →</button>`
                   : ''
               }
-              <button class="btn-primary" style="font-size:0.86rem;padding:8px 16px" data-action="track-card" data-card="${esc(nextMajor.id)}">🧭 Track on Map &amp; Golden Beacon</button>
+              ${
+                isMainTracked
+                  ? `<button class="btn-secondary" style="font-size:0.84rem;padding:7px 14px" data-action="untrack-quest">✕ Untrack from HUD</button>`
+                  : `<button class="btn-primary" style="font-size:0.86rem;padding:8px 16px" data-action="track-card" data-card="${esc(nextMajor.id)}">${isMainAbandoned ? '↻ Pick Up & Track' : '🧭 Track on HUD & Map'}</button>`
+              }
+              ${
+                !isMainAbandoned
+                  ? `<button class="btn-secondary" style="font-size:0.8rem;padding:6px 12px;opacity:0.86" data-action="abandon-card" data-card="${esc(nextMajor.id)}">Abandon</button>`
+                  : ''
+              }
               ${
                 nextMajor.quest.locationType === 'building'
-                  ? `<button class="btn-secondary" data-action="pin-building-on-map" data-building="${esc(nextMajor.quest.locationId)}">📍 Show Building on Map</button>`
+                  ? `<button class="btn-secondary" data-action="pin-building-on-map" data-building="${esc(nextMajor.quest.locationId)}">📍 Show on Map</button>`
                   : ''
               }
               <button class="btn-secondary" data-action="fast-travel-active">🧭 Point Way</button>
@@ -6222,17 +6442,23 @@ export class GameUI {
                   .slice(0, 28)
                   .map((c) => {
                     const done = collected.has(c.id);
-                    const isTracked = s.activeQuestCardId === c.id;
+                    const isTracked = s.activeQuestCardId === c.id && (s.trackedQuestKind ?? 'card') === 'card';
+                    const isAbandoned = (s.abandonedQuestCardIds ?? []).includes(c.id);
                     return `
                       <div class="item-card" style="border-color:${isTracked ? 'var(--gold)' : 'rgba(232,189,104,0.26)'}">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                           <strong style="color:#ffd88c;font-family:var(--font-serif);font-size:1rem">
-                            ${done ? `✓ ${esc(c.romanOrRank)}: ${esc(c.title)}` : `◈ Side Thread (${esc(c.suit.toUpperCase())})`}
+                            ${done ? `✓ ${esc(c.romanOrRank)}: ${esc(c.title)}` : `◈ Side Thread (${esc(c.suit.toUpperCase())})${isAbandoned ? ' · Abandoned' : ''}`}
                           </strong>
                           ${
                             !done
                               ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
-                                   <button class="${isTracked ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.78rem;padding:4px 10px" data-action="track-card" data-card="${esc(c.id)}">${isTracked ? '★ Tracking' : '🧭 Track'}</button>
+                                   ${
+                                     isTracked
+                                       ? `<button class="btn-secondary" style="font-size:0.76rem;padding:4px 10px" data-action="untrack-quest">✕ Untrack</button>`
+                                       : `<button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px" data-action="track-card" data-card="${esc(c.id)}">${isAbandoned ? '↻ Pick Up & Track' : '🧭 Track'}</button>`
+                                   }
+                                   ${!isAbandoned ? `<button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px;opacity:0.84" data-action="abandon-card" data-card="${esc(c.id)}">Abandon</button>` : ''}
                                    ${c.quest.locationType === 'building' ? `<button class="btn-secondary" style="font-size:0.76rem;padding:4px 9px" data-action="pin-building-on-map" data-building="${esc(c.quest.locationId)}">📍 Map</button>` : ''}
                                  </div>`
                               : `<span style="color:#7ce6a4;font-size:0.84rem">Bound</span>`
@@ -6247,19 +6473,21 @@ export class GameUI {
         </div>
       `;
     } else if (m.tab === 'secret') {
+      const abandonedSecretSet = new Set(s.abandonedSecretQuestIds ?? []);
       const discovered = SECRET_QUESTS.filter(
-        (sq) => this.store.getSecretQuestStatus(sq.id) !== 'not_started'
+        (sq) => this.store.getSecretQuestStatus(sq.id) !== 'not_started' || abandonedSecretSet.has(sq.id)
       );
       tabBody =
         discovered.length === 0
           ? `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">Nothing recorded yet. Some things in Toronno are only found by listening.</div>`
           : `
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
+        <div style="display:flex;flex-direction:column;gap:8px;padding-right:4px">
           ${discovered
             .map((sq) => {
               const st = this.store.getSecretQuestStatus(sq.id);
+              const isAbandoned = st === 'not_started' && abandonedSecretSet.has(sq.id);
               const stepNum = this.store.getActiveSecretQuestStep(sq.id);
-              const isTracked = s.activeSecretQuestId === sq.id;
+              const isTracked = s.activeSecretQuestId === sq.id && (s.trackedQuestKind ?? 'card') === 'secret';
               const visibleSteps =
                 st === 'completed'
                   ? sq.steps
@@ -6268,14 +6496,21 @@ export class GameUI {
               <div class="item-card" style="border-left:4px solid ${esc(sq.accentColor)};border-color:${esc(sq.accentColor)}77">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <strong style="color:${esc(sq.accentColor)};font-family:var(--font-serif);font-size:1rem">
-                    ${st === 'completed' ? '✓' : '✦'} ${esc(sq.title)}
+                    ${st === 'completed' ? '✓' : '✦'} ${esc(sq.title)}${isAbandoned ? ' (Abandoned)' : ''}
                   </strong>
-                  <div style="display:flex;gap:6px;align-items:center">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                     ${
                       st === 'active'
-                        ? `<button class="${isTracked ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.76rem;padding:4px 10px" data-action="track-secret-quest" data-secret="${esc(sq.id)}">${isTracked ? '★ Tracking' : '🧭 Track'}</button>
-                           <button class="btn-secondary" style="font-size:0.8rem;padding:4px 10px" data-action="walk-secret-active" data-secret="${esc(sq.id)}">🧭 Point Way</button>`
-                        : `<span style="color:#7be396;font-size:0.82rem">📖 ${esc(sq.rewardBook.title)}</span>`
+                        ? `${
+                            isTracked
+                              ? `<button class="btn-secondary" style="font-size:0.76rem;padding:4px 10px" data-action="untrack-quest">✕ Untrack</button>`
+                              : `<button class="btn-secondary" style="font-size:0.76rem;padding:4px 10px" data-action="track-secret-quest" data-secret="${esc(sq.id)}">🧭 Track</button>`
+                          }
+                           <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px" data-action="walk-secret-active" data-secret="${esc(sq.id)}">🧭 Point Way</button>
+                           <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px;opacity:0.84" data-action="abandon-secret-quest" data-secret="${esc(sq.id)}">Abandon</button>`
+                        : isAbandoned
+                          ? `<button class="btn-primary" style="font-size:0.78rem;padding:5px 12px" data-action="track-secret-quest" data-secret="${esc(sq.id)}">↻ Pick Up Again</button>`
+                          : `<span style="color:#7be396;font-size:0.82rem">📖 ${esc(sq.rewardBook.title)}</span>`
                     }
                   </div>
                 </div>
@@ -6355,13 +6590,17 @@ export class GameUI {
       `;
     }
 
+    const audit = this.store.getQuestCompletionAudit();
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:720px">
+        <div class="modal-box fixed-tabbed-modal">
           <div class="modal-header">
             <div>
               <div class="modal-title">📋 Quest Log &amp; Objective Tracker</div>
-              <div style="font-size:0.86rem;color:var(--text-muted)">Main Quest (${majorCount}/22 Major Arcana) | Side Quests (${minorCount}/56 Minor Arcana)</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">
+                Main (${audit.majorDone}/${audit.majorTotal}) · Side (${audit.minorDone}/${audit.minorTotal}) · Secrets (${audit.secretDone}/${audit.secretTotal})
+                · <strong style="color:${audit.allComplete ? '#7ce6a4' : 'var(--gold)'}">${audit.totalDone}/${audit.totalQuests} Verified${audit.allComplete ? ' ✓ ALL COMPLETE' : ''}</strong>
+              </div>
             </div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
@@ -6373,7 +6612,9 @@ export class GameUI {
               <button class="tab-btn ${m.tab === 'activities' ? 'active' : ''}" data-action="quest-log-tab" data-tab="activities">🍗 Errands &amp; Sanctuaries</button>
               <button class="tab-btn ${m.tab === 'musings' ? 'active' : ''}" data-action="quest-log-tab" data-tab="musings">💭 Musings (${(s.musingLog ?? []).length})</button>
             </div>
-            ${tabBody}
+            <div class="tab-panel-animated" data-tab-key="${esc(m.tab)}">
+              ${tabBody}
+            </div>
           </div>
         </div>
       </div>
@@ -6397,18 +6638,30 @@ export class GameUI {
           <div class="modal-body">
             ${
               m.step === 0
-                ? `<div class="dialogue-bubble"><div style="font-size:0.78rem;color:#8ed0ff;margin-bottom:4px">Voice on the line</div>"${esc(call.line1)}"</div>
+                ? `<div class="rpg-dialog-card" style="border-left-color:#72b8eb">
+                     <div class="rpg-speaker-name" style="color:#8ed0ff"><span>Voice on the line</span><span>1 / 3</span></div>
+                     <div class="rpg-dialog-line">“${esc(call.line1)}”</div>
+                   </div>
                    <div style="margin-top:10px;display:flex;gap:8px">
                      <button class="btn-primary" data-action="payphone-next">Reply →</button>
                      <button class="btn-secondary" data-action="close-modal">Hang Up</button>
                    </div>`
                 : m.step === 1
-                  ? `<div class="dialogue-bubble" style="border-left-color:var(--gold)"><div style="font-size:0.78rem;color:var(--gold);margin-bottom:4px">Dillon</div>"${esc(call.dillonReply)}"</div>
-                     <div class="dialogue-bubble" style="margin-top:8px"><div style="font-size:0.78rem;color:#8ed0ff;margin-bottom:4px">Voice on the line</div>"${esc(call.line2)}"</div>
+                  ? `<div class="rpg-dialog-card" style="border-left-color:#72b8eb">
+                       <div class="rpg-speaker-name" style="color:#8ed0ff"><span>Voice on the line</span><span>2 / 3</span></div>
+                       <div class="rpg-dialog-line">“${esc(call.line2)}”</div>
+                     </div>
+                     <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);margin-top:8px">
+                       <div class="rpg-speaker-name" style="color:var(--gold)"><span>Dillon</span></div>
+                       <div class="rpg-dialog-line">“${esc(call.dillonReply)}”</div>
+                     </div>
                      <div style="margin-top:10px;display:flex;gap:8px">
                        <button class="btn-primary" data-action="payphone-next">Set Receiver Down →</button>
                      </div>`
-                  : `<div class="dialogue-bubble" style="border-left-color:var(--gold);font-style:italic">${esc(call.dillonAfterthought)}</div>
+                  : `<div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+                       <div class="rpg-speaker-name" style="color:var(--gold)"><span>Dillon</span><span>3 / 3</span></div>
+                       <div class="rpg-dialog-line">${esc(call.dillonAfterthought)}</div>
+                     </div>
                      <div style="margin-top:10px;display:flex;gap:8px">
                        <button class="btn-secondary" data-action="close-modal">Walk On</button>
                      </div>`
@@ -7240,48 +7493,49 @@ export class GameUI {
     if (step === 0) {
       beatHtml = `
         <div class="rpg-dialog-card" style="border-left-color:#ffd25a">
-          <div class="rpg-speaker-name"><span>Queen's Park</span><span style="font-size:0.76rem;opacity:0.75">1 / 3</span></div>
+          <div class="rpg-speaker-name"><span>Queen's Park</span><span style="font-size:0.82rem;opacity:0.78">1 / 3</span></div>
           <div class="rpg-dialog-line">
-            With all twenty-two Great Arcana ascended from <strong>Atu XXI (The Universe)</strong> to <strong>Atu 0 (The Fool)</strong>, the red flagstones of <strong>Queen's Park</strong> split apart. A tall <strong>Tree of Life</strong> rises beside The Citadel, ten lit Sephiroth joined by twenty-two paths.
+            <p class="cinematic-para">With all twenty-two Great Arcana ascended from Atu XXI (The Universe) to Atu 0 (The Fool), the red flagstones of Queen's Park split apart.</p>
+            <p class="cinematic-para">A tall, luminous Tree of Life rises beside The Citadel — ten radiant Sephiroth joined by twenty-two blazing paths.</p>
           </div>
         </div>
       `;
     } else if (step === 1) {
       beatHtml = `
         <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
-          <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.76rem;opacity:0.75">2 / 3</span></div>
-          <div class="rpg-dialog-line" style="color:#f3d8b0">
-            Dillon looks down at his wet wool socks, the blisters from sewing black wizard sleeves on Spadina, and the raw drumstick still in his pocket. The Great Arcana light the sky, yet they do not fix a mortal life. To mend ordinary days, he still has the <strong>fifty-six Minor Arcana</strong> across the Sephiroth.
+          <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.82rem;opacity:0.78">2 / 3</span></div>
+          <div class="rpg-dialog-line" style="color:#f5dfc0">
+            <p class="cinematic-para">Dillon looks down at his wet wool socks, the blisters from sewing black wizard sleeves on Spadina, and the raw drumstick still in his pocket.</p>
+            <p class="cinematic-para">The Great Arcana light the sky, yet they do not mend a mortal life. To settle ordinary days, fifty-six Minor Arcana still wait across the Sephiroth.</p>
           </div>
         </div>
       `;
     } else {
       beatHtml = `
-        <div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px">3 / 3</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">3 / 3</div>
         <div class="disbar-msg coalbucket">
           <div class="disbar-author"><span>coalbucket#0418 (Disbar DM)</span><span>just now</span></div>
-          <div class="disbar-text">${esc(COALBUCKET_MILESTONE_MESSAGES.after22Majors)}</div>
+          <div class="disbar-text">${this.formatParagraphsHtml(COALBUCKET_MILESTONE_MESSAGES.after22Majors, 2)}</div>
         </div>
       `;
     }
 
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:640px;border-color:#ffd25a">
+        <div class="modal-box cinematic-milestone-box" style="max-width:740px;border-color:#ffd25a">
           <div class="modal-header">
             <div class="modal-title">🌳 THE TREE OF LIFE AWAKENS IN QUEEN'S PARK</div>
-            <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
             ${beatHtml}
-            <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+            <div data-milestone-actions class="milestone-actions-locked" style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:space-between;align-items:center">
               ${step > 0 ? `<button class="btn-secondary" data-action="milestone-prev">← Back</button>` : '<span></span>'}
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 ${
                   step < 2
                     ? `<button class="btn-primary" data-action="milestone-next">Continue →</button>`
-                    : `<button class="btn-primary" data-action="visit-tree">🌳 Stand Beneath the Tree in Queen's Park</button>
-                       <button class="btn-secondary" data-action="close-modal">Continue Seeking the 56 Minors</button>`
+                    : `<button class="btn-primary" data-action="visit-tree">🌳 Watch the Tree Awaken in Queen's Park</button>
+                       <button class="btn-secondary" data-action="visit-tree">Continue Seeking the 56 Minors</button>`
                 }
               </div>
             </div>
@@ -7299,35 +7553,38 @@ export class GameUI {
     if (step === 0) {
       beatHtml = `
         <div class="rpg-dialog-card" style="border-left-color:var(--crimson)">
-          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.76rem;opacity:0.75">1 / 4</span></div>
-          <div class="rpg-dialog-line" style="color:#ffdcc2">
-            You gathered all seventy-eight of them. Every Trump from XXI to 0, every decan of Ruin and Worry, every Knight and Princess, and every lukewarm unfeathered chicken drumstick in Toronno.
+          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.82rem;opacity:0.78">1 / 4</span></div>
+          <div class="rpg-dialog-line" style="color:#ffe2cc">
+            <p class="cinematic-para">You gathered all seventy-eight of them.</p>
+            <p class="cinematic-para">Every Trump from XXI to 0, every decan of Ruin and Worry, every Knight and Princess, and every lukewarm unfeathered chicken drumstick in Toronno.</p>
           </div>
         </div>
       `;
     } else if (step === 1) {
       beatHtml = `
         <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
-          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.76rem;opacity:0.75">2 / 4</span></div>
+          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.82rem;opacity:0.78">2 / 4</span></div>
           <div class="rpg-dialog-line">
-            Crowley warned that anyone who mistakes the map of the Universe for the territory gets scorched by the Aeon. Nietzsche asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and go outside.
+            <p class="cinematic-para">Crowley warned that anyone who mistakes the map of the Universe for the territory gets scorched by the Aeon.</p>
+            <p class="cinematic-para">Nietzsche asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and step back into the world.</p>
           </div>
         </div>
       `;
     } else if (step === 2) {
       beatHtml = `
-        <div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px">3 / 4</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">3 / 4</div>
         <div class="disbar-msg coalbucket">
-          <div class="disbar-author"><span>coalbucket#0418 (Final Disbar DM)</span><span>THE END OF NIGHT</span></div>
-          <div class="disbar-text">${esc(COALBUCKET_MILESTONE_MESSAGES.after78All)}</div>
+          <div class="disbar-author"><span>coalbucket#0418 (Final Disbar DM)</span><span>THE FINAL VEIL</span></div>
+          <div class="disbar-text">${this.formatParagraphsHtml(COALBUCKET_MILESTONE_MESSAGES.after78All, 2)}</div>
         </div>
       `;
     } else {
       beatHtml = `
         <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
-          <div class="rpg-speaker-name"><span>Daybreak</span><span style="font-size:0.76rem;opacity:0.75">4 / 4</span></div>
+          <div class="rpg-speaker-name"><span>The Final Veil</span><span style="font-size:0.82rem;opacity:0.78">4 / 4</span></div>
           <div class="rpg-dialog-line" style="color:var(--gold)">
-            Very well. The gothic night has nothing left to hide from you. Watch it burn and step into an ordinary Tuesday afternoon in Toronno.
+            <p class="cinematic-para">Very well. The crimson night has nothing left to hide from you.</p>
+            <p class="cinematic-para">Stand still, let the last spell catch fire, and see what remains when the smoke clears.</p>
           </div>
         </div>
       `;
@@ -7335,32 +7592,22 @@ export class GameUI {
 
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:660px;border-color:var(--crimson)">
+        <div class="modal-box cinematic-milestone-box" style="max-width:760px;border-color:var(--crimson)">
           <div class="modal-header">
             <div class="modal-title">🔥 ALL SEVENTY-EIGHT ARCANA COLLECTED: AN ADMONITION</div>
           </div>
           <div class="modal-body">
             ${beatHtml}
-            ${
-              step < 3
-                ? `
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px">
-                ${step > 0 ? `<button class="btn-secondary" data-action="milestone-prev">← Back</button>` : '<span></span>'}
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
-                  <button class="btn-secondary" style="font-size:0.78rem;opacity:0.85" data-action="trigger-burn-ending">Skip to Daybreak</button>
-                  <button class="btn-primary" data-action="milestone-next">Continue →</button>
-                </div>
-              </div>
-            `
-                : `
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-                <button class="btn-secondary" data-action="milestone-prev">← Back</button>
-                <button class="btn-primary" style="flex:1" data-action="trigger-burn-ending">
-                  🔥 Burn the Night Into Ordinary Daytime Toronno
-                </button>
-              </div>
-            `
-            }
+            <div data-milestone-actions class="milestone-actions-locked" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px">
+              ${step > 0 ? `<button class="btn-secondary" data-action="milestone-prev">← Back</button>` : '<span></span>'}
+              ${
+                step < 3
+                  ? `<button class="btn-primary" data-action="milestone-next">Continue →</button>`
+                  : `<button class="btn-primary" style="flex:1" data-action="trigger-burn-ending">
+                       🔥 Let the Crimson Night Burn
+                     </button>`
+              }
+            </div>
           </div>
         </div>
       </div>
@@ -9011,10 +9258,38 @@ export class GameUI {
       this.sound.setMode('streets');
       this.render();
       this.showIntroWelcome();
+    } else if (action === 'exit-tree-orbit') {
+      this.scene.stopTreeAerialOrbit?.();
+      this.treeOrbitActive = false;
+      this.render();
+    } else if (action === 'map-zoom') {
+      const z = Number(el.dataset.zoom ?? '1');
+      this.mapZoomLevel = z === 2.4 ? 2.4 : z === 1.6 ? 1.6 : 1;
+      this.render();
+    } else if (action === 'untrack-quest') {
+      this.store.untrackCurrentQuest();
+      this.pushToast('📋 Quest Untracked', 'Hidden from HUD. You can re-track it anytime in the Quest Log.', 'info');
+      this.render();
+    } else if (action === 'abandon-card') {
+      const cardId = el.dataset.card ?? '';
+      if (cardId && this.store.abandonQuestCard(cardId)) {
+        this.pushToast('📋 Quest Abandoned', 'Abandoned cleanly — you can always pick it up again from the Quest Log or NPC.', 'info');
+        this.render();
+      }
+    } else if (action === 'abandon-secret-quest') {
+      const sqId = el.dataset.secret as SecretQuestId | undefined;
+      if (sqId && this.store.abandonSecretQuest(sqId)) {
+        this.pushToast('🔮 Secret Quest Abandoned', 'Abandoned cleanly — you can always pick it up again anytime.', 'info');
+        this.render();
+      }
     } else if (action === 'visit-tree') {
-      this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 14);
-      this.scene.playSpaceZoomIntro?.(225, 2.5);
       this.modal = null;
+      if (this.scene.playTreeAwakeningCinematic) {
+        this.scene.playTreeAwakeningCinematic();
+      } else {
+        this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 14);
+        this.scene.playSpaceZoomIntro?.(225, 2.5);
+      }
       this.render();
     } else if (action === 'trigger-burn-ending') {
       this.modal = null;

@@ -377,6 +377,11 @@ export interface SaveState {
   metSecretEntityIds?: string[];
   completedSecretQuestIds?: string[];
   unlockedSecretBookIds?: string[];
+  /** Explicit HUD quest tracker choice ('card' = Main/Side, 'secret' = Secret Quest, 'none' = untracked) */
+  trackedQuestKind?: 'card' | 'secret' | 'none';
+  /** Quests abandoned by Dillon — always re-pickable anytime from the Quest Log or quest-giver NPC */
+  abandonedQuestCardIds?: string[];
+  abandonedSecretQuestIds?: string[];
   exploredCells?: string[];
   discoveredDistrictIds?: string[];
   mapFogRevealed?: boolean;

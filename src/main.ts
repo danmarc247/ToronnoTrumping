@@ -113,6 +113,9 @@ function bootstrap(): void {
       onSpaceZoomComplete() {
         ui?.dismissIntroWelcome();
       },
+      onTreeOrbitChange(active) {
+        ui?.setTreeOrbitActive(active);
+      },
       onBookstoreSigh(bookstore) {
         ui?.triggerBookstoreSigh(bookstore);
       },

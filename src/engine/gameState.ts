@@ -293,6 +293,20 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     metSecretEntityIds: sanitizeUniqueStrings(p.metSecretEntityIds, []),
     completedSecretQuestIds,
     unlockedSecretBookIds: sanitizeUniqueStrings(p.unlockedSecretBookIds, []),
+    trackedQuestKind:
+      p.trackedQuestKind === 'card' || p.trackedQuestKind === 'secret' || p.trackedQuestKind === 'none'
+        ? p.trackedQuestKind
+        : activeQuestCardId
+          ? 'card'
+          : activeSecretQuestId
+            ? 'secret'
+            : 'none',
+    abandonedQuestCardIds: sanitizeUniqueStrings(p.abandonedQuestCardIds, [], VALID_CARD_IDS).filter(
+      (id) => !collectedSet.has(id)
+    ),
+    abandonedSecretQuestIds: sanitizeUniqueStrings(p.abandonedSecretQuestIds, []).filter(
+      (id) => Boolean(getSecretQuestById(id)) && !completedSecretSet.has(id)
+    ),
     exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
     discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
     mapFogRevealed: typeof p.mapFogRevealed === 'boolean' ? p.mapFogRevealed : false,
@@ -1504,8 +1518,48 @@ export class GameStore {
     this.state.activeQuestCardId = cardId;
     if (cardId) {
       const card = this.cardMap.get(cardId);
-      if (card) this.unlockCoalbucketHint(card.quest.coalbucketHintId, true);
+      if (card) {
+        if (!this.state.discoveredQuestCardIds.includes(cardId)) {
+          this.state.discoveredQuestCardIds.push(cardId);
+        }
+        this.state.abandonedQuestCardIds = (this.state.abandonedQuestCardIds ?? []).filter((id) => id !== cardId);
+        this.unlockCoalbucketHint(card.quest.coalbucketHintId, true);
+      }
+      this.state.trackedQuestKind = 'card';
+    } else if (this.state.trackedQuestKind === 'card') {
+      this.state.trackedQuestKind = 'none';
     }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public trackQuestCard(cardId: string): boolean {
+    const card = this.cardMap.get(cardId);
+    if (!card || this.state.collectedCardIds.includes(cardId)) return false;
+    this.setActiveQuest(cardId);
+    return true;
+  }
+
+  public abandonQuestCard(cardId: string): boolean {
+    const card = this.cardMap.get(cardId);
+    if (!card || this.state.collectedCardIds.includes(cardId)) return false;
+    const abandoned = this.state.abandonedQuestCardIds ?? [];
+    if (!abandoned.includes(cardId)) {
+      this.state.abandonedQuestCardIds = [...abandoned, cardId];
+    }
+    if (this.state.activeQuestCardId === cardId) {
+      this.state.activeQuestCardId = null;
+      if (this.state.trackedQuestKind === 'card') {
+        this.state.trackedQuestKind = 'none';
+      }
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public untrackCurrentQuest(): void {
+    this.state.trackedQuestKind = 'none';
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
   }
@@ -1801,7 +1855,9 @@ export class GameStore {
     if (!started.includes(questId)) {
       this.state.startedSecretQuestIds = [...started, questId];
     }
+    this.state.abandonedSecretQuestIds = (this.state.abandonedSecretQuestIds ?? []).filter((id) => id !== questId);
     this.state.activeSecretQuestId = questId;
+    this.state.trackedQuestKind = 'secret';
     this.saveToStorage();
     this.emit({
       type: 'toast',
@@ -1967,6 +2023,84 @@ export class GameStore {
     if (status === 'completed') return 3;
     const ready = this.checkSecretQuestReady(questId).ready;
     return ready ? 3 : 2;
+  }
+
+  public trackSecretQuest(questId: SecretQuestId): boolean {
+    const q = getSecretQuestById(questId);
+    if (!q) return false;
+    if ((this.state.completedSecretQuestIds ?? []).includes(questId)) return false;
+    const started = this.state.startedSecretQuestIds ?? [];
+    if (!started.includes(questId)) {
+      this.state.startedSecretQuestIds = [...started, questId];
+    }
+    this.state.abandonedSecretQuestIds = (this.state.abandonedSecretQuestIds ?? []).filter((id) => id !== questId);
+    this.state.activeSecretQuestId = questId;
+    this.state.trackedQuestKind = 'secret';
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public abandonSecretQuest(questId: SecretQuestId): boolean {
+    const q = getSecretQuestById(questId);
+    if (!q) return false;
+    if ((this.state.completedSecretQuestIds ?? []).includes(questId)) return false;
+    this.state.startedSecretQuestIds = (this.state.startedSecretQuestIds ?? []).filter((id) => id !== questId);
+    const abandoned = this.state.abandonedSecretQuestIds ?? [];
+    if (!abandoned.includes(questId)) {
+      this.state.abandonedSecretQuestIds = [...abandoned, questId];
+    }
+    if (this.state.activeSecretQuestId === questId) {
+      this.state.activeSecretQuestId = null;
+      if (this.state.trackedQuestKind === 'secret') {
+        this.state.trackedQuestKind = this.state.activeQuestCardId ? 'card' : 'none';
+      }
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public getQuestCompletionAudit(): {
+    majorDone: number;
+    majorTotal: number;
+    minorDone: number;
+    minorTotal: number;
+    secretDone: number;
+    secretTotal: number;
+    totalDone: number;
+    totalQuests: number;
+    allArcanaValid: boolean;
+    allSecretsValid: boolean;
+    allComplete: boolean;
+  } {
+    const collected = this.state.collectedCardIds;
+    const majorDone = this.getMajorCollectedCount();
+    const minorDone = this.getMinorCollectedCount();
+    const completedSecrets = this.state.completedSecretQuestIds ?? [];
+    const unlockedSecretBooks = new Set(this.state.unlockedSecretBookIds ?? []);
+    const allArcanaValid = collected.every((id) => this.cardMap.has(id));
+    const allSecretsValid = completedSecrets.every((id) => {
+      const sq = getSecretQuestById(id);
+      return Boolean(sq && unlockedSecretBooks.has(sq.rewardBook.id));
+    });
+    const secretTotal = SECRET_QUESTS.length;
+    const secretDone = completedSecrets.filter((id) => Boolean(getSecretQuestById(id))).length;
+    const totalDone = majorDone + minorDone + secretDone;
+    const totalQuests = MAJOR_ARCANA.length + MINOR_ARCANA.length + secretTotal;
+    return {
+      majorDone,
+      majorTotal: MAJOR_ARCANA.length,
+      minorDone,
+      minorTotal: MINOR_ARCANA.length,
+      secretDone,
+      secretTotal,
+      totalDone,
+      totalQuests,
+      allArcanaValid,
+      allSecretsValid,
+      allComplete: totalDone >= totalQuests && allArcanaValid && allSecretsValid
+    };
   }
 
   public debugForceCoalbucketMessage(): CoalbucketEntry | null {

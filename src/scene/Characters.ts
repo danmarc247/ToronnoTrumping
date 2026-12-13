@@ -918,11 +918,33 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     tintMode: slot === 'acolyte_wizard' ? 'black_acolyte' : 'default'
   });
 
-  // Position the Lakeside Non-Fisherman right on the Lake Aleister pier lip facing south
-  // so his hookless, baitless line dips directly into the shimmering water!
+  // Position Barnaby the Lakeside Non-Fisherman right on the southern lip of the cedar boardwalk
+  // (boardwalk edge z = 138.7; boots at z = 138.54) so his rod tip & hookless line drop straight IN Lake Aleister!
   if (spec.id === 'wanderer_non_fisherman') {
-    bodyVisual.position.set(0, 0.12, 2.25);
+    bodyVisual.position.set(0, 0.36, 0.94);
     bodyVisual.rotation.y = 0;
+
+    // Visible shimmering monofilament line dropping from GLB rod tip (local z ≈ 1.26 -> world z ≈ 139.8) directly into Lake Aleister
+    const lineMat = new THREE.MeshBasicMaterial({
+      color: 0xd8f0ff,
+      transparent: true,
+      opacity: 0.84
+    });
+    const fishingLine = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.85, 5), lineMat);
+    fishingLine.position.set(-0.14, 0.62, 1.26);
+    const waterRipple = new THREE.Mesh(
+      new THREE.RingGeometry(0.14, 0.32, 20),
+      new THREE.MeshBasicMaterial({
+        color: 0x9ed8ff,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    waterRipple.rotation.x = -Math.PI / 2;
+    waterRipple.position.set(-0.14, -0.32, 1.26);
+    bodyVisual.add(fishingLine, waterRipple);
   }
 
   const halo = new THREE.Sprite(getCachedGlowSpriteMat(glowTex, spec.accentHex, 0.3));

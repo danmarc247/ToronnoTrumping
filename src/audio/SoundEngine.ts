@@ -3140,22 +3140,22 @@ export class SoundEngine {
     tone.Q.value = 0.7;
 
     const gain = ctx.createGain();
-    const fadeIn = Math.min(0.032, dur * 0.2);
-    const fadeOut = Math.min(0.065, dur * 0.28);
+    const fadeIn = Math.min(0.045, dur * 0.18);
+    const fadeOut = Math.min(0.24, Math.max(0.11, dur * 0.34));
     gain.gain.setValueAtTime(0.0004, now);
     gain.gain.linearRampToValueAtTime(0.145, now + fadeIn);
     gain.gain.setValueAtTime(0.145, now + Math.max(fadeIn + 0.02, dur - fadeOut));
-    gain.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+    gain.gain.linearRampToValueAtTime(0.0001, now + dur);
 
     src.connect(tone);
     tone.connect(gain);
     gain.connect(this.sfxGain);
 
-    // Subtle gothic room/street reverb send so the gibberish sits warmly in space
+    // Warm gothic hall/street reverb send so gibberish breathes naturally and never cuts dry
     const extraNodes: AudioNode[] = [tone, gain];
     if (this.sfxReverbSend) {
       const wet = ctx.createGain();
-      wet.gain.setValueAtTime(0.28, now);
+      wet.gain.setValueAtTime(0.46, now);
       gain.connect(wet);
       wet.connect(this.sfxReverbSend);
       extraNodes.push(wet);
@@ -3171,7 +3171,7 @@ export class SoundEngine {
     const maxOffset = Math.max(0, buf.duration - 0.35);
     const offset = maxOffset > 0.1 ? Math.random() * maxOffset : 0;
     try {
-      src.start(now, offset, dur + 0.025);
+      src.start(now, offset, dur + 0.09);
     } catch {
       cleanup();
     }
@@ -3190,12 +3190,12 @@ export class SoundEngine {
     const dur = Math.max(0.32, Math.min(3.8, durationSec));
 
     const masterGain = ctx.createGain();
-    const fadeIn = Math.min(0.04, dur * 0.16);
-    const fadeOut = Math.min(0.08, dur * 0.25);
+    const fadeIn = Math.min(0.05, dur * 0.16);
+    const fadeOut = Math.min(0.22, Math.max(0.11, dur * 0.32));
     masterGain.gain.setValueAtTime(0.0004, now);
     masterGain.gain.linearRampToValueAtTime(0.115, now + fadeIn);
     masterGain.gain.setValueAtTime(0.115, now + Math.max(fadeIn + 0.02, dur - fadeOut));
-    masterGain.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+    masterGain.gain.linearRampToValueAtTime(0.0001, now + dur);
 
     // Warm low-mid vocal tract shaping (soft woodwind/hum character — never harsh or squeaky)
     const formant1 = ctx.createBiquadFilter();
@@ -3228,7 +3228,7 @@ export class SoundEngine {
     const extraNodes: AudioNode[] = [formant1, formant2, f1Gain, f2Gain, warmth, masterGain];
     if (this.sfxReverbSend) {
       const wet = ctx.createGain();
-      wet.gain.setValueAtTime(0.34, now);
+      wet.gain.setValueAtTime(0.48, now);
       masterGain.connect(wet);
       wet.connect(this.sfxReverbSend);
       extraNodes.push(wet);
@@ -3338,20 +3338,25 @@ export class SoundEngine {
     }
     if (this.ctx && this.ctx.state === 'running') {
       const now = this.ctx.currentTime;
+      const releaseSec = 0.18;
       try {
-        cur.masterGain.gain.cancelScheduledValues(now);
-        const v = Math.max(0.0005, cur.masterGain.gain.value || 0.08);
-        cur.masterGain.gain.setValueAtTime(v, now);
-        cur.masterGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.05);
+        const gParam = cur.masterGain.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+        if (typeof gParam.cancelAndHoldAtTime === 'function') {
+          gParam.cancelAndHoldAtTime(now);
+        } else {
+          gParam.cancelScheduledValues(now);
+          gParam.setValueAtTime(Math.max(0.0005, gParam.value || 0.11), now);
+        }
+        gParam.linearRampToValueAtTime(0.0001, now + releaseSec);
         for (const osc of cur.oscs) {
           try {
-            osc.stop(now + 0.06);
+            osc.stop(now + releaseSec + 0.03);
           } catch {
             // already stopped
           }
         }
         if (typeof window !== 'undefined') {
-          window.setTimeout(() => cur.cleanup(), 90);
+          window.setTimeout(() => cur.cleanup(), Math.round((releaseSec + 0.16) * 1000));
         } else {
           cur.cleanup();
         }
@@ -3377,12 +3382,17 @@ export class SoundEngine {
     this.activeNpcVoice = null;
     if (this.ctx && this.ctx.state === 'running') {
       const now = this.ctx.currentTime;
+      const releaseSec = 0.19;
       try {
-        cur.gain.gain.cancelScheduledValues(now);
-        const curVal = Math.max(0.0005, cur.gain.gain.value || 0.1);
-        cur.gain.gain.setValueAtTime(curVal, now);
-        cur.gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.055);
-        cur.src.stop(now + 0.065);
+        const gParam = cur.gain.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+        if (typeof gParam.cancelAndHoldAtTime === 'function') {
+          gParam.cancelAndHoldAtTime(now);
+        } else {
+          gParam.cancelScheduledValues(now);
+          gParam.setValueAtTime(Math.max(0.0005, gParam.value || 0.14), now);
+        }
+        gParam.linearRampToValueAtTime(0.0001, now + releaseSec);
+        cur.src.stop(now + releaseSec + 0.03);
       } catch {
         cur.cleanup();
       }

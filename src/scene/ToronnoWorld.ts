@@ -105,6 +105,7 @@ export interface ToronnoWorldHandle {
   dillonBookstoreGroup: THREE.Group;
   immaculateLadyBenchGroup: THREE.Group;
   thelemaGroup: THREE.Group;
+  treeMonumentGroup: THREE.Group;
   glowTexture: THREE.Texture;
   getLiveTramColliders: () => LiveTramCollider[];
   setImmaculateLadyCandles: (count: number) => void;
@@ -112,6 +113,8 @@ export interface ToronnoWorldHandle {
   setWeatherMode: (mode: ToronnoWeatherMode) => void;
   setMajorProgress: (majorCount: number) => void;
   setTreeGrowth: (growth01: number) => void;
+  triggerTreeGrowthBurst: () => void;
+  setTreeRadiantBoost: (boost01: number) => void;
   setActiveQuestBeacon: (x: number, z: number, visible: boolean, buildingId?: string | null) => void;
   setVisibleSecretEntities: (visibleIds: Set<string>) => void;
   setThelemaGathering: (x: number, z: number, visible: boolean, doorSide?: BuildingSpec['doorSide']) => void;
@@ -595,9 +598,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       map: tex ?? undefined,
       color: 0xffffff,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.96,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
       side: THREE.DoubleSide
     });
     entryCircleMatCache.set(kind, mat);
@@ -606,12 +611,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   const createAnimatedEntryCircle = (
     kind: EntryCircleKind,
-    diameter = 3.0,
+    diameter = 3.25,
     phase = 0
   ): THREE.Mesh => {
     const mesh = new THREE.Mesh(sharedEntryCircleGeo, getEntryCircleMat(kind));
     mesh.rotation.x = -Math.PI / 2;
     mesh.scale.set(diameter, diameter, 1);
+    mesh.renderOrder = 6;
     mesh.userData.noBatch = true;
     animatedEntryCircles.push({
       mesh,
@@ -620,6 +626,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       speed: kind === 'thelema' ? 0.55 : kind === 'sanctuary' ? 0.36 : 0.28
     });
     return mesh;
+  };
+
+  /** Offset an entry portal outward from a building's doorSide so steps/porch overhangs NEVER swallow the glowing circle. */
+  const getVisibleEntryPortalPos = (b: BuildingSpec, extraOutward = 1.45): { x: number; z: number } => {
+    const base = getBuildingDoorPosition(b);
+    if (b.doorSide === 'north') return { x: base.x, z: base.z - extraOutward };
+    if (b.doorSide === 'east') return { x: base.x + extraOutward, z: base.z };
+    if (b.doorSide === 'west') return { x: base.x - extraOutward, z: base.z };
+    return { x: base.x, z: base.z + extraOutward };
   };
 
   // Cached portal ring & glow materials (quantized to a cohesive nocturnal occult palette to slash GPU material count!)
@@ -1206,11 +1221,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     addCollider(bCollider);
 
     // Unified color-coded, animated 3D Entry Circle with category symbol (Star = Sanctuary)
-    const doorPos = getBuildingDoorPosition(b);
+    const doorPos = getVisibleEntryPortalPos(b, 1.45);
     const portalGroup = new THREE.Group();
-    portalGroup.position.set(doorPos.x, 0.09, doorPos.z);
+    portalGroup.position.set(doorPos.x, 0.16, doorPos.z);
 
-    const ring = createAnimatedEntryCircle('sanctuary', 3.1, doorPortals.length * 0.65);
+    const ring = createAnimatedEntryCircle('sanctuary', 3.35, doorPortals.length * 0.65);
     portalGroup.add(ring);
 
     const archGlow = new THREE.Sprite(getPortalGlowMat(b.accentColor, 0.34));
@@ -1398,7 +1413,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   domeRibs.position.y = 5.5;
   skydomeGroup.add(domeBase, domeRoof, domeRibs);
   group.add(skydomeGroup);
-  addCollider({ minX: -67, maxX: -49, minZ: 78, maxZ: 94 });
+  addCollider({ minX: -67.5, maxX: -48.5, minZ: 76.5, maxZ: 95.5 });
 
   // (iii) Ontario Legislature Building north of Queen's Park Tree of Life (x=-20, z=-52, upgraded with real gothic mansion GLB!)
   const legisGroup = new THREE.Group();
@@ -1729,11 +1744,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     group.add(lmGroup);
     if (lm.style !== 'island_lighthouse') {
       occluderMeshes.push(lmGroup);
+      // Compute true world-space AABB so extruded curved towers, podiums, and signs (e.g. City Hall's TORONNO sign)
+      // can NEVER extend outside their collider box!
+      lmGroup.updateMatrixWorld(true);
+      const lmBox = new THREE.Box3().setFromObject(lmGroup);
+      const pad = 0.5;
       addCollider({
-        minX: lm.x - lm.width / 2 - 0.5,
-        maxX: lm.x + lm.width / 2 + 0.5,
-        minZ: lm.z - lm.depth / 2 - 0.5,
-        maxZ: lm.z + lm.depth / 2 + 0.5
+        minX: Math.min(lm.x - lm.width / 2 - pad, lmBox.min.x - pad),
+        maxX: Math.max(lm.x + lm.width / 2 + pad, lmBox.max.x + pad),
+        minZ: Math.min(lm.z - lm.depth / 2 - pad, lmBox.min.z - pad),
+        maxZ: Math.max(lm.z + lm.depth / 2 + pad, lmBox.max.z + pad)
       });
     }
   }
@@ -4082,8 +4102,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     maxY: number;
     map?: THREE.Texture;
     additive?: boolean;
+    shape?: 'default' | 'rain_streak' | 'snowflake';
   }): THREE.ShaderMaterial => {
     const heightRange = Math.max(0.5, opts.maxY - opts.minY);
+    const shapeMode = opts.shape === 'rain_streak' ? 1.0 : opts.shape === 'snowflake' ? 2.0 : 0.0;
     return new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -4093,7 +4115,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         uMinY: { value: opts.minY },
         uHeight: { value: heightRange },
         uMap: { value: opts.map ?? null },
-        uHasMap: { value: opts.map ? 1.0 : 0.0 }
+        uHasMap: { value: opts.map ? 1.0 : 0.0 },
+        uShape: { value: shapeMode }
       },
       vertexShader: `
         attribute float aSpeed;
@@ -4101,15 +4124,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         uniform float uPointSize;
         uniform float uMinY;
         uniform float uHeight;
+        uniform float uShape;
         varying float vEdgeFade;
+        varying float vPhase;
         void main() {
           vec3 p = position;
           float raw = (p.y - uMinY) + uTime * aSpeed;
           p.y = uMinY + mod(mod(raw, uHeight) + uHeight, uHeight);
+          vPhase = position.x * 0.37 + position.z * 0.29;
+          if (uShape > 1.5) {
+            // Gentle lakeside snowfall flutter & shimmer
+            p.x += sin(uTime * 0.85 + vPhase + p.y * 0.24) * 0.75;
+            p.z += cos(uTime * 0.72 + vPhase * 1.3 + p.y * 0.19) * 0.6;
+          } else if (uShape > 0.5) {
+            // Subtle wind slant on falling rain streaks
+            p.x += (uHeight - (p.y - uMinY)) * 0.08;
+          }
           float frac = (p.y - uMinY) / uHeight;
-          vEdgeFade = smoothstep(0.0, 0.06, frac) * (1.0 - smoothstep(0.88, 1.0, frac));
+          vEdgeFade = smoothstep(0.0, 0.07, frac) * (1.0 - smoothstep(0.88, 1.0, frac));
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = clamp(uPointSize * (720.0 / max(1.0, -mvPos.z)), 1.5, 56.0);
+          float twinkle = uShape > 1.5 ? (0.82 + 0.32 * sin(uTime * 2.2 + vPhase * 3.1)) : 1.0;
+          gl_PointSize = clamp(uPointSize * twinkle * (720.0 / max(1.0, -mvPos.z)), 2.0, 56.0);
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -4123,14 +4158,43 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         uniform float uOpacity;
         uniform sampler2D uMap;
         uniform float uHasMap;
+        uniform float uShape;
         varying float vEdgeFade;
+        varying float vPhase;
         void main() {
           float alpha = uOpacity * vEdgeFade;
           vec3 col = uColor;
-          if (uHasMap > 0.5) {
+          if (uShape > 1.5) {
+            // Crystalline 6-ray luminous bokeh snowflake (zero ugly squares!)
+            vec2 uv = gl_PointCoord * 2.0 - 1.0;
+            float r = length(uv);
+            if (r > 1.0) discard;
+            float ang = atan(uv.y, uv.x);
+            float crystal = 0.5 + 0.5 * cos(ang * 6.0);
+            float core = smoothstep(0.52, 0.0, r);
+            float arms = smoothstep(0.95, 0.15, r) * pow(crystal, 2.4) * 0.65;
+            float halo = smoothstep(1.0, 0.12, r) * 0.34;
+            float shapeA = clamp(core + arms + halo, 0.0, 1.0);
+            col = mix(uColor, vec3(1.0, 0.98, 0.95), core * 0.72);
+            alpha *= shapeA;
+          } else if (uShape > 0.5) {
+            // Sleek slanted glistening raindrop streak with backlit silver-rose core!
+            vec2 uv = gl_PointCoord * 2.0 - 1.0;
+            float slantX = uv.x + uv.y * 0.16;
+            float streak = exp(-pow(slantX * 7.8, 2.0)) * smoothstep(1.0, 0.05, abs(uv.y));
+            float dropHead = smoothstep(-0.2, 0.85, uv.y) * 0.45 + 0.55;
+            float core = exp(-pow(slantX * 14.0, 2.0)) * smoothstep(0.9, 0.0, abs(uv.y));
+            col = mix(uColor, vec3(1.0, 0.94, 0.98), core * 0.65);
+            alpha *= clamp(streak * dropHead, 0.0, 1.0);
+          } else if (uHasMap > 0.5) {
             vec4 texel = texture2D(uMap, gl_PointCoord);
             col *= texel.rgb;
             alpha *= texel.a;
+          } else {
+            vec2 uv = gl_PointCoord * 2.0 - 1.0;
+            float r = length(uv);
+            if (r > 1.0) discard;
+            alpha *= smoothstep(1.0, 0.15, r);
           }
           if (alpha < 0.004) discard;
           gl_FragColor = vec4(col, alpha);
@@ -4266,6 +4330,19 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const sephRingInst = new THREE.InstancedMesh(sephRingStdGeo, sephRingSharedMat, 10);
   const sephDummy = new THREE.Object3D();
   const sephCol = new THREE.Color();
+  const NEON_SEPH_HEXES = [
+    0xffffff, // 1 Kether — electric neon white
+    0x00f5ff, // 2 Chokmah — laser cyan
+    0xff2bd6, // 3 Binah — hot neon magenta
+    0x3b8cff, // 4 Chesed — electric cobalt
+    0xff3366, // 5 Geburah — neon crimson-pink
+    0xffee00, // 6 Tiphareth — radiant neon yellow
+    0x39ff14, // 7 Netzach — acid neon lime
+    0xff7b00, // 8 Hod — neon tangerine
+    0xc84bff, // 9 Yesod — neon ultraviolet
+    0x00ffaa  // 10 Malkuth — electric mint
+  ];
+  const treeOrbHalos: { sprite: THREE.Sprite; baseScale: number; nightHex: number; neonHex: number }[] = [];
   ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as SephirahId[]).forEach((id, idx) => {
     const s = SEPHIROTH[id];
     const px = ((s.treeX - 50) / 50) * 11;
@@ -4291,10 +4368,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     sephDummy.updateMatrix();
     sephRingInst.setMatrixAt(idx, sephDummy.matrix);
 
+    const baseHaloScale = isMajorSeph ? 11.5 : 8.5;
+    const nightHex = new THREE.Color(s.color).getHex();
+    const neonHex = NEON_SEPH_HEXES[idx % NEON_SEPH_HEXES.length];
     const orbHalo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: glowTexture,
-        color: new THREE.Color(s.color),
+        color: nightHex,
         transparent: true,
         opacity: 0.85,
         blending: THREE.AdditiveBlending,
@@ -4302,7 +4382,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       })
     );
     orbHalo.position.copy(vec);
-    orbHalo.scale.set(isMajorSeph ? 11.5 : 8.5, isMajorSeph ? 11.5 : 8.5, 1);
+    orbHalo.scale.set(baseHaloScale, baseHaloScale, 1);
+    treeOrbHalos.push({ sprite: orbHalo, baseScale: baseHaloScale, nightHex, neonHex });
     growingTree.add(orbHalo);
   });
   sephOrbInst.instanceMatrix.needsUpdate = true;
@@ -4398,6 +4479,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   });
   const treeSparks = new THREE.Points(treeSparkGeo, treeSparkMat);
   growingTree.add(treeSparks);
+
+  // Invisible raycast-only hit cylinder covering the Tree of Life so clicking it launches the hovering aerial circling showcase!
+  const treeHitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(8.8, 10.2, 48, 10),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  treeHitMesh.position.y = 24;
+  treeHitMesh.userData = { interactType: 'tree_of_life' };
+  growingTree.add(treeHitMesh);
+  treeMonument.userData = { interactType: 'tree_of_life' };
 
   group.add(treeMonument);
 
@@ -4549,8 +4640,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const glow = new THREE.Sprite(getBsGlowMat(bs.windowGlow));
     glow.position.set(0, 3.2, 0);
     glow.scale.set(9.5, 9.5, 1);
-    const bsEntryCircle = createAnimatedEntryCircle('bookstore', 2.95, bsSlotIdx * 0.7);
-    bsEntryCircle.position.set(0, 0.1, 3.85);
+    const bsEntryCircle = createAnimatedEntryCircle('bookstore', 3.25, bsSlotIdx * 0.7);
+    bsEntryCircle.position.set(0, 0.16, 4.85);
     bsEntryCircle.userData = { interactType: 'bookstore', bookstoreId: bs.id };
 
     g.add(visualGroup, glow, bsEntryCircle);
@@ -4625,8 +4716,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const glow = new THREE.Sprite(produceSpriteMat);
     glow.position.set(0, 3.0, 0);
     glow.scale.set(8.5, 8.5, 1);
-    const psEntryCircle = createAnimatedEntryCircle('produce', 2.95, psSlotIdx * 0.9);
-    psEntryCircle.position.set(0, 0.1, 3.65);
+    const psEntryCircle = createAnimatedEntryCircle('produce', 3.25, psSlotIdx * 0.9);
+    psEntryCircle.position.set(0, 0.16, 4.65);
     psEntryCircle.userData = { interactType: 'produce', produceId: ps.id };
 
     g.add(visualGroup, glow, psEntryCircle);
@@ -4853,8 +4944,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const dillonWindowGlow = new THREE.Sprite(dillonWindowGlowMat);
   dillonWindowGlow.position.set(4.5, 2.3, 0);
   dillonWindowGlow.scale.set(4.2, 3.6, 1);
-  const dillonPortalRing = createAnimatedEntryCircle('bookstore', 2.95, 2.2);
-  dillonPortalRing.position.set(5.4, 0.1, 0);
+  const dillonPortalRing = createAnimatedEntryCircle('bookstore', 3.25, 2.2);
+  dillonPortalRing.position.set(6.1, 0.16, 0);
   dillonPortalRing.userData = { interactType: 'dillon_bookstore' };
   dillonBookstoreGroup.add(dillonShopShell, dillonWindowPane, dillonWindowGlow, dillonPortalRing);
   dillonBookstoreGroup.userData = { interactType: 'dillon_bookstore' };
@@ -4921,11 +5012,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       buildingId: pb.id
     });
 
-    const pDoor = getBuildingDoorPosition(pb);
+    const pDoor = getVisibleEntryPortalPos(pb, 1.4);
     const pPortal = new THREE.Group();
-    pPortal.position.set(pDoor.x, 0.09, pDoor.z);
+    pPortal.position.set(pDoor.x, 0.16, pDoor.z);
     pPortal.visible = false;
-    const parlourCircle = createAnimatedEntryCircle('parlour', 2.95, pIdx * 0.8);
+    const parlourCircle = createAnimatedEntryCircle('parlour', 3.25, pIdx * 0.8);
     pPortal.add(parlourCircle);
     pPortal.userData = { interactType: 'building', buildingId: pb.id };
     group.add(pPortal);
@@ -4988,11 +5079,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       buildingId: nh.id
     });
 
-    const hDoor = getBuildingDoorPosition(nh);
+    const hDoor = getVisibleEntryPortalPos(nh, 1.4);
     const hPortal = new THREE.Group();
-    hPortal.position.set(hDoor.x, 0.08, hDoor.z);
+    hPortal.position.set(hDoor.x, 0.16, hDoor.z);
     hPortal.visible = false;
-    const hCircle = createAnimatedEntryCircle('house', 2.85, hIdx * 0.55);
+    const hCircle = createAnimatedEntryCircle('house', 3.15, hIdx * 0.55);
     const hGlow = new THREE.Sprite(getPortalGlowMat(nh.accentColor, 0.28));
     hGlow.position.y = 1.5;
     hGlow.scale.set(2.5, 2.9, 1);
@@ -5240,30 +5331,58 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   let weatherMode: ToronnoWeatherMode = 'clear';
   let drizzleBlend = 0;
   let mistBlend = 0;
-  const drizzleCount = 240;
+  const drizzleCount = 320;
   const drizzlePositions = new Float32Array(drizzleCount * 3);
   const drizzleSpeeds = new Float32Array(drizzleCount);
   for (let i = 0; i < drizzleCount; i++) {
-    drizzlePositions[i * 3] = (rand() - 0.5) * 64;
-    drizzlePositions[i * 3 + 1] = 0.4 + rand() * 23.6;
-    drizzlePositions[i * 3 + 2] = (rand() - 0.5) * 64;
-    drizzleSpeeds[i] = -(11.5 + (i % 4) * 1.8);
+    drizzlePositions[i * 3] = (rand() - 0.5) * 68;
+    drizzlePositions[i * 3 + 1] = 0.4 + rand() * 25.6;
+    drizzlePositions[i * 3 + 2] = (rand() - 0.5) * 68;
+    drizzleSpeeds[i] = -(13.2 + (i % 5) * 2.1);
   }
   const drizzleGeo = new THREE.BufferGeometry();
   drizzleGeo.setAttribute('position', new THREE.BufferAttribute(drizzlePositions, 3));
   drizzleGeo.setAttribute('aSpeed', new THREE.BufferAttribute(drizzleSpeeds, 1));
   const drizzleMat = createGpuParticleMaterial({
-    colorHex: 0xb8cde0,
-    size: 0.34,
+    colorHex: 0xd4e6fa,
+    size: 1.55,
     opacity: 0,
     minY: 0.4,
-    maxY: 24.0,
-    additive: false
+    maxY: 26.0,
+    additive: true,
+    shape: 'rain_streak'
   });
   const drizzlePoints = new THREE.Points(drizzleGeo, drizzleMat);
   drizzlePoints.visible = false;
   drizzlePoints.frustumCulled = false;
   group.add(drizzlePoints);
+
+  // Delicate luminous lake-effect snowfall flakes drifting through nocturnal mist (GPU shader!)
+  const snowCount = 260;
+  const snowPositions = new Float32Array(snowCount * 3);
+  const snowSpeeds = new Float32Array(snowCount);
+  for (let i = 0; i < snowCount; i++) {
+    snowPositions[i * 3] = (rand() - 0.5) * 70;
+    snowPositions[i * 3 + 1] = 0.5 + rand() * 24.5;
+    snowPositions[i * 3 + 2] = (rand() - 0.5) * 70;
+    snowSpeeds[i] = -(1.45 + (i % 5) * 0.38);
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+  snowGeo.setAttribute('aSpeed', new THREE.BufferAttribute(snowSpeeds, 1));
+  const snowMat = createGpuParticleMaterial({
+    colorHex: 0xffeef8,
+    size: 1.05,
+    opacity: 0,
+    minY: 0.5,
+    maxY: 25.0,
+    additive: true,
+    shape: 'snowflake'
+  });
+  const snowPoints = new THREE.Points(snowGeo, snowMat);
+  snowPoints.visible = false;
+  snowPoints.frustumCulled = false;
+  group.add(snowPoints);
 
   // 6b. THREE MONUMENTAL SCENIC MAP BORDERS (North Escarpment, East Don Viaduct + Subway, West High Park Woods)
   const borderBeaconsGroup = new THREE.Group();
@@ -5995,6 +6114,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   let currentTreeScale = 0.08;
   let targetTreeScale = 0.08;
+  let treeGrowthRapid = false;
+  let treeRadiantCurrent = 0;
+  let treeRadiantTarget = 0;
   let rippleAge = 10;
   let currentDaylight = 0;
   let lastBurnParam = Number.NaN;
@@ -6175,6 +6297,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dillonBookstoreGroup,
     immaculateLadyBenchGroup,
     thelemaGroup,
+    treeMonumentGroup: treeMonument,
     glowTexture,
     getLiveTramColliders(): LiveTramCollider[] {
       const t0 = liveTramColliders[0];
@@ -6239,6 +6362,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     },
     setTreeGrowth(growth01: number) {
       targetTreeScale = 0.08 + Math.max(0, Math.min(1, growth01)) * 0.92;
+    },
+    triggerTreeGrowthBurst() {
+      currentTreeScale = Math.min(currentTreeScale, 0.14);
+      growingTree.scale.setScalar(currentTreeScale);
+      targetTreeScale = 1.0;
+      treeGrowthRapid = true;
+      treeRadiantTarget = 1.0;
+    },
+    setTreeRadiantBoost(boost01: number) {
+      treeRadiantTarget = Math.max(0, Math.min(1, boost01));
     },
     setActiveQuestBeacon(x: number, z: number, visible: boolean, buildingId?: string | null) {
       activeBeaconBuildingId = visible ? (buildingId ?? null) : null;
@@ -6327,6 +6460,92 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         foliageMat.color.setHex(isDay ? 0x2f7d42 : 0x1e3328);
         pineFoliageMat.color.setHex(isDay ? 0x245e35 : 0x121f1a);
         oakFoliageMat.color.setHex(isDay ? 0x32753d : 0x18261e);
+
+        // In daytime (modern Toronno), the Qabalistic Tree of Life becomes vivid NEON-COLORED (never dark!)
+        const trunkMat = centerTrunk.material as THREE.MeshStandardMaterial;
+        const mercyMat = mercyPillar.material as THREE.MeshStandardMaterial;
+        const sevMat = severityPillar.material as THREE.MeshStandardMaterial;
+        const canopyMat = canopy.material as THREE.MeshStandardMaterial;
+        const crownMat = ketherCrown.material as THREE.MeshStandardMaterial;
+        const orbMat = sephOrbInst.material as THREE.MeshStandardMaterial;
+        const abyssMat = abyssRing.material as THREE.MeshBasicMaterial;
+        const paroMat = parokethRing.material as THREE.MeshBasicMaterial;
+        const pLineMat = pathLines.material as THREE.LineBasicMaterial;
+        if (isDay) {
+          trunkMat.color.setHex(0x00f5ff);
+          trunkMat.emissive.setHex(0x00e5ff);
+          trunkMat.emissiveIntensity = 1.15;
+          mercyMat.color.setHex(0x39ff14);
+          mercyMat.emissive.setHex(0x39ff14);
+          mercyMat.emissiveIntensity = 1.25;
+          sevMat.color.setHex(0xff2bd6);
+          sevMat.emissive.setHex(0xff2bd6);
+          sevMat.emissiveIntensity = 1.25;
+          treeRootMat.color.setHex(0x00ffaa);
+          treeRootMat.emissive.setHex(0x00ffaa);
+          treeRootMat.emissiveIntensity = 1.05;
+          canopyMat.color.setHex(0x00ffaa);
+          canopyMat.emissive.setHex(0x00f5ff);
+          canopyMat.emissiveIntensity = 1.35;
+          canopyMat.opacity = 0.9;
+          crownMat.color.setHex(0xffee00);
+          crownMat.emissive.setHex(0xffee00);
+          crownMat.emissiveIntensity = 1.4;
+          orbMat.emissive.setHex(0xffffff);
+          orbMat.emissiveIntensity = 1.25;
+          sephRingSharedMat.color.setHex(0xff2bd6);
+          sephRingSharedMat.emissive.setHex(0xff2bd6);
+          sephRingSharedMat.emissiveIntensity = 1.25;
+          abyssMat.color.setHex(0xff2bd6);
+          abyssMat.opacity = 0.92;
+          paroMat.color.setHex(0x00f5ff);
+          paroMat.opacity = 0.9;
+          pLineMat.color.setHex(0x39ff14);
+          (treeSparkMat.uniforms.uColor.value as THREE.Color).setHex(0x00f5ff);
+          for (let i = 0; i < treeOrbHalos.length; i++) {
+            const h = treeOrbHalos[i];
+            h.sprite.material.color.setHex(h.neonHex);
+            sephOrbInst.setColorAt(i, sephCol.setHex(h.neonHex));
+          }
+          if (sephOrbInst.instanceColor) sephOrbInst.instanceColor.needsUpdate = true;
+        } else {
+          trunkMat.color.setHex(0x8b6a46);
+          trunkMat.emissive.setHex(0xc99632);
+          trunkMat.emissiveIntensity = 0.42;
+          mercyMat.color.setHex(0x5c9eff);
+          mercyMat.emissive.setHex(0x3c88e8);
+          mercyMat.emissiveIntensity = 0.56;
+          sevMat.color.setHex(0xe66575);
+          sevMat.emissive.setHex(0xd9384a);
+          sevMat.emissiveIntensity = 0.56;
+          treeRootMat.color.setHex(0x6b563b);
+          treeRootMat.emissive.setHex(0x6b8c42);
+          treeRootMat.emissiveIntensity = 0.38;
+          canopyMat.color.setHex(0x3d9968);
+          canopyMat.emissive.setHex(0x45b876);
+          canopyMat.emissiveIntensity = 0.58;
+          canopyMat.opacity = 0.82;
+          crownMat.color.setHex(0xfff5cc);
+          crownMat.emissive.setHex(0xffd268);
+          crownMat.emissiveIntensity = 0.52;
+          orbMat.emissive.setHex(0xffe4a8);
+          orbMat.emissiveIntensity = 0.45;
+          sephRingSharedMat.color.setHex(0xffe49e);
+          sephRingSharedMat.emissive.setHex(0xffd268);
+          sephRingSharedMat.emissiveIntensity = 0.45;
+          abyssMat.color.setHex(0xb88cf2);
+          abyssMat.opacity = 0.72;
+          paroMat.color.setHex(0x69b5e8);
+          paroMat.opacity = 0.65;
+          pLineMat.color.setHex(0xffdf7a);
+          (treeSparkMat.uniforms.uColor.value as THREE.Color).setHex(0xffe488);
+          for (let i = 0; i < treeOrbHalos.length; i++) {
+            const h = treeOrbHalos[i];
+            h.sprite.material.color.setHex(h.nightHex);
+            sephOrbInst.setColorAt(i, sephCol.setHex(h.nightHex));
+          }
+          if (sephOrbInst.instanceColor) sephOrbInst.instanceColor.needsUpdate = true;
+        }
         (moonMesh.material as THREE.MeshBasicMaterial).color.setHex(isDay ? 0xfff5c0 : 0xffeacc);
         for (let i = 0; i < moonGlbMaterials.length; i++) {
           const m = moonGlbMaterials[i];
@@ -6927,18 +7146,43 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
       }
 
-      // Smoothly grow and animate the Qabalistic Tree of Life in Queen's Park (GPU shader sparks!)
+      // Smoothly (or rapidly on Fool awakening!) grow and animate the Qabalistic Tree of Life in Queen's Park
       const dxTree = TREE_OF_LIFE_POS.x - playerX;
       const dzTree = TREE_OF_LIFE_POS.z - playerZ;
       const distTreeSq = dxTree * dxTree + dzTree * dzTree;
       const treeScaling = Math.abs(currentTreeScale - targetTreeScale) > 0.002;
       if (treeScaling) {
-        currentTreeScale = THREE.MathUtils.lerp(currentTreeScale, targetTreeScale, Math.min(1, dt * 1.6));
+        const rate = treeGrowthRapid ? 3.5 : 1.6;
+        currentTreeScale = THREE.MathUtils.lerp(currentTreeScale, targetTreeScale, Math.min(1, dt * rate));
         growingTree.scale.setScalar(currentTreeScale);
+        if (treeGrowthRapid && Math.abs(currentTreeScale - targetTreeScale) < 0.008) {
+          currentTreeScale = targetTreeScale;
+          growingTree.scale.setScalar(currentTreeScale);
+          treeGrowthRapid = false;
+        }
       }
-      const treeAnimRangeSq = currentTreeScale > 0.15 || isHighOrbit ? 115 * 115 : 58 * 58;
-      if (distTreeSq < treeAnimRangeSq) {
-        growingTree.rotation.y = time * 0.14;
+      // Smooth radiant glow boost (heightened brilliance during Fool growth reveal & aerial circling showcase!)
+      if (Math.abs(treeRadiantCurrent - treeRadiantTarget) > 0.004 || treeRadiantCurrent > 0.01) {
+        treeRadiantCurrent = THREE.MathUtils.lerp(treeRadiantCurrent, treeRadiantTarget, Math.min(1, dt * 3.0));
+        const pulse = 0.5 + 0.5 * Math.sin(time * 3.2);
+        const boost = treeRadiantCurrent * (0.85 + pulse * 0.35);
+        const dayBase = currentDaylight >= 0.5 ? 1.15 : 0.48;
+        (centerTrunk.material as THREE.MeshStandardMaterial).emissiveIntensity = dayBase + boost * 1.15;
+        (canopy.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.35 : 0.58) + boost * 1.45;
+        (ketherCrown.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.4 : 0.52) + boost * 1.75;
+        (sephOrbInst.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.25 : 0.45) + boost * 1.65;
+        sephRingSharedMat.emissiveIntensity = (currentDaylight >= 0.5 ? 1.25 : 0.45) + boost * 1.4;
+        treeSparkMat.uniforms.uOpacity.value = Math.min(1.0, 0.85 + boost * 0.25);
+        for (let i = 0; i < treeOrbHalos.length; i++) {
+          const h = treeOrbHalos[i];
+          const sc = h.baseScale * (1 + boost * 0.42);
+          h.sprite.scale.set(sc, sc, 1);
+          h.sprite.material.opacity = Math.min(1.0, 0.82 + boost * 0.2);
+        }
+      }
+      const treeAnimRangeSq = currentTreeScale > 0.15 || isHighOrbit || treeRadiantCurrent > 0.05 ? 140 * 140 : 58 * 58;
+      if (distTreeSq < treeAnimRangeSq || treeRadiantCurrent > 0.05) {
+        growingTree.rotation.y = time * (treeRadiantCurrent > 0.1 ? 0.26 : 0.14);
         for (let i = 0; i < sephRings.length; i++) {
           sephRings[i].rotation.z = time * (0.4 + (i % 3) * 0.2);
         }
@@ -7004,11 +7248,18 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
       mistShaderMat.uniforms.uMistOpacity.value = (0.11 + mistBlend * 0.16) * (1 - currentDaylight * 0.85);
       mistShaderMat.uniforms.uBorderOpacity.value = (0.16 + mistBlend * 0.2) * (1 - currentDaylight * 0.85);
-      drizzleMat.uniforms.uOpacity.value = drizzleBlend * 0.44;
+      drizzleMat.uniforms.uOpacity.value = drizzleBlend * 0.62;
       drizzlePoints.visible = drizzleBlend > 0.015;
       if (drizzlePoints.visible) {
         drizzlePoints.position.set(playerX, 0, playerZ);
         drizzleMat.uniforms.uTime.value = time;
+      }
+      const snowTarget = !lowPerfEnabled && currentDaylight < 0.65 ? Math.max(mistBlend * 0.9, 0.28 * (1 - drizzleBlend)) : 0;
+      snowMat.uniforms.uOpacity.value = snowTarget * 0.72;
+      snowPoints.visible = snowTarget > 0.02;
+      if (snowPoints.visible) {
+        snowPoints.position.set(playerX, 0, playerZ);
+        snowMat.uniforms.uTime.value = time;
       }
 
       // Flicker candle halos gently

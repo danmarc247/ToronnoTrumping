@@ -362,7 +362,8 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
         expect(x, `${label} x=${x} out of WORLD_BOUNDS`).toBeGreaterThanOrEqual(WORLD_BOUNDS.minX);
         expect(x, `${label} x=${x} out of WORLD_BOUNDS`).toBeLessThanOrEqual(WORLD_BOUNDS.maxX);
         expect(z, `${label} z=${z} < minZ`).toBeGreaterThanOrEqual(WORLD_BOUNDS.minZ);
-        expect(z, `${label} z=${z} too close to lake`).toBeLessThan(WORLD_BOUNDS.lakeStartZ - 3);
+        const maxZ = label === 'wanderer:wanderer_non_fisherman' ? WORLD_BOUNDS.lakeStartZ + 0.2 : WORLD_BOUNDS.lakeStartZ - 3;
+        expect(z, `${label} z=${z} too close to lake`).toBeLessThan(maxZ);
 
         for (const c of staticColliders) {
           expect(
@@ -842,9 +843,15 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       // Closing Atu 0's card_reveal pops the queued tree_milestone!
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
       expect(root.textContent).toContain("THE TREE OF LIFE AWAKENS IN QUEEN'S PARK");
+      // tree_milestone is non-skippable (no close X button, Escape cannot close it)
+      expect(root.querySelector('[data-action="close-modal"]')).toBeNull();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(root.textContent).toContain("THE TREE OF LIFE AWAKENS IN QUEEN'S PARK");
 
-      // Close tree_milestone -> modal clears
-      root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
+      // Step through all 3 dramatic tree_milestone beats -> click visit-tree
+      root.querySelector<HTMLButtonElement>('[data-action="milestone-next"]')!.click();
+      root.querySelector<HTMLButtonElement>('[data-action="milestone-next"]')!.click();
+      root.querySelector<HTMLButtonElement>('[data-action="visit-tree"]')!.click();
       expect(root.querySelector('.modal-backdrop')).toBeNull();
 
       // Continue naturally solving Minors 1..55
@@ -893,11 +900,20 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
       expect(root.textContent).toContain('ALL SEVENTY-EIGHT ARCANA COLLECTED');
 
-      // Escape CANNOT dismiss ending_milestone!
+      // Escape CANNOT dismiss ending_milestone and there is NO skip button or daytime spoiler!
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       expect(root.textContent).toContain('ALL SEVENTY-EIGHT ARCANA COLLECTED');
+      expect(root.textContent).not.toMatch(/Skip to Daybreak|Daybreak|Tuesday afternoon/i);
+      expect(root.querySelector('[data-action="trigger-burn-ending"]')).toBeNull();
 
-      // Clicking trigger-burn-ending starts scene.startBurningFinale()!
+      // Step dramatically through all 4 ending_milestone beats with zero daytime spoilers
+      for (let step = 0; step < 3; step++) {
+        expect(root.textContent).not.toMatch(/Daybreak|Tuesday afternoon|sunlit/i);
+        root.querySelector<HTMLButtonElement>('[data-action="milestone-next"]')!.click();
+      }
+      expect(root.textContent).not.toMatch(/Daybreak|Tuesday afternoon|sunlit/i);
+
+      // Clicking trigger-burn-ending on step 4 starts scene.startBurningFinale()!
       const burnBtn = root.querySelector<HTMLButtonElement>('[data-action="trigger-burn-ending"]');
       expect(burnBtn).not.toBeNull();
       burnBtn!.click();

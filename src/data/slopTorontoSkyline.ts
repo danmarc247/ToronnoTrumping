@@ -158,7 +158,7 @@ export const SLOP_TORONTO_LANDMARKS: TorontoTowerSpec[] = [
     x: 16,
     z: 5,
     width: 13.5,
-    depth: 7.5,
+    depth: 11.4,
     height: 25,
     style: 'curved_city_hall',
     accentHex: 0xffd275

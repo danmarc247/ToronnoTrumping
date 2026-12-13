@@ -9,6 +9,7 @@ import {
 } from '../data/shopsAndEvents';
 import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
 import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { getDisplayNameForPhase } from '../data/daytimeMundaneDialogues';
 import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
 import {
   THELEMA_MEETUP_BUILDINGS,
@@ -171,7 +172,8 @@ export interface FloatingWorldLabel {
     | 'dillon_bookstore'
     | 'secret_entity'
     | 'quest_mouse'
-    | 'shop_station';
+    | 'shop_station'
+    | 'tree_of_life';
   targetId: string;
 }
 
@@ -203,6 +205,7 @@ export interface SceneCallbacks {
   onExitBuilding: () => void;
   onNearbyPrompt: (prompt: string | null) => void;
   onSpaceZoomComplete?: () => void;
+  onTreeOrbitChange?: (active: boolean) => void;
   onOverlayTick?: (labels: FloatingWorldLabel[], playerX: number, playerZ: number) => void;
   isUiBlockingWorld?: () => boolean;
 }
@@ -307,6 +310,8 @@ export class GameSceneController {
   private silentBuskerEntry: NpcMeshEntry | null = null;
   private silentBuskerClipSlowed = false;
   private silentBuskerAngle = 0;
+  private oscarWildCardEntry: WandererMeshEntry | null = null;
+  private oscarWildCardAngle = 0;
   private wandererNpcs: WandererMeshEntry[] = [];
   private streetCollectibles: WorldCollectibleMesh[] = [];
   private critters: AmbientCritter[] = [];
@@ -352,6 +357,12 @@ export class GameSceneController {
   private spaceZoomOrbitCitadel = false;
   private spaceZoomOriginX = PLAYER_START_POS.x;
   private spaceZoomOriginZ = PLAYER_START_POS.z;
+  private doorEnterZoomActive = false;
+  private doorEnterFocusX = 0;
+  private doorEnterFocusZ = 0;
+  private doorExitZoomActive = false;
+  private doorExitZoomElapsed = 0;
+  private doorExitZoomStart = 12;
   private lastAppliedCamFar = 420;
   private lastAppliedCamNear = 0.5;
   private lastAppliedCamFov = 42;
@@ -457,6 +468,24 @@ export class GameSceneController {
     screenY: 0,
     opacity: 1
   };
+  private readonly treeOfLifeLabel: FloatingWorldLabel = {
+    id: 'tree_of_life_monument',
+    text: '🌳 Qabalistic Tree of Life',
+    sub: 'CLICK FOR HOVERING AERIAL VIEW',
+    accent: '#ffd86b',
+    kind: 'tree_of_life',
+    targetId: 'tree_of_life',
+    screenX: 0,
+    screenY: 0,
+    opacity: 1
+  };
+  // Post-Fool (Atu 0) Tree of Life growth reveal & clickable hovering aerial circling orbit
+  private treeRevealActive = false;
+  private treeRevealElapsed = 0;
+  private readonly treeRevealDuration = 7.4;
+  private treeOrbitActive = false;
+  private treeOrbitElapsed = 0;
+  private treeOrbitBlend = 0;
   private readonly thelemaLabel: FloatingWorldLabel = {
     id: 'thelema_now',
     text: '🍺 Toronno Thelema Gathering',
@@ -632,6 +661,9 @@ export class GameSceneController {
       const entry = createWandererMesh(w, this.world.glowTexture);
       this.exteriorGroup.add(entry.group);
       this.wandererNpcs.push(entry);
+      if (w.id === 'wanderer_oscar_wild_card') {
+        this.oscarWildCardEntry = entry;
+      }
     }
 
     // Populate street collectibles (abundant unfeathered chickens + arcane supplies!)
@@ -1452,12 +1484,111 @@ export class GameSceneController {
 
     const camDistXZ = this.camZoom * distFactor;
     const camHeight = this.camZoom * heightFactor;
-    this.camera.position.set(
-      focusX + sinYaw * camDistXZ,
-      camHeight,
-      focusZ + cosYaw * camDistXZ
-    );
+    const baseCamX = focusX + sinYaw * camDistXZ;
+    const baseCamY = camHeight;
+    const baseCamZ = focusZ + cosYaw * camDistXZ;
+
+    // Post-Fool Tree of Life dramatic pullback showcase OR clickable hovering aerial circling orbit!
+    if (this.treeRevealActive && !this.currentInterior) {
+      const t = THREE.MathUtils.clamp(this.treeRevealElapsed / this.treeRevealDuration, 0, 1);
+      // Smooth 0 -> 1 -> 0 envelope: pull out (0..0.24), circle & admire (0.24..0.76), return smoothly to street level (0.76..1)
+      let env = 1;
+      if (t < 0.24) {
+        const u = t / 0.24;
+        env = u * u * (3 - 2 * u);
+      } else if (t > 0.76) {
+        const u = (1 - t) / 0.24;
+        env = u * u * (3 - 2 * u);
+      }
+      const angle = t * Math.PI * 1.15 - 0.35;
+      const orbitR = 54;
+      const treeCamX = TREE_OF_LIFE_POS.x + Math.sin(angle) * orbitR;
+      const treeCamY = 38 + Math.sin(t * Math.PI * 2) * 5;
+      const treeCamZ = TREE_OF_LIFE_POS.z + Math.cos(angle) * orbitR;
+      this.camera.position.set(
+        THREE.MathUtils.lerp(baseCamX, treeCamX, env),
+        THREE.MathUtils.lerp(baseCamY, treeCamY, env),
+        THREE.MathUtils.lerp(baseCamZ, treeCamZ, env)
+      );
+      this.camera.lookAt(
+        THREE.MathUtils.lerp(focusX, TREE_OF_LIFE_POS.x, env),
+        THREE.MathUtils.lerp(lookY, 21, env),
+        THREE.MathUtils.lerp(focusZ, TREE_OF_LIFE_POS.z, env)
+      );
+      return;
+    }
+
+    if ((this.treeOrbitActive || this.treeOrbitBlend > 0.002) && !this.currentInterior) {
+      const b = this.treeOrbitBlend;
+      const smoothB = b * b * (3 - 2 * b);
+      const angle = this.treeOrbitElapsed * 0.42;
+      const orbitR = 46 + Math.sin(this.treeOrbitElapsed * 0.65) * 4.5;
+      const hoverY = 36 + Math.sin(this.treeOrbitElapsed * 0.9) * 6.5;
+      const treeCamX = TREE_OF_LIFE_POS.x + Math.sin(angle) * orbitR;
+      const treeCamZ = TREE_OF_LIFE_POS.z + Math.cos(angle) * orbitR;
+      this.camera.position.set(
+        THREE.MathUtils.lerp(baseCamX, treeCamX, smoothB),
+        THREE.MathUtils.lerp(baseCamY, hoverY, smoothB),
+        THREE.MathUtils.lerp(baseCamZ, treeCamZ, smoothB)
+      );
+      this.camera.lookAt(
+        THREE.MathUtils.lerp(focusX, TREE_OF_LIFE_POS.x, smoothB),
+        THREE.MathUtils.lerp(lookY, 20 + Math.sin(this.treeOrbitElapsed * 0.7) * 3.5, smoothB),
+        THREE.MathUtils.lerp(focusZ, TREE_OF_LIFE_POS.z, smoothB)
+      );
+      return;
+    }
+
+    this.camera.position.set(baseCamX, baseCamY, baseCamZ);
     this.camera.lookAt(focusX, lookY, focusZ);
+  }
+
+  /**
+   * Dramatic post-Fool (Atu 0) showcase: positions Dillon in Queen's Pentacle Park,
+   * rapidly grows & illuminates the Qabalistic Tree of Life, pulls the camera out
+   * and arcs around the shining monument, then glides smoothly back to street level.
+   */
+  public playTreeAwakeningCinematic(): void {
+    if (this.currentInterior) {
+      this.exitBuildingScene(false, () => this.callbacks.onExitBuilding());
+    }
+    this.stopTreeAerialOrbit();
+    this.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 20);
+    this.spaceZoomActive = false;
+    this.idleOrbitActive = false;
+    this.world.triggerTreeGrowthBurst();
+    this.sound.playTreeErupt();
+    this.treeRevealActive = true;
+    this.treeRevealElapsed = 0;
+  }
+
+  /**
+   * Starts a continuous hovering aerial circling animation around the awakened Tree of Life
+   * with boosted golden-white (or neon daytime) radiance. Click anywhere or press Esc to return.
+   */
+  public startTreeAerialOrbit(): void {
+    if (this.currentInterior) return;
+    this.treeRevealActive = false;
+    this.spaceZoomActive = false;
+    this.idleOrbitActive = false;
+    this.moveTarget = null;
+    this.pendingAction = null;
+    this.treeOrbitActive = true;
+    this.treeOrbitElapsed = 0;
+    this.world.setTreeRadiantBoost(1.0);
+    this.sound.playGothicCue?.('iron_chime', { volumeScale: 0.9 });
+    this.callbacks.onTreeOrbitChange?.(true);
+  }
+
+  public stopTreeAerialOrbit(): void {
+    if (!this.treeOrbitActive) return;
+    this.treeOrbitActive = false;
+    this.world.setTreeRadiantBoost(0);
+    this.callbacks.onTreeOrbitChange?.(false);
+  }
+
+  public isTreeAerialOrbitActive(): boolean {
+    return this.treeOrbitActive;
   }
 
   private snapCameraToPlayer(): void {
@@ -1525,7 +1656,7 @@ export class GameSceneController {
   private pendingActionRange = 2.6;
   private pendingStallTimer = 0;
 
-  private runVisualFade(swapFn: () => void): void {
+  private runVisualFade(swapFn: () => void, fadeMs = 260): void {
     if (this.isTransitioningScene) return;
     this.isTransitioningScene = true;
     this.fadeCurtain.classList.add('visible');
@@ -1540,7 +1671,7 @@ export class GameSceneController {
           this.isTransitioningScene = false;
         }, 60);
       }
-    }, 260);
+    }, fadeMs);
   }
 
   public enterBuildingScene(
@@ -1603,6 +1734,8 @@ export class GameSceneController {
       };
       this.exteriorGroup.visible = false;
       this.scene.add(this.currentInterior.group);
+      this.doorEnterZoomActive = false;
+      this.doorExitZoomActive = false;
 
       this.player.group.position.set(0, 0, 6.2);
       this.player.group.rotation.y = Math.PI;
@@ -1641,8 +1774,15 @@ export class GameSceneController {
     };
 
     if (playSound) {
+      // Slightly zoom inward toward the house Dillon is entering while the fade-out plays!
+      if (!this.currentInterior) {
+        this.doorEnterZoomActive = true;
+        this.doorExitZoomActive = false;
+        this.doorEnterFocusX = building.x;
+        this.doorEnterFocusZ = building.z;
+      }
       this.sound.playDoorTransition();
-      this.runVisualFade(doSwap);
+      this.runVisualFade(doSwap, 340);
     } else {
       doSwap();
     }
@@ -1672,6 +1812,16 @@ export class GameSceneController {
       this.nearbyPromptAccum = 99;
       this.callbacks.onOverlayTick?.([], this.exteriorReturnPos.x, this.exteriorReturnPos.z);
       this.snapCameraToPlayer();
+      if (playSound) {
+        // Start slightly zoomed in right outside the doorway, then smoothly animate out to default street zoom!
+        const defaultZoom = this.computeDesiredZoom(this.exteriorReturnPos.x, this.exteriorReturnPos.z);
+        this.doorExitZoomStart = Math.max(10.5, defaultZoom * 0.68);
+        this.camZoom = this.doorExitZoomStart;
+        this.doorExitZoomActive = true;
+        this.doorExitZoomElapsed = 0;
+        this.doorEnterZoomActive = false;
+        this.applyCameraTransform();
+      }
 
       this.store.exitBuilding();
       this.sound.stopThelemaChorus(0.55);
@@ -1681,7 +1831,7 @@ export class GameSceneController {
 
     if (playSound) {
       this.sound.playDoorTransition();
-      this.runVisualFade(doSwap);
+      this.runVisualFade(doSwap, 260);
     } else {
       doSwap();
     }
@@ -1798,7 +1948,7 @@ export class GameSceneController {
       }
       for (let i = 0; i < this.wandererNpcs.length; i++) {
         const w = this.wandererNpcs[i];
-        if (w.group.visible && near(w.spec.pos.x, w.spec.pos.z)) interactTargets.push(w.group);
+        if (w.group.visible && near(w.group.position.x, w.group.position.z)) interactTargets.push(w.group);
       }
       for (let i = 0; i < this.streetCollectibles.length; i++) {
         const c = this.streetCollectibles[i];
@@ -1841,6 +1991,12 @@ export class GameSceneController {
       if (near(-66.5, 62)) interactTargets.push(this.world.dillonBookstoreGroup);
       if (near(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z)) {
         interactTargets.push(this.world.immaculateLadyBenchGroup);
+      }
+      if (
+        (this.store.getMajorCollectedCount() >= 22 || this.store.state.treeAwakenedSeen) &&
+        near(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z)
+      ) {
+        interactTargets.push(this.world.treeMonumentGroup);
       }
       if (
         this.world.thelemaGroup.visible &&
@@ -1892,6 +2048,11 @@ export class GameSceneController {
       this.idleOrbitReturning = true;
       this.camYawTarget = 0;
     }
+    if (this.treeOrbitActive) {
+      this.stopTreeAerialOrbit();
+      return;
+    }
+    if (this.treeRevealActive) return;
     if (this.store.state.phase === 'title') return;
     if (this.callbacks.isUiBlockingWorld?.()) {
       this.isHoldingMove = false;
@@ -2096,6 +2257,10 @@ export class GameSceneController {
       const tramIdx = (obj.userData.tramIndex as number) ?? 0;
       const routeLabel = (obj.userData.routeLabel as string) ?? '501 Queen Streetcar';
       this.boardStreetcar(tramIdx, routeLabel);
+    } else if (type === 'tree_of_life') {
+      if (this.store.getMajorCollectedCount() >= 22 || this.store.state.treeAwakenedSeen) {
+        this.startTreeAerialOrbit();
+      }
     }
   }
 
@@ -2175,15 +2340,8 @@ export class GameSceneController {
           return;
         }
       }
-      {
-        const ep = this.currentInterior.exitPortal.position;
-        const dx = px - ep.x;
-        const dz = pz - ep.z;
-        if (dx * dx + dz * dz < 11.56) {
-          this.emitNearbyPromptIfChanged(`Click Exit to return to the Red Streets`);
-          return;
-        }
-      }
+      // Note: Do not emit a duplicate "Click Exit to return to the Red Streets" pill here;
+      // the bottom dock already displays a prominent "Exit to Streets" button inside every building.
       this.emitNearbyPromptIfChanged(null);
       return;
     }
@@ -2669,6 +2827,29 @@ export class GameSceneController {
           setModelMixerTimeScaleInSubtree(busker.group, 0.04);
         }
       }
+      // Oscar Wild-Card (High Park): actively roams in a lively loop matching his running animation;
+      // pauses & turns toward Dillon while talking, then resumes animation & roaming upon closing dialog!
+      if (this.oscarWildCardEntry && this.oscarWildCardEntry.group.visible) {
+        const oscar = this.oscarWildCardEntry;
+        const rx = 5.4;
+        const rz = 4.2;
+        const angularSpeed = 1.65 / 4.8; // brisk epigrammatic jog around High Park clearing
+        const isPausedForDialog =
+          Boolean(this.callbacks.isUiBlockingWorld?.()) || this.npcTurnTargets.has(oscar.group);
+        if (!isPausedForDialog) {
+          this.oscarWildCardAngle += dt * angularSpeed;
+          const ox = oscar.spec.pos.x + Math.cos(this.oscarWildCardAngle) * rx;
+          const oz = oscar.spec.pos.z + Math.sin(this.oscarWildCardAngle) * rz;
+          const vx = -Math.sin(this.oscarWildCardAngle) * rx;
+          const vz = Math.cos(this.oscarWildCardAngle) * rz;
+          oscar.group.position.set(ox, 0, oz);
+          oscar.group.rotation.y = Math.atan2(vx, vz);
+          setModelMixerTimeScaleInSubtree(oscar.group, 0.72);
+        } else {
+          // Pause cleanly in place while conversing with Dillon
+          setModelMixerTimeScaleInSubtree(oscar.group, 0.04);
+        }
+      }
       for (let i = 0; i < this.wandererNpcs.length; i++) {
         const w = this.wandererNpcs[i];
         if (!w.group.visible) continue;
@@ -2790,11 +2971,28 @@ export class GameSceneController {
       this.weatherMode === 'mist' ? 0.0024 : this.weatherMode === 'drizzle' ? 0.0014 : 0;
     this.currentWeatherFogAdd += (targetWeatherFog - this.currentWeatherFogAdd) * (1 - Math.exp(-dt * 0.45));
 
+    // Advance Tree of Life growth reveal & hovering aerial orbit blend timers
+    if (this.treeRevealActive) {
+      this.treeRevealElapsed += dt;
+      if (this.treeRevealElapsed >= this.treeRevealDuration) {
+        this.treeRevealActive = false;
+        this.world.setTreeRadiantBoost(0);
+      }
+    }
+    if (this.treeOrbitActive) {
+      this.treeOrbitElapsed += dt;
+      this.treeOrbitBlend = Math.min(1, this.treeOrbitBlend + dt * 1.65);
+    } else if (this.treeOrbitBlend > 0) {
+      this.treeOrbitBlend = Math.max(0, this.treeOrbitBlend - dt * 2.1);
+    }
+
     // Track 20s idle timer outdoors -> smoothly zoom out and orbit high above Toronno; click or 'T' snaps swiftly back in!
     const canIdleOrbit =
       !this.currentInterior &&
       this.store.state.phase !== 'title' &&
       !this.spaceZoomActive &&
+      !this.treeRevealActive &&
+      !this.treeOrbitActive &&
       !this.dialogZoomActive &&
       !this.isBurningSequence &&
       !uiBlocking &&
@@ -2849,6 +3047,23 @@ export class GameSceneController {
         this.camZoom = desiredZoom;
         this.camYawOffset = 0;
         this.idleOrbitReturning = false;
+      }
+    } else if (this.doorEnterZoomActive && !this.currentInterior) {
+      // Gently zoom inward and lean camera focus slightly toward the house Dillon is stepping into
+      const enterZoom = Math.max(10.5, desiredZoom * 0.68);
+      this.camZoom = THREE.MathUtils.lerp(this.camZoom, enterZoom, 1 - Math.exp(-dt * 5.8));
+      this.camTargetX = THREE.MathUtils.lerp(this.camTargetX, this.doorEnterFocusX, 1 - Math.exp(-dt * 2.6));
+      this.camTargetZ = THREE.MathUtils.lerp(this.camTargetZ, this.doorEnterFocusZ, 1 - Math.exp(-dt * 2.6));
+    } else if (this.doorExitZoomActive && !this.currentInterior) {
+      // Smoothly ease outward from cozy doorway close-up back to default street-level zoom
+      const exitDur = 0.92;
+      this.doorExitZoomElapsed += dt;
+      const t = THREE.MathUtils.clamp(this.doorExitZoomElapsed / exitDur, 0, 1);
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      this.camZoom = THREE.MathUtils.lerp(this.doorExitZoomStart, desiredZoom, easeOut);
+      if (t >= 1) {
+        this.doorExitZoomActive = false;
+        this.camZoom = desiredZoom;
       }
     } else {
       const zoomRate = this.debugZoomOffset !== 0 ? 4.2 : 2.0;
@@ -3079,18 +3294,25 @@ export class GameSceneController {
     const labels = this.overlayLabelsBuf;
     labels.length = 0;
 
-    // Never show floating building/NPC labels while descending from orbital space or high idle orbit!
-    if ((this.spaceZoomActive && this.camZoom > 48) || (this.idleOrbitActive && this.camZoom > 56)) {
+    // Never show floating building/NPC labels while descending from orbital space, high idle orbit, or Tree aerial showcase!
+    if (
+      (this.spaceZoomActive && this.camZoom > 48) ||
+      (this.idleOrbitActive && this.camZoom > 56) ||
+      this.treeRevealActive ||
+      this.treeOrbitActive
+    ) {
       this.callbacks.onOverlayTick?.(labels, px, pz);
       return;
     }
 
+    const curPhase = this.store.state.phase;
     if (this.currentInterior) {
       const npcs = this.currentInterior.npcs;
       for (let i = 0; i < npcs.length; i++) {
         const n = npcs[i];
         const lbl = this.interiorNpcLabels[i];
         if (!lbl) continue;
+        lbl.text = getDisplayNameForPhase(n.spec.id, n.spec.name, curPhase);
         this.pushLabelIfOnScreen(
           n.group.position.x,
           n.spec.hatStyle === 'dragon' ? 4.8 : 3.8,
@@ -3216,6 +3438,7 @@ export class GameSceneController {
         if (!n.group.visible) continue;
         const dx = px - n.group.position.x;
         const dz = pz - n.group.position.z;
+        this.streetNpcLabels[i].text = getDisplayNameForPhase(n.spec.id, n.spec.name, curPhase);
         this.pushLabelIfOnScreen(
           n.group.position.x,
           4.1,
@@ -3231,6 +3454,7 @@ export class GameSceneController {
         if (!w.group.visible) continue;
         const dx = px - w.group.position.x;
         const dz = pz - w.group.position.z;
+        this.wandererLabels[i].text = getDisplayNameForPhase(w.spec.id, w.spec.name, curPhase);
         this.pushLabelIfOnScreen(
           w.group.position.x,
           3.7,
@@ -3239,6 +3463,19 @@ export class GameSceneController {
           29,
           841,
           this.wandererLabels[i]
+        );
+      }
+      if (this.store.getMajorCollectedCount() >= 22 || this.store.state.treeAwakenedSeen) {
+        const dx = px - TREE_OF_LIFE_POS.x;
+        const dz = pz - TREE_OF_LIFE_POS.z;
+        this.pushLabelIfOnScreen(
+          TREE_OF_LIFE_POS.x,
+          12.0,
+          TREE_OF_LIFE_POS.z,
+          dx * dx + dz * dz,
+          56,
+          3136,
+          this.treeOfLifeLabel
         );
       }
       {
@@ -3306,7 +3543,10 @@ export class GameSceneController {
         const dx = px - se.pos.x;
         const dz = pz - se.pos.z;
         const yOff = se.visualKind === 'drake' ? 3.8 : se.visualKind === 'ice_prince' ? 3.4 : 2.1;
-        this.pushLabelIfOnScreen(se.pos.x, yOff, se.pos.z, dx * dx + dz * dz, 48, 2304, this.secretEntityLabels[i]);
+        const seLbl = this.secretEntityLabels[i];
+        seLbl.text = `✦ ${getDisplayNameForPhase(se.id, se.name, this.store.state.phase)}`;
+        seLbl.sub = this.store.state.phase === 'modern_toronto' ? 'Toronto Local' : se.subtitle;
+        this.pushLabelIfOnScreen(se.pos.x, yOff, se.pos.z, dx * dx + dz * dz, 48, 2304, seLbl);
       }
       // Named Street Mice (visible nameplates ONLY while "The Modest Mouse" secret quest is active!)
       const modestMouseActive =
@@ -3584,6 +3824,12 @@ export class GameSceneController {
     }
     if (kind === 'altar') {
       this.callbacks.onInteractAltar(targetId as BuildingId);
+      return;
+    }
+    if (kind === 'tree_of_life') {
+      if (this.store.getMajorCollectedCount() >= 22 || this.store.state.treeAwakenedSeen) {
+        this.startTreeAerialOrbit();
+      }
       return;
     }
     if (kind === 'bookstore') {

@@ -1285,3 +1285,39 @@ export function getDaytimeConversationForNpc(
   const index = (((baseIndex + step * 13) % total) + total) % total;
   return DAYTIME_MUNDANE_CONVERSATIONS[index];
 }
+
+const GENERIC_DAYTIME_FIRST_NAMES = [
+  'Paul', 'Carl', 'Deborah', 'Linda', 'Gary', 'Susan', 'Kevin', 'Karen',
+  'Brian', 'Nancy', 'Mark', 'Sandra', 'Greg', 'Donna', 'Scott', 'Carol',
+  'Steve', 'Diane', 'Jeff', 'Brenda', 'Dave', 'Janet', 'Craig', 'Sharon'
+] as const;
+
+const GENERIC_DAYTIME_LAST_NAMES = [
+  'Miller', 'Smith', 'Snyder', 'Johnson', 'Brown', 'Davis', 'Wilson', 'Clark',
+  'Lewis', 'Walker', 'Hall', 'Allen', 'Young', 'King', 'Wright', 'Hill',
+  'Scott', 'Green', 'Adams', 'Baker', 'Nelson', 'Carter', 'Parker', 'Evans'
+] as const;
+
+/**
+ * Deterministic ultra-generic everyday first + last name assigned to every NPC,
+ * wanderer, salon guest, landlord, musician, and secret entity once the real ending
+ * dissolves the occult night into ordinary daytime Toronno.
+ */
+export function getGenericDaytimeName(entityId: string): string {
+  const h1 = hashNpcId(`daytime-first:${entityId}`);
+  const h2 = hashNpcId(`daytime-last:${entityId}:salt93`);
+  const first = GENERIC_DAYTIME_FIRST_NAMES[h1 % GENERIC_DAYTIME_FIRST_NAMES.length];
+  const last = GENERIC_DAYTIME_LAST_NAMES[h2 % GENERIC_DAYTIME_LAST_NAMES.length];
+  return `${first} ${last}`;
+}
+
+export function getDisplayNameForPhase(
+  entityId: string,
+  nightName: string,
+  phase: string
+): string {
+  if (phase === 'modern_toronto') {
+    return getGenericDaytimeName(entityId);
+  }
+  return nightName;
+}

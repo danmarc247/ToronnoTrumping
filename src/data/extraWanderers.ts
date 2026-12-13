@@ -1784,7 +1784,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     discipline: 'philosopher',
     parodyOf: 'The Non-Fishing Angler',
     district: 'Harbour-Veil Black Quay',
-    pos: { x: 0, z: 134.9 },
+    pos: { x: 12, z: 137.6 },
     accentHex: 0x7cb8d6,
     relatedArcanaId: 'major_12',
     relatedArcanaName: 'The Hanged Man',

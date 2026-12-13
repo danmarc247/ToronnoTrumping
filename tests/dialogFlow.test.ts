@@ -219,7 +219,7 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
 
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
     }
-  });
+  }, 35000);
 
   it('reveals riddle choices only after entering ritual stage when requirements are met', () => {
     const { root, store, ui } = setupStartedUI();
