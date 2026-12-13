@@ -405,6 +405,96 @@ export const GUITAR_SAMPLE_TRACKS: readonly GuitarSampleTrack[] = [
     url: '/audio/guitar-samples/guitar_67_through_waters_nylon.mp3',
     source: 'PQ — Through Waters (Nylon Acoustic Guitar, CC BY 2.5)',
   },
+  {
+    title: 'Mount Pleasant Fog Nocturne',
+    mood: 'Ambient',
+    url: '/audio/guitar-samples/guitar_68_mount_pleasant_fog.mp3',
+    source: 'Destructo20 - Out of Tune Atmospheric Guitar (Freesound CC0)',
+  },
+  {
+    title: 'Necropolis Gate F Minor',
+    mood: 'Melancholic',
+    url: '/audio/guitar-samples/guitar_69_necropolis_f_minor.mp3',
+    source: 'deadrobotmusic - Reverb Guitar Atmosphere F Minor (Freesound CC0)',
+  },
+  {
+    title: 'Gibraltar Point Ebow Haze',
+    mood: 'Ambient',
+    url: '/audio/guitar-samples/guitar_70_gibraltar_ebow_haze.mp3',
+    source: 'smallclone - Ebow Reverb Fender Telecaster (Freesound CC0)',
+  },
+  {
+    title: "Queen's Park Shadow Ebow",
+    mood: 'Ambient',
+    url: '/audio/guitar-samples/guitar_71_queens_park_ebow.mp3',
+    source: 'PappaBert - Ebow Ambient Guitar (Freesound CC0)',
+  },
+  {
+    title: 'Ashbridges Bay Stargazing',
+    mood: 'Melancholic',
+    url: '/audio/guitar-samples/guitar_72_ashbridges_stargazing.mp3',
+    source: 'wkalmar - Lonely Stargazing Guitar (Freesound CC0)',
+  },
+  {
+    title: 'Lower Bay Platform Drift',
+    mood: 'Ambient',
+    url: '/audio/guitar-samples/guitar_73_lower_bay_tension.mp3',
+    source: 'Warped_Tension - Ambient Guitar 002 (Freesound CC0)',
+  },
+  {
+    title: 'Black Creek Hollow Acoustic',
+    mood: 'Calm',
+    url: '/audio/guitar-samples/guitar_74_black_creek_acoustic.mp3',
+    source: 'Ncone - Acoustic Guitar Reverb (Freesound CC0)',
+  },
+  {
+    title: 'Moss Park Midnight Crawl',
+    mood: 'Ambient',
+    url: '/audio/guitar-samples/guitar_75_moss_park_crawl.mp3',
+    source: 'burning-mir - Crawl in the Dark Guitar (Freesound CC0)',
+  },
+  {
+    title: 'Taddle Creek Ghost Veil',
+    mood: 'Melancholic',
+    url: '/audio/guitar-samples/guitar_76_taddle_creek_ghost.mp3',
+    source: 'burning-mir - Depression Ghost Guitar (Freesound CC0)',
+  },
+  {
+    title: 'Bloordale Dim Streetlamp',
+    mood: 'Melancholic',
+    url: '/audio/guitar-samples/guitar_77_bloordale_asharp_minor.mp3',
+    source: 'deadrobotmusic - Soothing Guitar Loop A Sharp Minor (Freesound CC0)',
+  },
+  {
+    title: 'Osgoode Hall Rain Stone',
+    mood: 'Calm',
+    url: '/audio/guitar-samples/guitar_78_osgoode_moody_dsharp.mp3',
+    source: 'aceinet - Why Moody D Sharp Guitar (Freesound CC0)',
+  },
+  {
+    title: 'St. Clair Ravine Echo',
+    mood: 'Melancholic',
+    url: '/audio/guitar-samples/guitar_79_st_clair_ravine_echo.mp3',
+    source: 'RutgerMuller - Guitar Amateuristic Moody (Freesound CC0)',
+  },
+  {
+    title: 'Rouge Valley Cold Arpeggio',
+    mood: 'Calm',
+    url: '/audio/guitar-samples/guitar_80_rouge_valley_arpeggio.mp3',
+    source: 'cormi - Melancholic Guitar Arpeggio (Freesound CC0)',
+  },
+  {
+    title: 'Allan Gardens Glasshouse Ebow',
+    mood: 'Ambient',
+    url: '/audio/guitar-samples/guitar_81_allan_gardens_ebow.mp3',
+    source: 'Rest You Sleeping Giant - Ebow Song (Wikimedia Commons, CC BY 4.0)',
+  },
+  {
+    title: 'Fort York Treated Strings',
+    mood: 'Ambient',
+    url: '/audio/guitar-samples/guitar_82_fort_york_treated_strings.mp3',
+    source: 'Rest You Sleeping Giant - Treated Acoustic Guitar (Wikimedia Commons, CC BY 4.0)',
+  },
 ] as const;
 
 interface DeckSlot {

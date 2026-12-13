@@ -1,156 +1,219 @@
 import type { BookstoreSpec, EdgyBookItem } from './shopsAndEvents';
 
 export interface BookstoreCharacterSpec {
+  ownerName: string;
+  ownerTitle: string;
   tagline: string;
   shopkeeper: string;
   scent: string;
   greeting: string;
+  dillonVow: string;
   uniqueSighs: string[];
 }
 
 export const BOOKSTORE_CHARACTERS: Record<string, BookstoreCharacterSpec> = {
   book_queen: {
-    tagline: 'Where Aiwass meets battered French paperbacks and everyone is mildly under-slept.',
-    shopkeeper: 'Mireille Koster wears mismatched velvet cuffs, drinks lukewarm lapsang souchong, and knows every Thoth plate by heart.',
-    scent: 'Smoked pine tea, beeswax polish, damp cotton paper, and the faint ozone of the Queen of Disks streetcar overhead wire.',
+    ownerName: 'Prof. Dr. Mireille Vane-Derrida',
+    ownerTitle: 'Chair of Post-Hermetic Marginalia (Self-Appointed)',
+    tagline: 'Where Aiwass meets battered French paperbacks and everyone is sneered at in two languages.',
+    shopkeeper:
+      'Prof. Dr. Mireille Vane-Derrida adjusts her rimless monocle, clutches lukewarm lapsang souchong, and openly doubts whether Dillon has ever read an unannotated paragraph.',
+    scent: 'Smoked pine tea, pretentious linen cologne, damp cotton paper, and the faint ozone of the Queen of Disks streetcar wire.',
     greeting:
-      'Step out of the crimson drizzle, friend. Wipe your boots on the rug and browse as long as you like. If a commentary on Atu XIV Art falls off the top shelf onto your head, that counts as an initiation.',
+      'Please wipe those crimson boots twice before crossing my threshold. This is a curated praxis of comparative mysticism, not a paperback kiosk. If you need help sounding out "epistemology," do say so quietly.',
+    dillonVow:
+      'When I finally open my own bookshop, I swear I will NEVER look down my nose at somebody just because they walked in from the rain.',
     uniqueSighs: [
-      'I wish I had my own bookstore... I would hang a brass pendulum over the Queen-Hex West counter just like Mireille does, except mine would swing politely toward whichever book you actually needed.',
-      'I wish I had my own bookstore... imagine spending a whole Tuesday night recommending Thoth essays to shy insomniacs instead of stitching starched collars on Spad-Aina.',
-      'I wish I had my own bookstore... there is something about Queen of Disks lamp glow on clothbound spines that makes even wet ankles feel forgivable.'
+      'I wish I had my own bookstore... I would never act like Prof. Dr. Vane-Derrida, peering over my glasses like a customer is an uninvited stain on the rug.',
+      'I wish I had my own bookstore... imagine recommending Thoth essays to shy insomniacs warmly, without once making them feel stupid for asking a question.',
+      'I wish I had my own bookstore... Queen of Disks lamp glow on clothbound spines deserves a friendly bookseller, not an aristocratic lecture.'
     ]
   },
   book_spadina: {
-    tagline: 'Garment-district semiotics, stapled zines, and margin notes left behind by midnight shift workers.',
-    shopkeeper: 'Arjun "Footnotes" Patel, an ex-patternmaker who catalogues books by structural binary rather than author.',
-    scent: 'Fresh mimeograph ink, steamed wool from two doors down, cardamom pods, and warm radiator dust.',
+    ownerName: 'Dr. Arjun Semiotique-Patel, PhD',
+    ownerTitle: 'Doctor of Structuralist Binaries & Unsolicited Footnotes',
+    tagline: 'Garment-district semiotics, stapled zines, and unbearable academic condescension.',
+    shopkeeper:
+      'Dr. Arjun Semiotique-Patel catalogues every shelf by obscure structuralist binaries and sighs heavily whenever a regular person asks where the philosophy section is.',
+    scent: 'Fresh mimeograph ink, steamed wool from two doors down, cardamom pods, and towering intellectual vanity.',
     greeting:
-      'Welcome in! Do not mind the leaning tower of Barthes by the door, because it is load-bearing now. Take your time. Around here a signifier gets to rest its feet before pointing at anything else.',
+      'Do not touch the leaning tower of Barthes, it is dialectically load-bearing. Honestly, if you have to ask which shelf holds Crowley, you are probably not prepared for the secondary apparatus anyway.',
+    dillonVow:
+      'If I ever have my own bookstore on Spad-Aina, I will label the shelves in plain English and never once sigh like a disappointed dean.',
     uniqueSighs: [
-      'I wish I had my own bookstore... right here on Spad-Aina, maybe two floors below the garment lofts, so my coworkers could slip downstairs on breaks for hot tea and dry chairs.',
-      'I wish I had my own bookstore... Arjun organizes his shelves by structural affinity and somehow it makes total sense. Mine would have a whole section just for books rescued from rain-soaked totes.',
-      'I wish I had my own bookstore... funny how walking twenty steps from the wizard-robe sweatshop into a room of paperbacks feels like crossing from Assiah straight into Briah.'
+      'I wish I had my own bookstore... right here on Spad-Aina, with normal shelf labels and zero professors quizzing my coworkers before letting them buy a paperback.',
+      'I wish I had my own bookstore... Dr. Semiotique-Patel acts like alphabetizing books is beneath human dignity. I would actually want people to find what they came for.',
+      'I wish I had my own bookstore... I would never treat a tired garment-district reader like they wandered into a graduate seminar by mistake.'
     ]
   },
   book_bloor: {
-    tagline: 'Clothbound Neoplatonism, Eleusinian philology, and lamps turned low enough to see the stars.',
-    shopkeeper: 'Dr. Theodora Halcyon speaks in Attic Greek when startled and keeps a sleeping tortoiseshell cat named Plotinus on the cash register.',
-    scent: 'Aged vellum, wild Greek oregano, cedar shelving, and the crisp mineral hush of late-night Bloo-Ur stone.',
+    ownerName: 'Prof. Dr. Theodora von Halcyon-Plotinus',
+    ownerTitle: 'Regius Professor of Unpronounceable Greek Citations',
+    tagline: 'Clothbound Neoplatonism, Eleusinian philology, and lamps dimmed strictly for the initiated.',
+    shopkeeper:
+      'Prof. Dr. Theodora von Halcyon-Plotinus lapses into Attic Greek whenever a shopper speaks too plainly and insists her cat Plotinus has better taste than most patrons.',
+    scent: 'Aged vellum, wild Greek oregano, cedar shelving, and icy Bloo-Ur snobbery.',
     greeting:
-      'Ah, a seeker with good manners! Mind the step, because Plotinus is napping across the receipt book again. Every folio on the oak table is open for reading, since beauty prefers curious hands to locked glass.',
+      'Ah, a nocturnal dilettante. Do try not to breathe directly onto the clothbound folios; Plotinus gets irritable around readers who still rely on English translations of the Enneads.',
+    dillonVow:
+      'When I have my own bookshop, translations will sit proudly at eye level and nobody will get judged by a cat named Plotinus.',
     uniqueSighs: [
-      'I wish I had my own bookstore... with a sleeping cat on the counter and an Attic lexicon chained to a reading lectern, just so people would feel warmly welcome to stay past midnight.',
-      'I wish I had my own bookstore... I am pretty sure Ewk and I once stood under an awning near Bloo-Ur debating Plotinus’s Enneads, though I still cannot remember the color of their coat.',
-      'I wish I had my own bookstore... a place where the dust motes drift slowly through golden lamp cones and nobody checks a punch-clock for a single hour.'
+      'I wish I had my own bookstore... I would never act like Prof. Dr. Halcyon-Plotinus, pretending a book only counts if you read it in dead Attic dialects.',
+      'I wish I had my own bookstore... I think Ewk and I once joked about how unbearably pompous Bloo-Ur bookshops get after ten p.m., though the memory fades.',
+      'I wish I had my own bookstore... a warm room where dust motes drift through golden lamp cones and nobody checks your Latin credentials at the door.'
     ]
   },
   book_yonge: {
-    tagline: 'Neon-lit occult paperbacks, Mesmeric pamphlets, and ecstatic Rosicrucian bargains.',
-    shopkeeper: 'Barnaby "Baquet" Vance sports a brass pocket watch on a velvet waistcoat and claims he learned bookbinding from a hypnotist.',
-    scent: 'Yellowed pulp paper, clove cigarettes from 1978, copper wire, and the sweet toasted hum of vintage neon transformers.',
+    ownerName: 'Dr. Barnaby Quine-Vance, Litt.D.',
+    ownerTitle: 'Emeritus Fellow of Mesmeric Ontologies',
+    tagline: 'Neon-lit occult paperbacks sold with the arrogance of an ivory tower.',
+    shopkeeper:
+      'Dr. Barnaby Quine-Vance taps a brass pocket watch impatiently and treats even yellowed 1978 pulp paperbacks as though they were locked Vatican codices.',
+    scent: 'Yellowed pulp paper, clove cigarettes from 1978, copper wire, and overinflated credentials.',
     greeting:
-      'Come right in out of the Yonge-Aeon Street spectacle! Half these paperbacks cost less than a fancy beet, and every single one promises to reorganize your nervous system before breakfast.',
+      'Step carefully off Yonge-Aeon, tailor. Yes, these are pulp Rosicrucian paperbacks, yet I doubt your pedestrian nervous system is equipped for their subtle magnetic ontology. Buy swiftly or step aside.',
+    dillonVow:
+      'How do you get that snobby selling five-dollar pulp paperbacks? When I run my own shop, I will never talk down to anyone like that.',
     uniqueSighs: [
-      'I wish I had my own bookstore... even a tiny neon-lit slip of a shop off Yonge-Aeon where battered esoteric paperbacks get a second chance to change someone’s whole Tuesday.',
-      'I wish I had my own bookstore... Barnaby’s baquet-iron paperweights are weirdly charming. I would keep a copper bowl of peppermint candies beside mine for anyone who walked all the way up from Harbour-Veil.',
-      'I wish I had my own bookstore... somehow the buzzing neon outside makes the quiet spines inside feel doubly brave, like little glowing boats in a busy current.'
+      'I wish I had my own bookstore... a neon-lit slip of a shop off Yonge-Aeon where battered esoteric paperbacks are shared with joy instead of sneering.',
+      'I wish I had my own bookstore... Dr. Quine-Vance acts like he invented reading. I would keep a bowl of peppermints on the counter and actually smile at people.',
+      'I wish I had my own bookstore... somehow the buzzing neon outside feels warmer than the lecture happening behind this register.'
     ]
   },
   book_kensington: {
-    tagline: 'Crooked ladders, wax-stained grimoires, and anthropology rescued from eccentric attics.',
-    shopkeeper: 'Nadia "Belladonna" Kowalski wears three woolen shawls simultaneously and trades rare footnotes for neighborhood gossip.',
-    scent: 'Frankincense resin, dried lavender bundles, toasted cumin drifting from Augur-Sta, and honeyed candle tallow.',
+    ownerName: 'Prof. Dr. Nadia Deconstruction-Kowalski',
+    ownerTitle: 'Visiting Luminary of Post-Structural Tallow',
+    tagline: 'Crooked ladders, wax-stained grimoires, and bitingly arrogant commentary.',
+    shopkeeper:
+      'Prof. Dr. Nadia Deconstruction-Kowalski drapes herself in three avant-garde shawls and scoffs loudly whenever a shopper admires a mainstream occult title.',
+    scent: 'Frankincense resin, dried lavender bundles, toasted cumin from Augur-Sta, and performative elitism.',
     greeting:
-      'Oh, lovely, another night owl! Climb the ladder carefully, because the third rung squeaks in B-flat whenever someone reaches for the Crowley shelf. Pour yourself a mug from the enamel kettle if your hands are cold.',
+      'Oh, honestly, do not climb my ladder unless you can distinguish pre-1913 A∴A∴ editions from pedestrian reprints. Really, the state of public erudition on these streets is tragic.',
+    dillonVow:
+      'When I own my own bookshop, anyone can climb the ladder and ask for a beginner paperback without getting a sneer.',
     uniqueSighs: [
-      'I wish I had my own bookstore... crooked wooden shelves like Kensing-Tome’s, with an enamel kettle humming behind the counter and frankincense curling gently around the doorway.',
-      'I wish I had my own bookstore... I would let the floor slant slightly to the west just like Nadia’s does, so every visitor gently drifts toward the Qabalah corner without even noticing.',
-      'I wish I had my own bookstore... selling a couple of unfeathered poultry pieces to buy a wax-dripped grimoire is honestly the most Toronno errand imaginable, and I kind of adore it.'
+      'I wish I had my own bookstore... crooked wooden shelves like Kensing-Tome, except the owner actually welcomes people instead of grading their taste.',
+      'I wish I had my own bookstore... Prof. Dr. Deconstruction-Kowalski makes buying a used grimoire feel like failing an oral exam. I would never be like that.',
+      'I wish I had my own bookstore... selling poultry just to be patronized by a professor in three shawls is pure Toronno absurdism.'
     ]
   },
   book_stlawrence: {
-    tagline: 'Rhineland sermons, apophatic theology, and brass-clasped lexicons older than the street grid.',
-    shopkeeper: 'Brother Clement O’Malley, a retired archivist with ink-stained thumbs and an uncanny knack for quoting Meister Eckhart while wrapping parcels.',
-    scent: 'Oak-gall ink, old calfskin bindings, damp limestone masonry, and warm cinnamon-peel tea.',
+    ownerName: 'Dr. Clement Aquinas-O’Malley, D.Phil.',
+    ownerTitle: 'Archivist Laureate of Apophatic Snobbery',
+    tagline: 'Rhineland sermons, apophatic theology, and a clerk who thinks silence means ignoring customers.',
+    shopkeeper:
+      'Dr. Clement Aquinas-O’Malley speaks in whispered Latinate put-downs and wraps books in kraft paper as if performing a favour far beneath his station.',
+    scent: 'Oak-gall ink, old calfskin bindings, damp limestone masonry, and stiff clerical superiority.',
     greeting:
-      'Peace to you, traveler! Leave your umbrella in the copper tub and let your eyes adjust. The quietest shelves are at the back, where Meister Eckhart and St. John of the Cross get along splendidly in the corner.',
+      'Leave your dripping umbrella far from the vellum, please. Meister Eckhart wrote for minds stripped of vulgar haste; looking at your damp cuffs, I suspect you would be happier with a picture pamphlet.',
+    dillonVow:
+      'Meister Eckhart preached humility and this guy turned it into a velvet rope. I will NEVER run a bookshop with that attitude.',
     uniqueSighs: [
-      'I wish I had my own bookstore... quiet as a cloister on King Sol and Jar-Vis, where wrapping a hardcover in brown kraft paper and twine feels like a tiny, gentle sacrament.',
-      'I wish I had my own bookstore... Brother Clement’s brass desk lamps cast the kindest amber light I have ever seen. A room like this could cure ten hours of fluorescent sweatshop glare in five minutes.',
-      'I wish I had my own bookstore... I would keep a guestbook on the counter where visitors could leave one anonymous paradox before stepping back into the rain.'
+      'I wish I had my own bookstore... quiet as a cloister on King Sol and Jar-Vis, minus Dr. Aquinas-O’Malley acting like customers are an unfortunate interruption.',
+      'I wish I had my own bookstore... the brass desk lamps here are gorgeous, and I would pair them with actual kindness instead of frosty Latin sighs.',
+      'I wish I had my own bookstore... I would keep a friendly guestbook on the counter and never once tell someone they look like a picture-pamphlet reader.'
     ]
   },
   book_harbour: {
-    tagline: 'Lake-mist metaphysics, discounted Qabalistic tables, and maritime almanacs that smell of fog.',
-    shopkeeper: 'Captain Evelyn Marlowe, an ex-hydrographer who charts the Thirty Aethyrs on nautical soundings paper.',
-    scent: 'Freshwater lake breeze, damp linen rag paper, tarred hemp cord, and saltless Ontar-Aeon rain.',
+    ownerName: 'Prof. Dr. Evelyn Deleuze-Marlowe',
+    ownerTitle: 'Senior Fellow of Maritime Rhizomatics',
+    tagline: 'Lake-mist metaphysics, remainder crates, and razor-sharp academic disdain.',
+    shopkeeper:
+      'Prof. Dr. Evelyn Deleuze-Marlowe charts the Thirty Aethyrs on hydrographic paper and insists nobody under three doctorates should touch her remainder bins.',
+    scent: 'Freshwater lake breeze, damp linen rag paper, tarred hemp cord, and lofty condescension.',
     greeting:
-      'Ahoy there, shake the lake mist off your sleeves! Everything in the remainder bins washed ashore in pristine condition, more or less. Grab a compass and have a look at the Qabalah crates.',
+      'Shake the lake mist off somewhere else, if you please. Even my remainder crates require a firm grasp of rhizomatic Qabalah; I do hope you are not merely shopping by cover color.',
+    dillonVow:
+      'Imagine gatekeeping the remainder bin! When I finally open my own bookshop, people can absolutely judge a book by its cover if they want to.',
     uniqueSighs: [
-      'I wish I had my own bookstore... maybe with a tall window facing Lake Aleister, where you could hear the foghorns answer back every time someone turned a page of Liber 777.',
-      'I wish I had my own bookstore... Evelyn’s remainder bins are proof that miraculous books do not need marble pedestals, only a dry crate and somebody who cares enough to dust them.',
-      'I wish I had my own bookstore... standing down here by Queen’s Key Quay with a tote full of damp metaphysics feels strangely hopeful, like waiting for a ferry that always arrives right on time.'
+      'I wish I had my own bookstore... facing Lake Aleister, where nobody gets interrogated about "rhizomatic Qabalah" just for browsing the discount crate.',
+      'I wish I had my own bookstore... Prof. Dr. Deleuze-Marlowe treats every shopper like a lost deckhand. I would never make a visitor feel small.',
+      'I wish I had my own bookstore... standing by Queen’s Key Quay with a tote of metaphysics feels hopeful, as long as I tune out the lecture.'
     ]
   },
   book_uoft: {
-    tagline: 'Fiercely polite marginalia, Nietzschean philology, and monographs stapled by insomniac fellows.',
-    shopkeeper: 'Prof. Gideon Marsh (Emeritus) balances two pairs of spectacles on his nose and greets every customer as though they are defending a brilliant thesis.',
-    scent: 'Chalk dust, sweet pipe vanilla from a bygone century, fresh laser toner, and autumn ginkgo leaves pressed in folios.',
+    ownerName: 'Prof. Dr. Gideon Hermeneutic-Marsh (Double Emeritus)',
+    ownerTitle: 'Distinguished Chair of Unnecessary Footnotes',
+    tagline: 'Fiercely smug marginalia, Nietzschean philology, and two pairs of spectacles for glaring.',
+    shopkeeper:
+      'Prof. Dr. Gideon Hermeneutic-Marsh peers over BOTH pairs of spectacles simultaneously and grades every shopper’s pronunciation of German philosophers.',
+    scent: 'Chalk dust, stale pipe vanilla, fresh laser toner, and suffocating tenure-track pride.',
     greeting:
-      'Splendid timing! I was just arguing with a footnote from 1887 and losing gracefully. Browse the seminar stacks freely. If you find a pencilled "cf. p. 418!" in the margin, that was probably me in 1994.',
+      'Hmph. Another pedestrian browser wandering off the quad. Kindly refrain from creasing the spines; these monographs are for serious philologists, not casual midnight ramblers.',
+    dillonVow:
+      'Two pairs of glasses just to look doubly disappointed in me. When I have my own bookshop, creased spines will mean a book is loved.',
     uniqueSighs: [
-      'I wish I had my own bookstore... I would definitely keep a wooden pencil cup by the register so readers could borrow a soft 2B for polite marginalia, though maybe only in their own copies.',
-      'I wish I had my own bookstore... walking past these tall collegiate arches always makes me think I was not meant to spend my whole life steaming synthetic wizard lapels.',
-      'I wish I had my own bookstore... Gideon always lets me finish a whole sentence about Lotman and Crowley without once interrupting. Honestly, that alone is worth the walk up Univers-Aethyr.'
+      'I wish I had my own bookstore... I would never act like Prof. Dr. Hermeneutic-Marsh, treating every curious person like an undergraduate who forgot the reading.',
+      'I wish I had my own bookstore... walking past these collegiate arches reminds me I want a shop for real readers, not an arrogant private club.',
+      'I wish I had my own bookstore... I would actually listen when someone gets excited about Lotman or Crowley instead of correcting their vowels.'
     ]
   },
   bs_annex: {
-    tagline: 'Porch-light mysticism, battered Aethyr notebooks, and radical book-club pamphlets under Victorian gables.',
-    shopkeeper: 'Saffron Bellamy wears a knitted saffron cardigan, plays quiet cello records on vinyl, and keeps a chalkboard of daily Gematria sums on the porch.',
-    scent: 'Warm vinyl crackle, chamomile blossoms, damp red brick, and well-thumbed trade paperbacks.',
+    ownerName: 'Dr. Saffron Baudrillard-Bellamy, PhD',
+    ownerTitle: 'Curator of Simulacra & Porchlight Pretension',
+    tagline: 'Porch-light mysticism, battered Aethyr notebooks, and coolly dismissive disdain.',
+    shopkeeper:
+      'Dr. Saffron Baudrillard-Bellamy spins obscure mono cello records and informs shoppers that the books they want are merely simulacra of better books she keeps in the back.',
+    scent: 'Warm vinyl crackle, chamomile blossoms, damp red brick, and effortlessly smug irony.',
     greeting:
-      'Hey there, come on up the creaky steps! Mind the stack of Enochian dictionaries by the radiator, because they are drying out nicely. There is peppermint tea in the green carafe if you want a cup while you wander.',
+      'Oh, you came up the porch steps. Cute. Please do not lean on the Enochian dictionaries; most people who walk in from the Ankh-Ex only understand the hyperreal surface of Thelema anyway.',
+    dillonVow:
+      'She literally called me "cute" for walking up the stairs. When I open my own store, zero irony, zero sneering, just good books and hot tea.',
     uniqueSighs: [
-      'I wish I had my own bookstore... an old red-brick house in the Ankh-Ex with a glowing front porch, cello records spinning softly, and a chalkboard out front with a fresh Heraclitus fragment.',
-      'I wish I had my own bookstore... wait, did Ewk once live in a third-floor walkup right around this corner? I can almost hear them laughing about a crooked bookshelf, then it fades like steam.',
-      'I wish I had my own bookstore... Saffron makes running an Ankh-Ex shop look so warm and unhurried, like the whole neighborhood is just an extended living room.'
+      'I wish I had my own bookstore... an old red-brick house in the Ankh-Ex where the cello records feel welcoming instead of a test you are failing.',
+      'I wish I had my own bookstore... Dr. Baudrillard-Bellamy acts like selling a paperback is a tragic compromise with the masses. I would never be like that.',
+      'I wish I had my own bookstore... I want a neighborhood bookshop that actually likes its neighbors.'
     ]
   },
   bs_cabbagetown: {
-    tagline: 'Victorian parlor magnetism, hypnotic broadsides, and quiet sanctuary beneath tall maples.',
-    shopkeeper: 'Dr. Tobias Wren, a gentle retired hypnotist who speaks in soothing cadences and brews ginger-honey tisane in a silver samovar.',
-    scent: 'Ginger root, polished mahogany, dry bay leaves, and the soft metallic hush of an antique compass needle.',
+    ownerName: 'Prof. Dr. Tobias Lacan-Wren',
+    ownerTitle: 'Director of the Lacanian Parlor & Velvet Sighs',
+    tagline: 'Victorian parlor magnetism, hypnotic broadsides, and clinical condescension.',
+    shopkeeper:
+      'Prof. Dr. Tobias Lacan-Wren strokes his goatee slowly and diagnoses every customer’s browsing habits as a transparent symptom of an underdeveloped symbolic order.',
+    scent: 'Ginger root, polished mahogany, dry bay leaves, and stifling psychoanalytic arrogance.',
     greeting:
-      'Good evening, my dear fellow. Breathe out and let the shoulders drop. Here in Qabalah-Town the clocks tick half as fast as downtown. Browse the Mesmeric parlor shelves whenever the spirit moves you.',
+      'Ah. Notice how your eyes dart immediately to the cheapest shelf. Classic displacement of the lack. Browse if you must, though I fear the Mesmeric folios may exceed your current register.',
+    dillonVow:
+      'He just psychoanalyzed me for looking at the price tag! When I have my own bookshop, affordable books go right in the front window.',
     uniqueSighs: [
-      'I wish I had my own bookstore... tucked behind a Qabalah-Town bay window with ginger tea steaming in a samovar and zero loud bros yelling across the counter.',
-      'I wish I had my own bookstore... Dr. Wren’s voice alone lowers my blood pressure by twenty points. I would love to build a room where tired Toronno souls feel that instantly safe.',
-      'I wish I had my own bookstore... funny how walking east into these quiet brick lanes makes even my twelve-hour Spad-Aina shifts shrink down to a manageable footnote.'
+      'I wish I had my own bookstore... tucked behind a Qabalah-Town bay window with ginger tea and ZERO professors diagnosing my wallet.',
+      'I wish I had my own bookstore... Prof. Dr. Lacan-Wren makes browsing feel like an ambush. I promise I will never act that superior when my door opens.',
+      'I wish I had my own bookstore... quiet brick lanes deserve a kind bookseller, not a parlor aristocrat.'
     ]
   },
   bs_roncesvalles: {
-    tagline: 'Amber streetcar-window calm, Slavic semiotics, Zen notebooks, and midnight consolation.',
-    shopkeeper: 'Katarzyna Zielińska knits woolen bookmarks behind the counter and pairs every Lotman essay with a dry, affectionate smile.',
-    scent: 'Poppyseed pastry from the bakery next door, birch-bark incense, old Polish cloth bindings, and crisp west-end rain.',
+    ownerName: 'Dr. Katarzyna Kristeva-Zielińska, Dr. habil.',
+    ownerTitle: 'Habilitated Doyenne of Tartu-West Semiotics',
+    tagline: 'Amber streetcar-window calm paired with frostily elitist bookshop commentary.',
+    shopkeeper:
+      'Dr. Katarzyna Kristeva-Zielińska knits sternly behind the counter and clicks her tongue whenever someone confuses Yuri Lotman with a lesser structuralist.',
+    scent: 'Poppyseed pastry from next door, birch-bark incense, old cloth bindings, and glacial pedantry.',
     greeting:
-      'Dobry wieczór, friend! Shake out your coat by the heater, because the west-end wind bites tonight. Whether you are hunting Yuri Lotman, Dōgen, or a stubborn Crowley monograph, it is probably hiding behind the amber lamp.',
+      'Do not drip onto the Tartu monographs, please. If you cannot summarize the semiosphere in three crisp sentences, kindly stay on the introductory side of the carpet.',
+    dillonVow:
+      'An "introductory side of the carpet"?! When I open my own bookshop, every square inch of the floor will be for everyone.',
     uniqueSighs: [
-      'I wish I had my own bookstore... somewhere warm along Runes-Valles where the 504 streetcar bell drifts softly past the glass and every book comes with a knitted bookmark.',
-      'I wish I had my own bookstore... Katarzyna stocks Tartu semiotics right beside Zen koans and treats them like old cousins at a family dinner. That is peak curatorial grace.',
-      'I wish I had my own bookstore... walking all the way out to the west end reminds me how huge and tender Toronno really is beneath all the crimson puddles.'
+      'I wish I had my own bookstore... along Runes-Valles where the 504 bell drifts past the glass and nobody enforces a velvet border on the rug.',
+      'I wish I had my own bookstore... Dr. Kristeva-Zielińska has incredible shelves and the bedside manner of an icy border guard. I would never treat readers like that.',
+      'I wish I had my own bookstore... walking out to the west end makes me twice as determined to build a genuinely warm shop.'
     ]
   },
   bs_riverdale: {
-    tagline: 'Overlooking the valley mists: comparative cosmogonies, depth psychology, and luminous sky-watching.',
-    shopkeeper: 'Ezra Lin-Khoury, an amateur astronomer who keeps a brass telescope beside the Zen shelves and tracks the phases of the Moon on a paper wall scroll.',
-    scent: 'Cedar shavings, roasted oolong, valley pine mist from across the viaduct, and crisp acid-free archival paper.',
+    ownerName: 'Prof. Dr. Ezra Adorno-Khoury',
+    ownerTitle: 'Grand Arbitrator of Negative Dialectics & Tea',
+    tagline: 'Overlooking the valley mists with comparative cosmogonies and monumental smugness.',
+    shopkeeper:
+      'Prof. Dr. Ezra Adorno-Khoury gazes out across the viaduct through a brass telescope, lamenting the "culture industry" while charging forty dollars for a thin essay collection.',
+    scent: 'Cedar shavings, roasted oolong, valley pine mist, and towering Frankfurt-School condescension.',
     greeting:
-      'Welcome across the bridge! You can still see The Citadel spires glowing back west through the mist, can you not? Pull up a stool. Between Erich Neumann, Huayan Buddhism, and Liber Resh, we have plenty to keep the night bright.',
+      'You crossed the viaduct in those boots? How admirably earnest. Browse quickly; I am mid-meditation on negative dialectics and have little patience for naïve questions about the Tarot.',
+    dillonVow:
+      'Every single bookshop owner in this city acts like they hold a doctorate in looking down on me. When my shop opens, I will NEVER turn into one of them.',
     uniqueSighs: [
-      'I wish I had my own bookstore... high on the east ridge by River-Veil, with a brass telescope by the window so customers could check the constellations right after reading Liber Resh.',
-      'I wish I had my own bookstore... from over here across the viaduct, the whole glowing skyline of Toronno looks like a diagram from the Tree of Life, and somehow I feel ready to forgive it everything.',
-      'I wish I had my own bookstore... Ezra’s roasted oolong and quiet valley breeze feel like a gentle postcard from the future I keep walking toward.'
+      'I wish I had my own bookstore... high on the east ridge by River-Veil, where nobody calls a customer "admirably earnest" like a pet hamster.',
+      'I wish I had my own bookstore... Prof. Dr. Adorno-Khoury has the best view in Toronno and the worst attitude toward actual human beings.',
+      'I wish I had my own bookstore... I am keeping a mental checklist of every snobby habit these professors have so I never copy a single one.'
     ]
   }
 };

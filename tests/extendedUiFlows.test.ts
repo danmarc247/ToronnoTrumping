@@ -284,7 +284,7 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(screenText).toContain('Fed');
   });
 
-  it('cycles Dillon Spadina Daydream Bookstore window names and persists dreamBookstoreName', () => {
+  it('keeps Spad-Aina storefront strictly Vacant before rent is paid, then unlocks Dillon bookstore sign cycling once rent is paid', () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
 
@@ -293,6 +293,14 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     const ui = new GameUI(root, store, createMockScene(), createMockSound());
 
     const beforeName = store.state.dreamBookstoreName ?? BOOKSTORE_DREAM_NAMES[0];
+    // Before paying initial rent to Landlord Andy Ryan, it must NOT be called Dillon's store!
+    ui.openDillonBookstoreWindow();
+    expect(root.textContent).toContain('Vacant Spad-Aina Storefront');
+    expect(root.textContent).not.toContain(beforeName);
+
+    // Once Dillon pays initial rent ($120 CAD), his own bookstore unlocks and sign cycling persists
+    store.state.dollars = 200;
+    expect(store.payDillonStoreRent().ok).toBe(true);
     ui.openDillonBookstoreWindow();
     expect(root.textContent).toContain(beforeName);
 

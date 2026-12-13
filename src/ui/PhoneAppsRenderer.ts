@@ -1198,13 +1198,13 @@ export function renderExtendedPhoneAppScreen(
             ? BUILDINGS.map((b) => {
                 const door = getBuildingDoorPosition(b);
                 const dist = Math.round(Math.hypot(b.x - s.playerX, b.z - s.playerZ));
-                return `<button class="disbar-reply-btn" data-action="teleport-coords" data-label="${esc(b.name)}" data-x="${door.x}" data-z="${door.z}">🕯️ ${esc(b.name)} <span style="float:right;opacity:0.7">${dist}m</span></button>`;
+                return `<button class="disbar-reply-btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px" data-action="teleport-coords" data-label="${esc(b.name)}" data-x="${door.x}" data-z="${door.z}"><span>🕯️ ${esc(b.name)}</span><span style="opacity:0.78;flex-shrink:0">${dist}m</span></button>`;
               }).join('')
             : ps.astralCategory === 'bookstores'
               ? allBookstores
                   .map((bs) => {
                     const dist = Math.round(Math.hypot(bs.x - s.playerX, bs.z - s.playerZ));
-                    return `<button class="disbar-reply-btn" data-action="teleport-coords" data-label="${esc(bs.name)}" data-x="${bs.x}" data-z="${bs.z + 4}">📚 ${esc(bs.name)} <span style="float:right;opacity:0.7">${dist}m</span></button>`;
+                    return `<button class="disbar-reply-btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px" data-action="teleport-coords" data-label="${esc(bs.name)}" data-x="${bs.x}" data-z="${bs.z + 4}"><span>📚 ${esc(bs.name)}</span><span style="opacity:0.78;flex-shrink:0">${dist}m</span></button>`;
                   })
                   .join('')
               : `

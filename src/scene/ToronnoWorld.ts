@@ -48,9 +48,14 @@ import {
 import { DOWNTOWN_GOTHIC_BUILDINGS } from '../data/downtownGothicBuildings';
 import { createRedLiquidMaterial } from './RedLiquidShader';
 import { resolveAssetUrl } from '../utils/assetUrl';
-import { createAmbientCGMaterial } from './PbrMaterials';
+import { createAmbientCGMaterial, createFastAmbientCGLambert } from './PbrMaterials';
 import { batchStaticSubtreeByMaterial, freezeStaticMatrices } from './MeshBatcher';
-import { tryAttachGlbModel, type ModelSlotId } from './ModelRegistry';
+import {
+  getStaticGlbInstancingTemplate,
+  tryAttachGlbModel,
+  type ModelSlotId,
+  type StaticGlbInstancingTemplate
+} from './ModelRegistry';
 import { SLOP_TORONTO_LANDMARKS, TORONTO_TRANSIT_CORRIDORS } from '../data/slopTorontoSkyline';
 import { NPCS } from '../data/npcs';
 import type { BuildingSpec, SephirahId } from '../types/game';
@@ -87,6 +92,7 @@ export interface ToronnoWorldHandle {
   groundMesh: THREE.Mesh;
   liquidMaterial: THREE.ShaderMaterial;
   colliders: ColliderBox[];
+  queryCollidersNear?: (x: number, z: number, radius?: number) => ColliderBox[];
   occluderMeshes: THREE.Object3D[];
   doorPortals: { building: BuildingSpec; mesh: THREE.Group; doorX: number; doorZ: number }[];
   bookstoreNodes: { spec: BookstoreSpec; mesh: THREE.Group }[];
@@ -163,6 +169,84 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const doorPortals: { building: BuildingSpec; mesh: THREE.Group; doorX: number; doorZ: number }[] = [];
   let activeBeaconBuildingId: string | null = null;
 
+  // 32m Spatial Hash Grid for O(local) collider & cutaway queries across the 720m × 442m city!
+  const SPATIAL_GRID_CELL = 32;
+  const packSpatialKey = (cx: number, cz: number): number =>
+    ((cx + 512) & 0x3ff) * 1024 + ((cz + 512) & 0x3ff);
+  const colliderGrid = new Map<number, ColliderBox[]>();
+  const indexColliderBox = (c: ColliderBox): void => {
+    const minCx = Math.floor(c.minX / SPATIAL_GRID_CELL);
+    const maxCx = Math.floor(c.maxX / SPATIAL_GRID_CELL);
+    const minCz = Math.floor(c.minZ / SPATIAL_GRID_CELL);
+    const maxCz = Math.floor(c.maxZ / SPATIAL_GRID_CELL);
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cz = minCz; cz <= maxCz; cz++) {
+        const key = packSpatialKey(cx, cz);
+        let bucket = colliderGrid.get(key);
+        if (!bucket) {
+          bucket = [];
+          colliderGrid.set(key, bucket);
+        }
+        if (!bucket.includes(c)) {
+          bucket.push(c);
+        }
+      }
+    }
+  };
+  const addCollider = (c: ColliderBox): ColliderBox => {
+    colliders.push(c);
+    indexColliderBox(c);
+    return c;
+  };
+  const overlapsColliderGridBox = (
+    minX: number,
+    maxX: number,
+    minZ: number,
+    maxZ: number
+  ): boolean => {
+    const minCx = Math.floor(minX / SPATIAL_GRID_CELL);
+    const maxCx = Math.floor(maxX / SPATIAL_GRID_CELL);
+    const minCz = Math.floor(minZ / SPATIAL_GRID_CELL);
+    const maxCz = Math.floor(maxZ / SPATIAL_GRID_CELL);
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cz = minCz; cz <= maxCz; cz++) {
+        const bucket = colliderGrid.get(packSpatialKey(cx, cz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const c = bucket[i];
+          if (maxX > c.minX && minX < c.maxX && maxZ > c.minZ && minZ < c.maxZ) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  };
+  const colliderQueryOut: ColliderBox[] = [];
+  const colliderQuerySeen = new Set<ColliderBox>();
+  const queryCollidersNear = (x: number, z: number, radius = 16): ColliderBox[] => {
+    colliderQueryOut.length = 0;
+    colliderQuerySeen.clear();
+    const minCx = Math.floor((x - radius) / SPATIAL_GRID_CELL);
+    const maxCx = Math.floor((x + radius) / SPATIAL_GRID_CELL);
+    const minCz = Math.floor((z - radius) / SPATIAL_GRID_CELL);
+    const maxCz = Math.floor((z + radius) / SPATIAL_GRID_CELL);
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cz = minCz; cz <= maxCz; cz++) {
+        const bucket = colliderGrid.get(packSpatialKey(cx, cz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const c = bucket[i];
+          if (!colliderQuerySeen.has(c)) {
+            colliderQuerySeen.add(c);
+            colliderQueryOut.push(c);
+          }
+        }
+      }
+    }
+    return colliderQueryOut;
+  };
+
   // Zero-discard instanced building translucent ghost-fade pool (100% hardware Early-Z safe on Chrome/Firefox/Safari!)
   // When an instanced city block or monolith skyscraper blocks Dillon, its opaque instance swaps cleanly into
   // a pooled translucent ghost mesh that smoothly fades to opacity 0.24 instead of vanishing or collapsing!
@@ -176,8 +260,31 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     d: number;
     cut: boolean;
     ghostSlot: number;
+    queryStamp: number;
   }
   const cutawayInstances: CutawayInstanceRec[] = [];
+  const cutawayGrid = new Map<number, CutawayInstanceRec[]>();
+  const activeCutawayInstances: CutawayInstanceRec[] = [];
+  let cutawayQueryStamp = 0;
+  const addCutawayInstance = (rec: Omit<CutawayInstanceRec, 'queryStamp'>): void => {
+    const fullRec: CutawayInstanceRec = { ...rec, queryStamp: 0 };
+    cutawayInstances.push(fullRec);
+    const minCx = Math.floor((fullRec.x - fullRec.w * 0.5) / SPATIAL_GRID_CELL);
+    const maxCx = Math.floor((fullRec.x + fullRec.w * 0.5) / SPATIAL_GRID_CELL);
+    const minCz = Math.floor((fullRec.z - fullRec.d * 0.5) / SPATIAL_GRID_CELL);
+    const maxCz = Math.floor((fullRec.z + fullRec.d * 0.5) / SPATIAL_GRID_CELL);
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cz = minCz; cz <= maxCz; cz++) {
+        const key = packSpatialKey(cx, cz);
+        let bucket = cutawayGrid.get(key);
+        if (!bucket) {
+          bucket = [];
+          cutawayGrid.set(key, bucket);
+        }
+        bucket.push(fullRec);
+      }
+    }
+  };
   const GHOST_POOL_SIZE = 8;
   const ghostUnitGeo = new THREE.BoxGeometry(1, 1, 1);
   const ghostPool: {
@@ -237,7 +344,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   group.add(groundMesh);
 
   // 2. HERO ENTERABLE BUILDINGS (14 distinct Toronno architectural landmarks with bespoke facade materials!)
-  const gothicMaterials: { mat: THREE.MeshStandardMaterial; nightMap: THREE.Texture }[] = [];
+  const gothicMaterials: { mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial; nightMap: THREE.Texture }[] = [];
   const roofMeshes: THREE.Object3D[] = [];
   const spireOnlyGroup = new THREE.Group();
   const modernTopGroup = new THREE.Group();
@@ -293,7 +400,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     return heroMatBase;
   };
 
-  const darkObsidianMat = createAmbientCGMaterial({
+  const citadelObsidianMat = createAmbientCGMaterial({
     assetId: 'Rock030',
     tintHex: 0x2a2638,
     roughness: 0.68,
@@ -303,57 +410,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     normalScale: 1.05
   });
 
-  const slateRoofMat = createAmbientCGMaterial({
-    assetId: 'RoofingTiles010',
-    tintHex: 0x242034,
-    roughness: 0.64,
-    metalness: 0.28,
-    repeatX: 2,
-    repeatY: 2,
-    normalScale: 0.9
-  });
-
-  // Shared PBR architectural & border materials (blazing fast GPU reuse across entire expanded city!)
-  // Powered by 512px CC0 dark-slate flagstone PBR maps (albedo + NormalGL + roughness) via PavingStones138
-  const cobbleCurbMat = createAmbientCGMaterial({
-    assetId: 'PavingStones138',
-    tintHex: 0x5c616e,
-    roughness: 0.76,
-    metalness: 0.1,
-    repeatX: 4,
-    repeatY: 1,
-    normalScale: 1.05
-  });
-
-  const escarpmentRockMat = createAmbientCGMaterial({
-    assetId: 'Rock030',
-    tintHex: 0x241f31,
-    roughness: 0.86,
-    metalness: 0.16,
-    repeatX: 2,
-    repeatY: 2,
-    normalScale: 1.15
-  });
-
-  const pierWoodMat = createAmbientCGMaterial({
-    assetId: 'WoodFloor040',
-    tintHex: 0x3b261c,
-    roughness: 0.84,
-    metalness: 0.08,
-    repeatX: 2,
-    repeatY: 4,
-    normalScale: 0.85
-  });
-
-  const chimneyBrickMat = createAmbientCGMaterial({
-    assetId: 'Bricks059',
-    tintHex: 0x3d252b,
-    roughness: 0.82,
-    metalness: 0.12,
-    repeatX: 1,
-    repeatY: 2,
-    normalScale: 0.9
-  });
+  // Fast shared Lambert materials for generic city block trim, roofs, curbs, cliffs, viaducts & foliage!
+  const darkObsidianMat = createFastAmbientCGLambert('Rock030', 0x2a2638, 2, 3);
+  const slateRoofMat = createFastAmbientCGLambert('RoofingTiles010', 0x242034, 2, 2);
+  const cobbleCurbMat = createFastAmbientCGLambert('PavingStones138', 0x5c616e, 4, 1);
+  const escarpmentRockMat = createFastAmbientCGLambert('Rock030', 0x241f31, 2, 2);
+  const pierWoodMat = createFastAmbientCGLambert('WoodFloor040', 0x3b261c, 2, 4);
+  const chimneyBrickMat = createFastAmbientCGLambert('Bricks059', 0x3d252b, 1, 2);
 
   const wroughtIronMat = createAmbientCGMaterial({
     assetId: 'Copper003',
@@ -364,15 +427,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     repeatY: 1,
     normalScale: 0.75
   });
-  const corniceStoneMat = createAmbientCGMaterial({
-    assetId: 'StoneWall016',
-    tintHex: 0x352e44,
-    roughness: 0.72,
-    metalness: 0.18,
-    repeatX: 2,
-    repeatY: 1,
-    normalScale: 0.95
-  });
+  const corniceStoneMat = createFastAmbientCGLambert('StoneWall016', 0x352e44, 2, 1);
   const warmAmberGlowMat = new THREE.MeshBasicMaterial({ color: 0xffc86b });
   const warmFlameMat = new THREE.MeshBasicMaterial({ color: 0xffa638 });
   const goldTrimMat = createAmbientCGMaterial({
@@ -385,52 +440,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     normalScale: 0.75
   });
 
-  // Shared PBR foliage & bark materials (used by parks, High Park border, Davenport pines, Don Ravine, and Islands)
-  const foliageMat = createAmbientCGMaterial({
-    assetId: 'Rock030',
-    tintHex: 0x1a2b22,
-    roughness: 0.88,
-    metalness: 0.04,
-    repeatX: 2,
-    repeatY: 2,
-    normalScale: 0.75
-  });
-  const pineFoliageMat = createAmbientCGMaterial({
-    assetId: 'Rock030',
-    tintHex: 0x15251f,
-    roughness: 0.9,
-    metalness: 0.04,
-    repeatX: 2,
-    repeatY: 2,
-    normalScale: 0.8
-  });
-  const oakFoliageMat = createAmbientCGMaterial({
-    assetId: 'Rock030',
-    tintHex: 0x1e2e24,
-    roughness: 0.88,
-    metalness: 0.04,
-    repeatX: 2,
-    repeatY: 2,
-    normalScale: 0.75
-  });
-  const birchBarkMat = createAmbientCGMaterial({
-    assetId: 'WoodFloor040',
-    tintHex: 0xd4cdc2,
-    roughness: 0.82,
-    metalness: 0.04,
-    repeatX: 1,
-    repeatY: 3,
-    normalScale: 0.65
-  });
-  const darkBarkMat = createAmbientCGMaterial({
-    assetId: 'WoodFloor040',
-    tintHex: 0x261e1a,
-    roughness: 0.9,
-    metalness: 0.04,
-    repeatX: 1,
-    repeatY: 3,
-    normalScale: 0.85
-  });
+  // Shared fast Lambert foliage & bark materials (used by parks, High Park border, Davenport pines, Don Ravine, and Islands)
+  const foliageMat = createFastAmbientCGLambert('Rock030', 0x1a2b22, 2, 2);
+  const pineFoliageMat = createFastAmbientCGLambert('Rock030', 0x15251f, 2, 2);
+  const oakFoliageMat = createFastAmbientCGLambert('Rock030', 0x1e2e24, 2, 2);
+  const birchBarkMat = createFastAmbientCGLambert('WoodFloor040', 0xd4cdc2, 1, 3);
+  const darkBarkMat = createFastAmbientCGLambert('WoodFloor040', 0x261e1a, 1, 3);
 
   // Shared micro-geometries for hero architectural ornamentation
   const sconceSphereGeo = new THREE.SphereGeometry(0.18, 6, 6);
@@ -546,19 +561,19 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
     if (b.id === 'citadel') {
       // THE CITADEL — Medieval-Gothic Spire Needle!
-      const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 7.4, 10, 6), darkObsidianMat);
+      const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 7.4, 10, 6), citadelObsidianMat);
       basePlinth.position.y = 5;
       bGroup.add(basePlinth);
 
       // Tall fluted obsidian shaft
-      citadelSpireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 4.2, 46, 6), darkObsidianMat);
+      citadelSpireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 4.2, 46, 6), citadelObsidianMat);
       citadelSpireMesh.position.y = 28;
       bGroup.add(citadelSpireMesh);
 
       // Gothic flying buttresses + gilded vertical shaft ribs around Citadel
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI * 2) / 6;
-        const buttress = new THREE.Mesh(new THREE.BoxGeometry(1.1, 16, 3.2), darkObsidianMat);
+        const buttress = new THREE.Mesh(new THREE.BoxGeometry(1.1, 16, 3.2), citadelObsidianMat);
         buttress.position.set(Math.cos(a) * 4.8, 8, Math.sin(a) * 4.8);
         buttress.rotation.y = -a + Math.PI / 2;
         buttress.rotation.x = 0.22;
@@ -570,7 +585,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         bGroup.add(rib);
 
         // Gothic spirelets ringing the Observation Pod
-        const podPin = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.4, 4), darkObsidianMat);
+        const podPin = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.4, 4), citadelObsidianMat);
         podPin.position.set(Math.cos(a) * 5.2, 52.8, Math.sin(a) * 5.2);
         bGroup.add(podPin);
       }
@@ -593,7 +608,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const podRim = new THREE.Mesh(new THREE.TorusGeometry(5.65, 0.24, 6, 16), goldTrimMat);
       podRim.rotation.x = Math.PI / 2;
       podRim.position.y = 51.6;
-      const upperSkyPod = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.2, 2.8, 12), darkObsidianMat);
+      const upperSkyPod = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.2, 2.8, 12), citadelObsidianMat);
       upperSkyPod.position.y = 57.5;
       const upperSkyGlow = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.16, 6, 16), goldTrimMat);
       upperSkyGlow.rotation.x = Math.PI / 2;
@@ -601,7 +616,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       bGroup.add(podRim, upperSkyPod, upperSkyGlow);
 
       // Upper needle spire
-      const upperNeedle = new THREE.Mesh(new THREE.ConeGeometry(1.5, 22, 8), darkObsidianMat);
+      const upperNeedle = new THREE.Mesh(new THREE.ConeGeometry(1.5, 22, 8), citadelObsidianMat);
       upperNeedle.position.y = 62;
       bGroup.add(upperNeedle);
 
@@ -1026,7 +1041,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       maxZ: b.z + b.depth / 2 + 0.5,
       buildingId: b.id
     };
-    colliders.push(bCollider);
+    addCollider(bCollider);
 
     // Subtle, delicate animated arcane threshold halo on the street side
     const doorPos = getBuildingDoorPosition(b);
@@ -1206,7 +1221,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     eastMuralFrame
   );
   group.add(flatironGroup);
-  colliders.push({ minX: 41.5, maxX: 50.5, minZ: 58, maxZ: 66 });
+  addCollider({ minX: 41.5, maxX: 50.5, minZ: 58, maxZ: 66 });
 
   // (ii) Gothic SkyDome right west of The Citadel (x=-58, z=86 — clear of Citadel!)
   const skydomeGroup = new THREE.Group();
@@ -1225,7 +1240,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   domeRibs.position.y = 5.5;
   skydomeGroup.add(domeBase, domeRoof, domeRibs);
   group.add(skydomeGroup);
-  colliders.push({ minX: -67, maxX: -49, minZ: 78, maxZ: 94 });
+  addCollider({ minX: -67, maxX: -49, minZ: 78, maxZ: 94 });
 
   // (iii) Ontario Legislature Building north of Queen's Park Tree of Life (x=-20, z=-52, upgraded with real gothic mansion GLB!)
   const legisGroup = new THREE.Group();
@@ -1244,7 +1259,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   });
   group.add(legisGroup);
-  colliders.push({ minX: -28.5, maxX: -11.5, minZ: -56.5, maxZ: -47.5 });
+  addCollider({ minX: -28.5, maxX: -11.5, minZ: -56.5, maxZ: -47.5 });
 
   // (iv) Yonge-Aeon & Dun-Da'ath Illuminated Arcane Sigil Billboards (x=40, z=-4)!
   const ydBillboards: [number, number, string][] = [
@@ -1399,7 +1414,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     lmDummy.scale.set(lm.width, lm.height, lm.depth);
     lmDummy.updateMatrix();
     landmarkShaftInst.setMatrixAt(idx, lmDummy.matrix);
-    cutawayInstances.push({
+    addCutawayInstance({
       inst: landmarkShaftInst,
       index: idx,
       x: lm.x,
@@ -1425,7 +1440,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     landmarkRingInst.setMatrixAt(idx, lmDummy.matrix);
     landmarkRingInst.setColorAt(idx, lmColor.setHex(lm.accentHex));
 
-    colliders.push({
+    addCollider({
       minX: lm.x - lm.width / 2 - 0.5,
       maxX: lm.x + lm.width / 2 + 0.5,
       minZ: lm.z - lm.depth / 2 - 0.5,
@@ -1556,7 +1571,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     group.add(lmGroup);
     if (lm.style !== 'island_lighthouse') {
       occluderMeshes.push(lmGroup);
-      colliders.push({
+      addCollider({
         minX: lm.x - lm.width / 2 - 0.5,
         maxX: lm.x + lm.width / 2 + 0.5,
         minZ: lm.z - lm.depth / 2 - 0.5,
@@ -1621,7 +1636,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   const signPostGeo = new THREE.CylinderGeometry(0.11, 0.14, 4.6, 6);
   const signHitGeo = new THREE.BoxGeometry(4.5, 5.0, 1.4);
-  const signHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  // Skip rendering invisible raycast-only hit boxes while keeping Mesh.raycast() 100% intact!
+  const signHitMat = new THREE.MeshBasicMaterial({ visible: false });
   const signpostNodes: { label: string; x: number; z: number; mesh: THREE.Group }[] = [];
   const signpostPoleInst = new THREE.InstancedMesh(signPostGeo, darkObsidianMat, streetSignSpecs.length);
   const signPoleDummy = new THREE.Object3D();
@@ -1637,9 +1653,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       for (const w of EXTRA_WANDERERS) {
         if (Math.hypot(x - w.pos.x, z - w.pos.z) < 4.2) return true;
       }
-      return colliders.some(
-        (c) => x > c.minX - 1.1 && x < c.maxX + 1.1 && z > c.minZ - 1.1 && z < c.maxZ + 1.1
-      );
+      return overlapsColliderGridBox(x - 1.1, x + 1.1, z - 1.1, z + 1.1);
     };
     if (signOverlapsActor(sx, sz)) {
       const nudges: [number, number][] = [
@@ -1816,15 +1830,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     { x: 246, z: 181, rx: 28, rz: 10, h: 3.1 },
     { x: 322, z: 184, rx: 30, rz: 10, h: 3.2 }
   ];
-  const islandLandMat = createAmbientCGMaterial({
-    assetId: 'Rock030',
-    tintHex: 0x1b2822,
-    roughness: 0.9,
-    metalness: 0.08,
-    repeatX: 4,
-    repeatY: 2,
-    normalScale: 0.95
-  });
+  const islandLandMat = createFastAmbientCGLambert('Rock030', 0x1b2822, 4, 2);
   const islandPinePositions: [number, number, number][] = [];
   for (const isl of islandSpecs) {
     const mound = new THREE.Mesh(new THREE.CylinderGeometry(isl.rx * 0.78, isl.rx, isl.h, 12), islandLandMat);
@@ -1849,57 +1855,197 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   islandPineInst.instanceMatrix.needsUpdate = true;
   lakeBorderGroup.add(islandPineInst);
 
-  // Distant island harbour beacons
-  for (const [bx, bz] of [[-280, 178], [-152, 175], [-6, 182], [140, 176], [280, 179]] as [number, number][]) {
+  // Distant island harbour beacons (5 lighthouse glows merged into 1 single Points draw call!)
+  const islandBeaconCoords: [number, number][] = [[-280, 178], [-152, 175], [-6, 182], [140, 176], [280, 179]];
+  const islandBeaconGlowPos = new Float32Array(islandBeaconCoords.length * 3);
+  islandBeaconCoords.forEach(([bx, bz], idx) => {
     const lh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.15, 11, 8), darkObsidianMat);
     lh.position.set(bx, 6.2, bz);
-    const lhGlow = new THREE.Sprite(bargeGlowMat);
-    lhGlow.position.set(bx, 12.2, bz);
-    lhGlow.scale.set(7.5, 7.5, 1);
-    lakeBorderGroup.add(lh, lhGlow);
-  }
+    lakeBorderGroup.add(lh);
+    islandBeaconGlowPos[idx * 3] = bx;
+    islandBeaconGlowPos[idx * 3 + 1] = 12.2;
+    islandBeaconGlowPos[idx * 3 + 2] = bz;
+  });
+  const islandBeaconGlowGeo = new THREE.BufferGeometry();
+  islandBeaconGlowGeo.setAttribute('position', new THREE.BufferAttribute(islandBeaconGlowPos, 3));
+  const islandBeaconPoints = new THREE.Points(
+    islandBeaconGlowGeo,
+    new THREE.PointsMaterial({
+      map: glowTexture,
+      color: 0xffb854,
+      size: 7.5,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  lakeBorderGroup.add(islandBeaconPoints);
   group.add(lakeBorderGroup);
+  void bargeGlowMat;
 
-  // Helper to check if a street-side prop overlaps any existing building/landmark collider
-  const overlapsAnyCollider = (x: number, z: number, pad = 1.4): boolean => {
-    for (const c of colliders) {
-      if (x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad) return true;
-    }
-    return false;
-  };
+  // Helper to check if a street-side prop overlaps any existing building/landmark collider (O(1) spatial grid!)
+  const overlapsAnyCollider = (x: number, z: number, pad = 1.4): boolean =>
+    overlapsColliderGridBox(x - pad, x + pad, z - pad, z + pad);
 
-  // Distance-culled async GLB streetlamps & gothic park trees (culled beyond 132m / 88m in lowPerf)
-  const heroDecorNodes: { group: THREE.Group; x: number; z: number }[] = [];
-  // Lazy-streamed & distance-culled GLB props (benches, outer streetlamps, sanctuary statues, pier torches — 0 startup overhead!)
-  const lazyDecorNodes: {
-    group: THREE.Group;
+  // Lazy-streamed & distance-culled GPU-Instanced Decor Slot Pools (streetlamps, benches, pier torches,
+  // sidewalk candles, park trees, and statues — collapses 400+ runtime regular draw calls down to ~15!)
+  interface DecorPlacement {
     x: number;
+    y: number;
     z: number;
-    slot: ModelSlotId;
+    rotY: number;
     targetHeight: number;
     maxExtent?: number;
+  }
+  interface DecorSlotPool {
+    slot: ModelSlotId;
+    placements: DecorPlacement[];
+    loading: boolean;
     loaded: boolean;
-  }[] = [];
+    template: StaticGlbInstancingTemplate | null;
+    insts: { mesh: THREE.InstancedMesh; localMatrix: THREE.Matrix4 }[];
+  }
+  const decorPoolMap = new Map<ModelSlotId, DecorSlotPool>();
+  const decorSlotPools: DecorSlotPool[] = [];
+  const decorPoolDummy = new THREE.Object3D();
+  const decorPoolPartMat = new THREE.Matrix4();
+  let lastDecorSyncX = PLAYER_START_POS.x;
+  let lastDecorSyncZ = PLAYER_START_POS.z;
+  let lastDecorSyncSq = 116 * 116;
+
+  const addDecorPlacement = (slot: ModelSlotId, placement: DecorPlacement): void => {
+    let pool = decorPoolMap.get(slot);
+    if (!pool) {
+      pool = { slot, placements: [], loading: false, loaded: false, template: null, insts: [] };
+      decorPoolMap.set(slot, pool);
+      decorSlotPools.push(pool);
+    }
+    pool.placements.push(placement);
+  };
+
+  const syncDecorPoolInstances = (pool: DecorSlotPool, cx: number, cz: number, radiusSq: number): void => {
+    const tpl = pool.template;
+    if (!tpl || pool.insts.length === 0) return;
+    const maxDim = Math.max(tpl.sizeX, tpl.sizeY, tpl.sizeZ);
+    const maxHoriz = Math.max(tpl.sizeX, tpl.sizeZ);
+    let activeCount = 0;
+
+    for (let i = 0; i < pool.placements.length; i++) {
+      const p = pool.placements[i];
+      const dx = p.x - cx;
+      const dz = p.z - cz;
+      if (dx * dx + dz * dz > radiusSq) continue;
+
+      let appliedScale = 1;
+      if (Number.isFinite(tpl.sizeY) && tpl.sizeY > 1e-5 && Number.isFinite(p.targetHeight) && p.targetHeight > 0) {
+        let scale = p.targetHeight / tpl.sizeY;
+        if (p.maxExtent && p.maxExtent > 0 && maxDim > 1e-5) {
+          scale = Math.min(scale, p.maxExtent / maxDim);
+        } else if (maxHoriz > tpl.sizeY * 2.8) {
+          scale = Math.min(scale, (p.targetHeight * 2.2) / maxHoriz);
+        }
+        appliedScale = scale;
+      }
+
+      decorPoolDummy.position.set(p.x, p.y - tpl.minY * appliedScale, p.z);
+      decorPoolDummy.rotation.set(0, p.rotY, 0);
+      decorPoolDummy.scale.setScalar(appliedScale);
+      decorPoolDummy.updateMatrix();
+
+      for (let pi = 0; pi < pool.insts.length; pi++) {
+        const entry = pool.insts[pi];
+        decorPoolPartMat.multiplyMatrices(decorPoolDummy.matrix, entry.localMatrix);
+        entry.mesh.setMatrixAt(activeCount, decorPoolPartMat);
+      }
+      activeCount++;
+    }
+
+    for (let pi = 0; pi < pool.insts.length; pi++) {
+      const im = pool.insts[pi].mesh;
+      im.count = activeCount;
+      im.visible = activeCount > 0;
+      if (activeCount > 0) {
+        im.instanceMatrix.needsUpdate = true;
+        if (typeof im.computeBoundingSphere === 'function') {
+          im.computeBoundingSphere();
+          im.frustumCulled = Boolean(im.boundingSphere && Number.isFinite(im.boundingSphere.radius));
+        }
+      }
+    }
+  };
+
+  const updateDecorPools = (cx: number, cz: number, radiusSq: number, maxNewSlotLoads = 2): boolean => {
+    lastDecorSyncX = cx;
+    lastDecorSyncZ = cz;
+    lastDecorSyncSq = radiusSq;
+    let startedLoads = 0;
+    let hasUnloadedInRange = false;
+
+    for (let i = 0; i < decorSlotPools.length; i++) {
+      const pool = decorSlotPools[i];
+      if (pool.loaded) {
+        if (pool.insts.length > 0) {
+          syncDecorPoolInstances(pool, cx, cz, radiusSq);
+        }
+        continue;
+      }
+      if (pool.loading) continue;
+
+      let anyInRange = false;
+      for (let j = 0; j < pool.placements.length; j++) {
+        const p = pool.placements[j];
+        const dx = p.x - cx;
+        const dz = p.z - cz;
+        if (dx * dx + dz * dz <= radiusSq) {
+          anyInRange = true;
+          break;
+        }
+      }
+      if (!anyInRange) continue;
+
+      if (startedLoads >= maxNewSlotLoads) {
+        hasUnloadedInRange = true;
+        continue;
+      }
+
+      pool.loading = true;
+      startedLoads++;
+      void getStaticGlbInstancingTemplate(pool.slot).then((tpl) => {
+        pool.loading = false;
+        pool.loaded = true;
+        if (!tpl) return;
+        pool.template = tpl;
+        for (let pi = 0; pi < tpl.parts.length; pi++) {
+          const part = tpl.parts[pi];
+          const im = new THREE.InstancedMesh(part.geometry, part.material, pool.placements.length);
+          im.castShadow = false;
+          im.receiveShadow = false;
+          im.count = 0;
+          im.visible = false;
+          im.userData.noBatch = true;
+          im.userData.__isGlbModel = true;
+          group.add(im);
+          pool.insts.push({ mesh: im, localMatrix: part.localMatrix });
+        }
+        syncDecorPoolInstances(pool, lastDecorSyncX, lastDecorSyncZ, lastDecorSyncSq);
+      });
+    }
+    return hasUnloadedInRange;
+  };
 
   // Attach real sculpted CC0 gothic wrought-iron torches (prop_gothic_torch.glb) onto all 15 Lake Aleister pier ends!
   for (const [ptx, ptz] of pierTorchAnchors) {
-    const ptGroup = new THREE.Group();
-    ptGroup.position.set(ptx, 0.45, ptz);
-    ptGroup.userData.noBatch = true;
-    ptGroup.visible = false;
-    lakeBorderGroup.add(ptGroup);
-    lazyDecorNodes.push({
-      group: ptGroup,
+    addDecorPlacement('prop_gothic_torch', {
       x: ptx,
+      y: 0.45,
       z: ptz,
-      slot: 'prop_gothic_torch',
-      targetHeight: 2.15,
-      loaded: false
+      rotY: 0,
+      targetHeight: 2.15
     });
   }
 
-  // (viii-b) Victorian Gothic Candle Streetlamps across ALL Expanded Toronno Avenues (alternating preloaded GLB silhouettes!)
-  // Both streetlamp.glb and streetlamp_2.glb are preloaded in ESSENTIAL_PRELOAD_SLOTS — zero boxy/cylinder placeholder meshes!
+  // (viii-b) Victorian Gothic Candle Streetlamps across ALL Expanded Toronno Avenues (instanced GLBs!)
   const lampPositions: [number, number][] = [];
   const pushUniqueLamp = (arr: [number, number][], lx: number, lz: number): void => {
     if (overlapsAnyCollider(lx, lz, 1.5)) return;
@@ -1921,32 +2067,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   }
   lampPositions.forEach(([lx, lz], idx) => {
-    const lampHolder = new THREE.Group();
-    lampHolder.position.set(lx, 0, lz);
-    lampHolder.rotation.y = (idx % 4) * (Math.PI * 0.5);
-    lampHolder.userData.noBatch = true;
-    const lampSlot: ModelSlotId = idx % 2 === 0 ? 'streetlamp' : 'streetlamp_2';
-    const dxS = lx - PLAYER_START_POS.x;
-    const dzS = lz - PLAYER_START_POS.z;
-    if (dxS * dxS + dzS * dzS <= 76 * 76) {
-      void tryAttachGlbModel(lampSlot, lampHolder, { targetHeight: 5.0, hideFallbackChildren: true });
-      group.add(lampHolder);
-      heroDecorNodes.push({ group: lampHolder, x: lx, z: lz });
-    } else {
-      lampHolder.visible = false;
-      group.add(lampHolder);
-      lazyDecorNodes.push({
-        group: lampHolder,
-        x: lx,
-        z: lz,
-        slot: lampSlot,
-        targetHeight: 5.0,
-        loaded: false
-      });
-    }
+    addDecorPlacement(idx % 2 === 0 ? 'streetlamp' : 'streetlamp_2', {
+      x: lx,
+      y: 0,
+      z: lz,
+      rotY: (idx % 4) * (Math.PI * 0.5),
+      targetHeight: 5.0
+    });
   });
 
-  // Outer-Ring Gothic Streetlamps across expanded 720x442m perimeter wards (lazy-streamed Victorian streetlamp GLBs on approach!)
+  // Outer-Ring Gothic Streetlamps across expanded 720x442m perimeter wards (instanced Victorian streetlamp GLBs on approach!)
   const outerLampPositions: [number, number][] = [];
   for (let z = -282; z <= 128; z += 30) {
     for (const lx of [-342, -300, -254, -202, 202, 250, 300, 342]) {
@@ -1959,19 +2089,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   }
   outerLampPositions.forEach(([lx, lz], idx) => {
-    const outerLampHolder = new THREE.Group();
-    outerLampHolder.position.set(lx, 0, lz);
-    outerLampHolder.rotation.y = (idx % 4) * (Math.PI * 0.5);
-    outerLampHolder.userData.noBatch = true;
-    outerLampHolder.visible = false;
-    group.add(outerLampHolder);
-    lazyDecorNodes.push({
-      group: outerLampHolder,
+    addDecorPlacement(idx % 2 === 0 ? 'streetlamp' : 'streetlamp_2', {
       x: lx,
+      y: 0,
       z: lz,
-      slot: idx % 2 === 0 ? 'streetlamp' : 'streetlamp_2',
-      targetHeight: 5.0,
-      loaded: false
+      rotY: (idx % 4) * (Math.PI * 0.5),
+      targetHeight: 5.0
     });
   });
 
@@ -1999,49 +2122,119 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   );
   group.add(lampHaloPoints);
 
-  // (viii-c) Soft Low-Lying Nocturnal Mist Ribbons drifting lazily across expanded 640x392m streets, Humber/High Park & Bluffs Ravine
+  // (viii-c) Soft Low-Lying Nocturnal Mist Ribbons collapsed into 1 GPU-billboard InstancedMesh (saves 20-80 Sprite draws!)
   const mistGroup = new THREE.Group();
-  const mistSprites: { sprite: THREE.Sprite; baseX: number; phase: number; speed: number }[] = [];
-  const mistMat = new THREE.SpriteMaterial({
-    map: glowTexture,
-    color: 0x6b2842,
-    transparent: true,
-    opacity: 0.16,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-  });
-  const borderMistMat = new THREE.SpriteMaterial({
-    map: glowTexture,
-    color: 0x523468,
-    transparent: true,
-    opacity: 0.22,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-  });
+  const MIST_TOTAL_COUNT = 80;
+  const mistBasePos = new Float32Array(MIST_TOTAL_COUNT * 3);
+  const mistScales = new Float32Array(MIST_TOTAL_COUNT * 2);
+  const mistMotions = new Float32Array(MIST_TOTAL_COUNT * 3);
+  let mistIdx = 0;
   for (let i = 0; i < 48; i++) {
-    const sp = new THREE.Sprite(mistMat);
     const mx = -328 + ((i * 89) % 656);
     const mz = -276 + ((i * 97) % 404);
-    sp.position.set(mx, 1.2 + (i % 3) * 0.6, mz);
-    sp.scale.set(22 + (i % 4) * 5, 4.8 + (i % 3) * 1.2, 1);
-    mistGroup.add(sp);
-    mistSprites.push({ sprite: sp, baseX: mx, phase: i * 1.13, speed: 0.25 + (i % 4) * 0.08 });
+    mistBasePos[mistIdx * 3] = mx;
+    mistBasePos[mistIdx * 3 + 1] = 1.2 + (i % 3) * 0.6;
+    mistBasePos[mistIdx * 3 + 2] = mz;
+    mistScales[mistIdx * 2] = 22 + (i % 4) * 5;
+    mistScales[mistIdx * 2 + 1] = 4.8 + (i % 3) * 1.2;
+    mistMotions[mistIdx * 3] = i * 1.13;
+    mistMotions[mistIdx * 3 + 1] = 0.25 + (i % 4) * 0.08;
+    mistMotions[mistIdx * 3 + 2] = 0;
+    mistIdx++;
   }
-  // Extra lush mist hovering inside the Eastern Bluffs/Beaches Ravine & Western Humber/High Park Woods
   for (let i = 0; i < 16; i++) {
     const rz = -274 + i * 26;
-    const spEast = new THREE.Sprite(borderMistMat);
-    spEast.position.set(338 + (i % 3) * 4, 3.2 + (i % 3) * 1.4, rz);
-    spEast.scale.set(28, 9.5, 1);
-    mistGroup.add(spEast);
-    mistSprites.push({ sprite: spEast, baseX: spEast.position.x, phase: i * 0.9, speed: 0.2 });
+    mistBasePos[mistIdx * 3] = 338 + (i % 3) * 4;
+    mistBasePos[mistIdx * 3 + 1] = 3.2 + (i % 3) * 1.4;
+    mistBasePos[mistIdx * 3 + 2] = rz;
+    mistScales[mistIdx * 2] = 28;
+    mistScales[mistIdx * 2 + 1] = 9.5;
+    mistMotions[mistIdx * 3] = i * 0.9;
+    mistMotions[mistIdx * 3 + 1] = 0.2;
+    mistMotions[mistIdx * 3 + 2] = 1;
+    mistIdx++;
 
-    const spWest = new THREE.Sprite(borderMistMat);
-    spWest.position.set(-338 - (i % 3) * 4, 2.2 + (i % 2) * 1.2, rz);
-    spWest.scale.set(24, 7.2, 1);
-    mistGroup.add(spWest);
-    mistSprites.push({ sprite: spWest, baseX: spWest.position.x, phase: i * 1.4, speed: 0.18 });
+    mistBasePos[mistIdx * 3] = -338 - (i % 3) * 4;
+    mistBasePos[mistIdx * 3 + 1] = 2.2 + (i % 2) * 1.2;
+    mistBasePos[mistIdx * 3 + 2] = rz;
+    mistScales[mistIdx * 2] = 24;
+    mistScales[mistIdx * 2 + 1] = 7.2;
+    mistMotions[mistIdx * 3] = i * 1.4;
+    mistMotions[mistIdx * 3 + 1] = 0.18;
+    mistMotions[mistIdx * 3 + 2] = 1;
+    mistIdx++;
   }
+  const mistGeo = new THREE.PlaneGeometry(1, 1);
+  mistGeo.setAttribute('aBasePos', new THREE.InstancedBufferAttribute(mistBasePos, 3));
+  mistGeo.setAttribute('aScale', new THREE.InstancedBufferAttribute(mistScales, 2));
+  mistGeo.setAttribute('aMotion', new THREE.InstancedBufferAttribute(mistMotions, 3));
+  const mistShaderMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uPlayerPos: { value: new THREE.Vector2(PLAYER_START_POS.x, PLAYER_START_POS.z) },
+      uMap: { value: glowTexture },
+      uMistColor: { value: new THREE.Color(0x6b2842) },
+      uBorderColor: { value: new THREE.Color(0x523468) },
+      uMistOpacity: { value: 0.11 },
+      uBorderOpacity: { value: 0.16 }
+    },
+    vertexShader: `
+      attribute vec3 aBasePos;
+      attribute vec2 aScale;
+      attribute vec3 aMotion;
+      uniform float uTime;
+      uniform vec2 uPlayerPos;
+      uniform vec3 uMistColor;
+      uniform vec3 uBorderColor;
+      uniform float uMistOpacity;
+      uniform float uBorderOpacity;
+      varying vec2 vUv;
+      varying vec3 vColor;
+      varying float vOpacity;
+      void main() {
+        vUv = uv;
+        float dx = aBasePos.x - uPlayerPos.x;
+        float dz = aBasePos.z - uPlayerPos.y;
+        float distSq = dx * dx + dz * dz;
+        float fade = 1.0 - smoothstep(9600.0, 13225.0, distSq);
+        vec3 worldCenter = vec3(
+          aBasePos.x + sin(uTime * aMotion.y + aMotion.x) * 4.5,
+          aBasePos.y,
+          aBasePos.z
+        );
+        vec4 mvCenter = modelViewMatrix * vec4(worldCenter, 1.0);
+        mvCenter.xy += position.xy * aScale * step(0.005, fade);
+        vColor = mix(uMistColor, uBorderColor, aMotion.z);
+        vOpacity = mix(uMistOpacity, uBorderOpacity, aMotion.z) * fade;
+        gl_Position = projectionMatrix * mvCenter;
+      }
+    `,
+    fragmentShader: `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
+      uniform sampler2D uMap;
+      varying vec2 vUv;
+      varying vec3 vColor;
+      varying float vOpacity;
+      void main() {
+        vec4 texel = texture2D(uMap, vUv);
+        float alpha = texel.a * vOpacity;
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(vColor * texel.rgb, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const mistInst = new THREE.InstancedMesh(mistGeo, mistShaderMat, MIST_TOTAL_COUNT);
+  mistInst.frustumCulled = false;
+  mistGroup.add(mistInst);
   group.add(mistGroup);
 
   // (ix) Single Warm Roving Candle Point Light (cuts dynamic PBR light-loop cost by 75% on Firefox!)
@@ -2409,16 +2602,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     if (isInsideTorontoPark(x, z, 0.8)) return false;
 
     const alleyGap = 0.65;
-    for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
-      if (
-        x + halfW + alleyGap > c.minX &&
-        x - halfW - alleyGap < c.maxX &&
-        z + halfD + alleyGap > c.minZ &&
-        z - halfD - alleyGap < c.maxZ
-      ) {
-        return false;
-      }
+    if (
+      overlapsColliderGridBox(
+        x - halfW - alleyGap,
+        x + halfW + alleyGap,
+        z - halfD - alleyGap,
+        z + halfD + alleyGap
+      )
+    ) {
+      return false;
     }
     for (let i = 0; i < doorPortals.length; i++) {
       const dp = doorPortals[i];
@@ -2686,7 +2878,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       minZ: placedZ - halfFoot,
       maxZ: placedZ + halfFoot
     };
-    colliders.push(lmCollider);
+    addCollider(lmCollider);
     outerDistrictGlbNodes.push({
       group: lmGroup,
       x: placedX,
@@ -2878,7 +3070,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         roofColorHex,
         useGableRoof
       });
-      colliders.push({
+      addCollider({
         minX: x - w / 2 - 0.4,
         maxX: x + w / 2 + 0.4,
         minZ: z - d / 2 - 0.4,
@@ -2924,88 +3116,46 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const industrialNightTex = createNocturnalDistrictFacadeTexture('industrial');
   const limestoneNightTex = createNocturnalDistrictFacadeTexture('limestone');
 
-  const finTowerMat = createAmbientCGMaterial({
-    assetId: 'Rock030',
-    tintHex: 0xd0d4e6,
-    roughness: 0.52,
-    metalness: 0.38,
-    repeatX: 1,
-    repeatY: 3,
-    normalScale: 0.85,
-    preserveExistingMap: true,
-    existingMap: finNightTex,
+  const finTowerMat = new THREE.MeshLambertMaterial({
+    color: 0x74728f,
+    map: finNightTex,
+    emissive: 0xc2d6f0,
     emissiveMap: finNightTex,
-    emissiveHex: 0xc2d6f0,
     emissiveIntensity: 0.44
   });
-  const garmentLoftMat = createAmbientCGMaterial({
-    assetId: 'Bricks075A',
-    tintHex: 0xd6c6be,
-    roughness: 0.8,
-    metalness: 0.12,
-    repeatX: 1,
-    repeatY: 2,
-    normalScale: 1.0,
-    preserveExistingMap: true,
-    existingMap: garmentNightTex,
+  const garmentLoftMat = new THREE.MeshLambertMaterial({
+    color: 0xd6c6be,
+    map: garmentNightTex,
+    emissive: 0xe8b878,
     emissiveMap: garmentNightTex,
-    emissiveHex: 0xe8b878,
     emissiveIntensity: 0.4
   });
-  const storefrontMat = createAmbientCGMaterial({
-    assetId: 'Bricks059',
-    tintHex: 0xdcd0c8,
-    roughness: 0.8,
-    metalness: 0.14,
-    repeatX: 1,
-    repeatY: 1,
-    normalScale: 0.95,
-    preserveExistingMap: true,
-    existingMap: storefrontNightTex,
+  const storefrontMat = new THREE.MeshLambertMaterial({
+    color: 0x7b707c,
+    map: storefrontNightTex,
+    emissive: 0xebb472,
     emissiveMap: storefrontNightTex,
-    emissiveHex: 0xebb472,
     emissiveIntensity: 0.42
   });
-  const victorianHouseMat = createAmbientCGMaterial({
-    assetId: 'StoneWall016',
-    tintHex: 0xd8d2dc,
-    roughness: 0.82,
-    metalness: 0.12,
-    repeatX: 1,
-    repeatY: 1,
-    normalScale: 0.95,
-    preserveExistingMap: true,
-    existingMap: victorianNightTex,
+  const victorianHouseMat = new THREE.MeshLambertMaterial({
+    color: 0x797188,
+    map: victorianNightTex,
+    emissive: 0xdca86c,
     emissiveMap: victorianNightTex,
-    emissiveHex: 0xdca86c,
     emissiveIntensity: 0.36
   });
-  const industrialMillMat = createAmbientCGMaterial({
-    assetId: 'Bricks075A',
-    tintHex: 0xd2bab0,
-    roughness: 0.86,
-    metalness: 0.1,
-    repeatX: 2,
-    repeatY: 1,
-    normalScale: 1.05,
-    preserveExistingMap: true,
-    existingMap: industrialNightTex,
+  const industrialMillMat = new THREE.MeshLambertMaterial({
+    color: 0xd2bab0,
+    map: industrialNightTex,
+    emissive: 0xd99254,
     emissiveMap: industrialNightTex,
-    emissiveHex: 0xd99254,
     emissiveIntensity: 0.34
   });
-  const limestoneBlockMat = createAmbientCGMaterial({
-    assetId: 'Facade001',
-    tintHex: 0xd8d6e4,
-    roughness: 0.68,
-    metalness: 0.18,
-    repeatX: 1,
-    repeatY: 2,
-    normalScale: 0.95,
-    preserveExistingMap: true,
-    existingMap: limestoneNightTex,
+  const limestoneBlockMat = new THREE.MeshLambertMaterial({
+    color: 0x79748d,
+    map: limestoneNightTex,
+    emissive: 0xdcc488,
     emissiveMap: limestoneNightTex,
-    emissiveHex: 0xdcc488,
     emissiveIntensity: 0.4
   });
   gothicMaterials.push(
@@ -3052,7 +3202,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
       inst.setColorAt(i, blockTintColor.setHex(b.colorHex));
-      cutawayInstances.push({ inst, index: i, x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, cut: false, ghostSlot: -1 });
+      addCutawayInstance({ inst, index: i, x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, cut: false, ghostSlot: -1 });
     });
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
@@ -3201,7 +3351,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Family 6 Detail: University Ave / Bloor / Yorkville / St. Lawrence Dark Copper-Verdigris Hipped Roofs
   const limeSpecs = cityBlocksByFamily.limestone;
-  const limeCopperRoofInst = new THREE.InstancedMesh(blockHippedGeo, patinaCopperMat, Math.max(1, limeSpecs.length));
+  const limeCopperRoofMat = createFastAmbientCGLambert('Copper003', 0x24423b, 2, 2);
+  const limeCopperRoofInst = new THREE.InstancedMesh(blockHippedGeo, limeCopperRoofMat, Math.max(1, limeSpecs.length));
   limeCopperRoofInst.count = limeSpecs.length;
   limeSpecs.forEach((b, i) => {
     dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
@@ -3397,22 +3548,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   }
 
-  // Build Real Wrought-Iron & Timber Park Benches via distance-culled lazy-streamed bench.glb!
+  // Build Real Wrought-Iron & Timber Park Benches via distance-culled GPU-Instanced bench.glb!
   benchSpecs.forEach((b) => {
-    const benchHolder = new THREE.Group();
-    benchHolder.position.set(b.x, 0, b.z);
-    benchHolder.rotation.y = b.rotY;
-    benchHolder.userData.noBatch = true;
-    benchHolder.visible = false;
-    group.add(benchHolder);
-    lazyDecorNodes.push({
-      group: benchHolder,
+    addDecorPlacement('bench', {
       x: b.x,
+      y: 0,
       z: b.z,
-      slot: 'bench',
+      rotY: b.rotY,
       targetHeight: 1.08,
-      maxExtent: 2.35,
-      loaded: false
+      maxExtent: 2.35
     });
   });
 
@@ -3435,16 +3579,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   bikeRingInst.instanceMatrix.needsUpdate = true;
   group.add(bikePostInst, bikeRingInst);
 
-  // Build Instanced Glowing Newspaper Boxes (2 draw calls: textured weathered metal box + warm backlit display pane!)
-  const newsBoxMat = createAmbientCGMaterial({
-    assetId: 'Copper003',
-    tintHex: 0xb8b2ac,
-    roughness: 0.52,
-    metalness: 0.36,
-    repeatX: 1,
-    repeatY: 1,
-    normalScale: 0.7
-  });
+  // Build Instanced Glowing Newspaper Boxes (2 draw calls: fast weathered metal box + warm backlit display pane!)
+  const newsBoxMat = createFastAmbientCGLambert('Copper003', 0xb8b2ac, 1, 1);
   const newsBoxInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 1.18, 0.62), newsBoxMat, newsBoxSpecs.length);
   const newsGlassInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.42, 0.66), warmAmberGlowMat, newsBoxSpecs.length);
   const tmpColor = new THREE.Color();
@@ -3617,33 +3753,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   for (let i = 0; i < heroCandleSpots.length; i++) {
     const hc = heroCandleSpots[i];
-    const candleHolder = new THREE.Group();
-    candleHolder.position.set(hc.x, 0, hc.z);
-    candleHolder.rotation.y = (i * 1.37) % (Math.PI * 2);
-    candleHolder.userData.noBatch = true;
-    const dxS = hc.x - PLAYER_START_POS.x;
-    const dzS = hc.z - PLAYER_START_POS.z;
-    if (dxS * dxS + dzS * dzS <= 82 * 82) {
-      void tryAttachGlbModel(hc.slot, candleHolder, {
-        targetHeight: hc.h,
-        maxExtent: hc.h * 1.28,
-        hideFallbackChildren: true
-      });
-      group.add(candleHolder);
-      heroDecorNodes.push({ group: candleHolder, x: hc.x, z: hc.z });
-    } else {
-      candleHolder.visible = false;
-      group.add(candleHolder);
-      lazyDecorNodes.push({
-        group: candleHolder,
-        x: hc.x,
-        z: hc.z,
-        slot: hc.slot,
-        targetHeight: hc.h,
-        maxExtent: hc.h * 1.28,
-        loaded: false
-      });
-    }
+    addDecorPlacement(hc.slot, {
+      x: hc.x,
+      y: 0,
+      z: hc.z,
+      rotY: (i * 1.37) % (Math.PI * 2),
+      targetHeight: hc.h,
+      maxExtent: hc.h * 1.28
+    });
   }
 
   // Subtle warm amber flame glow points hovering cleanly at each ornate candle's wick height (1 draw call total!)
@@ -3670,20 +3787,60 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   candleGroup.add(candleHalos);
   group.add(candleGroup);
 
-  // 5. AUTHENTIC CROWLEY & HERMETIC LINE-ART FLOOR SIGILS ALL OVER THE CITY!
+  // 5. AUTHENTIC CROWLEY & HISTORICAL OCCULT LINE-ART FLOOR SIGILS ALL OVER THE CITY!
+  // Pack all 28 stylized 512px occult sigils into a single dynamic atlas (1 draw call + 1 GPU texture!)
   const sigilGroup = new THREE.Group();
-  const sigilMats = CROWLEY_FLOOR_SIGIL_CATALOG.map(
-    (meta) =>
-      new THREE.MeshBasicMaterial({
-        map: createCrowleyFloorSigilTexture(meta.id, meta.defaultColorHex),
-        transparent: true,
-        opacity: 0.76,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      })
-  );
-  const sharedSigilPlaneGeo = new THREE.PlaneGeometry(1, 1);
+  const sigilAtlasCols = 4;
+  const sigilAtlasRows = Math.max(4, Math.ceil(CROWLEY_FLOOR_SIGIL_CATALOG.length / sigilAtlasCols));
+  const sigilCellSize = 256;
+  const sigilAtlasCanvas = document.createElement('canvas');
+  sigilAtlasCanvas.width = sigilAtlasCols * sigilCellSize;
+  sigilAtlasCanvas.height = sigilAtlasRows * sigilCellSize;
+  const sigilAtlasCtx = sigilAtlasCanvas.getContext('2d');
+  const sigilTileGeos: THREE.PlaneGeometry[] = CROWLEY_FLOOR_SIGIL_CATALOG.map((meta, idx) => {
+    const srcTex = createCrowleyFloorSigilTexture(meta.id, meta.defaultColorHex);
+    const col = idx % sigilAtlasCols;
+    const row = Math.floor(idx / sigilAtlasCols);
+    if (sigilAtlasCtx && typeof sigilAtlasCtx.drawImage === 'function' && srcTex.image) {
+      sigilAtlasCtx.drawImage(
+        srcTex.image as CanvasImageSource,
+        col * sigilCellSize,
+        row * sigilCellSize,
+        sigilCellSize,
+        sigilCellSize
+      );
+    }
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const uvAttr = geo.getAttribute('uv');
+    const pad = 0.002;
+    const u0 = col / sigilAtlasCols + pad;
+    const u1 = (col + 1) / sigilAtlasCols - pad;
+    const v1 = 1 - row / sigilAtlasRows - pad;
+    const v0 = 1 - (row + 1) / sigilAtlasRows + pad;
+    for (let vi = 0; vi < uvAttr.count; vi++) {
+      uvAttr.setXY(
+        vi,
+        u0 + uvAttr.getX(vi) * (u1 - u0),
+        v0 + uvAttr.getY(vi) * (v1 - v0)
+      );
+    }
+    uvAttr.needsUpdate = true;
+    return geo;
+  });
+  const sigilAtlasTex = new THREE.CanvasTexture(sigilAtlasCanvas);
+  sigilAtlasTex.colorSpace = THREE.SRGBColorSpace;
+  sigilAtlasTex.generateMipmaps = true;
+  sigilAtlasTex.minFilter = THREE.LinearMipmapLinearFilter;
+  sigilAtlasTex.magFilter = THREE.LinearFilter;
+  sigilAtlasTex.needsUpdate = true;
+  const sigilAtlasMat = new THREE.MeshBasicMaterial({
+    map: sigilAtlasTex,
+    transparent: true,
+    opacity: 0.76,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
 
   const sigilCoords: [number, number, number][] = [
     [-56, 50, 5.5], [-56, 24, 5.0], [-56, -4, 5.0], [-20, 76, 6.2], [-20, 50, 5.5],
@@ -3698,7 +3855,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     [196, 120, 6.8], [-20, 120, 7.0], [-248, 120, 6.8], [-336, 102, 7.0]
   ];
   sigilCoords.forEach(([sx, sz, size], idx) => {
-    const plane = new THREE.Mesh(sharedSigilPlaneGeo, sigilMats[idx % sigilMats.length]);
+    const plane = new THREE.Mesh(sigilTileGeos[idx % sigilTileGeos.length], sigilAtlasMat);
     plane.scale.set(size, size, 1);
     plane.rotation.x = -Math.PI / 2;
     plane.position.set(sx, 0.06, sz);
@@ -3745,22 +3902,86 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   for (const side of [-1, 1]) {
     const sx = TREE_OF_LIFE_POS.x + side * 9.8;
     const sz = TREE_OF_LIFE_POS.z - 6.4;
-    const statueHolder = new THREE.Group();
-    statueHolder.position.set(sx, 0, sz);
-    statueHolder.rotation.y = side < 0 ? Math.PI * 0.22 : -Math.PI * 0.22;
-    statueHolder.userData.noBatch = true;
-    statueHolder.visible = false;
-    group.add(statueHolder);
-    lazyDecorNodes.push({
-      group: statueHolder,
+    addDecorPlacement('prop_gothic_statue', {
       x: sx,
+      y: 0,
       z: sz,
-      slot: 'prop_gothic_statue',
+      rotY: side < 0 ? Math.PI * 0.22 : -Math.PI * 0.22,
       targetHeight: 3.4,
-      maxExtent: 3.5,
-      loaded: false
+      maxExtent: 3.5
     });
   }
+
+  // Shared GPU-driven particle shader helper (zero per-frame CPU bufferSubData uploads!)
+  const createGpuParticleMaterial = (opts: {
+    colorHex: number;
+    size: number;
+    opacity: number;
+    minY: number;
+    maxY: number;
+    map?: THREE.Texture;
+    additive?: boolean;
+  }): THREE.ShaderMaterial => {
+    const heightRange = Math.max(0.5, opts.maxY - opts.minY);
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uColor: { value: new THREE.Color(opts.colorHex) },
+        uPointSize: { value: opts.size },
+        uOpacity: { value: opts.opacity },
+        uMinY: { value: opts.minY },
+        uHeight: { value: heightRange },
+        uMap: { value: opts.map ?? null },
+        uHasMap: { value: opts.map ? 1.0 : 0.0 }
+      },
+      vertexShader: `
+        attribute float aSpeed;
+        uniform float uTime;
+        uniform float uPointSize;
+        uniform float uMinY;
+        uniform float uHeight;
+        varying float vEdgeFade;
+        void main() {
+          vec3 p = position;
+          float raw = (p.y - uMinY) + uTime * aSpeed;
+          p.y = uMinY + mod(mod(raw, uHeight) + uHeight, uHeight);
+          float frac = (p.y - uMinY) / uHeight;
+          vEdgeFade = smoothstep(0.0, 0.06, frac) * (1.0 - smoothstep(0.88, 1.0, frac));
+          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = clamp(uPointSize * (720.0 / max(1.0, -mvPos.z)), 1.5, 56.0);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        uniform sampler2D uMap;
+        uniform float uHasMap;
+        varying float vEdgeFade;
+        void main() {
+          float alpha = uOpacity * vEdgeFade;
+          vec3 col = uColor;
+          if (uHasMap > 0.5) {
+            vec4 texel = texture2D(uMap, gl_PointCoord);
+            col *= texel.rgb;
+            alpha *= texel.a;
+          }
+          if (alpha < 0.004) discard;
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+      transparent: true,
+      blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      depthWrite: false
+    });
+  };
 
   // Dynamic growing Tree core (scales from tiny glowing sprout to colossal 48-unit sky monument!)
   const growingTree = new THREE.Group();
@@ -3990,30 +4211,31 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   growingTree.add(canopy, ketherCrown);
   sephRings.push(ketherCrown);
 
-  // Ascending Golden Qabalistic Path Sparks climbing the Tree of Life!
+  // Ascending Golden Qabalistic Path Sparks climbing the Tree of Life (GPU shader animated!)
   const treeSparkCount = 90;
   const treeSparkPos = new Float32Array(treeSparkCount * 3);
+  const treeSparkSpeeds = new Float32Array(treeSparkCount);
   for (let i = 0; i < treeSparkCount; i++) {
     const a = rand() * Math.PI * 2;
     const r = 1.5 + rand() * 8.5;
     treeSparkPos[i * 3] = Math.cos(a) * r;
     treeSparkPos[i * 3 + 1] = 2 + rand() * 46;
     treeSparkPos[i * 3 + 2] = Math.sin(a) * r;
+    treeSparkSpeeds[i] = 2.6 + (i % 5) * 0.6;
   }
   const treeSparkGeo = new THREE.BufferGeometry();
   treeSparkGeo.setAttribute('position', new THREE.BufferAttribute(treeSparkPos, 3));
-  const treeSparks = new THREE.Points(
-    treeSparkGeo,
-    new THREE.PointsMaterial({
-      map: glowTexture,
-      color: 0xffe488,
-      size: 2.2,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
+  treeSparkGeo.setAttribute('aSpeed', new THREE.BufferAttribute(treeSparkSpeeds, 1));
+  const treeSparkMat = createGpuParticleMaterial({
+    colorHex: 0xffe488,
+    size: 2.2,
+    opacity: 0.85,
+    minY: 2,
+    maxY: 48,
+    map: glowTexture,
+    additive: true
+  });
+  const treeSparks = new THREE.Points(treeSparkGeo, treeSparkMat);
   growingTree.add(treeSparks);
 
   group.add(treeMonument);
@@ -4122,6 +4344,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       collider.maxX = cx + halfW;
       collider.minZ = cz - halfD;
       collider.maxZ = cz + halfD;
+      indexColliderBox(collider);
     });
   };
   let bsSlotIdx = 0;
@@ -4138,7 +4361,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       minZ: bs.z - 2.4,
       maxZ: bs.z + 2.4
     };
-    colliders.push(bsCollider);
+    addCollider(bsCollider);
 
     const bsSlot = bookstoreGlbSlots[bsSlotIdx % bookstoreGlbSlots.length];
     const bsScale = bookstoreScaleBySlot[bsSlot] ?? { targetHeight: 10.4, maxExtent: 11.5 };
@@ -4174,15 +4397,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
 
   const produceNodes: { spec: ProduceShopSpec; mesh: THREE.Group }[] = [];
-  const produceMat = createAmbientCGMaterial({
-    assetId: 'WoodFloor040',
-    tintHex: 0x213b2c,
-    roughness: 0.78,
-    metalness: 0.08,
-    repeatX: 2,
-    repeatY: 2,
-    normalScale: 0.85
-  });
+  const produceMat = createFastAmbientCGLambert('WoodFloor040', 0x213b2c, 2, 2);
   const produceSpriteMat = new THREE.SpriteMaterial({
     map: glowTexture,
     color: 0x7be396,
@@ -4214,7 +4429,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       minZ: ps.z - 2.2,
       maxZ: ps.z + 2.2
     };
-    colliders.push(psCollider);
+    addCollider(psCollider);
 
     // Queen West grocer sits 4m south of the 501 Queen streetcar track, so use a slim gothic townhouse there!
     const psSlot: ModelSlotId =
@@ -4263,14 +4478,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   ];
   for (let i = 0; i < heroLampSpots.length; i++) {
     const [lx, lz] = heroLampSpots[i];
-    const lampHolder = new THREE.Group();
-    lampHolder.position.set(lx, 0, lz);
-    lampHolder.rotation.y = (i % 4) * (Math.PI * 0.5);
-    lampHolder.userData.noBatch = true;
-    const heroLampSlot: ModelSlotId = i % 2 === 0 ? 'streetlamp' : 'streetlamp_2';
-    void tryAttachGlbModel(heroLampSlot, lampHolder, { targetHeight: 4.8, hideFallbackChildren: true });
-    group.add(lampHolder);
-    heroDecorNodes.push({ group: lampHolder, x: lx, z: lz });
+    addDecorPlacement(i % 2 === 0 ? 'streetlamp' : 'streetlamp_2', {
+      x: lx,
+      y: 0,
+      z: lz,
+      rotY: (i % 4) * (Math.PI * 0.5),
+      targetHeight: 4.8
+    });
   }
   const immaculateLadyBenchGroup = new THREE.Group();
   immaculateLadyBenchGroup.position.set(IMMACULATE_LADY_BENCH_POS.x, 0, IMMACULATE_LADY_BENCH_POS.z);
@@ -4481,7 +4695,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   dillonBookstoreGroup.add(dillonShopShell, dillonWindowPane, dillonWindowGlow, dillonPortalRing);
   dillonBookstoreGroup.userData = { interactType: 'dillon_bookstore' };
   group.add(dillonBookstoreGroup);
-  colliders.push({
+  addCollider({
     minX: -66.5 - 4.1,
     maxX: -66.5 + 4.1,
     minZ: 62 - 4.1,
@@ -4535,7 +4749,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     pGroup.add(pShell);
     group.add(pGroup);
     occluderMeshes.push(pGroup);
-    colliders.push({
+    addCollider({
       minX: pb.x - pb.width * 0.45,
       maxX: pb.x + pb.width * 0.45,
       minZ: pb.z - pb.depth * 0.45,
@@ -4606,7 +4820,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     hGroup.add(hShell);
     group.add(hGroup);
     occluderMeshes.push(hGroup);
-    colliders.push({
+    addCollider({
       minX: nh.x - nh.width * 0.45,
       maxX: nh.x + nh.width * 0.45,
       minZ: nh.z - nh.depth * 0.45,
@@ -4866,27 +5080,29 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     secretEntityAnim.push({ spec: se, root: seGroup, visual, puck: puckMesh });
   }
 
-  // 6a6. LAKE ALEISTER GENTLE WEATHER DRIFT (smooth cross-fade between clear / mist / drizzle!)
+  // 6a6. LAKE ALEISTER GENTLE WEATHER DRIFT (GPU-animated falling drizzle — zero CPU bufferSubData uploads!)
   let weatherMode: ToronnoWeatherMode = 'clear';
   let drizzleBlend = 0;
   let mistBlend = 0;
   const drizzleCount = 240;
   const drizzlePositions = new Float32Array(drizzleCount * 3);
+  const drizzleSpeeds = new Float32Array(drizzleCount);
   for (let i = 0; i < drizzleCount; i++) {
     drizzlePositions[i * 3] = (rand() - 0.5) * 64;
-    drizzlePositions[i * 3 + 1] = 1 + rand() * 24;
+    drizzlePositions[i * 3 + 1] = 0.4 + rand() * 23.6;
     drizzlePositions[i * 3 + 2] = (rand() - 0.5) * 64;
+    drizzleSpeeds[i] = -(11.5 + (i % 4) * 1.8);
   }
   const drizzleGeo = new THREE.BufferGeometry();
-  const drizzlePosAttr = new THREE.BufferAttribute(drizzlePositions, 3);
-  drizzlePosAttr.setUsage(THREE.DynamicDrawUsage);
-  drizzleGeo.setAttribute('position', drizzlePosAttr);
-  const drizzleMat = new THREE.PointsMaterial({
-    color: 0xb8cde0,
+  drizzleGeo.setAttribute('position', new THREE.BufferAttribute(drizzlePositions, 3));
+  drizzleGeo.setAttribute('aSpeed', new THREE.BufferAttribute(drizzleSpeeds, 1));
+  const drizzleMat = createGpuParticleMaterial({
+    colorHex: 0xb8cde0,
     size: 0.34,
-    transparent: true,
     opacity: 0,
-    depthWrite: false
+    minY: 0.4,
+    maxY: 24.0,
+    additive: false
   });
   const drizzlePoints = new THREE.Points(drizzleGeo, drizzleMat);
   drizzlePoints.visible = false;
@@ -5465,34 +5681,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   for (let i = 0; i < variedTreeSpecs.length; i++) {
     const t = variedTreeSpecs[i];
-    const treeHolder = new THREE.Group();
-    treeHolder.position.set(t.x, 0, t.z);
-    treeHolder.rotation.y = t.rotY;
-    treeHolder.userData.noBatch = true;
     const targetH = TREE_BASE_HEIGHT[t.slot] * t.scaleMul;
-    const dxS = t.x - PLAYER_START_POS.x;
-    const dzS = t.z - PLAYER_START_POS.z;
-    if (dxS * dxS + dzS * dzS <= 82 * 82) {
-      void tryAttachGlbModel(t.slot, treeHolder, {
-        targetHeight: targetH,
-        maxExtent: targetH * 1.15,
-        hideFallbackChildren: true
-      });
-      group.add(treeHolder);
-      heroDecorNodes.push({ group: treeHolder, x: t.x, z: t.z });
-    } else {
-      treeHolder.visible = false;
-      group.add(treeHolder);
-      lazyDecorNodes.push({
-        group: treeHolder,
-        x: t.x,
-        z: t.z,
-        slot: t.slot,
-        targetHeight: targetH,
-        maxExtent: targetH * 1.15,
-        loaded: false
-      });
-    }
+    addDecorPlacement(t.slot, {
+      x: t.x,
+      y: 0,
+      z: t.z,
+      rotY: t.rotY,
+      targetHeight: targetH,
+      maxExtent: targetH * 1.15
+    });
   }
 
   // 6c. ACTIVE QUEST GOLDEN CANDLE-BEACON (Subtle vertical shimmer over target)
@@ -5546,24 +5743,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   moonHalo.scale.set(58, 58, 1);
   group.add(moonMesh, moonHalo);
 
-  // Drifting warm candle-sparks & romantic nocturnal incense motes across expanded 720x442m Toronno
+  // Drifting warm candle-sparks & romantic nocturnal incense motes across expanded 720x442m Toronno (GPU-animated!)
   const moteCount = 460;
   const motePos = new Float32Array(moteCount * 3);
+  const moteSpeeds = new Float32Array(moteCount);
   for (let i = 0; i < moteCount; i++) {
     motePos[i * 3] = (rand() - 0.5) * 680;
-    motePos[i * 3 + 1] = 0.8 + rand() * 24;
+    motePos[i * 3 + 1] = 0.8 + rand() * 25.2;
     motePos[i * 3 + 2] = -78 + (rand() - 0.5) * 420;
+    moteSpeeds[i] = 0.45 + (i % 5) * 0.14;
   }
   const moteGeo = new THREE.BufferGeometry();
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
-  const moteMat = new THREE.PointsMaterial({
-    map: glowTexture,
-    color: 0xffbe64,
+  moteGeo.setAttribute('aSpeed', new THREE.BufferAttribute(moteSpeeds, 1));
+  const moteMat = createGpuParticleMaterial({
+    colorHex: 0xffbe64,
     size: 1.8,
-    transparent: true,
     opacity: 0.58,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
+    minY: 0.8,
+    maxY: 26.0,
+    map: glowTexture,
+    additive: true
   });
   const motes = new THREE.Points(moteGeo, moteMat);
   group.add(motes);
@@ -5581,24 +5781,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const stars = new THREE.Points(starGeo, starMat);
   group.add(stars);
 
-  // Fire & ember particle cloud (invisible until the 78-card conflagration!)
+  // Fire & ember particle cloud (invisible until the 78-card conflagration, GPU-animated!)
   const emberCount = 850;
   const emberPos = new Float32Array(emberCount * 3);
+  const emberSpeeds = new Float32Array(emberCount);
   for (let i = 0; i < emberCount; i++) {
     emberPos[i * 3] = (rand() - 0.5) * 680;
-    emberPos[i * 3 + 1] = rand() * 55;
+    emberPos[i * 3 + 1] = 0.5 + rand() * 67.5;
     emberPos[i * 3 + 2] = -78 + (rand() - 0.5) * 420;
+    emberSpeeds[i] = 11.0 + (i % 7) * 2.4;
   }
   const emberGeo = new THREE.BufferGeometry();
   emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
-  const emberMat = new THREE.PointsMaterial({
-    map: glowTexture,
-    color: 0xff5a1f,
+  emberGeo.setAttribute('aSpeed', new THREE.BufferAttribute(emberSpeeds, 1));
+  const emberMat = createGpuParticleMaterial({
+    colorHex: 0xff5a1f,
     size: 4.5,
-    transparent: true,
     opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
+    minY: 0.5,
+    maxY: 68.0,
+    map: glowTexture,
+    additive: true
   });
   const embers = new THREE.Points(emberGeo, emberMat);
   embers.visible = false;
@@ -5608,11 +5811,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   let targetTreeScale = 0.08;
   let rippleAge = 10;
   let currentDaylight = 0;
-  let moteUpdateAccum = 0;
+  let lastBurnParam = Number.NaN;
+  let lastDaylightParam = Number.NaN;
+  let lastGothicIsDay: boolean | null = null;
   let ambientWorldAccum = 0;
   let lastDecorCullX = Number.NaN;
   let lastDecorCullZ = Number.NaN;
   let lastHighOrbitState = false;
+  let hasMoreLazyStream = false;
+  let lazyStreamCooldown = 0;
   let perfHouseCullDist = 130;
   let perfDecorCullDist = 116;
   let perfAmbientHz = 30;
@@ -5663,7 +5870,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   batchStaticSubtreeByMaterial(group, {
     skipObject: (obj) => protectedDynamicObjects.has(obj) || Boolean(obj.userData?.interactType)
   });
-  // Batch all 29 ground arcane sigil planes by material (29 draw calls -> 6 draw calls!)
+  // Batch all 41 ground arcane sigil planes by the single shared atlas material (12 draw calls -> 1 draw call!)
   batchStaticSubtreeByMaterial(sigilGroup);
   // Also batch all static gothic rooftop spires inside spireOnlyGroup (toggled cleanly at daytime finale)
   batchStaticSubtreeByMaterial(spireOnlyGroup, {
@@ -5679,60 +5886,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           (obj !== occ && protectedDynamicObjects.has(obj)) || Boolean(obj.userData?.interactType)
       });
     }
-  }
-
-  // Compute tight bounding spheres on all static InstancedMeshes so Three.js frustum-culls off-screen borders!
-  const staticInstancedMeshes: THREE.InstancedMesh[] = [
-    gardinerPierInst,
-    landmarkShaftInst,
-    landmarkCrownInst,
-    landmarkRingInst,
-    signpostPoleInst,
-    parkLawnInst,
-    pierInst,
-    pilingInst,
-    pierLanternInst,
-    islandPineInst,
-    finWallInst,
-    garmentWallInst,
-    storefrontWallInst,
-    victorianWallInst,
-    industrialWallInst,
-    limestoneWallInst,
-    blockCorniceInst,
-    finSetbackInst,
-    garmentTankInst,
-    storeMansardInst,
-    vicRoofInst,
-    vicTurretInst,
-    indRoofInst,
-    indStackInst,
-    limeCopperRoofInst,
-    blockChimneyInst,
-    curbInst,
-    bikePostInst,
-    bikeRingInst,
-    newsBoxInst,
-    newsGlassInst,
-    bollardShaftInst,
-    bollardCapInst,
-    escarpmentInst,
-    pineTrunkInst,
-    pineCrownInst,
-    viaductPierInst,
-    viaductArchInst,
-    viaductLampInst,
-    hpPicketInst,
-    hpPierInst,
-    hpCapInst,
-    hpLanternInst,
-    oakTrunkInst,
-    oakCrownInst,
-    birchTrunkInst,
-    birchCrownInst
-  ];
-  for (let i = 0; i < staticInstancedMeshes.length; i++) {
-    staticInstancedMeshes[i].computeBoundingSphere();
   }
 
   // Freeze world matrices on ALL static world objects (eliminates thousands of per-frame matrix recomputations!)
@@ -5758,8 +5911,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ...thelemaTorchFlames,
     ladyFlameInst,
     ...bargeGroups,
-    ...doorPortals.map((d) => d.mesh),
-    ...mistSprites.map((m) => m.sprite)
+    ...doorPortals.map((d) => d.mesh)
   ]);
   if (citadelHexagram) dynamicMatrixObjects.add(citadelHexagram);
   if (citadelIlluminationGroup) dynamicMatrixObjects.add(citadelIlluminationGroup);
@@ -5774,16 +5926,36 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
   freezeStaticMatrices(group, (obj) => dynamicMatrixObjects.has(obj));
 
-  // CRITICAL: Every InstancedMesh across the 720m × 442m city uses a tiny unit-box geometry at (0,0,0).
-  // Without computeBoundingSphere() + frustumCulled = false, Three.js culls ENTIRE building families
-  // (hundreds of buildings, roofs, trees, and props) the instant (0,0,0) leaves the camera frustum!
+  // Keep frustumCulled = false ONLY on dynamic/citywide cutaway or animated instanced batches;
+  // enable tight computed bounding spheres + frustumCulled = true on all static border & prop InstancedMeshes!
+  const unculledDynamicInsts = new Set<THREE.InstancedMesh>([
+    finWallInst,
+    garmentWallInst,
+    storefrontWallInst,
+    victorianWallInst,
+    industrialWallInst,
+    limestoneWallInst,
+    landmarkShaftInst,
+    ladyFlameInst,
+    sephRingInst,
+    sephOrbInst,
+    mistInst
+  ]);
+  if (citadelTorchFlameInst) unculledDynamicInsts.add(citadelTorchFlameInst);
+
   group.traverse((obj) => {
     if ((obj as THREE.InstancedMesh).isInstancedMesh) {
       const im = obj as THREE.InstancedMesh;
+      if (im.count === 0) {
+        im.visible = false;
+        im.frustumCulled = true;
+        return;
+      }
       if (typeof im.computeBoundingSphere === 'function') {
         im.computeBoundingSphere();
       }
-      im.frustumCulled = false;
+      const hasValidSphere = Boolean(im.boundingSphere && Number.isFinite(im.boundingSphere.radius));
+      im.frustumCulled = hasValidSphere && !unculledDynamicInsts.has(im);
     }
   });
 
@@ -5803,6 +5975,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     groundMesh,
     liquidMaterial,
     colliders,
+    queryCollidersNear,
     occluderMeshes,
     doorPortals,
     bookstoreNodes,
@@ -5933,16 +6106,24 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
     },
     setBurnAndDaylight(burn01: number, daylight01: number) {
+      if (
+        !Number.isNaN(lastBurnParam) &&
+        Math.abs(burn01 - lastBurnParam) < 0.002 &&
+        Math.abs(daylight01 - lastDaylightParam) < 0.002
+      ) {
+        return;
+      }
+      lastBurnParam = burn01;
+      lastDaylightParam = daylight01;
+
       currentDaylight = daylight01;
       liquidMaterial.uniforms.uBurn.value = burn01;
       liquidMaterial.uniforms.uDaylight.value = daylight01;
 
       embers.visible = burn01 > 0.02;
-      emberMat.opacity = burn01 * 0.92;
+      emberMat.uniforms.uOpacity.value = burn01 * 0.92;
 
       const isDay = daylight01 > 0.55;
-      spireOnlyGroup.visible = !isDay;
-      for (let i = 0; i < roofMeshes.length; i++) roofMeshes[i].visible = !isDay;
       candleGroup.visible = daylight01 < 0.7;
       lampHaloPoints.visible = daylight01 < 0.7;
       borderBeaconsGroup.visible = !lowPerfEnabled && daylight01 < 0.65;
@@ -5950,31 +6131,42 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       motes.visible = !lowPerfEnabled && daylight01 < 0.65;
       mistGroup.visible = !lowPerfEnabled && daylight01 < 0.65;
       starMat.opacity = Math.max(0, 0.8 * (1 - daylight01 * 1.4));
-      foliageMat.color.setHex(isDay ? 0x2f7d42 : 0x1e3328);
-      pineFoliageMat.color.setHex(isDay ? 0x245e35 : 0x121f1a);
-      oakFoliageMat.color.setHex(isDay ? 0x32753d : 0x18261e);
-      (moonMesh.material as THREE.MeshBasicMaterial).color.setHex(isDay ? 0xfff5c0 : 0xffeacc);
-      moonHalo.material.opacity = isDay ? 0.85 : 0.55;
 
-      // Swap each gothic facade cleanly to sunlit glass (and back to its own distinct architectural facade!)
-      for (let i = 0; i < gothicMaterials.length; i++) {
-        const entry = gothicMaterials[i];
-        entry.mat.map = isDay ? modernTex : entry.nightMap;
-        entry.mat.emissiveMap = isDay ? null : entry.nightMap;
-        entry.mat.emissiveIntensity = isDay ? 0 : 0.7;
-        entry.mat.color.setHex(isDay ? 0xffffff : 0xe4dad0);
-        entry.mat.needsUpdate = true;
-      }
-      if (citadelSpireMesh && citadelPodMesh) {
-        (citadelSpireMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xd9dee5 : 0x161422);
-        (citadelPodMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xeef4fa : 0xffd28a);
-        (citadelPodMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = isDay ? 0.05 : 0.65;
-      }
-      if (citadelHexagram) {
-        citadelHexagram.visible = !isDay;
-      }
-      if (citadelIlluminationGroup) {
-        citadelIlluminationGroup.visible = !isDay;
+      // Guard expensive material & shader-dirtying work so it runs ONLY on actual day/night regime flips!
+      if (lastGothicIsDay !== isDay) {
+        lastGothicIsDay = isDay;
+        spireOnlyGroup.visible = !isDay;
+        for (let i = 0; i < roofMeshes.length; i++) roofMeshes[i].visible = !isDay;
+        foliageMat.color.setHex(isDay ? 0x2f7d42 : 0x1e3328);
+        pineFoliageMat.color.setHex(isDay ? 0x245e35 : 0x121f1a);
+        oakFoliageMat.color.setHex(isDay ? 0x32753d : 0x18261e);
+        (moonMesh.material as THREE.MeshBasicMaterial).color.setHex(isDay ? 0xfff5c0 : 0xffeacc);
+        moonHalo.material.opacity = isDay ? 0.85 : 0.55;
+
+        // Swap each gothic facade cleanly to sunlit glass (and back to its own distinct architectural facade!)
+        for (let i = 0; i < gothicMaterials.length; i++) {
+          const entry = gothicMaterials[i];
+          entry.mat.map = isDay ? modernTex : entry.nightMap;
+          entry.mat.emissiveMap = isDay ? null : entry.nightMap;
+          entry.mat.emissiveIntensity = isDay ? 0 : 0.7;
+          entry.mat.color.setHex(isDay ? 0xffffff : 0xe4dad0);
+          entry.mat.needsUpdate = true;
+        }
+        // Invalidate cached ghostPool material clone refs so next cutaway clones the updated day/night map
+        for (let i = 0; i < ghostPool.length; i++) {
+          ghostPool[i].srcMatRef = null;
+        }
+        if (citadelSpireMesh && citadelPodMesh) {
+          (citadelSpireMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xd9dee5 : 0x161422);
+          (citadelPodMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xeef4fa : 0xffd28a);
+          (citadelPodMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = isDay ? 0.05 : 0.65;
+        }
+        if (citadelHexagram) {
+          citadelHexagram.visible = !isDay;
+        }
+        if (citadelIlluminationGroup) {
+          citadelIlluminationGroup.visible = !isDay;
+        }
       }
     },
     setLowPerformanceMode(enabled: boolean) {
@@ -6040,82 +6232,113 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       cutawayRay.origin.copy(cutawayCam);
       cutawayRay.direction.copy(cutawayDir);
 
-      for (let i = 0; i < cutawayInstances.length; i++) {
-        const c = cutawayInstances[i];
-        let shouldCut = false;
-        if (active && rayDist > 2.5) {
-          const dx = c.x - playerX;
-          const dz = c.z - playerZ;
-          if (dx * dx + dz * dz < 1444) {
-            cutawayBox.min.set(c.x - c.w * 0.48, 0, c.z - c.d * 0.48);
-            cutawayBox.max.set(c.x + c.w * 0.48, c.h + 0.5, c.z + c.d * 0.48);
-            const hit = cutawayRay.intersectBox(cutawayBox, cutawayHit);
-            if (hit && cutawayCam.distanceToSquared(hit) < maxDistSq) {
-              shouldCut = true;
-            }
-          }
-        }
-        if (shouldCut !== c.cut) {
-          c.cut = shouldCut;
-          if (shouldCut) {
-            // Acquire a pooled translucent ghost mesh matching this building's exact footprint, texture & color
-            let slotIdx = c.ghostSlot;
-            if (slotIdx < 0) {
-              slotIdx = ghostPool.findIndex((g) => g.owner === null);
-            }
-            if (slotIdx >= 0) {
-              const slot = ghostPool[slotIdx];
-              const srcMat = (Array.isArray(c.inst.material) ? c.inst.material[0] : c.inst.material) as
-                | THREE.MeshStandardMaterial
-                | THREE.MeshLambertMaterial;
-              // Clone the EXACT textured source material (preserving facade maps, glowing window emissiveMap, normalMap, roughness)
-              // with depthWrite: true so faded buildings stay crisp & textured rather than untextured ghosts!
-              if (srcMat && slot.srcMatRef !== srcMat) {
-                slot.mat.dispose();
-                const cloned = srcMat.clone() as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
-                cloned.transparent = true;
-                cloned.depthWrite = true;
-                cloned.side = THREE.FrontSide;
-                cloned.opacity = slot.currentOpacity;
-                slot.mat = cloned;
-                slot.srcMatRef = srcMat;
-                slot.mesh.material = cloned;
-              }
-              if (c.inst.instanceColor) {
-                c.inst.getColorAt(c.index, ghostColorTmp);
-                slot.mat.color.copy(ghostColorTmp);
-                if (srcMat?.color) slot.mat.color.multiply(srcMat.color);
-              } else if (srcMat?.color) {
-                slot.mat.color.copy(srcMat.color);
-              }
-              slot.mesh.position.set(c.x, c.h * 0.5, c.z);
-              slot.mesh.scale.set(c.w, c.h, c.d);
-              slot.mesh.visible = true;
-              if (slot.owner !== c) {
-                slot.currentOpacity = 0.94;
-                slot.mat.opacity = 0.94;
-              }
-              slot.targetOpacity = 0.34;
-              slot.owner = c;
-              c.ghostSlot = slotIdx;
+      const canRayCut = active && rayDist > 2.5;
+      const shouldCutRec = (c: CutawayInstanceRec): boolean => {
+        if (!canRayCut) return false;
+        const dx = c.x - playerX;
+        const dz = c.z - playerZ;
+        if (dx * dx + dz * dz >= 1444) return false;
+        cutawayBox.min.set(c.x - c.w * 0.48, 0, c.z - c.d * 0.48);
+        cutawayBox.max.set(c.x + c.w * 0.48, c.h + 0.5, c.z + c.d * 0.48);
+        const hit = cutawayRay.intersectBox(cutawayBox, cutawayHit);
+        return Boolean(hit && cutawayCam.distanceToSquared(hit) < maxDistSq);
+      };
 
-              // Hide ONLY the opaque instance while the translucent ghost mesh stands in its place!
-              cutawayDummy.position.set(c.x, -50, c.z);
-              cutawayDummy.rotation.set(0, 0, 0);
-              cutawayDummy.scale.set(0.0001, 0.0001, 0.0001);
-              cutawayDummy.updateMatrix();
-              c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
-              dirtyCutawayInsts.add(c.inst);
+      const applyCutTransition = (c: CutawayInstanceRec, shouldCut: boolean): void => {
+        c.cut = shouldCut;
+        if (shouldCut) {
+          let slotIdx = c.ghostSlot;
+          if (slotIdx < 0) {
+            slotIdx = ghostPool.findIndex((g) => g.owner === null);
+          }
+          if (slotIdx >= 0) {
+            const slot = ghostPool[slotIdx];
+            const srcMat = (Array.isArray(c.inst.material) ? c.inst.material[0] : c.inst.material) as
+              | THREE.MeshStandardMaterial
+              | THREE.MeshLambertMaterial;
+            // Clone the EXACT textured source material (preserving facade maps & glowing window emissiveMap)
+            // with depthWrite: true so faded buildings stay crisp & textured rather than untextured ghosts!
+            if (srcMat && slot.srcMatRef !== srcMat) {
+              slot.mat.dispose();
+              const cloned = srcMat.clone() as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
+              cloned.transparent = true;
+              cloned.depthWrite = true;
+              cloned.side = THREE.FrontSide;
+              cloned.opacity = slot.currentOpacity;
+              slot.mat = cloned;
+              slot.srcMatRef = srcMat;
+              slot.mesh.material = cloned;
             }
-          } else if (c.ghostSlot >= 0) {
-            // Smoothly fade the translucent ghost back up to opaque 1.0 before handing back to the InstancedMesh!
-            ghostPool[c.ghostSlot].targetOpacity = 1.0;
+            if (c.inst.instanceColor) {
+              c.inst.getColorAt(c.index, ghostColorTmp);
+              slot.mat.color.copy(ghostColorTmp);
+              if (srcMat?.color) slot.mat.color.multiply(srcMat.color);
+            } else if (srcMat?.color) {
+              slot.mat.color.copy(srcMat.color);
+            }
+            slot.mesh.position.set(c.x, c.h * 0.5, c.z);
+            slot.mesh.scale.set(c.w, c.h, c.d);
+            slot.mesh.visible = true;
+            if (slot.owner !== c) {
+              slot.currentOpacity = 0.94;
+              slot.mat.opacity = 0.94;
+            }
+            slot.targetOpacity = 0.34;
+            slot.owner = c;
+            c.ghostSlot = slotIdx;
+
+            cutawayDummy.position.set(c.x, -50, c.z);
+            cutawayDummy.rotation.set(0, 0, 0);
+            cutawayDummy.scale.set(0.0001, 0.0001, 0.0001);
+            cutawayDummy.updateMatrix();
+            c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
+            dirtyCutawayInsts.add(c.inst);
+          }
+        } else if (c.ghostSlot >= 0) {
+          ghostPool[c.ghostSlot].targetOpacity = 1.0;
+        }
+      };
+
+      // 1. Re-evaluate only currently cut instances so buildings exiting sightline un-cut smoothly in O(1)
+      for (let i = activeCutawayInstances.length - 1; i >= 0; i--) {
+        const c = activeCutawayInstances[i];
+        if (!shouldCutRec(c)) {
+          applyCutTransition(c, false);
+          const lastIdx = activeCutawayInstances.length - 1;
+          activeCutawayInstances[i] = activeCutawayInstances[lastIdx];
+          activeCutawayInstances.pop();
+        }
+      }
+
+      // 2. Query ONLY local 32m spatial grid cells around player (±38m sightline radius)
+      if (canRayCut) {
+        const stamp = ++cutawayQueryStamp;
+        const minCx = Math.floor((playerX - 38) / SPATIAL_GRID_CELL);
+        const maxCx = Math.floor((playerX + 38) / SPATIAL_GRID_CELL);
+        const minCz = Math.floor((playerZ - 38) / SPATIAL_GRID_CELL);
+        const maxCz = Math.floor((playerZ + 38) / SPATIAL_GRID_CELL);
+        for (let cx = minCx; cx <= maxCx; cx++) {
+          for (let cz = minCz; cz <= maxCz; cz++) {
+            const bucket = cutawayGrid.get(packSpatialKey(cx, cz));
+            if (!bucket) continue;
+            for (let i = 0; i < bucket.length; i++) {
+              const c = bucket[i];
+              if (c.queryStamp === stamp) continue;
+              c.queryStamp = stamp;
+              if (c.cut) continue;
+              if (shouldCutRec(c)) {
+                applyCutTransition(c, true);
+                if (c.cut) activeCutawayInstances.push(c);
+              }
+            }
           }
         }
       }
+
       dirtyCutawayInsts.forEach((im) => {
         im.instanceMatrix.needsUpdate = true;
       });
+      dirtyCutawayInsts.clear();
     },
     triggerFootstepRipple(x: number, z: number) {
       (liquidMaterial.uniforms.uRipplePos.value as THREE.Vector2).set(x, z);
@@ -6124,30 +6347,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     warmupArea(cx: number, cz: number, radius = 165) {
       const rSq = radius * radius;
       const decorSq = Math.min(rSq, Math.max(perfDecorCullDist, 125) ** 2);
-      for (let i = 0; i < heroDecorNodes.length; i++) {
-        const node = heroDecorNodes[i];
-        const dx = node.x - cx;
-        const dz = node.z - cz;
-        node.group.visible = dx * dx + dz * dz <= decorSq;
-      }
-      for (let i = 0; i < lazyDecorNodes.length; i++) {
-        const node = lazyDecorNodes[i];
-        const dx = node.x - cx;
-        const dz = node.z - cz;
-        const dSq = dx * dx + dz * dz;
-        const inSight = dSq <= decorSq;
-        node.group.visible = inSight;
-        if (!node.loaded && inSight) {
-          node.loaded = true;
-          void tryAttachGlbModel(node.slot, node.group, {
-            targetHeight: node.targetHeight,
-            maxExtent: node.maxExtent,
-            hideFallbackChildren: true
-          }).then(() => {
-            node.group.updateMatrixWorld(true);
-          });
-        }
-      }
+      updateDecorPools(cx, cz, decorSq, 64);
       for (let i = 0; i < extraHouseNodes.length; i++) {
         const node = extraHouseNodes[i];
         const dx = node.x - cx;
@@ -6220,6 +6420,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             node.collider.maxX = bx + halfW;
             node.collider.minZ = bz - halfD;
             node.collider.maxZ = bz + halfD;
+            indexColliderBox(node.collider);
           });
         }
       }
@@ -6263,66 +6464,56 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const ambientInterval = 1 / Math.max(12, perfAmbientHz);
       ambientWorldAccum += dt;
       const runAmbientTick = ambientWorldAccum >= ambientInterval;
-      const ambientStepDt = runAmbientTick ? ambientWorldAccum : 0;
       if (runAmbientTick) {
         ambientWorldAccum = 0;
       }
 
-      // Distance-cull async GLB streetlamps, gothic park trees, 28 outer enterable houses & outer-district GLB buildings when player moves > 1m!
+      // Distance-cull & gently stream GPU-instanced decor, 28 outer enterable houses & outer-district GLB buildings
       {
         const dxD = playerX - lastDecorCullX;
         const dzD = playerZ - lastDecorCullZ;
-        if (
+        const movedPastThreshold =
           Number.isNaN(lastDecorCullX) ||
           isHighOrbit !== lastHighOrbitState ||
-          dxD * dxD + dzD * dzD > 1.0
-        ) {
-          lastDecorCullX = playerX;
-          lastDecorCullZ = playerZ;
-          lastHighOrbitState = isHighOrbit;
+          dxD * dxD + dzD * dzD > 1.0;
+
+        if (lazyStreamCooldown > 0) lazyStreamCooldown = Math.max(0, lazyStreamCooldown - dt);
+        const runLazyCatchup = hasMoreLazyStream && lazyStreamCooldown <= 0;
+
+        if (movedPastThreshold || runLazyCatchup) {
+          if (movedPastThreshold) {
+            lastDecorCullX = playerX;
+            lastDecorCullZ = playerZ;
+            lastHighOrbitState = isHighOrbit;
+          }
+          lazyStreamCooldown = 0.06;
+
           const decorCullSq = perfDecorCullDist * perfDecorCullDist;
-          for (let i = 0; i < heroDecorNodes.length; i++) {
-            const node = heroDecorNodes[i];
-            const dx = node.x - playerX;
-            const dz = node.z - playerZ;
-            node.group.visible = dx * dx + dz * dz <= decorCullSq;
-          }
+          const moreDecor = updateDecorPools(playerX, playerZ, decorCullSq, 2);
 
-          // Stream & distance-cull lazy GLB props (park benches, outer streetlamps, distant trees, floor candles, pier torches, sanctuary statues)
-          for (let i = 0; i < lazyDecorNodes.length; i++) {
-            const node = lazyDecorNodes[i];
-            const dx = node.x - playerX;
-            const dz = node.z - playerZ;
-            const distSq = dx * dx + dz * dz;
-            const inSight = distSq <= decorCullSq;
-            node.group.visible = inSight;
-            if (!node.loaded && inSight) {
-              node.loaded = true;
-              void tryAttachGlbModel(node.slot, node.group, {
-                targetHeight: node.targetHeight,
-                maxExtent: node.maxExtent,
-                hideFallbackChildren: true
-              }).then(() => {
-                node.group.updateMatrixWorld(true);
-              });
-            }
-          }
-
-          // Stream & distance-cull ALL 28 extra enterable houses (8 Parlours + 20 Neighbourhood Houses) & their door portals!
-          // Lazy-loads GLBs only within `houseCullDist + 15m` — slashes 20-28 GLB buildings & 60k+ tris off every frame on Chrome!
+          // Gentle combined spawn cap (max 2 runtime building/shop spawns per tick) so walking never stutters!
           const houseVisCullSq = perfHouseCullDist * perfHouseCullDist;
           const houseLoadDist = perfHouseCullDist + 15;
           const houseLoadSq = houseLoadDist * houseLoadDist;
+          let buildingSpawnsThisTick = 0;
+          let moreBuildings = false;
+
           for (let i = 0; i < extraHouseNodes.length; i++) {
             const node = extraHouseNodes[i];
             const dx = node.x - playerX;
             const dz = node.z - playerZ;
             const distSq = dx * dx + dz * dz;
-            const inSight = !perfCullExtraHouses || distSq <= houseVisCullSq;
-            node.group.visible = inSight;
-            node.portal.visible = !isHighOrbit && distSq <= houseVisCullSq;
+            if (movedPastThreshold) {
+              node.group.visible = !perfCullExtraHouses || distSq <= houseVisCullSq;
+              node.portal.visible = !isHighOrbit && distSq <= houseVisCullSq;
+            }
             if (!node.loaded && distSq <= houseLoadSq) {
+              if (buildingSpawnsThisTick >= 2) {
+                moreBuildings = true;
+                continue;
+              }
               node.loaded = true;
+              buildingSpawnsThisTick++;
               void tryAttachGlbModel(node.slot, node.shell, {
                 targetHeight: node.targetHeight,
                 maxExtent: node.maxExtent,
@@ -6346,7 +6537,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             const dx = node.x - playerX;
             const dz = node.z - playerZ;
             if (dx * dx + dz * dz <= houseLoadSq) {
+              if (buildingSpawnsThisTick >= 2) {
+                moreBuildings = true;
+                continue;
+              }
               node.loaded = true;
+              buildingSpawnsThisTick++;
               attachShopGlb(
                 node.root,
                 node.visual,
@@ -6360,40 +6556,38 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             }
           }
 
-          // Distance-cull far-off non-citadel hero landmarks at street level (always visible during orbital/high-zoom views!)
-          const heroCullDist = Math.max(perfHouseCullDist + 55, 190);
-          const heroCullSq = heroCullDist * heroCullDist;
-          for (let i = 0; i < heroBuildingNodes.length; i++) {
-            const node = heroBuildingNodes[i];
-            if (isHighOrbit) {
-              node.group.visible = true;
-            } else {
-              const dx = node.x - playerX;
-              const dz = node.z - playerZ;
-              node.group.visible = dx * dx + dz * dz <= heroCullSq;
+          if (movedPastThreshold) {
+            // Distance-cull far-off non-citadel hero landmarks at street level (always visible during orbital/high-zoom views!)
+            const heroCullDist = Math.max(perfHouseCullDist + 55, 190);
+            const heroCullSq = heroCullDist * heroCullDist;
+            for (let i = 0; i < heroBuildingNodes.length; i++) {
+              const node = heroBuildingNodes[i];
+              if (isHighOrbit) {
+                node.group.visible = true;
+              } else {
+                const dx = node.x - playerX;
+                const dz = node.z - playerZ;
+                node.group.visible = dx * dx + dz * dz <= heroCullSq;
+              }
             }
           }
 
           // Stream & distance-cull outer-district custom GLB buildings beyond `perfHouseCullDist`
-          // Pace streaming cleanly (up to 6/tick) and re-poll automatically until all in-range buildings are attached!
-          const outerVisCullSq = houseVisCullSq;
-          const outerLoadSq = houseLoadSq;
-          let outerLoadsThisTick = 0;
-          let hasMoreOuterLoads = false;
           for (let i = 0; i < outerDistrictGlbNodes.length; i++) {
             const node = outerDistrictGlbNodes[i];
             const dx = node.x - playerX;
             const dz = node.z - playerZ;
             const distSq = dx * dx + dz * dz;
-            const inSight = distSq <= outerVisCullSq;
-            node.group.visible = inSight;
-            if (!node.loaded && distSq <= outerLoadSq) {
-              if (outerLoadsThisTick >= 6) {
-                hasMoreOuterLoads = true;
+            if (movedPastThreshold) {
+              node.group.visible = distSq <= houseVisCullSq;
+            }
+            if (!node.loaded && distSq <= houseLoadSq) {
+              if (buildingSpawnsThisTick >= 2) {
+                moreBuildings = true;
                 continue;
               }
               node.loaded = true;
-              outerLoadsThisTick++;
+              buildingSpawnsThisTick++;
               void tryAttachGlbModel(node.slot, node.group, {
                 targetHeight: node.targetHeight,
                 maxExtent: node.maxExtent,
@@ -6413,12 +6607,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
                 node.collider.maxX = cx + halfW;
                 node.collider.minZ = cz - halfD;
                 node.collider.maxZ = cz + halfD;
+                indexColliderBox(node.collider);
               });
             }
           }
-          if (hasMoreOuterLoads) {
-            lastDecorCullX = Number.NaN;
-          }
+
+          hasMoreLazyStream = moreDecor || moreBuildings;
         }
       }
 
@@ -6532,7 +6726,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
       }
 
-      // Smoothly grow and animate the Qabalistic Tree of Life in Queen's Park (skip GPU spark upload when far or unawakened sprout!)
+      // Smoothly grow and animate the Qabalistic Tree of Life in Queen's Park (GPU shader sparks!)
       const dxTree = TREE_OF_LIFE_POS.x - playerX;
       const dzTree = TREE_OF_LIFE_POS.z - playerZ;
       const distTreeSq = dxTree * dxTree + dzTree * dzTree;
@@ -6547,6 +6741,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         for (let i = 0; i < sephRings.length; i++) {
           sephRings[i].rotation.z = time * (0.4 + (i % 3) * 0.2);
         }
+        treeSparkMat.uniforms.uTime.value = time;
         if (runAmbientTick) {
           for (let i = 0; i < sephRingTransforms.length; i++) {
             const rt = sephRingTransforms[i];
@@ -6557,13 +6752,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             sephRingInst.setMatrixAt(i, sephDummy.matrix);
           }
           sephRingInst.instanceMatrix.needsUpdate = true;
-          const spAttr = treeSparkGeo.getAttribute('position') as THREE.BufferAttribute;
-          for (let i = 0; i < treeSparkCount; i++) {
-            let y = spAttr.getY(i) + ambientStepDt * (2.6 + (i % 5) * 0.6);
-            if (y > 48) y = 2;
-            spAttr.setY(i, y);
-          }
-          spAttr.needsUpdate = true;
         }
       }
 
@@ -6606,26 +6794,20 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
       }
 
-      // Smoothly cross-fade weather states (clear <-> mist <-> drizzle) over ~4.5 seconds!
+      // Smoothly cross-fade weather states (clear <-> mist <-> drizzle) on GPU shaders (zero CPU uploads!)
       const targetDrizzle = weatherMode === 'drizzle' && !lowPerfEnabled && currentDaylight < 0.65 ? 1 : 0;
       const targetMist = weatherMode === 'mist' ? 1 : weatherMode === 'drizzle' ? 0.45 : 0;
       const wRate = 1 - Math.exp(-dt * 0.45);
       drizzleBlend += (targetDrizzle - drizzleBlend) * wRate;
       mistBlend += (targetMist - mistBlend) * wRate;
 
-      mistMat.opacity = (0.11 + mistBlend * 0.16) * (1 - currentDaylight * 0.85);
-      borderMistMat.opacity = (0.16 + mistBlend * 0.2) * (1 - currentDaylight * 0.85);
-      drizzleMat.opacity = drizzleBlend * 0.44;
+      mistShaderMat.uniforms.uMistOpacity.value = (0.11 + mistBlend * 0.16) * (1 - currentDaylight * 0.85);
+      mistShaderMat.uniforms.uBorderOpacity.value = (0.16 + mistBlend * 0.2) * (1 - currentDaylight * 0.85);
+      drizzleMat.uniforms.uOpacity.value = drizzleBlend * 0.44;
       drizzlePoints.visible = drizzleBlend > 0.015;
       if (drizzlePoints.visible) {
         drizzlePoints.position.set(playerX, 0, playerZ);
-        const dp = drizzleGeo.getAttribute('position') as THREE.BufferAttribute;
-        for (let i = 0; i < drizzleCount; i++) {
-          let y = dp.getY(i) - dt * (11.5 + (i % 4) * 1.8);
-          if (y < 0.4) y = 24;
-          dp.setY(i, y);
-        }
-        dp.needsUpdate = true;
+        drizzleMat.uniforms.uTime.value = time;
       }
 
       // Flicker candle halos gently
@@ -6633,35 +6815,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         candleHaloMat.size = 5.6 + Math.sin(time * 6.5) * 0.45 + Math.sin(time * 13.2) * 0.22;
       }
 
-      // Drift nocturnal candle-motes upward (paced to engine ambientHz capped at 30Hz to cut WebGL bufferSubData uploads!)
+      // GPU-driven candle motes & mist ribbons (only uniform updates, zero buffer uploads!)
       if (motes.visible) {
-        const moteInterval = 1 / Math.min(30, Math.max(12, perfAmbientHz));
-        moteUpdateAccum += dt;
-        if (moteUpdateAccum >= moteInterval) {
-          const stepDt = moteUpdateAccum;
-          moteUpdateAccum = 0;
-          const mp = moteGeo.getAttribute('position') as THREE.BufferAttribute;
-          for (let i = 0; i < moteCount; i++) {
-            let y = mp.getY(i) + stepDt * (0.45 + (i % 5) * 0.14);
-            if (y > 26) y = 0.8;
-            mp.setY(i, y);
-          }
-          mp.needsUpdate = true;
-        }
+        moteMat.uniforms.uTime.value = time;
       }
-
-      // Drift ONLY nearby visible nocturnal mist ribbons (culls ~60 off-horizon additive sprites per frame!)
       if (mistGroup.visible) {
-        for (let i = 0; i < mistSprites.length; i++) {
-          const m = mistSprites[i];
-          const dxM = m.baseX - playerX;
-          const dzM = m.sprite.position.z - playerZ;
-          const inRange = dxM * dxM + dzM * dzM < 13225;
-          m.sprite.visible = inRange;
-          if (inRange) {
-            m.sprite.position.x = m.baseX + Math.sin(time * m.speed + m.phase) * 4.5;
-          }
-        }
+        mistShaderMat.uniforms.uTime.value = time;
+        (mistShaderMat.uniforms.uPlayerPos.value as THREE.Vector2).set(playerX, playerZ);
       }
 
       // Gently pulse active quest beacon
@@ -6686,15 +6846,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         chalkDecalMat.opacity = 0.78 + Math.sin(time * 1.5) * 0.14;
       }
 
-      // Rising fire embers during conflagration finale
+      // Rising fire embers during conflagration finale (GPU shader driven!)
       if (embers.visible) {
-        const posAttr = emberGeo.getAttribute('position') as THREE.BufferAttribute;
-        for (let i = 0; i < emberCount; i++) {
-          let y = posAttr.getY(i) + dt * (11 + (i % 7) * 2.4);
-          if (y > 68) y = 0.5;
-          posAttr.setY(i, y);
-        }
-        posAttr.needsUpdate = true;
+        emberMat.uniforms.uTime.value = time;
       }
 
       // Suppress unused warning

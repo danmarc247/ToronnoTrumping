@@ -1,16 +1,19 @@
 import type { OccultAspect, Quote } from '../types/game';
+import { MODEST_MOUSE_REWARD_BOOK } from './modestMouseQuest';
 
 export type SecretQuestId =
   | 'secret_tdot'
   | 'secret_the_six'
   | 'secret_leaflet'
   | 'secret_hogtown'
-  | 'secret_yorkie';
+  | 'secret_yorkie'
+  | 'secret_modest_mouse';
 
 export type SecretWorldEntityId =
   | 'secret_drake'
   | 'secret_ice_prince'
-  | 'secret_black_pig';
+  | 'secret_black_pig'
+  | 'secret_modest_mouse';
 
 export interface SecretQuestStep {
   stepNumber: 1 | 2 | 3;
@@ -562,6 +565,54 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
       ],
       aspectBonus: { silence: 1, matter: 1 }
     }
+  },
+  {
+    id: 'secret_modest_mouse',
+    title: 'The Modest Mouse of Toronno',
+    shortTitle: 'Modest Mouse',
+    tagline: 'A whispered musician legend about a supposedly humble street mouse hiding in plain sight.',
+    giverNpcId: 'wanderer_neil_old',
+    giverNpcName: 'Neil Old',
+    giverDistrict: 'Queen-Hex West',
+    giverPos: { x: -134, z: 26 },
+    accentColor: '#ff7c5c',
+    accentHex: 0xff7c5c,
+    dialogButtonLabel: 'Ask about the legendary "Modest Mouse"',
+    introPitch:
+      'Keep your voice down, tailor. Between us old musicians on the strip, there is a famous street mouse running around Toronno that folks call the "Modest Mouse." Word is that Hurry, Glenn Ghoul, and The Workds have all crossed paths with it lately, and the other mice in the gutters know exactly where it scurries. Go ask the musicians and the named street mice around town and track that Modest Mouse down.',
+    dillonAcceptLine:
+      'Wait, you want me to interview Toronto street mice to track down a famous modest rodent? Honestly, after tonight, why not.',
+    inProgressReminder:
+      'Check with the other musicians (Hurry, Glenn Ghoul, The Workds) for rumors, and watch for street mice with nameplates now. Ask them where the "Modest Mouse" is hiding!',
+    errand: {
+      requiresWorldEntity: 'secret_modest_mouse'
+    },
+    completionButtonLabel: 'Tell Neil Old about the "Modest" Mouse',
+    completionRevelation:
+      'Ha! Told you it was unforgettable! Nobody who meets that arrogant three-inch diva ever forgets getting lectured about wet boots and planetary supercomputers. Keep that Pan-Dimensional Mouse Ledger safe in your satchel, kid.',
+    dillonCompletionLine:
+      'Not one single modest syllable came out of that rodent, though the Earth-as-a-supercomputer plumbing invoice is weirdly compelling.',
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Hear the Musician Rumor',
+        objective: 'Accept the search for the "Modest Mouse" from Neil Old on Queen-Hex West.',
+        hint: 'Speak with Neil Old along Queen-Hex West at (-134, 26).'
+      },
+      {
+        stepNumber: 2,
+        title: 'Question Musicians & Named Street Mice',
+        objective: 'Ask the other musicians or the newly named street mice across Toronno where the Modest Mouse is.',
+        hint: 'Hurry, Glenn Ghoul, The Workds, and four named street mice (Bartholomew, Gwendolyn, Percival, Toby) now share clues.'
+      },
+      {
+        stepNumber: 3,
+        title: 'Confront the "Modest" Mouse',
+        objective: 'Find and speak with The "Modest" Mouse itself to receive its rare cosmological ledger.',
+        hint: 'Look for the named mouse labeled The "Modest" Mouse scurrying along the downtown streets, or click Point Way.'
+      }
+    ],
+    rewardBook: MODEST_MOUSE_REWARD_BOOK
   }
 ];
 

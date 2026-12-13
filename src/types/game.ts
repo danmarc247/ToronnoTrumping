@@ -50,7 +50,23 @@ export type BuildingId =
   | 'house_leslieville_kiln'
   | 'house_bluffs_beacon'
   | 'house_bluffs_north'
-  | 'house_beaches_boathouse';
+  | 'house_beaches_boathouse'
+  | 'book_queen'
+  | 'book_spadina'
+  | 'book_bloor'
+  | 'book_yonge'
+  | 'book_kensington'
+  | 'book_stlawrence'
+  | 'book_harbour'
+  | 'book_uoft'
+  | 'bs_annex'
+  | 'bs_cabbagetown'
+  | 'bs_roncesvalles'
+  | 'bs_riverdale'
+  | 'prod_kensington'
+  | 'prod_queen'
+  | 'prod_yorkville'
+  | 'prod_stlawrence';
 
 export type DistrictId =
   | 'spadina'
@@ -268,7 +284,7 @@ export interface BuildingSpec {
   height: number;
   doorSide: 'north' | 'south' | 'east' | 'west';
   purpose: string;
-  interiorTheme: 'sweatshop' | 'citadel' | 'crypt' | 'court' | 'salon' | 'shop' | 'crucible' | 'cistern' | 'nave' | 'glasshouse' | 'bastion' | 'vault' | 'cloister' | 'chapel' | 'thelema_hall' | 'dillon_shop' | 'parlour';
+  interiorTheme: 'sweatshop' | 'citadel' | 'crypt' | 'court' | 'salon' | 'shop' | 'crucible' | 'cistern' | 'nave' | 'glasshouse' | 'bastion' | 'vault' | 'cloister' | 'chapel' | 'thelema_hall' | 'dillon_shop' | 'parlour' | 'bookstore_shop' | 'produce_shop';
   accentColor: string;
   ambientQuote: Quote;
   musicMode: 'indoor_traditional' | 'citadel' | 'streets';
@@ -352,6 +368,7 @@ export interface SaveState {
   organicNourishment?: number;
   spottedCats?: SpottedCatPhoto[];
   dreamBookstoreName?: string;
+  dillonStoreRented?: boolean;
   pirateRadioOn?: boolean;
   answeredPayphoneIds?: string[];
   readMarginaliaIds?: string[];

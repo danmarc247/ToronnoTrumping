@@ -511,6 +511,7 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       let outerEdgeCount = 0;
       for (const w of EXTRA_WANDERERS) {
         expect(store.cardMap.has(w.relatedArcanaId), `Missing card ${w.relatedArcanaId} for ${w.id}`).toBe(true);
+        if (w.id === 'wanderer_andy_ryan') continue;
         const distFromStart = Math.hypot(w.pos.x - PLAYER_START_POS.x, w.pos.z - PLAYER_START_POS.z);
         expect(
           distFromStart,

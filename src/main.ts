@@ -74,14 +74,17 @@ function bootstrap(): void {
       onInteractSecretEntity(entityId) {
         ui?.openSecretEntity(entityId);
       },
+      onInteractQuestMouse(ratIdx) {
+        ui?.openQuestMouse(ratIdx);
+      },
       onInteractAltar(buildingId) {
         ui?.openAltar(buildingId);
       },
-      onInteractBookstore(bookstoreId) {
-        ui?.openBookstore(bookstoreId);
+      onInteractBookstore(bookstoreId, initialTab) {
+        ui?.openBookstore(bookstoreId, initialTab);
       },
-      onInteractProduce(produceId) {
-        ui?.openProduceShop(produceId);
+      onInteractProduce(produceId, initialTab, forceTomato) {
+        ui?.openProduceShop(produceId, initialTab, forceTomato);
       },
       onInteractSignpost(streetLabel) {
         ui?.openSignpost(streetLabel);
@@ -157,14 +160,14 @@ function bootstrap(): void {
 
     ui = new GameUI(uiRoot, store, scene, sound);
     // Engage preload Start gate immediately before streaming essential assets
-    ui.setPreloadProgress(0, 64, false);
+    ui.setPreloadProgress(0, 108, false);
     // Dismiss bare HTML boot curtain immediately so the player enters the animated Title Screen
     // with live preload progress while essential assets stream cleanly in a concurrency-6 pool!
     dismissPreloader();
 
     void preloadEssentialModels((loaded, total) => {
       ui?.setPreloadProgress(loaded, total, loaded >= total);
-    }, 24000).then(({ loaded, total }) => {
+    }, 34000).then(({ loaded, total }) => {
       ui?.setPreloadProgress(loaded, total, true);
       scene.warmupStartingArea?.();
     });

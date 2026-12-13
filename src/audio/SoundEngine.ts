@@ -879,11 +879,11 @@ export class SoundEngine {
     this.sfxGain.connect(this.sfxReverbSend);
     this.sfxReverbSend.connect(this.reverbNode);
 
-    // Dedicated warm lowpass bus for our subtle gothic SFX cues (sits gently behind calm guitar!)
+    // Dedicated warm lowpass bus for our gothic environment SFX cues (clear nocturnal presence behind calm guitar)
     this.gothicSfxBus = this.ctx.createBiquadFilter();
     this.gothicSfxBus.type = 'lowpass';
-    this.gothicSfxBus.frequency.value = 2850;
-    this.gothicSfxBus.Q.value = 0.6;
+    this.gothicSfxBus.frequency.value = 3450;
+    this.gothicSfxBus.Q.value = 0.55;
     this.gothicSfxBus.connect(this.sfxGain);
 
     // Preload real NPC gibberish voice clip for per-NPC pitched speech & Thelema overlapping chorus
@@ -2033,9 +2033,9 @@ export class SoundEngine {
       const pitch = minP + Math.random() * Math.max(0.01, maxP - minP);
       const effectiveDur = Math.max(0.3, buffer.duration / pitch);
 
-      const scale = Math.max(0.25, Math.min(1.25, options.volumeScale ?? 1.0));
-      // Strictly keep every subtle gothic cue inside [0.025, 0.14] gain so it never overpowers acoustic guitar
-      const peakGain = Math.max(0.025, Math.min(0.14, spec.gain * scale));
+      const scale = Math.max(0.35, Math.min(1.4, options.volumeScale ?? 1.0));
+      // Audible, atmospheric gothic presence inside [0.048, 0.21] so nocturnal bells, rain, wind, and chimes shine through
+      const peakGain = Math.max(0.048, Math.min(0.21, spec.gain * scale * 1.55));
 
       const fadeIn = Math.max(0.08, Math.min(spec.fadeInSec, effectiveDur * 0.4));
       const fadeOut = Math.max(0.10, Math.min(spec.fadeOutSec, Math.max(0.10, effectiveDur - fadeIn - 0.04)));
@@ -2083,7 +2083,7 @@ export class SoundEngine {
   public playAmbientZoneCue(zone: AmbientNocturnalZone): void {
     if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
     const nowMs = Date.now();
-    if (nowMs - this.gothicAmbientLastPlayed < 11000) return;
+    if (nowMs - this.gothicAmbientLastPlayed < 7500) return;
 
     const pools: Record<AmbientNocturnalZone, readonly GothicSubtleCue[]> = {
       harbour: [
@@ -2234,31 +2234,31 @@ export class SoundEngine {
     }
   }
 
-  /** Very subtle micro-tick played per word when non-spoken inscriptions/chalk/notes animate onto screen. */
+  /** Delicate, clearly audible micro-tick played per word when non-spoken inscriptions/chalk/notes animate onto screen. */
   public playTextRevealTick(
     style: 'chalk' | 'parchment' | 'brass' | 'candle' | 'stone' = 'parchment'
   ): void {
     if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
     const jitter = 0.92 + Math.random() * 0.16;
     if (style === 'chalk') {
-      // Dry tiny chalk-on-brick tap
-      this.playSoftUiTone(1240 * jitter, 720 * jitter, 0.022, 0.015, 'triangle', 0, 2200);
+      // Crisp dry chalk-on-brick tap
+      this.playSoftUiTone(1380 * jitter, 760 * jitter, 0.024, 0.052, 'triangle', 0, 2600);
     } else if (style === 'brass') {
-      // Delicate quiet brass-sign shimmer tick
-      this.playSoftUiTone(980 * jitter, 940 * jitter, 0.032, 0.014, 'sine', 0, 2100);
+      // Delicate brass-sign shimmer tick
+      this.playSoftUiTone(1040 * jitter, 980 * jitter, 0.036, 0.048, 'sine', 0, 2400);
     } else if (style === 'candle') {
       // Soft warm beeswax ember pulse
-      this.playSoftUiTone(460 * jitter, 510 * jitter, 0.034, 0.014, 'sine', 0, 1100);
+      this.playSoftUiTone(480 * jitter, 540 * jitter, 0.038, 0.046, 'sine', 0, 1400);
     } else if (style === 'stone') {
       // Muted carved-stone low tap
-      this.playSoftUiTone(310 * jitter, 220 * jitter, 0.026, 0.016, 'triangle', 0, 900);
+      this.playSoftUiTone(330 * jitter, 225 * jitter, 0.03, 0.055, 'triangle', 0, 1150);
     } else {
       // Soft quill-on-parchment whisper tick
-      this.playSoftUiTone(760 * jitter, 540 * jitter, 0.022, 0.014, 'triangle', 0, 1500);
+      this.playSoftUiTone(820 * jitter, 560 * jitter, 0.025, 0.048, 'triangle', 0, 1850);
     }
   }
 
-  /** Distinct subtle tactile click sounds tailored to each UI control purpose. */
+  /** Distinct, clearly audible tactile click sounds tailored to each UI control purpose. */
   public playActionClick(
     kind: 'tab' | 'nav' | 'back' | 'phone' | 'shop' | 'ritual' | 'toggle' | 'book' | 'dialog' | 'default' = 'default'
   ): void {
@@ -2267,45 +2267,46 @@ export class SoundEngine {
     switch (kind) {
       case 'tab':
         // Crisp index-card / parchment tab flick
-        this.playSoftUiTone(620 * j, 490 * j, 0.036, 0.024, 'triangle', 0, 1850);
+        this.playSoftUiTone(680 * j, 510 * j, 0.04, 0.082, 'triangle', 0, 2200);
         break;
       case 'nav':
-        // Brass compass directional tick
-        this.playSoftUiTone(540 * j, 740 * j, 0.052, 0.028, 'sine', 0, 1950);
-        this.playSoftUiTone(810 * j, 825 * j, 0.04, 0.016, 'triangle', 0.02, 2100);
+        // Brass compass directional tick + rising harmonic
+        this.playSoftUiTone(560 * j, 790 * j, 0.058, 0.092, 'sine', 0, 2300);
+        this.playSoftUiTone(880 * j, 910 * j, 0.046, 0.056, 'triangle', 0.022, 2400);
         break;
       case 'back':
-        // Soft descending velvet-thud
-        this.playSoftUiTone(360 * j, 250 * j, 0.05, 0.024, 'sine', 0, 1050);
+        // Soft descending wooden release thud
+        this.playSoftUiTone(370 * j, 235 * j, 0.056, 0.084, 'sine', 0, 1250);
         break;
       case 'phone':
-        // Crisp smartphone glass haptic tap
-        this.playSoftUiTone(920 * j, 680 * j, 0.026, 0.022, 'sine', 0, 2600);
+        // Crisp smartphone glass haptic pop
+        this.playSoftUiTone(1040 * j, 700 * j, 0.028, 0.082, 'sine', 0, 3000);
         break;
       case 'shop':
-        // Delicate brass coin / till key clink
-        this.playSoftUiTone(880 * j, 1180 * j, 0.048, 0.024, 'triangle', 0, 2500);
-        this.playSoftUiTone(1320 * j, 1290 * j, 0.055, 0.014, 'sine', 0.022, 2700);
+        // Distinct brass coin / cash-register key clink
+        this.playSoftUiTone(920 * j, 1260 * j, 0.052, 0.088, 'triangle', 0, 2800);
+        this.playSoftUiTone(1440 * j, 1380 * j, 0.068, 0.054, 'sine', 0.024, 3000);
         break;
       case 'ritual':
-        // Resonant soft occult harmonic pluck
-        this.playSoftUiTone(440 * j, 659 * j, 0.08, 0.028, 'sine', 0, 1800);
+        // Resonant occult bell-harmonic pluck
+        this.playSoftUiTone(440 * j, 659 * j, 0.095, 0.095, 'sine', 0, 2100);
+        this.playSoftUiTone(880 * j, 872 * j, 0.08, 0.045, 'triangle', 0.02, 2200);
         break;
       case 'toggle':
-        // Mechanical miniature switch click
-        this.playSoftUiTone(740 * j, 420 * j, 0.028, 0.024, 'square', 0, 1300);
+        // Crisp miniature mechanical switch detent
+        this.playSoftUiTone(780 * j, 410 * j, 0.032, 0.08, 'square', 0, 1650);
         break;
       case 'book':
-        // Warm soft page-edge rustle tone
-        this.playSoftUiTone(340 * j, 460 * j, 0.058, 0.022, 'triangle', 0, 1250);
+        // Warm soft page-edge flip tone
+        this.playSoftUiTone(360 * j, 500 * j, 0.066, 0.082, 'triangle', 0, 1550);
         break;
       case 'dialog':
         // Warm wooden-bead dialog choice tap
-        this.playSoftUiTone(420 * j, 495 * j, 0.042, 0.024, 'sine', 0, 1450);
+        this.playSoftUiTone(450 * j, 540 * j, 0.048, 0.084, 'sine', 0, 1750);
         break;
       default:
-        // Subtle gothic ivory click
-        this.playSoftUiTone(510 * j, 440 * j, 0.032, 0.02, 'triangle', 0, 1500);
+        // Clean gothic ivory click
+        this.playSoftUiTone(540 * j, 455 * j, 0.036, 0.074, 'triangle', 0, 1800);
         break;
     }
   }

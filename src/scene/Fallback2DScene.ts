@@ -97,6 +97,9 @@ export class Fallback2DSceneController {
   public getWayfinderTarget(): { x: number; z: number; label: string; accentHex: number } | null {
     return null;
   }
+  public getQuestMouseWorldPos(_ratIdx?: number): { x: number; z: number; name: string } | null {
+    return null;
+  }
   public startBurningFinale(): void {
     this.burning = true;
     this.sound.setMode('burning');

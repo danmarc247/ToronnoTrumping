@@ -1784,7 +1784,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     discipline: 'philosopher',
     parodyOf: 'The Non-Fishing Angler',
     district: 'Harbour-Veil Black Quay',
-    pos: { x: 0, z: 134.2 },
+    pos: { x: 0, z: 134.9 },
     accentHex: 0x7cb8d6,
     relatedArcanaId: 'major_12',
     relatedArcanaName: 'The Hanged Man',
@@ -1802,6 +1802,32 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'He is holding sixteen feet of empty nylon into Lake Aleister and keeping a written ledger of zero bites per hour.',
     quote: 'No bribes, no barbs, no hidden terms and conditions.',
     quoteAuthor: 'Barnaby Unhooked (Lake Aleister Central Pier)'
+  },
+  {
+    id: 'wanderer_andy_ryan',
+    name: 'Andy Ryan',
+    title: 'Landlord Extraordinaire & Hardcore Objectivist of Spad-Aina',
+    discipline: 'philosopher',
+    parodyOf: 'Ayn Rand',
+    district: 'Spad-Aina Garment Abyss',
+    pos: { x: -71, z: 69 },
+    accentHex: 0xd8a84c,
+    relatedArcanaId: 'major_15',
+    relatedArcanaName: 'The Devil',
+    greeting:
+      'Do not lean on my brick facade unless you are signing a commercial lease, kid! I am Andy Ryan, Landlord Extraordinaire. Show me $120 in cold, rational self-interest if you want the brass key to that vacant Spad-Aina storefront!',
+    ramblingTheory:
+      'Manners are a collective scam invented by second-handers to shrink prime movers down to teacup size!',
+    questNudge:
+      'Earn $120 CAD with zero handouts and pay the initial rent on the vacant Spad-Aina storefront.',
+    dillonAttempt:
+      'Look, Mr. Ryan, I really just wanted to ask if the radiator works and then walk down Queen Street...',
+    interruption:
+      'Oh no you do not! "Utilities included" is the battle cry of looters! Stand right here while I explain why A equals A!',
+    dillonSigh:
+      'I cannot escape this man. Every polite goodbye triggers another twenty-minute lecture about railroads and bad manners.',
+    quote: 'A is A, rent is $120, and politeness is a second-hander tax.',
+    quoteAuthor: 'Andy Ryan (Spad-Aina Sidewalk Sermon)'
   }
 ];
 

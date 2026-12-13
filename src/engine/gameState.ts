@@ -237,6 +237,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
       typeof p.dreamBookstoreName === 'string' && p.dreamBookstoreName.trim().length > 0
         ? p.dreamBookstoreName.trim().slice(0, 64)
         : defaults.dreamBookstoreName,
+    dillonStoreRented: typeof p.dillonStoreRented === 'boolean' ? p.dillonStoreRented : false,
     pirateRadioOn: typeof p.pirateRadioOn === 'boolean' ? p.pirateRadioOn : defaults.pirateRadioOn,
     answeredPayphoneIds: sanitizeUniqueStrings(p.answeredPayphoneIds, []),
     readMarginaliaIds: sanitizeUniqueStrings(p.readMarginaliaIds, []),
@@ -329,6 +330,7 @@ export function createInitialSaveState(): SaveState {
     organicNourishment: 68,
     spottedCats: [],
     dreamBookstoreName: "Dillon's Quiet Pages",
+    dillonStoreRented: false,
     pirateRadioOn: false,
     answeredPayphoneIds: [],
     readMarginaliaIds: [],
@@ -794,6 +796,33 @@ export class GameStore {
     if (list.length > 80) list.splice(0, list.length - 80);
     this.state.musingLog = list;
     this.saveToStorage();
+  }
+
+  public payDillonStoreRent(rentCost = 120): { ok: boolean; message: string } {
+    if (this.state.dillonStoreRented) {
+      return { ok: true, message: 'You already paid the initial rent. The brass key is yours!' };
+    }
+    const cash = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    if (cash < rentCost) {
+      return {
+        ok: false,
+        message: `Andy Ryan scowls: "You only have $${cash}! Come back with $${rentCost} in cold hard cash—no handouts, no payment plans!"`
+      };
+    }
+    this.state.dollars = cash - rentCost;
+    this.state.dillonStoreRented = true;
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `🔑 Storefront Leased: ${this.state.dreamBookstoreName || "Dillon's Quiet Pages"}`,
+      body: `Paid $${rentCost} initial rent to Andy Ryan. You can now enter your own bookshop on Spad-Aina anytime!`,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message: `Paid $${rentCost} initial rent! Andy Ryan tosses you the brass key with a disgusted grunt. The storefront is officially yours to enter!`
+    };
   }
 
   public spotCatOnFinstergram(catId: string, name: string, locationLabel: string, caption: string): SpottedCatPhoto {
@@ -1724,6 +1753,21 @@ export class GameStore {
   }
 
   public interactSecretWorldEntity(entityId: SecretWorldEntityId): { ok: boolean; message: string } {
+    if (entityId === 'secret_modest_mouse') {
+      const met = this.state.metSecretEntityIds ?? [];
+      if (!met.includes(entityId)) {
+        this.state.metSecretEntityIds = [...met, entityId];
+      }
+      const completed = this.state.completedSecretQuestIds ?? [];
+      if (!completed.includes('secret_modest_mouse')) {
+        return this.completeSecretQuest('secret_modest_mouse', false);
+      }
+      this.saveToStorage();
+      return {
+        ok: true,
+        message: 'The "Modest" Mouse already threw its Pan-Dimensional Earth Computer ledger at your boots.'
+      };
+    }
     const entity = getSecretWorldEntityById(entityId);
     if (!entity) return { ok: false, message: 'Nothing responds here.' };
     const met = this.state.metSecretEntityIds ?? [];

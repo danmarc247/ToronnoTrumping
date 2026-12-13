@@ -23,6 +23,12 @@ import {
   SECRET_WORLD_ENTITIES,
   type SecretWorldEntityId
 } from '../data/secretQuests';
+import {
+  MODEST_MOUSE_QUEST_ID,
+  MODEST_MOUSE_RAT_IDX,
+  QUEST_NAMED_MICE,
+  getQuestNamedMouseByRatIdx
+} from '../data/modestMouseQuest';
 
 const ALL_BOOKSTORES: BookstoreSpec[] = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
 import {
@@ -163,7 +169,9 @@ export interface FloatingWorldLabel {
     | 'payphone'
     | 'marginalia'
     | 'dillon_bookstore'
-    | 'secret_entity';
+    | 'secret_entity'
+    | 'quest_mouse'
+    | 'shop_station';
   targetId: string;
 }
 
@@ -172,11 +180,12 @@ export interface SceneCallbacks {
   onInteractWanderer?: (wandererId: string) => void;
   onInteractImmaculateLady?: () => void;
   onInteractCritter?: (kind: 'cat' | 'rat', index: number) => void;
+  onInteractQuestMouse?: (ratIdx: number) => void;
   onInteractCrow?: (nearestCatHint: string) => void;
   onInteractSecretEntity?: (entityId: SecretWorldEntityId) => void;
   onInteractAltar: (buildingId: BuildingId) => void;
-  onInteractBookstore?: (bookstoreId: string) => void;
-  onInteractProduce?: (produceId: string) => void;
+  onInteractBookstore?: (bookstoreId: string, initialTab?: 'books' | 'shopkeeper' | 'lore' | 'errands') => void;
+  onInteractProduce?: (produceId: string, initialTab?: 'browse' | 'basket' | 'trade', forceTomato?: boolean) => void;
   onInteractSignpost?: (streetLabel: string) => void;
   onInteractThelema?: () => void;
   onInteractPayphone?: (spotId: string) => void;
@@ -244,8 +253,8 @@ export class GameSceneController {
   private npcTurnTargets = new Map<THREE.Object3D, number>();
   private dillonBookstoreLabel: FloatingWorldLabel = {
     id: 'lbl_dillon_bookstore',
-    text: "Dillon's Quiet Pages",
-    sub: 'DAYDREAM WINDOW',
+    text: 'Vacant Spad-Aina Storefront',
+    sub: 'FOR LEASE · SPEAK TO LANDLORD',
     screenX: 0,
     screenY: 0,
     accent: '#f2c16b',
@@ -282,11 +291,22 @@ export class GameSceneController {
     kind: 'secret_entity',
     targetId: se.id
   }));
+  private questMouseLabels: FloatingWorldLabel[] = QUEST_NAMED_MICE.map((qm) => ({
+    id: `lbl_qmouse_${qm.ratIdx}`,
+    text: `🐭 ${qm.name}`,
+    sub: qm.isModestMouse ? 'CLICK TO CONFRONT' : 'ASK ABOUT MODEST MOUSE',
+    screenX: 0,
+    screenY: 0,
+    accent: qm.accentColor,
+    kind: 'quest_mouse',
+    targetId: String(qm.ratIdx)
+  }));
   private player: PlayerAvatar;
   private exteriorGroup: THREE.Group;
   private streetNpcs: NpcMeshEntry[] = [];
   private silentBuskerEntry: NpcMeshEntry | null = null;
   private silentBuskerClipSlowed = false;
+  private silentBuskerAngle = 0;
   private wandererNpcs: WandererMeshEntry[] = [];
   private streetCollectibles: WorldCollectibleMesh[] = [];
   private critters: AmbientCritter[] = [];
@@ -1140,9 +1160,16 @@ export class GameSceneController {
     this.world.setMajorProgress(this.store.state.treeAwakenedSeen ? 22 : majors);
     this.world.setImmaculateLadyCandles(this.store.state.candlesLitForImmaculateLady ?? 0);
     const isDay = this.store.state.phase === 'modern_toronto';
-    this.world.setDreamBookstoreProgress(this.store.state.ownedBookIds.length, isDay);
-    this.dillonBookstoreLabel.text = this.store.state.dreamBookstoreName || "Dillon's Quiet Pages";
-    this.dillonBookstoreLabel.sub = isDay ? 'ENTER SUNLIT BOOKSHOP' : 'DAYDREAM WINDOW';
+    const isRented = Boolean(this.store.state.dillonStoreRented) || isDay;
+    this.world.setDreamBookstoreProgress(this.store.state.ownedBookIds.length, isRented);
+    this.dillonBookstoreLabel.text = isRented
+      ? this.store.state.dreamBookstoreName || "Dillon's Quiet Pages"
+      : 'Vacant Spad-Aina Storefront';
+    this.dillonBookstoreLabel.sub = isRented
+      ? isDay
+        ? 'ENTER SUNLIT BOOKSHOP'
+        : 'CLICK TO ENTER YOUR BOOKSHOP'
+      : 'FOR LEASE · SPEAK TO LANDLORD';
     // Show Secret Quest world entities (Mystical Drake, Skating Ice Prince, Lost Black Pig) whenever their quest is started!
     const startedSecret = new Set(this.store.state.startedSecretQuestIds ?? []);
     const completedSecret = new Set(this.store.state.completedSecretQuestIds ?? []);
@@ -1487,17 +1514,25 @@ export class GameSceneController {
     this.snapCameraToPlayer();
   }
 
+  private pendingActionRange = 2.6;
+  private pendingStallTimer = 0;
+
   private runVisualFade(swapFn: () => void): void {
     if (this.isTransitioningScene) return;
     this.isTransitioningScene = true;
     this.fadeCurtain.classList.add('visible');
     window.setTimeout(() => {
-      swapFn();
-      window.setTimeout(() => {
-        this.fadeCurtain.classList.remove('visible');
-        this.isTransitioningScene = false;
-      }, 60);
-    }, 280);
+      try {
+        swapFn();
+      } catch (err) {
+        console.error('Scene transition error:', err);
+      } finally {
+        window.setTimeout(() => {
+          this.fadeCurtain.classList.remove('visible');
+          this.isTransitioningScene = false;
+        }, 60);
+      }
+    }, 260);
   }
 
   public enterBuildingScene(
@@ -1568,6 +1603,7 @@ export class GameSceneController {
       this.isHoldingMove = false;
       this.overlayAccum = 99;
       this.nearbyPromptAccum = 99;
+      this.callbacks.onOverlayTick?.([], 0, 6.2);
       this.snapCameraToPlayer();
 
       this.store.enterBuilding(buildingId);
@@ -1626,6 +1662,7 @@ export class GameSceneController {
       this.cullCheckAccum = 99;
       this.overlayAccum = 99;
       this.nearbyPromptAccum = 99;
+      this.callbacks.onOverlayTick?.([], this.exteriorReturnPos.x, this.exteriorReturnPos.z);
       this.snapCameraToPlayer();
 
       this.store.exitBuilding();
@@ -1719,6 +1756,11 @@ export class GameSceneController {
       if (this.currentInterior.thelemaWizards) {
         for (let i = 0; i < this.currentInterior.thelemaWizards.length; i++) {
           interactTargets.push(this.currentInterior.thelemaWizards[i].group);
+        }
+      }
+      if (this.currentInterior.shopStations) {
+        for (let i = 0; i < this.currentInterior.shopStations.length; i++) {
+          interactTargets.push(this.currentInterior.shopStations[i].group);
         }
       }
       if (this.currentInterior.building.id === 'dillon_bookstore') {
@@ -1943,7 +1985,16 @@ export class GameSceneController {
         this.callbacks.onInteractCritter?.(critterKind, critterIdx);
       } else {
         this.sound.playMouseSqueak(0.95);
-        this.callbacks.onInteractCritter?.(critterKind, critterIdx);
+        const modestActive =
+          (this.store.state.startedSecretQuestIds ?? []).includes(MODEST_MOUSE_QUEST_ID) &&
+          !(this.store.state.completedSecretQuestIds ?? []).includes(MODEST_MOUSE_QUEST_ID);
+        if (modestActive && getQuestNamedMouseByRatIdx(critterIdx)) {
+          this.walkToAndDo(worldPos.x, worldPos.z + 1.4, 3.6, () => {
+            this.callbacks.onInteractQuestMouse?.(critterIdx);
+          });
+        } else {
+          this.callbacks.onInteractCritter?.(critterKind, critterIdx);
+        }
       }
     } else if (type === 'secret_entity') {
       const entityId = obj.userData.secretEntityId as SecretWorldEntityId;
@@ -1975,11 +2026,27 @@ export class GameSceneController {
         this.exitBuildingScene(true, () => this.callbacks.onExitBuilding());
       });
     } else if (type === 'bookstore') {
-      const bookstoreId = obj.userData.bookstoreId as string;
-      this.walkToAndDo(worldPos.x, worldPos.z + 3.6, 5.2, () => this.callbacks.onInteractBookstore?.(bookstoreId));
+      const bookstoreId = obj.userData.bookstoreId as BuildingId;
+      this.walkToAndDo(worldPos.x, worldPos.z + 3.6, 5.2, () => {
+        this.enterBuildingScene(bookstoreId, true, () => this.callbacks.onEnterBuilding(bookstoreId));
+      });
     } else if (type === 'produce') {
-      const produceId = obj.userData.produceId as string;
-      this.walkToAndDo(worldPos.x, worldPos.z + 3.4, 5.0, () => this.callbacks.onInteractProduce?.(produceId));
+      const produceId = obj.userData.produceId as BuildingId;
+      this.walkToAndDo(worldPos.x, worldPos.z + 3.4, 5.0, () => {
+        this.enterBuildingScene(produceId, true, () => this.callbacks.onEnterBuilding(produceId));
+      });
+    } else if (type === 'shop_station') {
+      const shopKind = obj.userData.shopKind as 'bookstore' | 'produce';
+      const shopId = obj.userData.shopId as string;
+      const shopTab = obj.userData.shopTab as string;
+      const forceTomato = Boolean(obj.userData.forceTomato);
+      this.walkToAndDo(worldPos.x, worldPos.z + 1.8, 3.6, () => {
+        if (shopKind === 'bookstore') {
+          this.callbacks.onInteractBookstore?.(shopId, shopTab as 'books' | 'shopkeeper' | 'lore' | 'errands');
+        } else {
+          this.callbacks.onInteractProduce?.(shopId, shopTab as 'browse' | 'basket' | 'trade', forceTomato);
+        }
+      });
     } else if (type === 'signpost') {
       const streetLabel = (obj.userData.streetLabel as string) ?? 'TORONNO';
       this.walkToAndDo(worldPos.x, worldPos.z + 2.2, 5.5, () => this.callbacks.onInteractSignpost?.(streetLabel));
@@ -2004,7 +2071,7 @@ export class GameSceneController {
         this.callbacks.onInteractDillonBookstore?.();
       } else {
         this.walkToAndDo(-66.5 + 5.4, 62, 4.2, () => {
-          if (this.store.state.phase === 'modern_toronto') {
+          if (this.store.state.dillonStoreRented || this.store.state.phase === 'modern_toronto') {
             this.enterBuildingScene('dillon_bookstore', true, () => this.callbacks.onEnterBuilding('dillon_bookstore'));
           } else {
             this.callbacks.onInteractDillonBookstore?.();
@@ -2029,12 +2096,16 @@ export class GameSceneController {
     const dz = this.player.group.position.z - tz;
     if (dx * dx + dz * dz <= range * range) {
       this.moveTarget = null;
+      this.pendingAction = null;
+      this.pendingStallTimer = 0;
       this.clickMarker.visible = false;
       action();
     } else {
       this.moveTargetBuf.set(tx, 0, tz);
       this.moveTarget = this.moveTargetBuf;
       this.pendingAction = action;
+      this.pendingActionRange = Math.max(2.6, range);
+      this.pendingStallTimer = 0;
       this.clickMarker.position.set(tx, 0.08, tz);
       this.clickMarker.visible = true;
     }
@@ -2307,7 +2378,7 @@ export class GameSceneController {
         const dx = this.moveTarget.x - this.player.group.position.x;
         const dz = this.moveTarget.z - this.player.group.position.z;
         const dist = Math.hypot(dx, dz);
-        const stopDist = this.pendingAction ? 2.6 : 0.45;
+        const stopDist = this.pendingAction ? this.pendingActionRange : 0.45;
         if (dist <= stopDist) {
           if (!this.isHoldingMove) {
             this.moveTarget = null;
@@ -2315,6 +2386,7 @@ export class GameSceneController {
           }
           const act = this.pendingAction;
           this.pendingAction = null;
+          this.pendingStallTimer = 0;
           if (act) act();
         } else {
           const step = Math.min(dist, speed * dt);
@@ -2569,19 +2641,24 @@ export class GameSceneController {
         }
       }
 
-      // The Silent Busker (Hoor-paar-kraat): whimsical slow circular jog around Queen's Pentacle Park anchor!
+      // The Silent Busker (Hoor-paar-kraat): pauses & turns toward Dillon during dialog, then resumes jogging!
       if (this.silentBuskerEntry && this.silentBuskerEntry.group.visible) {
         const busker = this.silentBuskerEntry;
         const radius = 4.5;
         const angularSpeed = 1.35 / radius; // ~1.35 m/s slow whimsical jog
-        const angle = this.elapsed * angularSpeed;
-        const bx = busker.spec.x + Math.cos(angle) * radius;
-        const bz = busker.spec.z + Math.sin(angle) * radius;
-        busker.group.position.set(bx, 0, bz);
-        // Tangent heading along the circle
-        busker.group.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
-        if (!this.silentBuskerClipSlowed) {
-          this.silentBuskerClipSlowed = setModelMixerTimeScaleInSubtree(busker.group, 0.52);
+        const isPausedForDialog =
+          Boolean(this.callbacks.isUiBlockingWorld?.()) || this.npcTurnTargets.has(busker.group);
+        if (!isPausedForDialog) {
+          this.silentBuskerAngle += dt * angularSpeed;
+          const bx = busker.spec.x + Math.cos(this.silentBuskerAngle) * radius;
+          const bz = busker.spec.z + Math.sin(this.silentBuskerAngle) * radius;
+          busker.group.position.set(bx, 0, bz);
+          busker.group.rotation.y = Math.atan2(-Math.sin(this.silentBuskerAngle), Math.cos(this.silentBuskerAngle));
+          setModelMixerTimeScaleInSubtree(busker.group, 0.52);
+          this.silentBuskerClipSlowed = true;
+        } else {
+          // Stop running cleanly while conversing with Dillon
+          setModelMixerTimeScaleInSubtree(busker.group, 0.04);
         }
       }
       for (let i = 0; i < this.wandererNpcs.length; i++) {
@@ -2850,8 +2927,8 @@ export class GameSceneController {
       }
       this.ambientSoundTimer -= dt;
       if (this.ambientSoundTimer <= 0) {
-        // Gentle eerie nocturnal soundscape moments with calm breathing pauses in between
-        this.ambientSoundTimer = 12.5 + Math.random() * 9.5;
+        // Regular atmospheric nocturnal soundscape moments (bells, wind, rain, chimes, owls, streetcars)
+        this.ambientSoundTimer = 7.5 + Math.random() * 6.0;
         this.sound.playRandomAmbientSound();
       }
 
@@ -3097,11 +3174,28 @@ export class GameSceneController {
       if (this.currentInterior.building.id === 'dillon_bookstore') {
         this.pushLabelIfOnScreen(0, 2.55, -5.2, 0, 50, 2500, this.interiorDillonCounterLabel);
       }
+      if (this.currentInterior.shopStations && this.currentInterior.shopStations.length > 0) {
+        for (let si = 0; si < this.currentInterior.shopStations.length; si++) {
+          const st = this.currentInterior.shopStations[si];
+          this.pushLabelIfOnScreen(st.x, st.y, st.z, 0, 50, 2500, {
+            id: st.id,
+            text: st.label,
+            sub: st.sub,
+            screenX: 0,
+            screenY: 0,
+            accent: st.accent,
+            kind: 'shop_station',
+            targetId: st.id
+          });
+        }
+      }
       if (
         this.interiorAltarLabel &&
         this.currentInterior.building.id !== 'thelema_lodge' &&
         this.currentInterior.building.interiorTheme !== 'parlour' &&
-        this.currentInterior.building.interiorTheme !== 'dillon_shop'
+        this.currentInterior.building.interiorTheme !== 'dillon_shop' &&
+        this.currentInterior.building.interiorTheme !== 'bookstore_shop' &&
+        this.currentInterior.building.interiorTheme !== 'produce_shop'
       ) {
         const ap = this.currentInterior.altarMesh.position;
         this.pushLabelIfOnScreen(ap.x, 3.0, ap.z, 0, 50, 2500, this.interiorAltarLabel);
@@ -3205,6 +3299,26 @@ export class GameSceneController {
         const dz = pz - se.pos.z;
         const yOff = se.visualKind === 'drake' ? 3.8 : se.visualKind === 'ice_prince' ? 3.4 : 2.1;
         this.pushLabelIfOnScreen(se.pos.x, yOff, se.pos.z, dx * dx + dz * dz, 48, 2304, this.secretEntityLabels[i]);
+      }
+      // Named Street Mice (visible nameplates ONLY while "The Modest Mouse" secret quest is active!)
+      const modestMouseActive =
+        (this.store.state.startedSecretQuestIds ?? []).includes(MODEST_MOUSE_QUEST_ID) &&
+        !(this.store.state.completedSecretQuestIds ?? []).includes(MODEST_MOUSE_QUEST_ID);
+      if (modestMouseActive) {
+        for (let qi = 0; qi < QUEST_NAMED_MICE.length; qi++) {
+          const qm = QUEST_NAMED_MICE[qi];
+          const mouseCritter = this.critters.find((c) => c.kind === 'rat' && c.index === qm.ratIdx);
+          if (!mouseCritter) continue;
+          const mx = mouseCritter.group.position.x;
+          const mz = mouseCritter.group.position.z;
+          const dx = px - mx;
+          const dz = pz - mz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq <= 2704) {
+            mouseCritter.group.visible = true;
+            this.pushLabelIfOnScreen(mx, 1.35, mz, distSq, 52, 2704, this.questMouseLabels[qi]);
+          }
+        }
       }
       if (this.activeThelemaSpot && this.world.thelemaGroup.visible) {
         const doorPos = this.getThelemaDoorWorldPos();
@@ -3390,6 +3504,17 @@ export class GameSceneController {
     return this.wayfinderTarget;
   }
 
+  public getQuestMouseWorldPos(ratIdx = MODEST_MOUSE_RAT_IDX): { x: number; z: number; name: string } | null {
+    const qm = getQuestNamedMouseByRatIdx(ratIdx);
+    const critter = this.critters.find((c) => c.kind === 'rat' && c.index === ratIdx);
+    if (!critter) return null;
+    return {
+      x: critter.group.position.x,
+      z: critter.group.position.z,
+      name: qm?.name ?? 'The "Modest" Mouse'
+    };
+  }
+
   private faceObjectTowardPlayer(obj: THREE.Object3D): void {
     const px = this.player.group.position.x;
     const pz = this.player.group.position.z;
@@ -3412,6 +3537,8 @@ export class GameSceneController {
   }
 
   private faceWandererById(wandererId: string): void {
+    // The Lakeside Non-Fisherman stays facing South toward Lake Aleister so his fishing line remains in the water!
+    if (wandererId === 'wanderer_non_fisherman') return;
     const found = this.wandererNpcs.find((w) => w.spec.id === wandererId);
     if (found) this.faceObjectTowardPlayer(found.group);
   }
@@ -3439,9 +3566,9 @@ export class GameSceneController {
     if (kind === 'wanderer') {
       const found = this.wandererNpcs.find((w) => w.spec.id === targetId);
       if (found) {
-        this.faceObjectTowardPlayer(found.group);
+        this.faceWandererById(targetId);
         this.walkToAndDo(found.group.position.x, found.group.position.z, 3.8, () => {
-          this.faceObjectTowardPlayer(found.group);
+          this.faceWandererById(targetId);
           this.callbacks.onInteractWanderer?.(targetId);
         });
       }
@@ -3453,12 +3580,42 @@ export class GameSceneController {
     }
     if (kind === 'bookstore') {
       const bs = ALL_BOOKSTORES.find((b) => b.id === targetId);
-      if (bs) this.walkToAndDo(bs.x, bs.z + 3.6, 5.4, () => this.callbacks.onInteractBookstore?.(targetId));
+      if (bs) {
+        const bId = targetId as BuildingId;
+        this.walkToAndDo(bs.x, bs.z + 3.6, 5.4, () => {
+          this.enterBuildingScene(bId, true, () => this.callbacks.onEnterBuilding(bId));
+        });
+      }
       return;
     }
     if (kind === 'produce') {
       const ps = PRODUCE_SHOPS.find((p) => p.id === targetId);
-      if (ps) this.walkToAndDo(ps.x, ps.z + 3.4, 5.2, () => this.callbacks.onInteractProduce?.(targetId));
+      if (ps) {
+        const pId = targetId as BuildingId;
+        this.walkToAndDo(ps.x, ps.z + 3.4, 5.2, () => {
+          this.enterBuildingScene(pId, true, () => this.callbacks.onEnterBuilding(pId));
+        });
+      }
+      return;
+    }
+    if (kind === 'shop_station') {
+      const st = this.currentInterior?.shopStations?.find((s) => s.id === targetId);
+      if (st) {
+        this.walkToAndDo(st.x, st.z + 1.8, 3.6, () => {
+          if (st.shopKind === 'bookstore') {
+            this.callbacks.onInteractBookstore?.(
+              st.shopId,
+              st.tab as 'books' | 'shopkeeper' | 'lore' | 'errands'
+            );
+          } else {
+            this.callbacks.onInteractProduce?.(
+              st.shopId,
+              st.tab as 'browse' | 'basket' | 'trade',
+              Boolean(st.forceTomato)
+            );
+          }
+        });
+      }
       return;
     }
     if (kind === 'thelema') {
@@ -3483,8 +3640,8 @@ export class GameSceneController {
       if (this.currentInterior?.building.id === 'dillon_bookstore') {
         this.callbacks.onInteractDillonBookstore?.();
       } else {
-        this.walkToAndDo(-66.5 + 5.4, 62, 4.2, () => {
-          if (this.store.state.phase === 'modern_toronto') {
+        this.walkToAndDo(-66.5 + 5.4, 62, 4.4, () => {
+          if (this.store.state.dillonStoreRented || this.store.state.phase === 'modern_toronto') {
             this.enterBuildingScene('dillon_bookstore', true, () => this.callbacks.onEnterBuilding('dillon_bookstore'));
           } else {
             this.callbacks.onInteractDillonBookstore?.();
@@ -3501,6 +3658,17 @@ export class GameSceneController {
     if (kind === 'marginalia') {
       const mg = ALLEY_MARGINALIA.find((m) => m.id === targetId);
       if (mg) this.walkToAndDo(mg.x, mg.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mg.id));
+      return;
+    }
+    if (kind === 'quest_mouse') {
+      const ratIdx = Number(targetId);
+      const critter = this.critters.find((c) => c.kind === 'rat' && c.index === ratIdx);
+      if (critter) {
+        this.sound.playMouseSqueak(0.95);
+        this.walkToAndDo(critter.group.position.x, critter.group.position.z + 1.4, 3.8, () => {
+          this.callbacks.onInteractQuestMouse?.(ratIdx);
+        });
+      }
       return;
     }
     if (kind === 'secret_entity') {

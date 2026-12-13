@@ -557,9 +557,18 @@ export interface ProduceShopSpec {
   id: string;
   name: string;
   streetLabel: string;
+  districtId: DistrictId;
   x: number;
   z: number;
   accentColor: string;
+  tagline: string;
+  clerkName: string;
+  clerkTitle: string;
+  clerkBio: string;
+  clerkGreeting: string;
+  clerkAntiCapitalistLament: string;
+  clerkPriceObjectionGlare: string;
+  dillonAdmirationNote: string;
 }
 
 export const PRODUCE_SHOPS: ProduceShopSpec[] = [
@@ -567,33 +576,89 @@ export const PRODUCE_SHOPS: ProduceShopSpec[] = [
     id: 'prod_kensington',
     name: 'Kensing-Tome Biodynamic Kale Emporium',
     streetLabel: 'Augur-Sta & Bald-Wand',
+    districtId: 'kensington',
     x: -64,
     z: -12,
-    accentColor: '#5fa866'
+    accentColor: '#5fa866',
+    tagline: 'Hand-misted organic greens, anti-capitalist chalkboards, and twenty-dollar kale.',
+    clerkName: 'Soren Oatmilk',
+    clerkTitle: 'Exhausted Anti-Capitalist Produce Clerk',
+    clerkBio:
+      'Soren leans heavily on a crate of heirloom chard, sighing loudly about late-stage bourgeois extraction while pricing a single leek at nineteen dollars.',
+    clerkGreeting:
+      'Ugh, another customer. And before you ask, we sell healthy organic food here, NOT fast food, okay? Everything in this cursed city is commodified anyway. Do not bruise the dinosaur kale, it is twenty-two dollars a bunch.',
+    clerkAntiCapitalistLament:
+      'Honestly, capitalism is a soul-grinding vampire machine turning living soil into cold rent extraction. And people still walk in expecting greasy fast food instead of real healthy organic food! Anyway, tap your card or drop the cash; that single sprig of rosemary is nine fifty plus tax.',
+    clerkPriceObjectionGlare:
+      'Soren blinks at Dillon for three agonizing seconds with an icy, deeply unimpressed glare, taps the hand-lettered kraft sign with one bored fingernail, and sighs: "This is healthy organic food, not drive-thru fast food. Ethical biodynamic margins are clearly lost on you. Take it or leave it."',
+    dillonAdmirationNote:
+      'He looks like he hates the entire concept of money right up until he charges me eighteen dollars for leaves... and yet, look how unbelievably crisp and fresh this healthy organic kale is. Totally overpriced, sure, and I hate that I still love shopping here.'
   },
   {
     id: 'prod_queen',
     name: 'Queen-Hex West Artisanal Heirloom Grocer',
     streetLabel: 'Queen-Hex West & Osiris-Ton',
+    districtId: 'queen_west',
     x: -82,
     z: 28,
-    accentColor: '#88b352'
+    accentColor: '#88b352',
+    tagline: 'Small-batch heirloom crates and sullen critiques of market hegemony.',
+    clerkName: 'Margo Sourdough',
+    clerkTitle: 'Bored & Grumpy Heirloom Steward',
+    clerkBio:
+      'Margo wears a faded "SMASH THE RENTIER CLASS" tote pin while meticulously polishing a sixteen-dollar fennel bulb behind a velvet rope.',
+    clerkGreeting:
+      'Yeah, hi. Just so we are clear, we sell healthy organic food here, NOT fast food. Whatever is in the crates is what we have. No, I do not want to chat about the weather, I have been trapped under these Edison bulbs watching the market alienate our labour since noon.',
+    clerkAntiCapitalistLament:
+      'Every time I ring up an artisanal radish I feel the dead weight of neoliberalism pressing on my lungs. Profit is theft. At least we serve healthy organic food and not industrial fast food. That will be twenty-eight dollars for the baby spinach, exact change preferred.',
+    clerkPriceObjectionGlare:
+      'Margo lowers her chin, gives Dillon a slow, withering, condescending stare over her wire frames, and mutters: "Oh, sorry, did you wander in looking for cheap fast food? This is healthy organic produce. How quaint."',
+    dillonAdmirationNote:
+      'She just stared through my skull like I asked to pay in bottle caps, and the price is genuinely absurd. Still... smell these wild healthy organic herbs. Nowhere else in Toronno sells greens this good.'
   },
   {
     id: 'prod_yorkville',
     name: 'Bloo-Ur & Yod-Ville Activated-Almond Apothecary',
     streetLabel: 'Bloo-Ur St W & Bay of Binah',
+    districtId: 'bloor_yorkville',
     x: 18,
     z: -66,
-    accentColor: '#c4a854'
+    accentColor: '#c4a854',
+    tagline: 'Cold-pressed nettle tonics, bitter sighs, and luxury pricing for the proletariat.',
+    clerkName: 'Bramwell Kombucha',
+    clerkTitle: 'Disgruntled Post-Capitalist Grocer',
+    clerkBio:
+      'Bramwell reads dog-eared Marxist pamphlets between charging forty dollars for activated almonds and scowling at anyone who asks for a receipt.',
+    clerkGreeting:
+      'Oh great, footsteps. Welcome to the circus of commodity fetishism. And please do not ask for fries, we sell healthy organic food here, NOT fast food. Browse the jars if you must, just do not touch the glass cloche unless you are prepared to part with half a week of wages.',
+    clerkAntiCapitalistLament:
+      'It is grotesque how this whole system turns basic nourishment into a status signal for landlords and bankers, pushing greasy fast food on the masses while only tiny shops carry healthy organic food. Completely broken. Now, are you buying the thirty-four-dollar cold-pressed yuzu tonic or just breathing on my display?',
+    clerkPriceObjectionGlare:
+      'Bramwell tilts his head back, delivers a devastatingly condescending half-smirk, and rolls his eyes toward the ceiling: "Fascinating critique from someone who clearly confuses real healthy organic food with dollar-menu fast food."',
+    dillonAdmirationNote:
+      'Getting lectured on commodity fetishism and fast food while paying a small fortune for activated greens is peak Toronno. Even so, one sip of this organic nettle tonic really does wake my boots right back up.'
   },
   {
     id: 'prod_stlawrence',
     name: 'St. Law-Rence Heritage Root Market',
     streetLabel: 'Astral Front & Jar-Vis',
+    districtId: 'st_lawrence',
     x: 76,
     z: 72,
-    accentColor: '#b56e4c'
+    accentColor: '#b56e4c',
+    tagline: 'Heritage roots, grumpy sighs about monopoly capital, and merciless checkout totals.',
+    clerkName: 'Nadia Rootcellar',
+    clerkTitle: 'Annoyed Artisanal Provisioner',
+    clerkBio:
+      'Nadia stacks heirloom turnips with weary disdain, loudly denouncing corporate greed before marking up a bundle of organic celery by four hundred percent.',
+    clerkGreeting:
+      'Step in or step out, you are letting the damp draft onto the heritage beets. And yes, we strictly sell healthy organic food here, NOT fast food, so do not act surprised by the chalkboard. I am already exhausted by this whole capitalist treadmill without mopping crimson bootprints off the cedar planks.',
+    clerkAntiCapitalistLament:
+      'The entire global supply chain is an immoral racket built on artificial scarcity, fast-food poison, and corporate greed. Makes me want to burn the ledger. At least our produce is genuine healthy organic food. Anyway, those three heritage carrots are twenty-four dollars, and no, there is no discount.',
+    clerkPriceObjectionGlare:
+      'Nadia pauses mid-sigh, fixes Dillon with a glacially condescending look from his damp wool collar down to his boots, and says flatly: "We sell healthy organic food, not fast food. If you wanted supermarket mulch, you walked past six alleys to get here."',
+    dillonAdmirationNote:
+      'That glare could freeze Lake Aleister solid, and twenty-four dollars for carrots ought to be illegal. Yet somehow these healthy organic heritage roots really are the crispest thing I have tasted all week.'
   }
 ];
 

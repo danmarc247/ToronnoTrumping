@@ -115,6 +115,9 @@ export type ModelSlotId =
   | 'prop_book_stack_tall'
   | 'prop_produce_crate_veg'
   | 'prop_shop_counter'
+  | 'prop_produce_cans_shelf'
+  | 'prop_produce_veg_rack'
+  | 'prop_bookstore_display_table'
   | 'chicken_drumstick'
   | 'arcane_relic'
   | 'bench'
@@ -257,6 +260,9 @@ export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   prop_book_stack_tall: '/models/prop_book_stack_tall.glb',
   prop_produce_crate_veg: '/models/prop_produce_crate_veg.glb',
   prop_shop_counter: '/models/prop_shop_counter.glb',
+  prop_produce_cans_shelf: '/models/prop_produce_cans_shelf.glb',
+  prop_produce_veg_rack: '/models/prop_produce_veg_rack.glb',
+  prop_bookstore_display_table: '/models/prop_bookstore_display_table.glb',
   chicken_drumstick: '/models/chicken_drumstick.glb',
   arcane_relic: '/models/arcane_relic.glb',
   bench: '/models/bench.glb',
@@ -409,6 +415,9 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   prop_book_stack_tall: { maxTriangles: 2500, maxTextureSize: 512 },
   prop_produce_crate_veg: { maxTriangles: 4500, maxTextureSize: 512 },
   prop_shop_counter: { maxTriangles: 3000, maxTextureSize: 512 },
+  prop_produce_cans_shelf: { maxTriangles: 4200, maxTextureSize: 512 },
+  prop_produce_veg_rack: { maxTriangles: 4500, maxTextureSize: 512 },
+  prop_bookstore_display_table: { maxTriangles: 4200, maxTextureSize: 512 },
   chicken_drumstick: { maxTriangles: 1800, maxTextureSize: 256 },
   arcane_relic: { maxTriangles: 2200, maxTextureSize: 256 },
   bench: { maxTriangles: 2000, maxTextureSize: 512 },
@@ -487,11 +496,56 @@ interface CachedSlotMeta {
   hasSkinnedMesh: boolean;
 }
 
-const headAvailabilityCache = new Map<string, Promise<boolean>>();
+export interface StaticGlbInstancingPart {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material | THREE.Material[];
+  localMatrix: THREE.Matrix4;
+}
+
+export interface StaticGlbInstancingTemplate {
+  parts: StaticGlbInstancingPart[];
+  sizeX: number;
+  sizeY: number;
+  sizeZ: number;
+  minY: number;
+}
+
 const gltfPromiseCache = new Map<ModelSlotId, Promise<GLTF | null>>();
 const slotMetaCache = new Map<ModelSlotId, CachedSlotMeta>();
+const instancingTemplateCache = new Map<ModelSlotId, StaticGlbInstancingTemplate | null>();
 const cachedLoadedSlots = new Set<ModelSlotId>();
 const polyStatsBySlot: Partial<Record<ModelSlotId, ModelPolyStats>> = {};
+const MAX_LAZY_GLB_CONCURRENCY = 2;
+let activeLazyGlbLoads = 0;
+const lazyGlbWaiters: (() => void)[] = [];
+let preloadPhaseCompleted = false;
+
+async function acquireLazyGlbSlot(): Promise<void> {
+  if (activeLazyGlbLoads < MAX_LAZY_GLB_CONCURRENCY) {
+    activeLazyGlbLoads++;
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    lazyGlbWaiters.push(resolve);
+  });
+  activeLazyGlbLoads++;
+}
+
+function releaseLazyGlbSlot(): void {
+  activeLazyGlbLoads = Math.max(0, activeLazyGlbLoads - 1);
+  const next = lazyGlbWaiters.shift();
+  if (next) next();
+}
+
+function yieldAnimationFrame(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => resolve());
+    } else {
+      setTimeout(resolve, 0);
+    }
+  });
+}
 interface ActiveMixerEntry {
   mixer: THREE.AnimationMixer;
   slot: ModelSlotId | 'unknown';
@@ -636,9 +690,9 @@ function downscaleMaterialTextures(
     };
     const width = img.width || img.naturalWidth || 0;
     const height = img.height || img.naturalHeight || 0;
-    const isPot = width > 0 && height > 0 && (width & (width - 1)) === 0 && (height & (height - 1)) === 0;
 
-    if (width <= maxTextureSize && height <= maxTextureSize && isPot) {
+    // WebGL2 natively supports NPOT textures and mipmaps: skip canvas resize/copy whenever within ceiling!
+    if (width <= 0 || height <= 0 || (width <= maxTextureSize && height <= maxTextureSize)) {
       continue;
     }
 
@@ -1140,9 +1194,29 @@ export function optimizeLoadedModel(
         mat.needsUpdate = true;
       }
     });
+  }
 
-    // Fragment-shader win: convert non-metallic, un-normal-mapped MeshStandardMaterial on static
-    // building_* and tree_* GLBs into MeshLambertMaterial (skips GGX PBR BRDF + IBL per pixel -> ~3x faster GPU fill!).
+  let hasSkinned = false;
+  root.traverse((obj) => {
+    if ((obj as THREE.SkinnedMesh).isSkinnedMesh) hasSkinned = true;
+  });
+
+  // Fragment-shader win: convert non-metallic, un-normal-mapped MeshStandardMaterial on static
+  // building_*, tree_*, lamp, bench, candle, torch & interior GLBs into MeshLambertMaterial!
+  const isConvertibleStaticSlot =
+    Boolean(slot) &&
+    !hasSkinned &&
+    budget.tintMode !== 'black_acolyte' &&
+    !slot!.startsWith('npc_') &&
+    !slot!.startsWith('musician_') &&
+    !slot!.startsWith('cat') &&
+    !slot!.startsWith('secret_') &&
+    slot !== 'dillon' &&
+    slot !== 'crow' &&
+    slot !== 'mouse' &&
+    slot !== 'acolyte_wizard';
+
+  if (isConvertibleStaticSlot) {
     const lambertReplacements = new Map<THREE.Material, THREE.MeshLambertMaterial>();
     root.traverse((obj) => {
       const m = obj as THREE.Mesh;
@@ -1151,7 +1225,7 @@ export function optimizeLoadedModel(
         const cached = lambertReplacements.get(mat);
         if (cached) return cached;
         if (!(mat instanceof THREE.MeshStandardMaterial)) return mat;
-        if (mat.normalMap || mat.roughnessMap || mat.metalnessMap || mat.aoMap) return mat;
+        if (mat.normalMap || mat.roughnessMap || mat.metalnessMap || mat.aoMap || mat.transparent) return mat;
         if (typeof mat.metalness === 'number' && mat.metalness > 0.28) return mat;
         const lam = new THREE.MeshLambertMaterial({
           name: mat.name,
@@ -1161,6 +1235,7 @@ export function optimizeLoadedModel(
           emissiveMap: mat.emissiveMap ?? null,
           emissiveIntensity: mat.emissiveIntensity,
           side: mat.side,
+          alphaTest: mat.alphaTest,
           vertexColors: mat.vertexColors,
           transparent: false,
           opacity: 1,
@@ -1182,10 +1257,6 @@ export function optimizeLoadedModel(
 
   // Merge multi-primitive static (non-skinned) GLB templates by material ONCE on load
   // (collapses prop_lantern.glb 30->2 draw calls, building_extra_10 18->7, bookshelves, etc.!)
-  let hasSkinned = false;
-  root.traverse((obj) => {
-    if ((obj as THREE.SkinnedMesh).isSkinnedMesh) hasSkinned = true;
-  });
   if (!hasSkinned && meshes.length >= 2) {
     try {
       batchStaticSubtreeByMaterial(root, { minGroupSize: 2, deduplicateMaterials: true });
@@ -1202,41 +1273,39 @@ export function optimizeLoadedModel(
   };
 }
 
-function checkGlbAvailability(url: string): Promise<boolean> {
-  const cached = headAvailabilityCache.get(url);
-  if (cached) {
-    return cached;
+async function fetchAndParseGlbSingleRequest(url: string): Promise<GLTF | null> {
+  // Under Electron file:// protocol, Chromium rejects fetch(); GLTFLoader.loadAsync handles it in 1 step.
+  if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
+    return getLoader().loadAsync(url);
   }
 
-  const probePromise = (async (): Promise<boolean> => {
-    if (!isBrowserRuntime()) {
-      return false;
-    }
-    // Under Electron file:// protocol, Chromium rejects fetch() HEAD probes even for valid bundled files.
-    if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
-      return true;
-    }
-    try {
-      const resp = await fetch(url, { method: 'HEAD' });
-      if (!resp.ok) {
-        return false;
-      }
-      // Guard against Vite SPA fallback returning index.html with 200 OK for missing .glb files.
-      const contentType = (resp.headers.get('content-type') ?? '').toLowerCase();
-      if (contentType.includes('text/html')) {
-        return false;
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  })();
+  const resp = await fetch(url);
+  if (!resp.ok) {
+    return null;
+  }
+  // Guard against Vite SPA fallback returning index.html with 200 OK for missing .glb files.
+  const contentType = (resp.headers.get('content-type') ?? '').toLowerCase();
+  if (contentType.includes('text/html')) {
+    return null;
+  }
 
-  headAvailabilityCache.set(url, probePromise);
-  return probePromise;
+  const buffer = await resp.arrayBuffer();
+  if (buffer.byteLength < 12) {
+    return null;
+  }
+  const magic = new Uint8Array(buffer, 0, 4);
+  const isGlbMagic = magic[0] === 0x67 && magic[1] === 0x6c && magic[2] === 0x54 && magic[3] === 0x46;
+  const isJsonGltf = magic[0] === 0x7b;
+  if (!isGlbMagic && !isJsonGltf) {
+    return null;
+  }
+
+  const slashIdx = url.lastIndexOf('/');
+  const resourcePath = slashIdx >= 0 ? url.slice(0, slashIdx + 1) : '';
+  return getLoader().parseAsync(buffer, resourcePath);
 }
 
-function loadCachedGlb(slot: ModelSlotId): Promise<GLTF | null> {
+function loadCachedGlb(slot: ModelSlotId, bypassLazyThrottle = false): Promise<GLTF | null> {
   const cached = gltfPromiseCache.get(slot);
   if (cached) {
     return cached;
@@ -1247,14 +1316,14 @@ function loadCachedGlb(slot: ModelSlotId): Promise<GLTF | null> {
       return null;
     }
 
-    const url = resolveAssetUrl(MODEL_SLOT_PATHS[slot]);
-    const available = await checkGlbAvailability(url);
-    if (!available) {
-      return null;
+    const useLazyThrottle = !bypassLazyThrottle && (preloadPhaseCompleted || !ESSENTIAL_PRELOAD_SLOT_SET.has(slot));
+    if (useLazyThrottle) {
+      await acquireLazyGlbSlot();
     }
 
+    const url = resolveAssetUrl(MODEL_SLOT_PATHS[slot]);
     try {
-      const gltf = await getLoader().loadAsync(url);
+      const gltf = await fetchAndParseGlbSingleRequest(url);
       if (gltf?.scene) {
         const budget = MODEL_POLY_BUDGETS[slot];
         polyStatsBySlot[slot] = optimizeLoadedModel(gltf.scene, budget, slot);
@@ -1278,9 +1347,16 @@ function loadCachedGlb(slot: ModelSlotId): Promise<GLTF | null> {
         });
         cachedLoadedSlots.add(slot);
       }
+      if (useLazyThrottle) {
+        await yieldAnimationFrame();
+      }
       return gltf;
     } catch {
       return null;
+    } finally {
+      if (useLazyThrottle) {
+        releaseLazyGlbSlot();
+      }
     }
   })();
 
@@ -1536,6 +1612,51 @@ export async function tryAttachGlbModel(
 }
 
 /**
+ * Returns normalized template parts for GPU instancing repeated static prop/tree GLBs cleanly.
+ * Returns `null` if unavailable, animated, or skinned.
+ */
+export async function getStaticGlbInstancingTemplate(
+  slot: ModelSlotId
+): Promise<StaticGlbInstancingTemplate | null> {
+  if (instancingTemplateCache.has(slot)) {
+    return instancingTemplateCache.get(slot) ?? null;
+  }
+  const gltf = await loadCachedGlb(slot);
+  const meta = slotMetaCache.get(slot);
+  if (!gltf?.scene || !meta || meta.hasSkinnedMesh || gltf.animations.length > 0) {
+    instancingTemplateCache.set(slot, null);
+    return null;
+  }
+
+  gltf.scene.updateMatrixWorld(true);
+  const parts: StaticGlbInstancingPart[] = [];
+  gltf.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry || !mesh.material) return;
+    parts.push({
+      geometry: mesh.geometry,
+      material: mesh.material,
+      localMatrix: mesh.matrixWorld.clone(),
+    });
+  });
+
+  if (parts.length === 0) {
+    instancingTemplateCache.set(slot, null);
+    return null;
+  }
+
+  const template: StaticGlbInstancingTemplate = {
+    parts,
+    sizeX: meta.sizeX,
+    sizeY: meta.sizeY,
+    sizeZ: meta.sizeZ,
+    minY: meta.minY,
+  };
+  instancingTemplateCache.set(slot, template);
+  return template;
+}
+
+/**
  * Core exterior slots warmed during the pre-loading screen before the Title Screen appears.
  * Interiors (`interior_furniture`, `interior_props_2`) and distant/secondary assets are
  * deliberately DEFERRED until needed so startup stays swift!
@@ -1602,10 +1723,52 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
   'npc_variant_6',
   'npc_variant_7',
   'npc_variant_8',
+  'npc_variant_9',
+  'npc_variant_10',
+  'npc_variant_11',
+  'npc_variant_12',
+  'npc_variant_13',
+  'npc_variant_14',
+  'npc_variant_15',
+  'npc_variant_16',
+  'npc_variant_17',
+  'npc_variant_18',
+  'npc_gothic_1',
+  'npc_gothic_2',
+  'npc_gothic_3',
+  'acolyte_wizard',
   'musician_neil_old',
   'musician_hurry',
   'musician_glenn_ghoul',
   'musician_workds',
+  'npc_non_fisherman',
+  'secret_drake',
+  'secret_black_pig',
+  'tree_5',
+  'tree_6',
+  'tree_7',
+  'building_extra_3',
+  'building_extra_4',
+  'building_extra_8',
+  'building_extra_17',
+  'building_extra_18',
+  'building_extra_19',
+  'building_extra_20',
+  'building_extra_21',
+  'building_extra_22',
+  'building_extra_23',
+  'building_extra_24',
+  'clerk_bookstore_1',
+  'clerk_bookstore_2',
+  'clerk_produce_1',
+  'clerk_produce_2',
+  'prop_bookshop_shelf_full',
+  'prop_book_stack_tall',
+  'prop_bookstore_display_table',
+  'prop_produce_crate_veg',
+  'prop_produce_cans_shelf',
+  'prop_produce_veg_rack',
+  'prop_shop_counter',
 ];
 
 export const DEFERRED_INTERIOR_SLOTS: ModelSlotId[] = [
@@ -1634,6 +1797,8 @@ export const DEFERRED_INTERIOR_SLOTS: ModelSlotId[] = [
   'prop_ornate_mirror',
 ];
 
+const ESSENTIAL_PRELOAD_SLOT_SET = new Set<ModelSlotId>(ESSENTIAL_PRELOAD_SLOTS);
+
 /**
  * Preloads ONLY the essential exterior core models with live progress callbacks and a hard timeout
  * ceiling so the pre-loading screen transitions swiftly and smoothly into the Title Screen.
@@ -1644,6 +1809,7 @@ export async function preloadEssentialModels(
 ): Promise<{ loaded: number; total: number }> {
   const total = ESSENTIAL_PRELOAD_SLOTS.length;
   if (!isBrowserRuntime() || (typeof navigator !== 'undefined' && navigator.userAgent.includes('jsdom'))) {
+    preloadPhaseCompleted = true;
     onProgress?.(total, total, ESSENTIAL_PRELOAD_SLOTS[total - 1]);
     return { loaded: total, total };
   }
@@ -1652,35 +1818,30 @@ export async function preloadEssentialModels(
   let nextIndex = 0;
   const concurrency = 6;
 
-  const yieldFrame = () =>
-    new Promise<void>((resolve) => {
-      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-        window.requestAnimationFrame(() => resolve());
-      } else {
-        setTimeout(resolve, 0);
-      }
-    });
-
   const runWorker = async (): Promise<void> => {
     while (nextIndex < ESSENTIAL_PRELOAD_SLOTS.length) {
       const slot = ESSENTIAL_PRELOAD_SLOTS[nextIndex++];
       try {
-        await loadCachedGlb(slot);
+        await loadCachedGlb(slot, true);
       } finally {
         loaded++;
         onProgress?.(loaded, total, slot);
       }
-      await yieldFrame();
+      await yieldAnimationFrame();
     }
   };
 
-  const workers = Array.from({ length: Math.min(concurrency, total) }, () => runWorker());
-  await Promise.race([
-    Promise.allSettled(workers),
-    new Promise<void>((resolve) => {
-      window.setTimeout(resolve, timeoutMs);
-    }),
-  ]);
+  try {
+    const workers = Array.from({ length: Math.min(concurrency, total) }, () => runWorker());
+    await Promise.race([
+      Promise.allSettled(workers),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+  } finally {
+    preloadPhaseCompleted = true;
+  }
 
   return { loaded, total };
 }

@@ -771,7 +771,7 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     expect(PARLOUR_BUILDINGS).toHaveLength(8);
     expect(NEIGHBOURHOOD_HOUSES).toHaveLength(20);
     expect(CROWLEY_SALON_NPCS).toHaveLength(16);
-    expect(SECRET_QUESTS).toHaveLength(5);
+    expect(SECRET_QUESTS).toHaveLength(6);
 
     // Static architectural colliders matching ToronnoWorld.ts (buildings, shops, skyline landmarks, static monuments)
     const buildingColliders = [

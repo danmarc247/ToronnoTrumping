@@ -11,7 +11,8 @@ import { tryAttachGlbModel, unregisterModelMixersInSubtree, type ModelSlotId } f
 import { BUILDING_INTERIOR_PROFILES } from '../data/interiorProfiles';
 import { getIndoorResidentsForBuilding } from '../data/indoorResidents';
 import { getSalonNpcsForBuilding } from '../data/crowleySalonNpcs';
-import { THELEMA_ACOLYTES } from '../data/shopsAndEvents';
+import { PRODUCE_SHOPS, THELEMA_ACOLYTES } from '../data/shopsAndEvents';
+import { BOOKSTORE_CHARACTERS } from '../data/bookstoreExpanded';
 import type { BuildingSpec, CollectibleItem, NpcSpec } from '../types/game';
 
 export interface InteriorThelemaWizard {
@@ -22,12 +23,28 @@ export interface InteriorThelemaWizard {
   phase: number;
 }
 
+export interface InteriorShopStation {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  label: string;
+  sub: string;
+  accent: string;
+  shopKind: 'bookstore' | 'produce';
+  shopId: string;
+  tab: string;
+  forceTomato?: boolean;
+  group: THREE.Group;
+}
+
 export interface InteriorHandle {
   group: THREE.Group;
   building: BuildingSpec;
   floorMesh: THREE.Mesh;
   npcs: NpcMeshEntry[];
   thelemaWizards?: InteriorThelemaWizard[];
+  shopStations?: InteriorShopStation[];
   collectibles: WorldCollectibleMesh[];
   altarMesh: THREE.Group;
   exitPortal: THREE.Group;
@@ -255,6 +272,30 @@ const THEME_PALETTES: Record<InteriorTheme, ThemePalette> = {
     wainscotTint: 0x3f291c,
     trimTint: 0x5e412f,
     sigilKind: 'tree'
+  },
+  bookstore_shop: {
+    floorAsset: 'WoodFloor040',
+    floorTint: 0x6b4b32,
+    floorRoughness: 0.56,
+    wallAsset: 'Bricks059',
+    wallTint: 0x5e3c2e,
+    daisAsset: 'Planks021',
+    daisTint: 0x6e4f34,
+    wainscotTint: 0x382317,
+    trimTint: 0x593924,
+    sigilKind: 'tree'
+  },
+  produce_shop: {
+    floorAsset: 'Planks021',
+    floorTint: 0x5c4832,
+    floorRoughness: 0.64,
+    wallAsset: 'Bricks075A',
+    wallTint: 0x3d4a3a,
+    daisAsset: 'WoodFloor040',
+    daisTint: 0x4f402e,
+    wainscotTint: 0x263022,
+    trimTint: 0x4b5c42,
+    sigilKind: 'hexagram'
   }
 };
 
@@ -424,6 +465,8 @@ const THEME_PROP_ANCHORS: Record<InteriorTheme, InteriorPropAnchor[]> = {
     { x: -9.2, z: 6.8, rotY: Math.PI * 0.65, allowTall: false },
     { x: 9.2, z: 6.8, rotY: -Math.PI * 0.65, allowTall: false },
   ],
+  bookstore_shop: [],
+  produce_shop: [],
 };
 
 function hashBuildingSeed(input: string): number {
@@ -744,9 +787,28 @@ export function createInteriorScene(
   const animatedProps: THREE.Object3D[] = [];
   const localTextures: THREE.Texture[] = [];
   const localSpriteMats: THREE.Material[] = [];
+  // Track external shared caches (`PbrMaterials.ts`, `ArcaneTextures.ts`, `CrowleyFloorSigils.ts`, `glowTex`)
+  // so `dispose()` NEVER destroys cached GPU textures or materials reused across room visits!
+  const sharedCachedMaterials = new Set<THREE.Material>();
+  const sharedCachedTextures = new Set<THREE.Texture>([glowTex]);
+  const pbrMat = (opts: Parameters<typeof createAmbientCGMaterial>[0]): THREE.MeshStandardMaterial => {
+    const mat = createAmbientCGMaterial(opts);
+    sharedCachedMaterials.add(mat);
+    return mat;
+  };
+  const fastLambert = (
+    assetId: AmbientCGAssetId,
+    tintHex: number,
+    repeatX = 2,
+    repeatY = 2
+  ): THREE.MeshLambertMaterial => {
+    const mat = createFastAmbientCGLambert(assetId, tintHex, repeatX, repeatY);
+    sharedCachedMaterials.add(mat);
+    return mat;
+  };
 
   // Shared fast materials (low shader overhead on Firefox)
-  const copperMat = createAmbientCGMaterial({
+  const copperMat = pbrMat({
     assetId: 'Copper003',
     tintHex: 0xd49456,
     roughness: 0.34,
@@ -755,7 +817,7 @@ export function createInteriorScene(
     repeatY: 1,
     normalScale: 0.75
   });
-  const daisMat = createAmbientCGMaterial({
+  const daisMat = pbrMat({
     assetId: palette.daisAsset,
     tintHex: palette.daisTint,
     roughness: palette.daisAsset === 'Marble012' ? 0.38 : 0.72,
@@ -764,16 +826,16 @@ export function createInteriorScene(
     repeatY: 1,
     normalScale: 0.85
   });
-  const planksMat = createFastAmbientCGLambert('Planks021', 0x6e4d34, 2, 2);
-  const darkWoodMat = createFastAmbientCGLambert('Planks021', 0x452d1d, 2, 2);
-  const stoneArchMat = createFastAmbientCGLambert('Rock030', palette.trimTint, 1, 2);
-  const ironMat = createFastAmbientCGLambert('Copper003', 0x282634, 1, 1);
-  const goldTrimMat = createFastAmbientCGLambert('Copper003', 0xd4a442, 1, 1);
-  const waxMat = createFastAmbientCGLambert('Marble012', 0xded0b2, 1, 1);
-  const crimsonVelvetMat = createFastAmbientCGLambert('Jacquard001', 0x7c1c2e, 2, 3);
-  const accentClothMat = createFastAmbientCGLambert('Velvet001', accent.getHex(), 2, 2);
-  const wainscotMat = createFastAmbientCGLambert('Planks021', palette.wainscotTint, 6, 1);
-  const obsidianMat = createFastAmbientCGLambert('Rock030', 0x242232, 1, 2);
+  const planksMat = fastLambert('Planks021', 0x6e4d34, 2, 2);
+  const darkWoodMat = fastLambert('Planks021', 0x452d1d, 2, 2);
+  const stoneArchMat = fastLambert('Rock030', palette.trimTint, 1, 2);
+  const ironMat = fastLambert('Copper003', 0x282634, 1, 1);
+  const goldTrimMat = fastLambert('Copper003', 0xd4a442, 1, 1);
+  const waxMat = fastLambert('Marble012', 0xded0b2, 1, 1);
+  const crimsonVelvetMat = fastLambert('Jacquard001', 0x7c1c2e, 2, 3);
+  const accentClothMat = fastLambert('Velvet001', accent.getHex(), 2, 2);
+  const wainscotMat = fastLambert('Planks021', palette.wainscotTint, 6, 1);
+  const obsidianMat = fastLambert('Rock030', 0x242232, 1, 2);
   const emeraldPlantMat = new THREE.MeshLambertMaterial({ color: 0x2a6e48 });
   const brightLeafMat = new THREE.MeshLambertMaterial({ color: 0x469c64 });
   const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd369 });
@@ -871,7 +933,7 @@ export function createInteriorScene(
   }
 
   // 1. CC0 ambientCG PBR FLOOR (NO receiveShadow/castShadow for blazing Firefox FPS)
-  const floorMat = createAmbientCGMaterial({
+  const floorMat = pbrMat({
     assetId: palette.floorAsset,
     tintHex: palette.floorTint,
     roughness: palette.floorRoughness,
@@ -890,6 +952,7 @@ export function createInteriorScene(
     const idHash = building.id.split('').reduce((acc, ch, i) => acc + ch.charCodeAt(0) * (i + 3), 0);
     const sigilId = getCrowleyFloorSigilIdByIndex(idHash);
     const sigilTex = createCrowleyFloorSigilTexture(sigilId, building.accentColor);
+    sharedCachedTextures.add(sigilTex);
     const sigilPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(8.6, 8.6),
       new THREE.MeshBasicMaterial({
@@ -906,7 +969,7 @@ export function createInteriorScene(
   }
 
   // 2. CC0 ambientCG PBR WALLS + WAINSCOTING + UPPER CORNICES (Front wall open for 3/4 isometric view)
-  const wallMat = createAmbientCGMaterial({
+  const wallMat = pbrMat({
     assetId: palette.wallAsset,
     tintHex: palette.wallTint,
     roughness: 0.84,
@@ -1130,7 +1193,7 @@ export function createInteriorScene(
   // =========================================================================
   if (theme === 'sweatshop') {
     // 6 Animated hectic sewing coworkers along left & right garment rows (central aisle open!)
-    const workerRobeMat = createFastAmbientCGLambert('Velvet001', 0x1a1726, 2, 2);
+    const workerRobeMat = fastLambert('Velvet001', 0x1a1726, 2, 2);
     const workerHeadMat = new THREE.MeshLambertMaterial({ color: 0xd9c2a6 });
     const blackWoolMat = new THREE.MeshLambertMaterial({ color: 0x0a0a10 });
     const lampGlowMat = new THREE.SpriteMaterial({
@@ -1475,7 +1538,7 @@ export function createInteriorScene(
     group.add(steleGroup);
 
     // Angular glowing ROM Violet Crystal Shards in corners (veined amethyst Marble012 PBR!)
-    const crystalMat = createAmbientCGMaterial({
+    const crystalMat = pbrMat({
       assetId: 'Marble012',
       tintHex: 0x7964d9,
       roughness: 0.24,
@@ -1915,9 +1978,9 @@ export function createInteriorScene(
       addCandle(group, Math.cos(a) * 4.9, 0.02, 0.4 + Math.sin(a) * 4.9, 0.82, true);
     }
   } else if (theme === 'nave' || theme === 'chapel') {
-    // Stained-Glass Rose Window Medallion on the back wall
+    // Stained-Glass Rose Window Medallion on the back wall (cached by ArcaneTextures.ts — never dispose locally!)
     const roseTex = createRoseWindowTexture(building.accentColor);
-    localTextures.push(roseTex);
+    sharedCachedTextures.add(roseTex);
     const roseSurround = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.24, 8, 24), stoneArchMat);
     roseSurround.position.set(0, 6.9, -roomD / 2 + 0.48);
     const roseDisc = new THREE.Mesh(
@@ -2056,7 +2119,7 @@ export function createInteriorScene(
     buildChandelier(-5.4, 7.3, -1.2, 6, 1.9);
     buildChandelier(5.4, 7.3, -1.2, 6, 1.9);
 
-    const cryptBannerMat = createFastAmbientCGLambert('Jacquard001', 0x264864, 2, 3);
+    const cryptBannerMat = fastLambert('Jacquard001', 0x264864, 2, 3);
     buildBanner(-6.2, 5.4, -roomD / 2 + 0.55, 0, cryptBannerMat);
     buildBanner(6.2, 5.4, -roomD / 2 + 0.55, 0, cryptBannerMat);
 
@@ -2531,11 +2594,11 @@ export function createInteriorScene(
     const rugBorderColor = houseProfile?.carpetBorderColor ?? 0xe6c17d;
     const woodTint = houseProfile?.furnitureTint ?? 0x633b28;
 
-    const parlourVelvetMat = createFastAmbientCGLambert('Velvet001', velvetColor, 2, 2);
-    const parlourCushionMat = createFastAmbientCGLambert('Jacquard001', houseProfile?.bannerColor ?? velvetColor, 2, 2);
-    const parlourRugMat = createFastAmbientCGLambert('Velvet001', velvetColor, 3, 4);
-    const parlourRugTrimMat = createFastAmbientCGLambert('Jacquard001', rugBorderColor, 3, 4);
-    const mahoganyMat = createFastAmbientCGLambert('Planks021', woodTint, 2, 2);
+    const parlourVelvetMat = fastLambert('Velvet001', velvetColor, 2, 2);
+    const parlourCushionMat = fastLambert('Jacquard001', houseProfile?.bannerColor ?? velvetColor, 2, 2);
+    const parlourRugMat = fastLambert('Velvet001', velvetColor, 3, 4);
+    const parlourRugTrimMat = fastLambert('Jacquard001', rugBorderColor, 3, 4);
+    const mahoganyMat = fastLambert('Planks021', woodTint, 2, 2);
     const porcelainMat = new THREE.MeshLambertMaterial({ color: 0xf5efe4 });
     const teaLiquidMat = new THREE.MeshLambertMaterial({ color: 0x9e531e });
     const biscuitMat = new THREE.MeshLambertMaterial({ color: 0xd9a864 });
@@ -2933,7 +2996,9 @@ export function createInteriorScene(
         { slot: 'arcane_relic', targetHeight: 1.05, maxExtent: 1.12 }
       ],
       dillon_shop: [{ slot: 'prop_lantern', targetHeight: 0.96, maxExtent: 1.0 }],
-      parlour: [{ slot: 'prop_brass_urn', targetHeight: 0.98, maxExtent: 1.0 }]
+      parlour: [{ slot: 'prop_brass_urn', targetHeight: 0.98, maxExtent: 1.0 }],
+      bookstore_shop: [{ slot: 'prop_lantern', targetHeight: 0.96, maxExtent: 1.0 }],
+      produce_shop: [{ slot: 'prop_lantern', targetHeight: 0.96, maxExtent: 1.0 }]
     };
     const centerpiecePool = altarCenterpieceByTheme[theme];
     const chosenCenterpiece =
@@ -3019,8 +3084,8 @@ export function createInteriorScene(
   // =========================================================================
   if (houseProfile) {
     if (theme !== 'parlour') {
-      const carpetMat = createFastAmbientCGLambert('Velvet001', houseProfile.carpetColor, 2, 6);
-      const carpetTrimMat = createFastAmbientCGLambert('Jacquard001', houseProfile.carpetBorderColor, 2, 6);
+      const carpetMat = fastLambert('Velvet001', houseProfile.carpetColor, 2, 6);
+      const carpetTrimMat = fastLambert('Jacquard001', houseProfile.carpetBorderColor, 2, 6);
       const carpetRunner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, roomD - 5.4), carpetMat);
       carpetRunner.rotation.x = -Math.PI / 2;
       carpetRunner.position.set(0, 0.025, 0.4);
@@ -3030,8 +3095,8 @@ export function createInteriorScene(
       group.add(carpetBorder, carpetRunner);
 
       // Pair of house-colored side tapestries with gothic jacquard weave & antique metallic trim bars
-      const houseBannerMat = createFastAmbientCGLambert('Jacquard001', houseProfile.bannerColor, 2, 3);
-      const houseTrimMat = createFastAmbientCGLambert('Copper003', houseProfile.bannerTrimColor, 1, 1);
+      const houseBannerMat = fastLambert('Jacquard001', houseProfile.bannerColor, 2, 3);
+      const houseTrimMat = fastLambert('Copper003', houseProfile.bannerTrimColor, 1, 1);
       for (const side of [-1, 1]) {
         const bx = side * (roomW / 2 - 0.32);
         const tapestry = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.2, 0.05), houseBannerMat);
@@ -3222,24 +3287,29 @@ export function createInteriorScene(
   );
   exitOuter.rotation.x = -Math.PI / 2;
   exitOuter.position.y = 0.01;
-  const exitGlow = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: glowTex,
-      color: 0xf2b84b,
-      transparent: true,
-      opacity: 0.28,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
+  const exitGlowMat = new THREE.SpriteMaterial({
+    map: glowTex,
+    color: 0xf2b84b,
+    transparent: true,
+    opacity: 0.28,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  localSpriteMats.push(exitGlowMat);
+  const exitGlow = new THREE.Sprite(exitGlowMat);
   exitGlow.position.y = 0.45;
   exitGlow.scale.set(2.4, 2.4, 1);
   exitPortal.add(exitRing, exitOuter, exitGlow);
   exitPortal.userData = { interactType: 'exit_building' };
   group.add(exitPortal);
 
-  // Place gothic interior furniture alcoves & altar-flanking candelabras in occult rooms (skipped in parlours & Dillon's bookshop)
-  if (theme !== 'parlour' && theme !== 'dillon_shop') {
+  // Place gothic interior furniture alcoves & altar-flanking candelabras in occult rooms (skipped in parlours, Dillon's bookshop, and enterable stores)
+  if (
+    theme !== 'parlour' &&
+    theme !== 'dillon_shop' &&
+    theme !== 'bookstore_shop' &&
+    theme !== 'produce_shop'
+  ) {
     const furnitureAlcove = new THREE.Group();
     furnitureAlcove.position.set(-roomW * 0.32, 0, -roomD * 0.24);
     furnitureAlcove.userData.noBatch = true;
@@ -3341,6 +3411,315 @@ export function createInteriorScene(
     }
   }
 
+  // =========================================================================
+  // 8. ENTERABLE 3D BOOKSTORES (12) & PRODUCE SHOPS (4) — INTERACTIVE IN 3D!
+  // =========================================================================
+  const shopStations: InteriorShopStation[] = [];
+  let glowingTomatoMat: THREE.MeshStandardMaterial | null = null;
+  let glowingTomatoHalo: THREE.Sprite | null = null;
+  if (theme === 'bookstore_shop' || theme === 'produce_shop') {
+    altarMesh.visible = false;
+    const shopSeed = hashBuildingSeed(`store-interior:${building.id}`);
+    const registerStation = (
+      id: string,
+      x: number,
+      y: number,
+      z: number,
+      label: string,
+      sub: string,
+      accent: string,
+      shopKind: 'bookstore' | 'produce',
+      tab: string,
+      stationGroup: THREE.Group,
+      forceTomato = false
+    ) => {
+      const ud = {
+        interactType: 'shop_station',
+        shopKind,
+        shopId: building.id,
+        shopTab: tab,
+        forceTomato
+      };
+      stationGroup.userData = { ...stationGroup.userData, ...ud, noBatch: true };
+      const hitBox = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.45, 1.45, 2.35, 8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = 1.15;
+      hitBox.userData = { ...ud };
+      stationGroup.add(hitBox);
+      group.add(stationGroup);
+      shopStations.push({
+        id,
+        x,
+        y,
+        z,
+        label,
+        sub,
+        accent,
+        shopKind,
+        shopId: building.id,
+        tab,
+        forceTomato,
+        group: stationGroup
+      });
+    };
+
+    const placeStoreGlb = (
+      parent: THREE.Object3D,
+      slot: ModelSlotId,
+      x: number,
+      z: number,
+      rotY: number,
+      targetHeight: number,
+      maxExtent: number
+    ) => {
+      const h = new THREE.Group();
+      h.position.set(x, 0, z);
+      h.rotation.y = rotY;
+      h.userData.noBatch = true;
+      parent.add(h);
+      void tryAttachGlbModel(slot, h, { targetHeight, maxExtent, hideFallbackChildren: true });
+      return h;
+    };
+
+    // Checkout counter + distinct 3D clerk behind it (shared architectural focal point at north end)
+    const counterStation = new THREE.Group();
+    counterStation.position.set(0, 0, -4.4);
+    placeStoreGlb(counterStation, 'prop_shop_counter', 0, 0, 0, 1.32, 3.1);
+    const clerkSlot: ModelSlotId =
+      theme === 'bookstore_shop'
+        ? shopSeed % 2 === 0
+          ? 'clerk_bookstore_1'
+          : 'clerk_bookstore_2'
+        : shopSeed % 2 === 0
+          ? 'clerk_produce_1'
+          : 'clerk_produce_2';
+    placeStoreGlb(counterStation, clerkSlot, 0, -1.25, 0, 1.96, 1.3);
+
+    if (theme === 'bookstore_shop') {
+      const bookChar = BOOKSTORE_CHARACTERS[building.id];
+      registerStation(
+        `station_clerk_${building.id}`,
+        0,
+        2.5,
+        -5.4,
+        bookChar?.ownerName ?? 'Bookstore Proprietor',
+        'ARROGANT PROPRIETOR · TALK & TRADE',
+        '#f4cc70',
+        'bookstore',
+        'shopkeeper',
+        counterStation
+      );
+
+      // Floor-to-ceiling packed wooden bookshelves lining back, west, and east walls (LOTS of books!)
+      const wallShelves: [number, number, number][] = [
+        [-7.2, -8.35, 0],
+        [-3.9, -8.35, 0],
+        [3.9, -8.35, 0],
+        [7.2, -8.35, 0],
+        [-10.2, -5.2, Math.PI / 2],
+        [-10.2, -1.6, Math.PI / 2],
+        [-10.2, 2.0, Math.PI / 2],
+        [10.2, -5.2, -Math.PI / 2],
+        [10.2, -1.6, -Math.PI / 2],
+        [10.2, 2.0, -Math.PI / 2]
+      ];
+      for (const [sx, sz, sRot] of wallShelves) {
+        placeStoreGlb(group, 'prop_bookshop_shelf_full', sx, sz, sRot, 2.65, 2.6);
+      }
+
+      // Interactive West Browsing Table + Tall Book Stacks -> Browse Volumes & Buy
+      const browseStation = new THREE.Group();
+      browseStation.position.set(-4.3, 0, -0.4);
+      placeStoreGlb(browseStation, 'prop_bookstore_display_table', 0, 0, 0.14, 1.25, 2.4);
+      placeStoreGlb(browseStation, 'prop_book_stack_tall', -1.45, 0.9, 0.4, 0.95, 1.2);
+      placeStoreGlb(browseStation, 'prop_book_stack_tall', 1.35, -0.8, -0.5, 0.85, 1.1);
+      registerStation(
+        `station_books_${building.id}`,
+        -4.3,
+        2.0,
+        -0.4,
+        'Browse Book Stacks',
+        'INSPECT & BUY VOLUMES',
+        '#e8bd68',
+        'bookstore',
+        'books',
+        browseStation
+      );
+
+      // Interactive East Rare Lore Reading Table + Tall Stacks -> Lore & Margin Notes
+      const loreStation = new THREE.Group();
+      loreStation.position.set(4.3, 0, -0.4);
+      placeStoreGlb(loreStation, 'prop_bookstore_display_table', 0, 0, -0.18, 1.25, 2.4);
+      placeStoreGlb(loreStation, 'prop_book_stack_tall', 1.4, 0.85, -0.35, 0.98, 1.2);
+      placeStoreGlb(loreStation, 'prop_book_stack_tall', -1.3, -0.85, 0.55, 0.82, 1.1);
+      registerStation(
+        `station_lore_${building.id}`,
+        4.3,
+        2.0,
+        -0.4,
+        'Rare Lore & Notes',
+        'READ STORE ARCHIVE',
+        '#c8a4f4',
+        'bookstore',
+        'lore',
+        loreStation
+      );
+
+      // Extra cozy book stacks near entrance corners
+      placeStoreGlb(group, 'prop_book_stack_tall', -6.8, 4.4, 0.3, 0.9, 1.2);
+      placeStoreGlb(group, 'prop_book_stack_tall', 6.8, 4.4, -0.4, 0.92, 1.2);
+    } else {
+      // PRODUCE SHOP: shelves of cans & jars, tiered vegetable racks, overflowing crates, clerk, AND GLOWING TOMATO!
+      const prodSpec = PRODUCE_SHOPS.find((p) => p.id === building.id);
+      registerStation(
+        `station_pclerk_${building.id}`,
+        0,
+        2.5,
+        -5.4,
+        prodSpec?.clerkName ?? 'Produce Clerk',
+        'HEALTHY ORGANIC ONLY · CHECKOUT & TALK',
+        '#7be396',
+        'produce',
+        'basket',
+        counterStation
+      );
+
+      // Rustic grocery shelves packed with vintage tin cans & preserve jars along walls
+      const canShelves: [number, number, number][] = [
+        [-7.2, -8.35, 0],
+        [-3.9, -8.35, 0],
+        [3.9, -8.35, 0],
+        [7.2, -8.35, 0],
+        [-10.2, -4.8, Math.PI / 2],
+        [10.2, -4.8, -Math.PI / 2]
+      ];
+      for (const [cx, cz, cRot] of canShelves) {
+        placeStoreGlb(group, 'prop_produce_cans_shelf', cx, cz, cRot, 2.15, 2.2);
+      }
+
+      // Tiered wooden farmers-market vegetable racks on side walls
+      const vegRacks: [number, number, number][] = [
+        [-10.1, -0.6, Math.PI / 2],
+        [-10.1, 3.0, Math.PI / 2],
+        [10.1, -0.6, -Math.PI / 2],
+        [10.1, 3.0, -Math.PI / 2]
+      ];
+      for (const [rx, rz, rRot] of vegRacks) {
+        placeStoreGlb(group, 'prop_produce_veg_rack', rx, rz, rRot, 1.65, 2.2);
+      }
+
+      // Interactive West Produce Crates & Veg Display -> Fill Produce Basket
+      const cratesStation = new THREE.Group();
+      cratesStation.position.set(-4.3, 0, -0.4);
+      placeStoreGlb(cratesStation, 'prop_produce_veg_rack', 0, -0.7, 0.12, 1.55, 2.1);
+      placeStoreGlb(cratesStation, 'prop_produce_crate_veg', -1.25, 0.85, 0.28, 0.95, 1.35);
+      placeStoreGlb(cratesStation, 'prop_produce_crate_veg', 0.2, 1.05, -0.18, 0.92, 1.35);
+      placeStoreGlb(cratesStation, 'prop_produce_crate_veg', 1.35, 0.65, 0.42, 0.88, 1.35);
+      registerStation(
+        `station_crates_${building.id}`,
+        -4.3,
+        2.0,
+        -0.4,
+        'Fresh Organic Crates',
+        'BROWSE GREENS & FILL BASKET',
+        '#69d494',
+        'produce',
+        'browse',
+        cratesStation
+      );
+
+      // Interactive East Canned Goods & Poultry Barter Crates -> Trade & Stamp Card
+      const tradeStation = new THREE.Group();
+      tradeStation.position.set(4.3, 0, -0.4);
+      placeStoreGlb(tradeStation, 'prop_produce_cans_shelf', 0, -0.65, -0.14, 1.95, 2.0);
+      placeStoreGlb(tradeStation, 'prop_produce_crate_veg', -1.1, 0.95, -0.25, 0.92, 1.35);
+      placeStoreGlb(tradeStation, 'prop_produce_crate_veg', 1.15, 0.85, 0.35, 0.95, 1.35);
+      registerStation(
+        `station_trade_${building.id}`,
+        4.3,
+        2.0,
+        -0.4,
+        'Jars, Cans & Barter',
+        'SELL POULTRY & STAMP CARD',
+        '#f4cc70',
+        'produce',
+        'trade',
+        tradeStation
+      );
+
+      // CENTERPIECE: OMINOUSLY GLOWING RED HEIRLOOM TOMATO UNDER A GLASS CLOCHE!
+      const tomatoStation = new THREE.Group();
+      tomatoStation.position.set(0, 0, -0.45);
+      const pedBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.58, 0.72, 1.02, 12),
+        new THREE.MeshStandardMaterial({ color: 0x2a1419, roughness: 0.78 })
+      );
+      pedBase.position.y = 0.51;
+      const pedVelvet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.62, 0.62, 0.08, 16),
+        new THREE.MeshStandardMaterial({ color: 0x6b1220, roughness: 0.9 })
+      );
+      pedVelvet.position.y = 1.04;
+      glowingTomatoMat = new THREE.MeshStandardMaterial({
+        color: 0xff1e2a,
+        emissive: 0xff1822,
+        emissiveIntensity: 1.85,
+        roughness: 0.22,
+        metalness: 0.08
+      });
+      const tomatoFruit = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), glowingTomatoMat);
+      tomatoFruit.scale.set(1.12, 0.86, 1.12);
+      tomatoFruit.position.y = 1.32;
+      const tomatoStem = new THREE.Mesh(
+        new THREE.ConeGeometry(0.09, 0.14, 5),
+        new THREE.MeshStandardMaterial({ color: 0x2f8a3e, emissive: 0x16441d, emissiveIntensity: 0.45 })
+      );
+      tomatoStem.position.y = 1.56;
+      const glassCloche = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.44, 0.68, 16, 1, false),
+        new THREE.MeshStandardMaterial({
+          color: 0xffd6d6,
+          transparent: true,
+          opacity: 0.22,
+          roughness: 0.08,
+          metalness: 0.1,
+          depthWrite: false
+        })
+      );
+      glassCloche.position.y = 1.42;
+      const tomatoLight = new THREE.PointLight(0xff2838, 2.4, 7.5);
+      tomatoLight.position.set(0, 1.55, 0);
+      const tomatoHaloMat = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xff2434,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      localSpriteMats.push(tomatoHaloMat);
+      glowingTomatoHalo = new THREE.Sprite(tomatoHaloMat);
+      glowingTomatoHalo.position.set(0, 1.36, 0);
+      glowingTomatoHalo.scale.set(2.2, 2.2, 1);
+      tomatoStation.add(pedBase, pedVelvet, tomatoFruit, tomatoStem, glassCloche, tomatoLight, glowingTomatoHalo);
+      registerStation(
+        `station_tomato_${building.id}`,
+        0,
+        2.15,
+        -0.45,
+        '🍅 Glowing Heirloom Tomato',
+        'DREADED RED-LEVEL TEMPTATION',
+        '#ff5263',
+        'produce',
+        'browse',
+        tomatoStation,
+        true
+      );
+    }
+  }
+
   // Batch static architectural interior meshes by material (slashes ~200+ interior draw calls down to ~15-25!)
   const interiorDynamic = new Set<THREE.Object3D>([
     floorMesh,
@@ -3350,6 +3729,7 @@ export function createInteriorScene(
     ...animatedProps,
     ...npcs.map((n) => n.group),
     ...thelemaWizards.map((w) => w.group),
+    ...shopStations.map((s) => s.group),
     ...collectibles.map((c) => c.mesh)
   ]);
   batchStaticSubtreeByMaterial(group, {
@@ -3364,6 +3744,7 @@ export function createInteriorScene(
     ...npcs.map((n) => n.group),
     ...npcs.map((n) => n.footRing).filter((r): r is THREE.Mesh => Boolean(r)),
     ...thelemaWizards.map((w) => w.group),
+    ...shopStations.map((s) => s.group),
     ...collectibles.map((c) => c.mesh)
   ]);
   freezeStaticMatrices(group, (obj) => interiorDynamicTransforms.has(obj));
@@ -3374,6 +3755,7 @@ export function createInteriorScene(
     floorMesh,
     npcs,
     thelemaWizards: thelemaWizards.length > 0 ? thelemaWizards : undefined,
+    shopStations: shopStations.length > 0 ? shopStations : undefined,
     collectibles,
     altarMesh,
     exitPortal,
@@ -3388,6 +3770,13 @@ export function createInteriorScene(
       const exitScale = 1 + Math.sin(time * 1.9) * 0.055;
       exitPortal.scale.set(exitScale, 1, exitScale);
       exitPortal.rotation.y = time * 0.22;
+      if (glowingTomatoMat) {
+        glowingTomatoMat.emissiveIntensity = 1.6 + Math.sin(time * 3.1) * 0.55;
+      }
+      if (glowingTomatoHalo) {
+        const ts = 2.0 + Math.sin(time * 3.1) * 0.32;
+        glowingTomatoHalo.scale.set(ts, ts, 1);
+      }
 
       for (let i = 0; i < candleFlames.length; i++) {
         candleFlames[i].scale.setScalar(0.88 + Math.sin(time * 9.5 + i * 1.7) * 0.15);
@@ -3443,29 +3832,43 @@ export function createInteriorScene(
       unregisterModelMixersInSubtree(group);
       const geos = new Set<THREE.BufferGeometry>();
       const mats = new Set<THREE.Material>();
+      const protectedSharedRoots = new Set<THREE.Object3D>([
+        ...npcs.map((n) => n.group),
+        ...thelemaWizards.map((w) => w.group),
+        ...collectibles.map((c) => c.mesh)
+      ]);
 
-      const isInsideCachedGlb = (obj: THREE.Object3D): boolean => {
+      const isInsideSharedOrCachedSubtree = (obj: THREE.Object3D): boolean => {
         let cur: THREE.Object3D | null = obj;
         while (cur) {
-          if (cur.userData?.__isGlbModel) return true;
+          if (cur.userData?.__isGlbModel || protectedSharedRoots.has(cur)) return true;
           cur = cur.parent;
         }
         return false;
       };
 
+      const addLocalMat = (m: THREE.Material | null | undefined): void => {
+        if (m && !sharedCachedMaterials.has(m)) mats.add(m);
+      };
+
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
-          if (isInsideCachedGlb(obj)) return;
-          geos.add(obj.geometry);
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => mats.add(m));
-          else mats.add(obj.material);
+          if (isInsideSharedOrCachedSubtree(obj)) return;
+          if (obj.geometry) geos.add(obj.geometry);
+          if (Array.isArray(obj.material)) {
+            for (let i = 0; i < obj.material.length; i++) addLocalMat(obj.material[i]);
+          } else {
+            addLocalMat(obj.material);
+          }
         }
       });
 
-      for (const m of localSpriteMats) mats.add(m);
+      for (const m of localSpriteMats) addLocalMat(m);
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();
-      for (const t of localTextures) t.dispose();
+      for (const t of localTextures) {
+        if (!sharedCachedTextures.has(t)) t.dispose();
+      }
     }
   };
 }

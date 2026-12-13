@@ -17,3 +17,4 @@ pnpm-debug.log*
 
 # Large raw source model drops at repo root (keep production public/models/*.glb tracked)
 /MODELS/
+/_trash_unused_assets/

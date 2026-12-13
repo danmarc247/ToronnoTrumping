@@ -656,20 +656,22 @@ body,
 /* ===== CONTROLS HINT ===== */
 .controls-hint {
   position: fixed;
-  top: 14px;
-  right: 14px;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(640px, 92vw);
   z-index: 24;
-  background: linear-gradient(155deg, rgba(18, 12, 28, 0.9) 0%, rgba(10, 7, 16, 0.92) 100%);
-  border: 1px solid rgba(232, 189, 104, 0.3);
-  border-radius: 6px;
-  padding: 8px 12px;
+  background: linear-gradient(155deg, rgba(18, 12, 28, 0.92) 0%, rgba(10, 7, 16, 0.94) 100%);
+  border: 1px solid rgba(232, 189, 104, 0.34);
+  border-radius: 8px;
+  padding: 8px 14px;
   font-family: var(--font-sans);
-  font-size: 0.76rem;
-  letter-spacing: 0.07em;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);
-  line-height: 1.55;
-  text-align: right;
+  line-height: 1.5;
+  text-align: center;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), var(--hairline-gold-soft);
 }
 
@@ -778,6 +780,15 @@ body.modal-overlay-open .pickup-stack {
 
 .inner-thought-caption.fading {
   opacity: 0;
+}
+
+.inner-thought-caption.is-typing::after {
+  content: '▍';
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--gold);
+  opacity: 0.75;
+  animation: dialogCaretBlink 0.55s steps(2, start) infinite;
 }
 
 @keyframes thoughtFadeIn {
@@ -1686,8 +1697,8 @@ body.modal-overlay-open .pickup-stack {
 }
 
 .dialog-bottom-box {
-  width: min(800px, 95vw);
-  max-height: min(56vh, 520px);
+  width: min(880px, 95vw);
+  max-height: min(64vh, 600px);
   display: flex;
   flex-direction: column;
   background: linear-gradient(165deg, rgba(20, 14, 30, 0.96) 0%, rgba(11, 8, 18, 0.98) 100%);
@@ -1698,11 +1709,11 @@ body.modal-overlay-open .pickup-stack {
 }
 
 .dialog-bottom-box .modal-header {
-  padding: 12px 18px;
+  padding: 14px 22px;
 }
 
 .dialog-bottom-box .modal-body {
-  padding: 14px 18px 22px;
+  padding: 16px 22px 24px;
   overflow-y: auto;
 }
 
@@ -1716,11 +1727,16 @@ body.modal-overlay-open .pickup-stack {
 .intro-zoom-hidden .hud-dock,
 .intro-zoom-hidden .mini-radar,
 .intro-zoom-hidden .controls-hint,
+.intro-hint-pending .controls-hint,
 .intro-zoom-hidden #nearby-prompt-slot,
 .intro-zoom-hidden .perf-hud-pill {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+.controls-hint {
+  transition: opacity 0.85s ease-out;
 }
 
 .intro-zoom-hidden #world-labels-slot {
@@ -2443,6 +2459,54 @@ body.modal-overlay-open .pickup-stack {
 
 .phone-shell.is-entering {
   animation: phoneLiftIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tactile Phone Interaction Overhaul: springy press physics, smooth scroll & app transitions */
+.phone-screen {
+  scroll-behavior: smooth;
+}
+
+.phone-app-icon-btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+}
+
+.phone-app-icon-btn:active {
+  transform: scale(0.91);
+}
+
+.phone-app-icon-btn:active .phone-app-tile {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65), 0 0 14px rgba(232, 189, 104, 0.4);
+}
+
+.phone-home-bar {
+  transition: transform 0.14s ease, width 0.16s ease, background 0.16s ease;
+}
+
+.phone-home-bar:active {
+  transform: scaleX(0.88) scaleY(0.85);
+}
+
+.phone-app-topbar {
+  animation: phoneTopbarSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.phone-screen button {
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.phone-screen button:active {
+  transform: scale(0.97);
+}
+
+@keyframes phoneTopbarSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes modalBackdropFadeIn {

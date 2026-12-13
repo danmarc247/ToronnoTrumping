@@ -806,6 +806,7 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     wanderer_glenn_ghoul: 'musician_glenn_ghoul',
     wanderer_the_workds: 'musician_workds',
     wanderer_non_fisherman: 'npc_non_fisherman',
+    wanderer_andy_ryan: 'npc_variant_17',
     // Female wanderers (strictly feminine GLBs: 9, 10, 15)
     wanderer_melanie_cline_line: 'npc_variant_15', // Gothic Lady / Psychoanalyst
     wanderer_hypatia_high_path: 'npc_variant_10', // Female Sorceress / Philosopher
@@ -917,6 +918,13 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     tintMode: slot === 'acolyte_wizard' ? 'black_acolyte' : 'default'
   });
 
+  // Position the Lakeside Non-Fisherman right on the Lake Aleister pier lip facing south
+  // so his hookless, baitless line dips directly into the shimmering water!
+  if (spec.id === 'wanderer_non_fisherman') {
+    bodyVisual.position.set(0, 0.12, 2.25);
+    bodyVisual.rotation.y = 0;
+  }
+
   const halo = new THREE.Sprite(getCachedGlowSpriteMat(glowTex, spec.accentHex, 0.3));
   halo.position.y = 1.4;
   halo.scale.set(2.0, 2.0, 1);
@@ -1017,6 +1025,7 @@ export function createCollectibleMesh(
 
 export interface AmbientCritter {
   kind: 'cat' | 'rat';
+  index: number;
   group: THREE.Group;
   homeX: number;
   homeZ: number;
@@ -1099,7 +1108,8 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
     hitSphere.matrixAutoUpdate = false;
     hitSphere.updateMatrix();
     group.add(hitSphere);
-    group.userData = { interactType: 'critter', critterKind: isCat ? 'cat' : 'rat', critterIdx: i };
+    const kindIdx = isCat ? i : i - countCats;
+    group.userData = { interactType: 'critter', critterKind: isCat ? 'cat' : 'rat', critterIdx: kindIdx };
 
     if (isCat) {
       const mat = sharedCatFurMats[i % sharedCatFurMats.length];
@@ -1133,6 +1143,7 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       const initR = 3.5 + Math.random() * 5.5;
       const critter: AmbientCritter = {
         kind: 'cat',
+        index: kindIdx,
         group,
         homeX: hx,
         homeZ: hz,
@@ -1193,6 +1204,7 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       group.position.set(hx + (Math.random() - 0.5) * 14, 0, hz + (Math.random() - 0.5) * 14);
       critters.push({
         kind: 'rat',
+        index: kindIdx,
         group,
         homeX: hx,
         homeZ: hz,

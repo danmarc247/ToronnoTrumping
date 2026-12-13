@@ -237,7 +237,7 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     const store = new GameStore();
     store.resetGame();
     store.state.phase = 'exploring_night';
-    store.state.totalStepsInBlood = 2;
+    store.state.totalStepsInBlood = 12;
 
     const fakeScene = {
       setPlayerPosition: vi.fn(),

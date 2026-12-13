@@ -1,6 +1,8 @@
-import type { BuildingSpec, DistrictId, DistrictSpec, StreetSpec } from '../types/game';
+import type { BuildingId, BuildingSpec, DistrictId, DistrictSpec, StreetSpec } from '../types/game';
 import { PARLOUR_BUILDINGS } from './crowleySalonNpcs';
 import { NEIGHBOURHOOD_HOUSES } from './extraEnterableBuildings';
+import { BOOKSTORES, PRODUCE_SHOPS } from './shopsAndEvents';
+import { EXTRA_BOOKSTORES } from './bookstoreExpanded';
 
 export type OuterDistrictId =
   | 'chinatown_spadina'
@@ -803,12 +805,64 @@ export function getBuildingDoorPosition(b: BuildingSpec): { x: number; z: number
   }
 }
 
+export const STORE_INTERIOR_BUILDINGS: BuildingSpec[] = [
+  ...[...BOOKSTORES, ...EXTRA_BOOKSTORES].map(
+    (bs): BuildingSpec => ({
+      id: bs.id as BuildingId,
+      name: bs.name,
+      torontoCounterpart: bs.streetLabel,
+      districtId: bs.districtId,
+      x: bs.x,
+      z: bs.z,
+      width: 7,
+      depth: 7,
+      height: 10,
+      doorSide: 'south',
+      purpose: bs.specialty,
+      interiorTheme: 'bookstore_shop',
+      accentColor: '#e8bd68',
+      musicMode: 'indoor_traditional',
+      isShop: true,
+      ambientQuote: {
+        text: bs.specialty,
+        author: bs.name,
+        source: bs.streetLabel
+      }
+    })
+  ),
+  ...PRODUCE_SHOPS.map(
+    (ps): BuildingSpec => ({
+      id: ps.id as BuildingId,
+      name: ps.name,
+      torontoCounterpart: ps.streetLabel,
+      districtId: ps.districtId,
+      x: ps.x,
+      z: ps.z,
+      width: 7,
+      depth: 7,
+      height: 9,
+      doorSide: 'south',
+      purpose: ps.tagline,
+      interiorTheme: 'produce_shop',
+      accentColor: '#69d494',
+      musicMode: 'indoor_traditional',
+      isShop: true,
+      ambientQuote: {
+        text: ps.tagline,
+        author: ps.name,
+        source: ps.streetLabel
+      }
+    })
+  )
+];
+
 export function getBuildingById(id: string): BuildingSpec | undefined {
   return (
     BUILDINGS.find((b) => b.id === id) ??
     SPECIAL_BUILDINGS.find((b) => b.id === id) ??
     PARLOUR_BUILDINGS.find((b) => b.id === id) ??
-    NEIGHBOURHOOD_HOUSES.find((b) => b.id === id)
+    NEIGHBOURHOOD_HOUSES.find((b) => b.id === id) ??
+    STORE_INTERIOR_BUILDINGS.find((b) => b.id === id)
   );
 }
 
