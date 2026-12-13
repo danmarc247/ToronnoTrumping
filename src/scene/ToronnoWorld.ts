@@ -1368,6 +1368,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     lmDummy.scale.set(lm.width, lm.height, lm.depth);
     lmDummy.updateMatrix();
     landmarkShaftInst.setMatrixAt(idx, lmDummy.matrix);
+    cutawayInstances.push({
+      inst: landmarkShaftInst,
+      index: idx,
+      x: lm.x,
+      z: lm.z,
+      w: lm.width,
+      h: lm.height,
+      d: lm.depth,
+      cut: false
+    });
 
     const crownH = lm.style === 'stepped_spire' ? 11 : lm.style === 'diamond_tower' ? 8.5 : 7;
     lmDummy.position.set(lm.x, lm.height + crownH * 0.5, lm.z);
@@ -4127,6 +4137,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     g.add(visualGroup, glow);
     g.userData = { interactType: 'bookstore', bookstoreId: bs.id };
     group.add(g);
+    occluderMeshes.push(g);
     bookstoreNodes.push({ spec: bs, mesh: g });
   }
 
@@ -4207,6 +4218,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     g.add(visualGroup, glow);
     g.userData = { interactType: 'produce', produceId: ps.id };
     group.add(g);
+    occluderMeshes.push(g);
     produceNodes.push({ spec: ps, mesh: g });
   }
 
@@ -5979,8 +5991,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           const dx = c.x - playerX;
           const dz = c.z - playerZ;
           if (dx * dx + dz * dz < 1444) {
-            cutawayBox.min.set(c.x - c.w * 0.52 - 0.4, 0, c.z - c.d * 0.52 - 0.4);
-            cutawayBox.max.set(c.x + c.w * 0.52 + 0.4, c.h + 1.5, c.z + c.d * 0.52 + 0.4);
+            cutawayBox.min.set(c.x - c.w * 0.55 - 0.85, 0, c.z - c.d * 0.55 - 0.85);
+            cutawayBox.max.set(c.x + c.w * 0.55 + 0.85, c.h + 2.0, c.z + c.d * 0.55 + 0.85);
             const hit = cutawayRay.intersectBox(cutawayBox, cutawayHit);
             if (hit && cutawayCam.distanceToSquared(hit) < maxDistSq) {
               shouldCut = true;
@@ -5989,7 +6001,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
         if (shouldCut !== c.cut) {
           c.cut = shouldCut;
-          const curH = shouldCut ? Math.min(2.1, c.h) : c.h;
+          const curH = shouldCut ? Math.min(1.35, c.h) : c.h;
           cutawayDummy.position.set(c.x, curH * 0.5, c.z);
           cutawayDummy.rotation.set(0, 0, 0);
           cutawayDummy.scale.set(c.w, curH, c.d);

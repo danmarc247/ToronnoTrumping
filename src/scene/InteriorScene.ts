@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { createArcaneSigilTexture, createRoseWindowTexture, type ArcaneSigilKind } from './ArcaneTextures';
+import { createRoseWindowTexture, type ArcaneSigilKind } from './ArcaneTextures';
+import {
+  createCrowleyFloorSigilTexture,
+  getCrowleyFloorSigilIdByIndex
+} from './CrowleyFloorSigils';
 import { createAmbientCGMaterial, createFastAmbientCGLambert, type AmbientCGAssetId } from './PbrMaterials';
 import { createCollectibleMesh, createNpcMesh, type NpcMeshEntry, type WorldCollectibleMesh } from './Characters';
 import { batchStaticSubtreeByMaterial, freezeStaticMatrices } from './MeshBatcher';
@@ -881,22 +885,23 @@ export function createInteriorScene(
   floorMesh.name = 'interior_floor';
   group.add(floorMesh);
 
-  // Central glowing floor sigil (cistern uses star-pool; parlours use soft salon rugs)
+  // Central glowing authentic Crowley / Hermetic line-art floor sigil (cistern uses star-pool; parlours use soft salon rugs)
   if (theme !== 'cistern' && theme !== 'parlour') {
-    const sigilTex = createArcaneSigilTexture(palette.sigilKind, building.accentColor);
-    localTextures.push(sigilTex);
+    const idHash = building.id.split('').reduce((acc, ch, i) => acc + ch.charCodeAt(0) * (i + 3), 0);
+    const sigilId = getCrowleyFloorSigilIdByIndex(idHash);
+    const sigilTex = createCrowleyFloorSigilTexture(sigilId, building.accentColor);
     const sigilPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.2, 8.2),
+      new THREE.PlaneGeometry(8.6, 8.6),
       new THREE.MeshBasicMaterial({
         map: sigilTex,
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.68,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
     sigilPlane.rotation.x = -Math.PI / 2;
-    sigilPlane.position.set(0, 0.03, 0.4);
+    sigilPlane.position.set(0, 0.035, 0.4);
     group.add(sigilPlane);
   }
 

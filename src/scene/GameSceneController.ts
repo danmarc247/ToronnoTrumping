@@ -3313,21 +3313,28 @@ export class GameSceneController {
     if (nearOccluders.length > 0 && !this.spaceZoomActive && !this.idleOrbitActive && this.camZoom < 62) {
       const samplePoints: [number, number, number][] = [
         [px, 2.2, pz],
-        [px, 0.7, pz],
-        [px + 1.1, 1.8, pz - 1.1]
+        [px, 0.8, pz],
+        [px, 3.2, pz],
+        [px + 1.2, 1.8, pz - 1.2],
+        [px - 1.2, 1.8, pz + 1.2]
       ];
-      const maxRayDistSq = Math.max(0.25, (dist - 0.8) * (dist - 0.8));
+      const maxRayDistSq = Math.max(0.25, (dist - 0.6) * (dist - 0.6));
 
       for (let i = 0; i < nearOccluders.length; i++) {
         const obj = nearOccluders[i];
         if (!obj.visible) continue;
         let cached = this.occluderBoxCache.get(obj);
-        const curChildCount = obj.children.length;
-        if (!cached || cached.box.isEmpty() || cached.childCount !== curChildCount) {
+        // Count full descendant tree (NOT just direct children!) so async GLB attachments inside nested visual/shell groups always invalidate stale AABBs!
+        let curDescendantCount = 0;
+        obj.traverse(() => {
+          curDescendantCount++;
+        });
+        if (!cached || cached.box.isEmpty() || cached.childCount !== curDescendantCount) {
+          obj.updateMatrixWorld(true);
           const freshBox = new THREE.Box3().setFromObject(obj);
           if (!freshBox.isEmpty()) {
-            freshBox.expandByScalar(0.55);
-            cached = { box: freshBox, childCount: curChildCount };
+            freshBox.expandByScalar(0.85);
+            cached = { box: freshBox, childCount: curDescendantCount };
             this.occluderBoxCache.set(obj, cached);
           }
         }
@@ -3393,17 +3400,23 @@ export class GameSceneController {
 
   private stepOccluderFades(dt: number): void {
     if (this.fadedMaterials.size === 0) return;
-    const ease = 1 - Math.exp(-dt * 11);
+    const ease = 1 - Math.exp(-dt * 12);
     this.fadedMaterials.forEach((rec, m) => {
       if (rec.targetOpacity < rec.origOpacity) {
-        m.transparent = true;
-        m.depthWrite = false;
+        if (!m.transparent || m.depthWrite) {
+          m.transparent = true;
+          m.depthWrite = false;
+          m.needsUpdate = true;
+        }
       }
       m.opacity = THREE.MathUtils.lerp(m.opacity, rec.targetOpacity, ease);
       if (Math.abs(m.opacity - rec.origOpacity) < 0.02 && rec.targetOpacity >= rec.origOpacity) {
         m.opacity = rec.origOpacity;
-        m.transparent = rec.origTransparent;
-        m.depthWrite = rec.origDepthWrite;
+        if (m.transparent !== rec.origTransparent || m.depthWrite !== rec.origDepthWrite) {
+          m.transparent = rec.origTransparent;
+          m.depthWrite = rec.origDepthWrite;
+          m.needsUpdate = true;
+        }
         this.fadedMaterials.delete(m);
       }
     });
