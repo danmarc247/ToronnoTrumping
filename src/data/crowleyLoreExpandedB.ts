@@ -362,7 +362,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
       id: 'daleth_ex_b4',
       topicTag: 'Oswald Wirth’s Winged Shield vs. Crowley’s Double Eagle',
       dillonSpeech:
-        'In Oswald Wirth’s Empress, she holds a heraldic eagle shield representing elevated intellect in harmony with nature, whereas Crowley pairs her double-headed white pelican shield directly opposite the Emperor’s red eagle—Alchemical Salt answering fiery Sulfur across the—',
+        'In Oswald Wirth’s Empress, she holds a heraldic eagle shield representing elevated intellect in harmony with nature, whereas Crowley pairs her two-headed white eagle shield—with the white pelican feeding its young at her feet—directly opposite the Emperor’s crimson-crowned eagle—Alchemical Salt answering fiery Sulfur across the—',
       npcInterrupt:
         'Oh, do not bring up that noisy red eagle up on Davenport Ridge! Archon Tzaddi pretends he hates my birch-hollow, yet he still sends his crows down every solstice to steal my white roses!',
       dillonQuietNote:

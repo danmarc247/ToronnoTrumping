@@ -281,7 +281,7 @@ export const Y_APP_BARKS: readonly YBark[] = [
     category: 'market_occult',
     text: 'WAKEY WAKEY TORONNO: The 501 Queen streetcar rails are actually a 24-kilometer copper sigil harvesting kinetic karma whenever Saturn squares the North Node. Why else do three show up at once?!',
     horoscopeTag: '♄ Square ☊ • Rail Resonance',
-    mysticalHint: 'Atu VII (The Chariot, Cheth/Cancer) moves effortlessly only when the driver holds the reins in stillness.',
+    mysticalHint: 'Atu VII (The Chariot, Cheth/Cancer) moves effortlessly without reins—the driver sits in stillness cradling the spinning Sangraal.',
     rebarks: 2740,
     likes: 9120
   },

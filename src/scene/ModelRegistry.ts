@@ -106,6 +106,7 @@ export type ModelSlotId =
   | 'musician_hurry'
   | 'musician_glenn_ghoul'
   | 'musician_workds'
+  | 'npc_hairy_magg'
   | 'clerk_bookstore_1'
   | 'clerk_bookstore_2'
   | 'clerk_bookstore_3'
@@ -268,6 +269,7 @@ export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   musician_hurry: '/models/musician_hurry.glb',
   musician_glenn_ghoul: '/models/musician_glenn_ghoul.glb',
   musician_workds: '/models/musician_workds.glb',
+  npc_hairy_magg: '/models/npc_hairy_magg.glb',
   clerk_bookstore_1: '/models/clerk_bookstore_1.glb',
   clerk_bookstore_2: '/models/clerk_bookstore_2.glb',
   clerk_bookstore_3: '/models/clerk_bookstore_3.glb',
@@ -440,6 +442,7 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   musician_hurry: { maxTriangles: 6500, maxTextureSize: 512 },
   musician_glenn_ghoul: { maxTriangles: 6500, maxTextureSize: 512 },
   musician_workds: { maxTriangles: 6500, maxTextureSize: 512 },
+  npc_hairy_magg: { maxTriangles: 7000, maxTextureSize: 512 },
   clerk_bookstore_1: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_bookstore_2: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_bookstore_3: { maxTriangles: 6500, maxTextureSize: 512 },
@@ -1792,6 +1795,7 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
   'musician_hurry',
   'musician_glenn_ghoul',
   'musician_workds',
+  'npc_hairy_magg',
   'npc_non_fisherman',
   'secret_drake',
   'secret_black_pig',

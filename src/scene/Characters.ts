@@ -3,6 +3,8 @@ import type { CollectibleItem, NpcSpec } from '../types/game';
 import type { ExtraWanderer } from '../data/extraWanderers';
 import { tryAttachGlbModel, type ModelSlotId } from './ModelRegistry';
 import { batchStaticSubtreeByMaterial } from './MeshBatcher';
+import { createBillionaireTreasurePile } from './BillionaireProps';
+import { getBillionaireById, isBillionaireId } from '../data/billionairesNpcs';
 
 export interface PlayerAvatar {
   group: THREE.Group;
@@ -420,7 +422,6 @@ const MASCULINE_NPC_SLOTS: readonly ModelSlotId[] = [
   'npc_variant_17', // Victorian Male Scholar
   'npc_variant_18', // Harbourfront Tricorne Mystic
   'acolyte_wizard',
-  'npc_gothic_1',
 ];
 const NEUTRAL_NPC_SLOTS: readonly ModelSlotId[] = [
   'npc_variant_1',  // Hooded Necromancer
@@ -429,7 +430,6 @@ const NEUTRAL_NPC_SLOTS: readonly ModelSlotId[] = [
   'npc_variant_12', // Robed Arcane Scholar
   'npc_variant_14', // Cloaked Nocturnal Merchant
   'npc_gothic_2',
-  'npc_gothic_3',
 ];
 
 const EXPLICIT_FEMALE_IDS = new Set<string>([
@@ -805,6 +805,8 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     wanderer_hurry: 'musician_hurry',
     wanderer_glenn_ghoul: 'musician_glenn_ghoul',
     wanderer_the_workds: 'musician_workds',
+    wanderer_hairy_magg: 'npc_hairy_magg',
+    wanderer_oscar_wild_card: 'npc_gothic_3', // Outdoor roaming runner (pauses & turns on talk, resumes roaming after dialog!)
     wanderer_non_fisherman: 'npc_non_fisherman',
     wanderer_andy_ryan: 'npc_variant_17',
     // Female wanderers (strictly feminine GLBs: 9, 10, 15)
@@ -849,7 +851,7 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     wanderer_jean_pia_jet: 'npc_variant_7', // Swiss Developmental Psychologist
   };
 
-  // Masculine / neutral discipline pools (NEVER contain feminine variants 9, 10, 15, or npc_countess!)
+  // Masculine / neutral standing pools (strictly static standing models — NEVER animated Run/ActionPose meshes!)
   const masculineDisciplinePools: Record<ExtraWanderer['discipline'], ModelSlotId[]> = {
     hypnotist: [
       'npc_variant_4',  // Stage Magician
@@ -861,7 +863,6 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
       'npc_variant_6',  // Black Cassock Priest
       'npc_variant_5',  // Medieval Monk
       'npc_variant_1',  // Hooded Necromancer
-      'npc_gothic_1',
       'npc_gothic_2',
     ],
     psychologist: [
@@ -873,8 +874,7 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
       'npc_variant_6',  // Black Cassock Priest
       'npc_variant_2',  // Old Wizard with Staff
       'npc_variant_14', // Cloaked Merchant
-      'npc_gothic_1',
-      'npc_gothic_3',
+      'npc_gothic_2',
     ],
     philosopher: [
       'npc_variant_3',  // Ancient Greek Philosopher
@@ -890,20 +890,25 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
       'npc_variant_6',  // Black Cassock Priest
       'npc_variant_1',  // Hooded Necromancer
       'acolyte_wizard',
-      'npc_gothic_3',
+      'npc_gothic_2',
     ],
     musician: [
       'musician_neil_old',
       'musician_hurry',
       'musician_glenn_ghoul',
       'musician_workds',
+      'npc_hairy_magg',
     ],
   };
 
   const gender = inferCharacterGender(spec.id, spec.name, spec.title);
   const hash = spec.id.split('').reduce((a, c, i) => a + c.charCodeAt(0) * (i + 1), 0);
   const pool = gender === 'female' ? FEMININE_NPC_SLOTS : masculineDisciplinePools[spec.discipline];
-  const rawSlot = explicitWandererSlotMap[spec.id] ?? pool[hash % pool.length];
+  const billionaireSpec = isBillionaireId(spec.id) ? getBillionaireById(spec.id) : undefined;
+  const rawSlot =
+    explicitWandererSlotMap[spec.id] ??
+    (billionaireSpec?.preferredModelSlot as ModelSlotId | undefined) ??
+    pool[hash % pool.length];
   const slot = enforceGenderSlot(rawSlot, gender, spec.id, hash);
   const hasTallHeadgear =
     slot === 'acolyte_wizard' ||
@@ -966,6 +971,11 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
   const beacon = createDetachedBeaconStub();
 
   group.add(bodyVisual, halo, footRing);
+  if (billionaireSpec) {
+    // Large overflowing burlap money sack, gold bullion bars, coins & sparkling jewels right beside every billionaire!
+    const treasurePile = createBillionaireTreasurePile(billionaireSpec.accentHex);
+    group.add(treasurePile);
+  }
   group.position.set(spec.pos.x, 0, spec.pos.z);
   group.userData = { interactType: 'wanderer', wandererId: spec.id };
   return { spec, group, beacon, footRing };

@@ -352,7 +352,8 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
         vec3 nightWater = mix(vec3(0.038, 0.040, 0.084), vec3(0.016, 0.017, 0.038), harbourDepth);
 
         // Soft animated silver-indigo moonlight shimmer path across Lake Aleister
-        float moonBand = exp(-pow((p.x + 35.0) * 0.0032, 2.0)) * smoothstep(10.0, 120.0, distFromShore);
+        float moonBandX = (p.x + 35.0) * 0.0032;
+        float moonBand = exp(-(moonBandX * moonBandX)) * smoothstep(10.0, 120.0, distFromShore);
         float moonGlint = smoothstep(0.68, 0.96, ripple) * moonBand * (0.28 + 0.42 * uHighOrbit);
         nightWater += vec3(0.18, 0.22, 0.36) * moonGlint;
 
@@ -979,8 +980,9 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
         gl_PointSize = clamp(aSize * scaleBoost * uPixelRatio * (320.0 / dist), 1.4, 20.0);
 
         // Organic twinkling for city lights, slow crisp pulse for crimson radio beacons
+        float beaconWave = 0.5 + 0.5 * sin(uTime * 2.1 + aPhase);
         float twinkle = aKind > 0.5
-          ? (0.28 + 0.72 * pow(0.5 + 0.5 * sin(uTime * 2.1 + aPhase), 3.0))
+          ? (0.28 + 0.72 * beaconWave * beaconWave * beaconWave)
           : (0.76 + 0.24 * sin(uTime * 1.9 + aPhase) * cos(uTime * 0.85 + aPhase * 1.7));
 
         float darkMask = organicDarknessMask(wp.xz);
@@ -1141,11 +1143,12 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
       lightsUniforms.uFogDensity.value = fogDensity;
 
       // High-altitude drifting cloud ribbons: visible only above camZoom 72,
-      // peaking softly during Stage 1 & Stage 2 atmospheric dive!
-      if (camZoom > 72 && !options?.lowPerf) {
+      // peaking softly during Stage 1 & Stage 2 atmospheric dive (kept lush on Firefox too!)
+      if (camZoom > 72) {
         const altIn = THREE.MathUtils.clamp((camZoom - 72) / 95, 0, 1);
         // Gentle mist kiss around camZoom 155 as the camera passes right through y=148
-        const passThroughBoost = Math.exp(-Math.pow((camZoom - 155) / 65, 2)) * 0.12;
+        const ptDiff = (camZoom - 155) / 65;
+        const passThroughBoost = Math.exp(-(ptDiff * ptDiff)) * 0.12;
         cloudUniforms.uTime.value = time;
         cloudUniforms.uDaylight.value = daylight;
         cloudUniforms.uOpacity.value = Math.min(0.46, altIn * 0.34 + passThroughBoost);
@@ -1155,8 +1158,8 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
         highCloudMesh.visible = false;
       }
 
-      // In low performance mode at street level, hide the roof accents batch to save 1 extra draw call
-      roofAccentInst.visible = !options?.lowPerf || highOrbit > 0.05;
+      // Keep outer skyline spires/gables crisp whenever the orbital horizon is in view
+      roofAccentInst.visible = true;
     },
     dispose() {
       skirtGeo.dispose();

@@ -1616,19 +1616,14 @@ export function renderExtendedPhoneAppScreen(
     `;
   }
 
-  // Tab: Margins (Dillon's personal margin notes + devotion + Kemetic + hypnotist + Ewk + relics)
+  // Tab: Margins (Dillon's personal margin notes + devotion + Kemetic + hypnotist + Ewk + relics — calmly grouped so there's never a wall of text!)
   return `
     <div class="liber-notes-body">
       ${tabsHtml}
-      <div style="font-size:0.94rem;font-weight:600;color:var(--gold);margin-bottom:7px">✏️ Dillon’s Pencil Margin Notes</div>
-      ${DILLON_HANDWRITTEN_MARGINS.map(
-        (n) => `<div class="disbar-msg" style="border-left-color:#98c4a0;padding:9px 12px"><div class="disbar-text" style="font-size:0.96rem;line-height:1.58">${esc(n)}</div></div>`
-      ).join('')}
-
       <div class="disbar-msg" style="border-left-color:#f2a7b8;background:rgba(242,167,184,0.08);margin-bottom:10px">
         <div class="disbar-author" style="font-size:0.88rem"><span style="color:#ffd1dc">🌹 For the Immaculate Lady</span><span style="font-size:0.8rem;color:#f2a7b8">🕯️ ${s.candlesLitForImmaculateLady ?? 0} lit</span></div>
-        <div class="disbar-text" style="font-size:0.96rem;line-height:1.58;color:#fff2f5">${esc(ladyDev.reflection)}</div>
-        <div style="margin-top:7px;display:flex;gap:5px;flex-wrap:wrap">
+        <div class="disbar-text" style="font-size:0.95rem;line-height:1.58;color:#fff2f5">${esc(ladyDev.reflection)}</div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
           <button class="disbar-reply-btn" style="flex:1;border-color:rgba(242,167,184,0.5);font-size:0.84rem" data-action="open-immaculate-lady-modal">🕯️ Quiet Devotion</button>
           <button class="disbar-reply-btn" style="flex:1;font-size:0.84rem" data-action="teleport-coords" data-label="${esc(IMMACULATE_LADY_BENCH_POS.label)}" data-x="${IMMACULATE_LADY_BENCH_POS.x}" data-z="${IMMACULATE_LADY_BENCH_POS.z + 3}">🌹 Walk to Bench</button>
         </div>
@@ -1636,7 +1631,7 @@ export function renderExtendedPhoneAppScreen(
 
       <div class="disbar-msg" style="border-left-color:#e8bd68;background:rgba(232,189,104,0.07);margin-bottom:10px">
         <div class="disbar-author" style="font-size:0.88rem"><span style="color:#ffe299">☥ Kemetic Field Notes (${(ps.egyptianMythCursor % EGYPTIAN_MYTH_FRAGMENTS.length) + 1}/${EGYPTIAN_MYTH_FRAGMENTS.length})</span><span style="font-size:0.78rem;opacity:0.85">${esc(egFrag.deity)}</span></div>
-        <div class="disbar-text" style="font-size:0.95rem;line-height:1.56">
+        <div class="disbar-text" style="font-size:0.94rem;line-height:1.56">
           <strong>${esc(egFrag.title)}</strong>: <em>${esc(egFrag.hieroglyphicConcept)}</em><br/>
           ${esc(egFrag.reflection)}<br/>
           <span style="font-size:0.82rem;color:var(--text-muted)">Source: ${esc(egFrag.primarySource)}</span>
@@ -1646,7 +1641,7 @@ export function renderExtendedPhoneAppScreen(
 
       <div class="disbar-msg" style="border-left-color:#9b86f5;background:rgba(155,134,245,0.08);margin-bottom:10px">
         <div class="disbar-author" style="font-size:0.88rem"><span style="color:#d4c7ff">❓ Unresolved Question (${hypIdx + 1}/${CROWLEY_HYPNOTIST_QUESTIONS.length})</span><span style="font-size:0.78rem;opacity:0.85">Still undecided</span></div>
-        <div class="disbar-text" style="font-size:0.95rem;line-height:1.56">
+        <div class="disbar-text" style="font-size:0.94rem;line-height:1.56">
           <strong>${esc(hypQ.question)}</strong><br/>
           <span style="color:#b8e6c1">For:</span> ${esc(hypQ.evidenceFor)}<br/>
           <span style="color:#f5b8b8">Against:</span> ${esc(hypQ.evidenceAgainst)}<br/>
@@ -1655,25 +1650,42 @@ export function renderExtendedPhoneAppScreen(
         <button class="disbar-reply-btn" style="margin-top:7px;width:100%;font-size:0.84rem" data-action="hypnotist-ponder">🔄 Turn Over Another Angle</button>
       </div>
 
-      <div style="font-size:0.94rem;font-weight:600;color:#f0a24b;margin-bottom:7px">📌 Hazy Sticky Notes About "Ewk"</div>
-      ${EWK_MYSTERY_NOTES.map((n) => `<div class="disbar-msg" style="border-left-color:#c98a3a;padding:9px 12px"><div class="disbar-text" style="font-size:0.95rem;line-height:1.56">${esc(n)}</div></div>`).join('')}
+      <details class="lore-disclosure" open style="margin-bottom:8px;border-color:rgba(152,196,160,0.35)">
+        <summary style="font-size:0.88rem;color:#c9ecd0">✏️ Dillon’s Pencil Margin Notes (${DILLON_HANDWRITTEN_MARGINS.length})</summary>
+        <div style="margin-top:8px">
+          ${DILLON_HANDWRITTEN_MARGINS.map(
+            (n) => `<div class="disbar-msg" style="border-left-color:#98c4a0;padding:8px 11px"><div class="disbar-text" style="font-size:0.92rem;line-height:1.56">${esc(n)}</div></div>`
+          ).join('')}
+        </div>
+      </details>
 
-      <div style="font-size:0.94rem;font-weight:600;color:var(--gold);margin:12px 0 7px">Collected Quotations (${ownedItems.length} relics, ${s.ownedBookIds.length} books)</div>
-      ${
-        ownedItems.length === 0
-          ? `<div class="disbar-msg"><div class="disbar-text" style="font-size:0.94rem">Pick up relics, books, and produce across Toronno to fill your notes.</div></div>`
-          : ownedItems
-              .slice(0, 12)
-              .map(
-                (i) => `
-            <div class="quote-block" style="font-size:0.94rem;line-height:1.56">
-              "${esc(i.quote.text)}"
-              <span class="quote-attr" style="font-size:0.82rem">${esc(i.quote.author)}, <em>${esc(i.quote.source)}</em> (${esc(i.name)})</span>
-            </div>
-          `
-              )
-              .join('')
-      }
+      <details class="lore-disclosure" style="margin-bottom:8px;border-color:rgba(240,162,75,0.35)">
+        <summary style="font-size:0.88rem;color:#f5bf78">📌 Hazy Sticky Notes About "Ewk" (${EWK_MYSTERY_NOTES.length})</summary>
+        <div style="margin-top:8px">
+          ${EWK_MYSTERY_NOTES.map((n) => `<div class="disbar-msg" style="border-left-color:#c98a3a;padding:8px 11px"><div class="disbar-text" style="font-size:0.92rem;line-height:1.55">${esc(n)}</div></div>`).join('')}
+        </div>
+      </details>
+
+      <details class="lore-disclosure" style="margin-bottom:4px;border-color:rgba(232,189,104,0.35)">
+        <summary style="font-size:0.88rem;color:var(--gold)">📜 Collected Quotations (${ownedItems.length} relics, ${s.ownedBookIds.length} books)</summary>
+        <div style="margin-top:8px">
+          ${
+            ownedItems.length === 0
+              ? `<div class="disbar-msg"><div class="disbar-text" style="font-size:0.9rem">Pick up relics, books, and produce across Toronno to fill your notes.</div></div>`
+              : ownedItems
+                  .slice(0, 12)
+                  .map(
+                    (i) => `
+                <div class="quote-block" style="font-size:0.92rem;line-height:1.55">
+                  "${esc(i.quote.text)}"
+                  <span class="quote-attr" style="font-size:0.8rem">${esc(i.quote.author)}, <em>${esc(i.quote.source)}</em> (${esc(i.name)})</span>
+                </div>
+              `
+                  )
+                  .join('')
+          }
+        </div>
+      </details>
     </div>
   `;
 }

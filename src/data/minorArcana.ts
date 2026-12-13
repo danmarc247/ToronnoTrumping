@@ -211,7 +211,7 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Prism of the Eight Light-Bolts',
       ritualPrompt: 'Catch the Mercurial flash before your sceptical brain finishes clearing its throat.',
       riddleQuestion:
-        'The Charioteer checks his reins. "Thelemapedia check under Enochian: Which two Elizabethan occultists originally recorded the 30 Aethyrs and Enochian Watchtowers in the 1580s that Crowley later scryed for Liber 418?"',
+        'The Charioteer steadies his spinning amethyst Sangraal without touching a single rein. "Thelemapedia check under Enochian: Which two Elizabethan occultists originally recorded the 30 Aethyrs and Enochian Watchtowers in the 1580s that Crowley later scryed for Liber 418?"',
       riddleChoices: [
         {
           label: 'Heinrich Cornelius Agrippa and Paracelsus',
@@ -979,7 +979,7 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Flourish of the Phoenix Wand',
       ritualPrompt: 'Step onto the chariot wheel and fan the blaze with clear, fearless Air.',
       riddleQuestion:
-        'The Charioteer checks his silver bridle. "Check Thelemapedia under The Star Ruby: What is the Liber number of The Star Ruby, and what Greek phrase is shouted while dashing down the hand at its opening?"',
+        'The Charioteer rests an amber gauntlet beside his chariot’s starry canopy, holding no reins. "Check Thelemapedia under The Star Ruby: What is the Liber number of The Star Ruby, and what Greek phrase is shouted while dashing down the hand at its opening?"',
       riddleChoices: [
         {
           label: 'Liber XXXVI, opening with "KHABS AM PEKHT"',

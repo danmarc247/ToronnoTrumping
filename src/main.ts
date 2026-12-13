@@ -116,6 +116,9 @@ function bootstrap(): void {
       onTreeOrbitChange(active) {
         ui?.setTreeOrbitActive(active);
       },
+      onSixxerCinematicChange(active) {
+        ui?.setSixxerCinematicActive(active);
+      },
       onBookstoreSigh(bookstore) {
         ui?.triggerBookstoreSigh(bookstore);
       },

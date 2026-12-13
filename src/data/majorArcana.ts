@@ -1844,7 +1844,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     crowleyQuote: {
       text: 'In the beginning doth the Magus speak Truth, and send forth Illusion and Falsehood to enslave the soul. Yet therein is the Mystery of Redemption.',
       author: 'Aleister Crowley',
-      source: 'Liber I vel Magi, verse 0'
+      source: 'Liber B vel Magi (sub figurâ I), verse 1'
     },
     nietzscheQuote: {
       text: 'What then is truth? A movable host of metaphors, metonymies, and anthropomorphisms: in short, a sum of human relations which have been poetically and rhetorically intensified, transferred, and embellished.',

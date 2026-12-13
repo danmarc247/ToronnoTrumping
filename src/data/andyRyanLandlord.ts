@@ -193,3 +193,271 @@ export const ANDY_RYAN_EXCHANGES: AndyRyanExchange[] = [
       'My ears are ringing. I need to buy this storefront purely so I can close the door between myself and Andy Ryan.'
   }
 ];
+
+export interface AndyRyanNegotiationChoice {
+  id: string;
+  label: string;
+  andyRebuttal: string;
+  dillonInternalSigh: string;
+}
+
+export interface AndyRyanNegotiationRound {
+  roundNumber: number;
+  id: string;
+  title: string;
+  featuredBillionaires: string[];
+  quotedRentThreatCad: number;
+  actualPayableRentCad: number;
+  dillonOpeningPitch: string;
+  andyEscalationRant: string;
+  choices: [AndyRyanNegotiationChoice, AndyRyanNegotiationChoice];
+  andyClosingGoad: string;
+}
+
+export const ANDY_RYAN_BILLIONAIRE_CASH_TIP =
+  'Short on cash, second-hander?! Walk east to Bay of Binah, Adel-Aiwass, Astral Front, or Harbour-Veil! My six heroic titans of productive selfishness—Will Gatekeeper, Allen Mask, Simp Oldguy, Mario Amadeus, Jack Benzos, and Mike Sugarmountain—are standing beside overflowing sacks of gold bullion! Survive one of their willpower tests, collect real money, and slap $120 onto my clipboard!';
+
+/**
+ * 7 escalating rent-negotiation rounds where Dillon attempts to talk Andy Ryan down
+ * from the $120 Spad-Aina storefront rent while Andy worships all six Toronno
+ * billionaires by name as "heroic titans of productive selfishness," threatens absurd
+ * prime-mover rent hikes, and mocks Dillon's poverty.
+ */
+export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
+  {
+    roundNumber: 1,
+    id: 'neg_01_will_gatekeeper',
+    title: 'Attempt 1 · The Sweater-Monopoly Precedent',
+    featuredBillionaires: ['Will Gatekeeper'],
+    quotedRentThreatCad: 145,
+    actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
+    dillonOpeningPitch:
+      'Mr. Ryan, the Spad-Aina floorboards are damp and the front lock sticks—could we start the bookshop lease at $80 CAD while I build up inventory?',
+    andyEscalationRant:
+      'EIGHTY DOLLARS?! Are you trying to loot my brickwork in broad 3:33 AM moonlight?! Do you think Will Gatekeeper begged for an eighty-dollar discount before he licensed every operating system on earth and bought half a private lake?! Will Gatekeeper is a heroic titan of productive selfishness—he would charge you a runtime activation fee just to step over my threshold! For insulting my floorboards, I ought to hike the lease to $145 right now!',
+    choices: [
+      {
+        id: 'neg_01_choice_a',
+        label: 'Remind him Will Gatekeeper pretends to run charities too.',
+        andyRebuttal:
+          'HA! Tax-advantaged foundations wrapped in pastel knitwear while keeping total patent control—THAT is genius-level selfishness disguised so the second-handers applaud! Meanwhile you cannot even rustle up $120 from your sweatshop apron!',
+        dillonInternalSigh:
+          'Trying to lower my rent somehow resulted in a five-minute tribute to software monopolies.'
+      },
+      {
+        id: 'neg_01_choice_b',
+        label: 'Ask if he will at least honour his own $120 chalk sign.',
+        andyRebuttal:
+          'A contract is A equals A! Only because I wrote $120 in indelible chalk before you started whining will I still take $120 today—before I add a mandatory Bay Street licensing surcharge tomorrow!',
+        dillonInternalSigh:
+          'Small miracle: his own Objectivist pride won’t let him raise it past $120 as long as I pay fast.'
+      }
+    ],
+    andyClosingGoad:
+      'Go find Will Gatekeeper over at Bay of Binah and Adel-Aiwass if you want to learn how real men fill a burlap sack with cash!'
+  },
+  {
+    roundNumber: 2,
+    id: 'neg_02_allen_mask',
+    title: 'Attempt 2 · First-Principles Mars Landlordism',
+    featuredBillionaires: ['Allen Mask'],
+    quotedRentThreatCad: 185,
+    actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
+    dillonOpeningPitch:
+      'Okay, what if I pay $95 now and repair the storefront awning myself? That is pure sweat equity, right?',
+    andyEscalationRant:
+      'Sweat equity?! Listen to this Victorian orphan! Over on Yonge-Aeon and Adel-Aiwass stands Allen Mask—a glorious, hardcore titan of productive selfishness who sleeps on a concrete rocket-factory floor for 110 hours a week and fires half his staff before breakfast! Did Allen Mask ask his landlord for a twenty-five-dollar awning rebate? NO! He renamed the street "X" and built a single-lane neon tunnel! Keep haggling and this storefront jumps to $185 plus a Mars oxygen levy!',
+    choices: [
+      {
+        id: 'neg_02_choice_a',
+        label: 'Point out that Allen Mask’s rockets keep blowing up over Lake Aleister.',
+        andyRebuttal:
+          'That is called Rapid Unscheduled Excellence, kid! Even when his steel explodes, his net worth climbs! Whereas your pockets rattle with three loose buttons and a damp bus transfer!',
+        dillonInternalSigh:
+          'How do you even argue with someone who calls an exploding rocket "Rapid Unscheduled Excellence"?'
+      },
+      {
+        id: 'neg_02_choice_b',
+        label: 'Offer to rename the bookshop "X-Books" if he drops the rent to $100.',
+        andyRebuttal:
+          'Derivative! Second-hander mimicry! Allen Mask earns the right to slap one letter on everything because he HAS a pile of gold bullion at his boots! Produce $120 cash—my written chalk price stands, NOT a penny lower!',
+        dillonInternalSigh:
+          'Thank heavens he rejected "X-Books." I would have hated myself forever.'
+      }
+    ],
+    andyClosingGoad:
+      'If your pockets are too empty for Spad-Aina, go endure Allen Mask’s hardcore screening at Yonge-Aeon and Adel-Aiwass and earn some actual legal tender!'
+  },
+  {
+    roundNumber: 3,
+    id: 'neg_03_simp_oldguy',
+    title: 'Attempt 3 · Exponential Rent Scaling Laws',
+    featuredBillionaires: ['Simp Oldguy'],
+    quotedRentThreatCad: 240,
+    actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
+    dillonOpeningPitch:
+      'Come on, Andy—nobody else is lining up to rent a narrow Spad-Aina room at 3:33 AM. Wouldn’t a steady $105 tenant beat an empty building?',
+    andyEscalationRant:
+      'Linear thinking! Pathetic, flat-curve poverty logic! Have you spoken to Simp Oldguy down in the Bay of Binah canyon?! Now THERE is a titan of productive selfishness! Simp Oldguy does not lower prices to attract penniless tailors—he announces an exponential compute curve, whispers that enlightenment is six months away, and raises seven trillion dollars before lunch! By scaling laws, your rent should double every hour to $240!',
+    choices: [
+      {
+        id: 'neg_03_choice_a',
+        label: 'Ask how a leaking brick doorway has "exponential scaling laws."',
+        andyRebuttal:
+          'Everything scales if your ego refuses to blink! Simp Oldguy could turn this damp puddle into a capped-uncapped-public-benefit datacenter by Friday while you are still counting nickels for secondhand paperbacks!',
+        dillonInternalSigh:
+          'He just threatened to turn my dream bookshop into a liquid-cooled datacenter.'
+      },
+      {
+        id: 'neg_03_choice_b',
+        label: 'Tell him in vocal fry that a $100 lease would be "super-exciting."',
+        andyRebuttal:
+          'Do NOT try billionaire hypnosis on a seasoned Objectivist landlord! Only Simp Oldguy gets to turn vague vibes into $7 trillion! For you, the chalked lease remains a firm, non-negotiable $120!',
+        dillonInternalSigh:
+          'Even my worst Simp Oldguy impression couldn’t shave twenty dollars off the lease.'
+      }
+    ],
+    andyClosingGoad:
+      'March down Bay of Binah between King Sol and Astral Front, flatter Simp Oldguy’s scaling curve, and bring me $120 before I lease this shop to a GPU rack!'
+  },
+  {
+    roundNumber: 4,
+    id: 'neg_04_mario_amadeus',
+    title: 'Attempt 4 · Existential Dread & Series-Z Rent Defense',
+    featuredBillionaires: ['Mario Amadeus'],
+    quotedRentThreatCad: 390,
+    actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
+    dillonOpeningPitch:
+      'Wait, what if I promise to stock Ayn Rand in the front window? Surely that is worth a modest $15 neighbourhood courtesy discount!',
+    andyEscalationRant:
+      'A COURTESY DISCOUNT?! Disgusting! Look at Mario Amadeus over on Astral Front—a solemn, furrowed-brow titan of productive selfishness! Mario Amadeus tells the world there is a 99% chance civilization ends next Tuesday, and does he lower his valuation out of courtesy?! NO! He raises another $30 billion by Friday with tears of responsible gravitas in his eyes! If civilization might collapse Tuesday, I should charge you $390 right now for urgent existential rent security!',
+    choices: [
+      {
+        id: 'neg_04_choice_a',
+        label: 'Point out that if Tuesday is the end of the world, $120 won’t matter.',
+        andyRebuttal:
+          'Even MORE reason to pay me $120 upfront in crisp Canadian bills before the Tuesday inflection point! Mario Amadeus never delays a Friday wire transfer over minor apocalypse anxieties!',
+        dillonInternalSigh:
+          'An Objectivist landlord using imminent AI apocalypse to justify upfront commercial rent.'
+      },
+      {
+        id: 'neg_04_choice_b',
+        label: 'Offer to write a 19,000-word essay on why $90 is safer for Spad-Aina.',
+        andyRebuttal:
+          'Hah! Unless your essay closes a $30 billion compute round by the final footnote, save your ink! Only $120 unlocks my brass deadlock—and stop looking so tragically broke on my concrete apron!',
+        dillonInternalSigh:
+          'Even a nineteen-thousand-word safety essay cannot move Andy Ryan off $120.'
+      }
+    ],
+    andyClosingGoad:
+      'Go listen to Mario Amadeus’s civilizational-risk sermon on Astral Front if you want to see how real earners monetize panic!'
+  },
+  {
+    roundNumber: 5,
+    id: 'neg_05_jack_benzos',
+    title: 'Attempt 5 · Day-One Orbital Fulfillment Contempt',
+    featuredBillionaires: ['Jack Benzos'],
+    quotedRentThreatCad: 650,
+    actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
+    dillonOpeningPitch:
+      'Andy, be reasonable—I am trying to open an independent bookstore on Spad-Aina! Independent booksellers barely scrape by as it is!',
+    andyEscalationRant:
+      'BWAHAHAHA—excuse me, I am channeling Jack Benzos down on Queen’s Key Quay! THAT is a prime mover! Jack Benzos started selling books off a door, crushed ten thousand cozy little bookshops with relentless Day-One willpower, timed every bathroom break to the microsecond, and shot himself into space in a cowboy hat! Why should I give a broke tailor a sympathy rate when Jack Benzos would turn this storefront into a $650-a-night drone locker?!',
+    choices: [
+      {
+        id: 'neg_05_choice_a',
+        label: 'Snap that Toronno deserves real bookshops, not cardboard drone lockers.',
+        andyRebuttal:
+          'OH! Listen to the fiery indignation! Finally a spark of spine! Now back up that indignation with $120 in cold cash instead of weeping like a Day-Two second-hander!',
+        dillonInternalSigh:
+          'Oddly enough, yelling back at him made him smile. Still didn’t lower the rent, though.'
+      },
+      {
+        id: 'neg_05_choice_b',
+        label: 'Promise to hand him a six-page silent narrative memo on why $110 is optimal.',
+        andyRebuttal:
+          'Save the memo, kid! Jack Benzos only reads six-page memos that DOUBLE throughput—never memos begging for ten dollars off! $120 cash, Day-One velocity, zero excuses!',
+        dillonInternalSigh:
+          'I cannot believe I just got rejected on "Leadership Principle #9: Frugality" by my own landlord.'
+      }
+    ],
+    andyClosingGoad:
+      'Head down to Queen’s Key Quay and Bay of Binah—Jack Benzos is tossing real cash to anyone ruthless enough to pass his Prime endurance audit!'
+  },
+  {
+    roundNumber: 6,
+    id: 'neg_06_mike_sugarmountain',
+    title: 'Attempt 6 · Legless Metaverse Real Estate',
+    featuredBillionaires: ['Mike Sugarmountain'],
+    quotedRentThreatCad: 950,
+    actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
+    dillonOpeningPitch:
+      'Look, this is literally my sixth attempt to negotiate in good faith. Meet me halfway—$110 cash and I will never ask you to salt the steps!',
+    andyEscalationRant:
+      'NEVER meet anyone halfway! Compromise between a prime mover and a broke tailor is surrender! Look down at the Toronno Isles Ferry Esplanade—Mike Sugarmountain stands there unblinking, smoking brisket, choking out sparring partners at 5 AM, and harvesting every human friendship on earth to build a legless virtual plaza! Mike Sugarmountain is a peerless titan of productive selfishness—he would charge you $950 a month to rent a virtual bookshelf with NO floor and NO legs!',
+    choices: [
+      {
+        id: 'neg_06_choice_a',
+        label: 'Point out that nobody actually wants a legless virtual bookstore.',
+        andyRebuttal:
+          'Doesn’t matter what the crowd wants—he STILL has a mountain of rubies, gold bullion, and barbecue sauce beside his shoes, while you are haggling over ten dollars in damp wool!',
+        dillonInternalSigh:
+          'I just got poverty-shamed via a man who keeps barbecue sauce next to his gold bars.'
+      },
+      {
+        id: 'neg_06_choice_b',
+        label: 'Ask if Andy will accept authentic human connection instead of the last $10.',
+        andyRebuttal:
+          'GACK! Wash your mouth out with cold rainwater! "Authentic human connection"?! Even Mike Sugarmountain only mentions that phrase to sell ad impressions! $120 legal tender—not a cent less!',
+        dillonInternalSigh:
+          'Honestly, I walked right into that one.'
+      }
+    ],
+    andyClosingGoad:
+      'Go visit Mike Sugarmountain on Toronno Isles Ferry Esplanade—praise his smoked brisket and legless avatars and you will have my $120 in sixty seconds!'
+  },
+  {
+    roundNumber: 7,
+    id: 'neg_07_pantheon_of_titans',
+    title: 'Final Attempt · The Hexagram of Productive Selfishness',
+    featuredBillionaires: [
+      'Will Gatekeeper',
+      'Allen Mask',
+      'Simp Oldguy',
+      'Mario Amadeus',
+      'Jack Benzos',
+      'Mike Sugarmountain'
+    ],
+    quotedRentThreatCad: 1200,
+    actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
+    dillonOpeningPitch:
+      'Fine, Andy—you win! Is there ANY universe where a tired Spad-Aina tailor talks you down even a single dollar?',
+    andyEscalationRant:
+      'NOT IN THIS AEON OR THE NEXT! Look across downtown Toronno: Will Gatekeeper licensing the sky, Allen Mask sleeping on rocket steel, Simp Oldguy scaling trillion-dollar clusters, Mario Amadeus fundraising off next Tuesday’s doom, Jack Benzos conquering Harbourfront in a Stetson, and Mike Sugarmountain monetizing eye contact! Six magnificent titans of productive selfishness—my personal Pantheon of Atlas! By rights this prime Spad-Aina storefront is worth $1,200! Only out of my iron fidelity to the $120 figure I chalked onto this brick will I let you buy the key for $120—SO STOP BEGGING AND EARN IT!',
+    choices: [
+      {
+        id: 'neg_07_choice_a',
+        label: 'Swear you will fleece those six billionaires purely to buy this shop out of spite.',
+        andyRebuttal:
+          'HA!! NOW YOU SOUND LIKE A REAL INDIVIDUALIST!! Go flatter their colossal egos, drain their burlap gold sacks, slam $120 onto my clipboard without saying "please," and slam the bookshop door in my face! I will practically weep with pride!',
+        dillonInternalSigh:
+          'Somehow promising to fleece six billionaires out of pure spite just earned me Andy Ryan’s deepest respect.'
+      },
+      {
+        id: 'neg_07_choice_b',
+        label: 'Admit defeat and ask where to find all six titans so you can finish this.',
+        andyRebuttal:
+          'Bay of Binah, Adel-Aiwass, Yonge-Aeon, Astral Front, Queen’s Key Quay, and the Ferry Esplanade! You cannot miss the overflowing burlap money sacks and sparkling jewels beside their boots! Bring me $120 cash, tailor—A is A!',
+        dillonInternalSigh:
+          'Fine. Time to put on my best fake hustle-bro smile, survive the Financial District, and finally get the key to my bookshop.'
+      }
+    ],
+    andyClosingGoad:
+      'Remember: $120 CAD exact! No charity, no tears, no installment plans—go beat my six heroic titans at their own willpower games and come back with cash!'
+  }
+];
+
+export function getAndyRyanNegotiationRound(attemptIndex: number): AndyRyanNegotiationRound {
+  const safe = Math.max(0, Math.floor(attemptIndex));
+  return ANDY_RYAN_NEGOTIATION_ROUNDS[safe % ANDY_RYAN_NEGOTIATION_ROUNDS.length];
+}

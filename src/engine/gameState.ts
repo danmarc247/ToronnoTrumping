@@ -10,6 +10,14 @@ import { EXTRA_POULTRY_MISSIONS } from '../data/toronnoDetails';
 import { IMMACULATE_LADY_DEVOTIONS } from '../data/immaculateLady';
 import { getNextCrowleyHypnotistThought } from '../data/crowleyHypnotistLoop';
 import {
+  BILLIONAIRE_RARE_BOOKS,
+  BILLIONAIRE_REAPPROACH_COOLDOWN_MS,
+  getBillionaireActiveTest,
+  getBillionaireBookById,
+  getBillionaireById,
+  type BillionaireNpcId
+} from '../data/billionairesNpcs';
+import {
   SECRET_QUESTS,
   getSecretQuestById,
   getSecretWorldEntityById,
@@ -69,6 +77,17 @@ export interface SerializedSaveFile {
 }
 
 const VALID_CARD_IDS = new Set<string>([...MAJOR_ARCANA, ...MINOR_ARCANA].map((c) => c.id));
+const BOOK_BY_ID = new Map([...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS].map((b) => [b.id, b]));
+const ALL_BOOK_PURCHASE_SIGHS = [...BOOK_PURCHASE_SIGHS, ...EXTRA_BOOK_PURCHASE_SIGHS];
+const PRODUCE_BY_ID = new Map([...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].map((p) => [p.id, p]));
+const TOMATO_PRODUCE_IDS = new Set(
+  [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].filter((p) => p.isTomato).map((p) => p.id)
+);
+const SECRET_QUEST_BY_BOOK_ID = new Map(SECRET_QUESTS.map((q) => [q.rewardBook.id, q]));
+const BILLIONAIRE_BOOK_BY_ID = new Map(BILLIONAIRE_RARE_BOOKS.map((b) => [b.id, b]));
+const POULTRY_MISSION_BY_ID = new Map(
+  [...POULTRY_SIDE_MISSIONS, ...EXTRA_POULTRY_MISSIONS].map((m) => [m.id, m])
+);
 
 function isQualityTier(value: unknown): value is QualityTier {
   return value === 'low' || value === 'medium' || value === 'high';
@@ -293,20 +312,28 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     metSecretEntityIds: sanitizeUniqueStrings(p.metSecretEntityIds, []),
     completedSecretQuestIds,
     unlockedSecretBookIds: sanitizeUniqueStrings(p.unlockedSecretBookIds, []),
-    trackedQuestKind:
-      p.trackedQuestKind === 'card' || p.trackedQuestKind === 'secret' || p.trackedQuestKind === 'none'
-        ? p.trackedQuestKind
-        : activeQuestCardId
-          ? 'card'
-          : activeSecretQuestId
-            ? 'secret'
-            : 'none',
+    trackedQuestKind: (() => {
+      const rawKind =
+        p.trackedQuestKind === 'card' || p.trackedQuestKind === 'secret' || p.trackedQuestKind === 'none'
+          ? p.trackedQuestKind
+          : null;
+      if (rawKind === 'none') return 'none';
+      if (rawKind === 'card' && activeQuestCardId) return 'card';
+      if (rawKind === 'secret' && activeSecretQuestId) return 'secret';
+      if (activeQuestCardId) return 'card';
+      if (activeSecretQuestId) return 'secret';
+      return 'none';
+    })(),
     abandonedQuestCardIds: sanitizeUniqueStrings(p.abandonedQuestCardIds, [], VALID_CARD_IDS).filter(
       (id) => !collectedSet.has(id)
     ),
     abandonedSecretQuestIds: sanitizeUniqueStrings(p.abandonedSecretQuestIds, []).filter(
       (id) => Boolean(getSecretQuestById(id)) && !completedSecretSet.has(id)
     ),
+    spokenNpcIds: sanitizeUniqueStrings(p.spokenNpcIds, []),
+    billionaireCompletions: sanitizeNumberRecord(p.billionaireCompletions, {}, 0),
+    billionaireCooldownUntil: sanitizeNumberRecord(p.billionaireCooldownUntil, {}, 0),
+    andyRyanNegotiationAttempts: clampNonNegInt(p.andyRyanNegotiationAttempts, 0),
     exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
     discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
     mapFogRevealed: typeof p.mapFogRevealed === 'boolean' ? p.mapFogRevealed : false,
@@ -1127,28 +1154,27 @@ export class GameStore {
     totals.matter += Math.floor(diskMinors / 2);
 
     // Contributions from invented edgy books (semiotics, religion, mysticism)
-    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
     for (const bookId of this.state.ownedBookIds ?? []) {
-      const book = allBooks.find((b) => b.id === bookId);
+      const book = BOOK_BY_ID.get(bookId);
       if (!book) continue;
       for (const [asp, val] of Object.entries(book.aspects) as [OccultAspect, number][]) {
         totals[asp] += val;
       }
     }
 
-    // Contributions from Secret Quest mystical books
+    // Contributions from Secret Quest & Billionaire super-rare mystical books
     for (const sBookId of this.state.unlockedSecretBookIds ?? []) {
-      const sq = SECRET_QUESTS.find((q) => q.rewardBook.id === sBookId);
-      if (!sq) continue;
-      for (const [asp, val] of Object.entries(sq.rewardBook.aspectBonus) as [OccultAspect, number][]) {
+      const sq = SECRET_QUEST_BY_BOOK_ID.get(sBookId);
+      const bBook = sq ? sq.rewardBook : BILLIONAIRE_BOOK_BY_ID.get(sBookId);
+      if (!bBook) continue;
+      for (const [asp, val] of Object.entries(bBook.aspectBonus) as [OccultAspect, number][]) {
         totals[asp] += val;
       }
     }
 
     // Contributions from outrageously overpriced organic produce
-    const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
     for (const prodId of this.state.ownedProduceIds ?? []) {
-      const prod = allProduce.find((p) => p.id === prodId);
+      const prod = PRODUCE_BY_ID.get(prodId);
       if (!prod) continue;
       for (const [asp, val] of Object.entries(prod.aspects) as [OccultAspect, number][]) {
         totals[asp] += val;
@@ -1241,9 +1267,7 @@ export class GameStore {
     bookId: string,
     paymentMode: 'auto' | 'cash' | 'barter' = 'auto'
   ): { ok: boolean; message: string; sigh?: string } {
-    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
-    const allSighs = [...BOOK_PURCHASE_SIGHS, ...EXTRA_BOOK_PURCHASE_SIGHS];
-    const book = allBooks.find((b) => b.id === bookId);
+    const book = BOOK_BY_ID.get(bookId);
     if (!book) return { ok: false, message: 'Book out of print.' };
     if (this.state.ownedBookIds.includes(bookId)) return { ok: false, message: 'Already in Dillon’s stack.' };
     const econProgress = computeEconomyProgress(this.state);
@@ -1280,7 +1304,7 @@ export class GameStore {
       };
     }
     this.state.ownedBookIds.push(bookId);
-    const sigh = allSighs[(this.state.ownedBookIds.length - 1) % allSighs.length];
+    const sigh = ALL_BOOK_PURCHASE_SIGHS[(this.state.ownedBookIds.length - 1) % ALL_BOOK_PURCHASE_SIGHS.length];
     this.saveToStorage();
     this.emit({ type: 'toast', title: `Book Acquired: ${book.title}`, body: sigh, tone: 'gold' });
     this.emit({ type: 'state_changed' });
@@ -1288,8 +1312,7 @@ export class GameStore {
   }
 
   public completePoultryMission(missionId: string, choiceIdx: number): { ok: boolean; reward: number; message: string } {
-    const allMissions = [...POULTRY_SIDE_MISSIONS, ...EXTRA_POULTRY_MISSIONS];
-    const mission = allMissions.find((m) => m.id === missionId);
+    const mission = POULTRY_MISSION_BY_ID.get(missionId);
     if (!mission || mission.choices.length === 0) {
       return { ok: false, reward: 0, message: 'The errand vanished into the midnight mist.' };
     }
@@ -1312,8 +1335,7 @@ export class GameStore {
     produceId: string,
     paymentMode: 'auto' | 'cash' | 'barter' = 'auto'
   ): { ok: boolean; message: string; isTomato?: boolean } {
-    const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
-    const prod = allProduce.find((p) => p.id === produceId);
+    const prod = PRODUCE_BY_ID.get(produceId);
     if (!prod) return { ok: false, message: 'Sold out of biodynamic stock.' };
     if (this.state.ownedProduceIds.includes(produceId)) return { ok: false, message: 'Already in Dillon’s tote bag.' };
     const econProgress = computeEconomyProgress(this.state);
@@ -1421,10 +1443,7 @@ export class GameStore {
   }
 
   public getWholesomeProduceCount(): number {
-    const tomatoIds = new Set(
-      [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].filter((p) => p.isTomato).map((p) => p.id)
-    );
-    return this.state.ownedProduceIds.filter((id) => !tomatoIds.has(id)).length;
+    return this.state.ownedProduceIds.filter((id) => !TOMATO_PRODUCE_IDS.has(id)).length;
   }
 
   public drinkThelemaBeer(): { message: string } {
@@ -1509,7 +1528,13 @@ export class GameStore {
     }
     // Unlock hint silently so talking to a character NEVER spams an unsolicited Coalbucket DM
     this.unlockCoalbucketHint(card.quest.coalbucketHintId, true);
-    this.state.activeQuestCardId = cardId;
+    if (!this.state.collectedCardIds.includes(cardId)) {
+      this.state.abandonedQuestCardIds = (this.state.abandonedQuestCardIds ?? []).filter((id) => id !== cardId);
+      this.state.activeQuestCardId = cardId;
+      if (this.state.trackedQuestKind !== 'secret') {
+        this.state.trackedQuestKind = 'card';
+      }
+    }
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
   }
@@ -1527,7 +1552,7 @@ export class GameStore {
       }
       this.state.trackedQuestKind = 'card';
     } else if (this.state.trackedQuestKind === 'card') {
-      this.state.trackedQuestKind = 'none';
+      this.state.trackedQuestKind = this.state.activeSecretQuestId ? 'secret' : 'none';
     }
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
@@ -1550,7 +1575,7 @@ export class GameStore {
     if (this.state.activeQuestCardId === cardId) {
       this.state.activeQuestCardId = null;
       if (this.state.trackedQuestKind === 'card') {
-        this.state.trackedQuestKind = 'none';
+        this.state.trackedQuestKind = this.state.activeSecretQuestId ? 'secret' : 'none';
       }
     }
     this.saveToStorage();
@@ -1676,6 +1701,9 @@ export class GameStore {
     if (!this.state.discoveredQuestCardIds.includes(card.id)) {
       this.state.discoveredQuestCardIds.push(card.id);
     }
+    if (this.state.abandonedQuestCardIds?.includes(card.id)) {
+      this.state.abandonedQuestCardIds = this.state.abandonedQuestCardIds.filter((id) => id !== card.id);
+    }
 
     // Advance active quest & unlock Coalbucket's hint for the next Trump
     const nextMajor = this.getNextMajorArcana();
@@ -1687,15 +1715,23 @@ export class GameStore {
       if (!this.state.discoveredQuestCardIds.includes(nextMajor.id)) {
         this.state.discoveredQuestCardIds.push(nextMajor.id);
       }
+      if (card.kind === 'major' && this.state.abandonedQuestCardIds?.includes(nextMajor.id)) {
+        this.state.abandonedQuestCardIds = this.state.abandonedQuestCardIds.filter((id) => id !== nextMajor.id);
+      }
       this.unlockCoalbucketHint(nextMajor.quest.coalbucketHintId, !shouldPingCoalbucket);
     } else {
-      const nextMinor = this.minorCards.find((m) => !this.state.collectedCardIds.includes(m.id));
+      const abandonedSet = new Set(this.state.abandonedQuestCardIds ?? []);
+      const nextMinor =
+        this.minorCards.find((m) => !this.state.collectedCardIds.includes(m.id) && !abandonedSet.has(m.id)) ??
+        this.minorCards.find((m) => !this.state.collectedCardIds.includes(m.id));
       this.state.activeQuestCardId = nextMinor ? nextMinor.id : null;
       if (nextMinor) {
         if (!this.state.discoveredQuestCardIds.includes(nextMinor.id)) {
           this.state.discoveredQuestCardIds.push(nextMinor.id);
         }
         this.unlockCoalbucketHint(nextMinor.quest.coalbucketHintId, true);
+      } else if (this.state.trackedQuestKind === 'card') {
+        this.state.trackedQuestKind = this.state.activeSecretQuestId ? 'secret' : 'none';
       }
     }
 
@@ -1871,6 +1907,11 @@ export class GameStore {
 
   public setActiveSecretQuest(questId: SecretQuestId | null): void {
     this.state.activeSecretQuestId = questId;
+    if (questId) {
+      this.state.trackedQuestKind = 'secret';
+    } else if (this.state.trackedQuestKind === 'secret') {
+      this.state.trackedQuestKind = this.state.activeQuestCardId ? 'card' : 'none';
+    }
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
   }
@@ -1913,11 +1954,14 @@ export class GameStore {
       this.state.chickenCount = Math.max(0, this.state.chickenCount - entity.poultryCost);
     }
     this.state.metSecretEntityIds = [...met, entityId];
+    const parentQuest = getSecretQuestById(entity.questId);
     this.saveToStorage();
     this.emit({
       type: 'toast',
       title: `✦ Secret Encounter: ${entity.name}`,
-      body: 'Return to the quest giver to claim your mystical book.',
+      body: parentQuest
+        ? `Return to ${parentQuest.giverNpcName} (${parentQuest.giverDistrict}) to claim your mystical book.`
+        : 'Return to the quest giver to claim your mystical book.',
       tone: 'gold'
     });
     this.emit({ type: 'state_changed' });
@@ -1990,6 +2034,9 @@ export class GameStore {
       }
     }
     this.state.completedSecretQuestIds = [...completed, questId];
+    if (this.state.abandonedSecretQuestIds?.includes(questId)) {
+      this.state.abandonedSecretQuestIds = this.state.abandonedSecretQuestIds.filter((id) => id !== questId);
+    }
     const unlockedBooks = this.state.unlockedSecretBookIds ?? [];
     if (!unlockedBooks.includes(q.rewardBook.id)) {
       this.state.unlockedSecretBookIds = [...unlockedBooks, q.rewardBook.id];
@@ -1998,7 +2045,14 @@ export class GameStore {
       this.state.ownedBookIds.push(q.rewardBook.id);
     }
     if (this.state.activeSecretQuestId === questId) {
-      this.state.activeSecretQuestId = null;
+      const completedSet = new Set(this.state.completedSecretQuestIds);
+      const nextSecret = (this.state.startedSecretQuestIds ?? []).find(
+        (id) => id !== questId && !completedSet.has(id) && Boolean(getSecretQuestById(id))
+      );
+      this.state.activeSecretQuestId = nextSecret ?? null;
+      if (this.state.trackedQuestKind === 'secret' && !this.state.activeSecretQuestId) {
+        this.state.trackedQuestKind = this.state.activeQuestCardId ? 'card' : 'none';
+      }
     }
     this.saveToStorage();
     this.emit({
@@ -2101,6 +2155,106 @@ export class GameStore {
       allSecretsValid,
       allComplete: totalDone >= totalQuests && allArcanaValid && allSecretsValid
     };
+  }
+
+  // ===== SPOKEN ACQUAINTANCES TRACKER (Withholds Stranger Names Until Met) =====
+  public recordSpokenNpc(entityId: string): boolean {
+    if (!entityId) return false;
+    const list = this.state.spokenNpcIds ?? [];
+    if (list.includes(entityId)) return false;
+    this.state.spokenNpcIds = [...list, entityId];
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public hasSpokenToNpc(entityId: string): boolean {
+    return (this.state.spokenNpcIds ?? []).includes(entityId);
+  }
+
+  // ===== BILLIONAIRE WILLPOWER & ENDURANCE TESTS + COOLDOWNS =====
+  public getBillionaireCompletions(billionaireId: BillionaireNpcId): number {
+    return (this.state.billionaireCompletions ?? {})[billionaireId] ?? 0;
+  }
+
+  public getBillionaireCooldownRemainingMs(billionaireId: BillionaireNpcId, nowMs = Date.now()): number {
+    const until = (this.state.billionaireCooldownUntil ?? {})[billionaireId] ?? 0;
+    return Math.max(0, until - nowMs);
+  }
+
+  public completeBillionaireRound(
+    billionaireId: BillionaireNpcId,
+    nowMs = Date.now()
+  ): {
+    ok: boolean;
+    cashAwarded: number;
+    poultryAwarded: number;
+    bookAwarded: SecretQuestRewardBook | null;
+    summary: string;
+  } {
+    const spec = getBillionaireById(billionaireId);
+    if (!spec) {
+      return { ok: false, cashAwarded: 0, poultryAwarded: 0, bookAwarded: null, summary: 'Unknown tycoon.' };
+    }
+    const prevCount = this.getBillionaireCompletions(billionaireId);
+    const active = getBillionaireActiveTest(spec, prevCount);
+    const cashAwarded = active.cashReward ?? 0;
+    const poultryAwarded = active.poultryReward ?? 0;
+    let bookAwarded: SecretQuestRewardBook | null = null;
+
+    if (cashAwarded > 0) {
+      this.state.dollars = (this.state.dollars ?? 0) + cashAwarded;
+    }
+    if (poultryAwarded > 0) {
+      this.state.chickenCount = (this.state.chickenCount ?? 0) + poultryAwarded;
+    }
+    if (active.rewardBookId) {
+      const book = getBillionaireBookById(active.rewardBookId) ?? null;
+      if (book) {
+        const unlocked = this.state.unlockedSecretBookIds ?? [];
+        if (!unlocked.includes(book.id)) {
+          this.state.unlockedSecretBookIds = [...unlocked, book.id];
+          bookAwarded = book;
+        }
+      }
+    }
+
+    this.state.billionaireCompletions = {
+      ...(this.state.billionaireCompletions ?? {}),
+      [billionaireId]: prevCount + 1
+    };
+    this.state.billionaireCooldownUntil = {
+      ...(this.state.billionaireCooldownUntil ?? {}),
+      [billionaireId]: nowMs + BILLIONAIRE_REAPPROACH_COOLDOWN_MS
+    };
+    this.recordSpokenNpc(billionaireId);
+    this.saveToStorage();
+
+    const parts: string[] = [];
+    if (cashAwarded > 0) parts.push(`+$${cashAwarded} CAD`);
+    if (poultryAwarded > 0) {
+      parts.push(
+        this.state.settings.removeChickenReferences ? `+${poultryAwarded} Organic Tofu` : `+${poultryAwarded} Poultry`
+      );
+    }
+    if (bookAwarded) parts.push(`📖 Rare Book: ${bookAwarded.title}`);
+    const summary = parts.join(' · ') || '+$100 CAD';
+    this.emit({
+      type: 'toast',
+      title: `💼 ${spec.name} Paid Out`,
+      body: summary,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return { ok: true, cashAwarded, poultryAwarded, bookAwarded, summary };
+  }
+
+  public recordAndyRyanNegotiationAttempt(): number {
+    const next = (this.state.andyRyanNegotiationAttempts ?? 0) + 1;
+    this.state.andyRyanNegotiationAttempts = next;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return next;
   }
 
   public debugForceCoalbucketMessage(): CoalbucketEntry | null {

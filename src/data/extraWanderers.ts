@@ -1,4 +1,5 @@
 import { FAMOUS_NPCS_EXPANDED } from './famousNpcsExpanded';
+import { BILLIONAIRE_WANDERERS } from './billionairesNpcs';
 
 export interface TargetNpcHint {
   npcId: string;
@@ -1778,6 +1779,32 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     quoteAuthor: 'The Workds (Astral Front 3:33 AM Lament)'
   },
   {
+    id: 'wanderer_hairy_magg',
+    name: 'Hairy Magg',
+    title: 'Off-the-Dome Freestyle Virtuoso of Queen-Hex West',
+    discipline: 'musician',
+    parodyOf: 'Harry Mack',
+    district: 'Queen-Hex West & Enchantment Quarter',
+    pos: { x: -130, z: 37 },
+    accentHex: 0xf5b841,
+    relatedArcanaId: 'major_1',
+    relatedArcanaName: 'The Magus',
+    greeting:
+      'Yo! Step up to the streetlight, tailor, love that pointed brim! Hairy Magg on Adel-Aiwass keeping every cadence trim! While Drake the Drake sits pouting on the Citadel’s wet rim, toss me any wild word you got — I’ll flip it on a whim!',
+    ramblingTheory:
+      'Listen, bro, I never write a single line ahead of time — I catch the crimson raindrops and I weave ’em into rhyme! Drake the Drake plays forty-minute ballads on King Sol patios until the crowd bolts for the five-oh-four and leaves him in the snow! One bassline rolls from Kendrix off Lake Aleister’s foam, and Drake shuts off the Citadel lights and hides inside the dome! Me? Pure love, pure joy, no ego on the lane — give me your strangest occult nouns and watch me spark the rain!',
+    questNudge:
+      'Keep your phone’s Thelemapedia ready when the riddles bite, visit all twelve bookstores while the Quiet Shelf is light, ascend XXI to Zero till the Queen’s Park Tree burns bright — and grab some Staple Greens if curst tomatoes dim your stride tonight!',
+    dillonAttempt:
+      'Wait — you really want ANY word from my strange Thelema stack? Like Abrahadabra, Qliphoth, or Choronzon right off the back?',
+    interruption:
+      'OH! You brought me Qliphoth, Choronzon, and Abrahadabra too?! My man, your vocabulary’s wild, I’m hyping up for you! Don’t stop now — toss a cue and let the endless freestyle flow, I got fifty-plus fresh verses ready right here in the glow!',
+    dillonSigh:
+      'For the first time all night, somebody actually got excited about my esoteric vocabulary — and turned it into a joy-filled masterclass without missing a single beat.',
+    quote: 'Toss me three strange syllables straight from your occult tome, and watch me paint a masterpiece right here off the dome!',
+    quoteAuthor: 'Hairy Magg (Adel-Aiwass Midnight Cypher)'
+  },
+  {
     id: 'wanderer_non_fisherman',
     name: 'Barnaby Unhooked',
     title: 'Dedicated Non-Fisherman of Lake Aleister Pier',
@@ -1833,5 +1860,6 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
 
 export const EXTRA_WANDERERS: ExtraWanderer[] = [
   ...BASE_EXTRA_WANDERERS,
-  ...FAMOUS_NPCS_EXPANDED
+  ...FAMOUS_NPCS_EXPANDED,
+  ...BILLIONAIRE_WANDERERS
 ];

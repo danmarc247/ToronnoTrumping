@@ -382,6 +382,13 @@ export interface SaveState {
   /** Quests abandoned by Dillon — always re-pickable anytime from the Quest Log or quest-giver NPC */
   abandonedQuestCardIds?: string[];
   abandonedSecretQuestIds?: string[];
+  /** NPCs & wanderers Dillon has actually spoken with (used to withhold stranger names & populate Acquaintances log) */
+  spokenNpcIds?: string[];
+  /** Per-billionaire completed test count & re-approach cooldown epoch ms */
+  billionaireCompletions?: Record<string, number>;
+  billionaireCooldownUntil?: Record<string, number>;
+  /** Number of rent negotiation rounds endured with Landlord Andy Ryan */
+  andyRyanNegotiationAttempts?: number;
   exploredCells?: string[];
   discoveredDistrictIds?: string[];
   mapFogRevealed?: boolean;

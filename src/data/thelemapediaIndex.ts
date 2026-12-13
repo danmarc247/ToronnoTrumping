@@ -386,18 +386,18 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
     summary:
       'Quick-reference table of the 10 Sephiroth (Kether through Malkuth), the hidden sphere Da\'ath in the Abyss, their planetary attributions, and the corresponding A∴A∴ initiatory grades.',
     facts: [
-      { label: '1 Kether (Crown)', value: 'Primum Mobile · Grade 10°=1° Ipsissimus' },
-      { label: '2 Chokmah (Wisdom)', value: 'Zodiac / Sphere of Fixed Stars · Grade 9°=2° Magus' },
-      { label: '3 Binah (Understanding)', value: 'Saturn (Babalon) · Grade 8°=3° Magister Templi' },
+      { label: '1 Kether (Crown)', value: 'Primum Mobile · Grade 10°=1□ Ipsissimus' },
+      { label: '2 Chokmah (Wisdom)', value: 'Zodiac / Sphere of Fixed Stars · Grade 9°=2□ Magus' },
+      { label: '3 Binah (Understanding)', value: 'Saturn (Babalon) · Grade 8°=3□ Magister Templi' },
       { label: 'Da\'ath (Knowledge)', value: 'False/Hidden Sephirah in the Abyss (Babe of the Abyss)' },
-      { label: '4 Chesed & 5 Geburah', value: '4 Chesed = Mercy (Jupiter, 7°=4° Adeptus Exemptus) · 5 Geburah = Severity (Mars, 6°=5° Adeptus Major)' },
-      { label: '6 Tiphareth (Beauty)', value: 'Sun (Holy Guardian Angel) · Grade 5°=6° Adeptus Minor' },
-      { label: '7 Netzach & 8 Hod', value: '7 Netzach = Victory (Venus, 4°=7° Philosophus) · 8 Hod = Splendour (Mercury, 3°=8° Practicus)' },
-      { label: '9 Yesod & 10 Malkuth', value: '9 Yesod = Foundation (Moon, 2°=9° Zelator) · 10 Malkuth = Kingdom (Earth, 1°=10° Neophyte; 0°=0° Probationer)' }
+      { label: '4 Chesed & 5 Geburah', value: '4 Chesed = Mercy (Jupiter, 7°=4□ Adeptus Exemptus) · 5 Geburah = Severity (Mars, 6°=5□ Adeptus Major)' },
+      { label: '6 Tiphareth (Beauty)', value: 'Sun (Holy Guardian Angel) · Grade 5°=6□ Adeptus Minor' },
+      { label: '7 Netzach & 8 Hod', value: '7 Netzach = Victory (Venus, 4°=7□ Philosophus) · 8 Hod = Splendour (Mercury, 3°=8□ Practicus)' },
+      { label: '9 Yesod & 10 Malkuth', value: '9 Yesod = Foundation (Moon, 2°=9□ Zelator) · 10 Malkuth = Kingdom (Earth, 1°=10□ Neophyte; 0°=0□ Probationer)' }
     ],
     article: [
-      'Each of the ten Sephiroth represents both a cosmic emanation and a grade of attainment in the A∴A∴ system. Notice how the grade numerals mirror the Tree: Malkuth is 1°=10° (lowest on the ascending scale, 10th on the descending scale), ascending to Tiphareth at 5°=6° (where the aspirant attains Knowledge and Conversation of the Holy Guardian Angel) and Kether at 10°=1° (Ipsissimus).',
-      'Between the Supernal Triad (1–3) and the lower seven Sephiroth yawns the Abyss, where Da\'ath ("Knowledge") appears and vanishes. To become a Magister Templi (8°=3°), the adept must cross the Abyss by surrendering all ego into the Cup of Babalon, facing the demon of dispersion, Choronzon.'
+      'Each of the ten Sephiroth represents both a cosmic emanation and a grade of attainment in the A∴A∴ system. Notice how the grade numerals mirror the Tree: Malkuth is 1°=10□ (lowest on the ascending scale, 10th on the descending scale), ascending to Tiphareth at 5°=6□ (where the aspirant attains Knowledge and Conversation of the Holy Guardian Angel) and Kether at 10°=1□ (Ipsissimus).',
+      'Between the Supernal Triad (1–3) and the lower seven Sephiroth yawns the Abyss, where Da\'ath ("Knowledge") appears and vanishes. To become a Magister Templi (8°=3□), the adept must cross the Abyss by surrendering all ego into the Cup of Babalon, facing the demon of dispersion, Choronzon.'
     ],
     seeAlso: ['tree-of-life', 'aa', 'babalon', 'thirty-aethyrs']
   },
@@ -429,7 +429,7 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
     summary:
       'Babalon is the Thelemic goddess associated with the supernal Sephirah Binah, representing boundless compassion, liberation, and the cup that receives the blood of the saints. She appears prominently in The Vision and the Voice and is paired with the Great Beast.',
     facts: [
-      { label: 'Gematria', value: '156 (also the value of Zion and the 12×13 Enochian Tablet of Union)' },
+      { label: 'Gematria', value: '156 (also the value of Zion and each 12×13 Enochian Elemental Watchtower Tablet)' },
       { label: 'Sephirah', value: 'Binah (3 — Understanding / The Great Sea)' },
       { label: 'Tarot Card', value: 'Atu XI: Lust (riding the seven-headed Beast, holding the golden Grail)' },
       { label: 'Primary Texts', value: 'The Vision and the Voice (Liber 418, especially 12th & 2nd Aethyrs), Liber XV' }
@@ -496,7 +496,7 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
     ],
     article: [
       'Liber 777 is the indispensable tabular dictionary of Hermetic Qabalah. Building on Golden Dawn correspondence tables memorized from Allan Bennett and MacGregor Mathers, Crowley added Egyptian, Hindu, Buddhist, Greek, and Norse pantheons, as well as the four Golden Dawn Color Scales.',
-      'The number 777 represents the lightning flash descending the Tree of Life ("The Flaming Sword" = 777 in Hebrew) and also equals "Achas" ("One is the Spirit of the Living God") and "Olam ha-Qelippoth" (World of Shells).',
+      'The number 777 visually represents the Flaming Sword (the Lightning Flash) descending the Tree of Life, and in Hebrew gematria equals both "Achath Ruach Elohim Chayyim" (אחת רוח אלהים חיים = 409+214+86+68 = 777, "One is the Spirit of the Living Gods") and "Olam ha-Qelippoth" (עולם הקליפות = 146+631 = 777, "World of Shells").',
       'Magicians use 777 when designing rituals so that robes, incense, weapons, god-names, and colours resonate harmoniously with the chosen Sephirah or path.'
     ],
     seeAlso: ['qabalah', 'sephiroth-table', 'thoth-trumps-table', 'equinox-and-libri']
@@ -531,7 +531,7 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
       "The Holy Guardian Angel (HGA) represents a magician's deepest spiritual intelligence, drawn from The Book of the Sacred Magic of Abramelin the Mage. Attaining the Knowledge and Conversation of the Holy Guardian Angel is the primary milestone of the A∴A∴ curriculum.",
     facts: [
       { label: 'Abbreviation', value: 'K&C of the HGA (Knowledge and Conversation of the Holy Guardian Angel)' },
-      { label: 'Sephirah & Grade', value: 'Tiphareth (6 — Sun) · Adeptus Minor (5°=6°)' },
+      { label: 'Sephirah & Grade', value: 'Tiphareth (6 — Sun) · Adeptus Minor (5°=6□)' },
       { label: 'Primary Rituals', value: 'Liber Samekh (adapted from the Bornless/Headless Rite) & Abramelin Operation' },
       { label: 'Holy Book', value: 'Liber LXV (Liber Cordis Cincti Serpente — Heart Girt with a Serpent)' }
     ],
@@ -551,7 +551,7 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
       'The Book of Lies (Liber CCCXXXIII) is a 1913 collection of 93 brief prose poems, riddles, and rituals written by Aleister Crowley with later explanatory commentary. Its chapters address Qabalah, mysticism, and O.T.O. symbolism through paradox and wordplay.',
     facts: [
       { label: 'Liber Number', value: 'Liber CCCXXXIII (333 — the number of Choronzon)' },
-      { label: 'Structure', value: '93 numbered chapters (0 through 91 plus "?" — 93 total), each on one page' },
+      { label: 'Structure', value: '91 numbered chapters (1–91) plus Chapter 0 (92 total; Crowley counts 93 via the "?" and "!" pages)' },
       { label: 'Famous Chapters', value: 'Ch. 14 ("Onion-Peelings"), Ch. 25 ("The Star Ruby"), Ch. 36 ("The Star Sapphire"), Ch. 44 ("The Mass of the Phoenix")' },
       { label: 'Sub-Title', value: '"Which is also falsely called Breaks: The Wanderings or Falsifications of the One Thought of Frater Perdurabo"' }
     ],
@@ -612,14 +612,14 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
     facts: [
       { label: 'Liber Number', value: 'Liber XXV (Chapter 25 of The Book of Lies)' },
       { label: 'Opening Cry', value: 'APO PANTOS KAKODAIMONOS ("Begone, all evil spirits!")' },
-      { label: 'Four Quarter Names', value: 'East: CHAOS · North: BABALON · West: EROS · South: PSYCHE' },
+      { label: 'Four Quarter Names', value: '1913 Book of Lies: East CHAOS · North BABALON · West EROS · South PSYCHE (Revised MITP: THERION · NUIT · BABALON · HADIT)' },
       { label: 'Four Guardians', value: 'Before: Iynges · Behind: Teletarchai · Right: Synoches · Left: Daimones' },
-      { label: 'Core Formula', value: 'NOFX / NOX signs (Puella, Puer, Vir, Mulier) & Cross of Light' }
+      { label: 'Core Formula', value: 'Signs of N.O.X. (Puer, Vir, Puella, Mulier, Mater Triumphans) & Cross Qabalistic' }
     ],
     article: [
       'The Star Ruby (Liber XXV) is the primary Thelemic pentagram banishing ritual, replacing the Hebrew-Christian divine names of the Golden Dawn\'s Lesser Banishing Ritual of the Pentagram with Greek Chaldean Oracle terminology and Thelemic god-forms.',
-      'Facing East, the magician begins with a Greek Kabbalistic Cross (touching forehead, chest, shoulders with SOY, O PHALLE, ISCHYROS, EUCHARISTOS), then turns counter-clockwise (East -> North -> West -> South) tracing blazing red pentagrams while roaring CHAOS, BABALON, EROS, and PSYCHE.',
-      'Returning to center, the practitioner invokes the four classes of Chaldean guardians (Iynges, Synoches, Teletarchai, Daimones) and closes with the sign of NOX.'
+      'Facing East, the magician cries APO PANTOS KAKODAIMONOS and performs the Greek Cross Qabalistic (touching forehead with SOI, member/phallus with O PHALLE, right shoulder with ISCHUROS, left shoulder with EUCHARISTOS, and clasping hands on the breast with IAΩ), then moves widdershins (East -> North -> West -> South) flinging pentagrams while vibrating CHAOS, BABALON, EROS, and PSYCHE (or THERION, NUIT, BABALON, and HADIT in the revised Magick in Theory and Practice text).',
+      'Returning to center, the practitioner cries IO PAN with the Signs of N.O.X., extends the arms in a Tau invoking the four Chaldean guardians (Iynges, Teletarchai, Synoches, Daimones), and closes by repeating the Cross Qabalistic and ending as begun.'
     ],
     seeAlso: ['book-of-lies', 'magick', 'liber-xliv', 'liber-resch']
   },
@@ -758,7 +758,7 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
       { label: 'Meaning', value: '"The Reward of Ra-Hoor-Khuit" — completion of the Great Work (5 + 6 = 11)' }
     ],
     article: [
-      'In Chapter III, verse 47 of The Book of the Law, Ra-Hoor-Khuit proclaims ABRAHADABRA as the Word of the Aeon — a deliberate revision of the ancient Gnostic charm "Abracadabra." Its 11 letters encode the union of the Pentagram (5, microcosm/humanity, represented by the five A\'s) and the Hexagram (6, macrocosm/cosmos, the six consonants B-R-H-D-B-R).',
+      'In Chapter III, verses 1 and 75 of The Book of the Law, Ra-Hoor-Khuit proclaims ABRAHADABRA as the Word of the Aeon — a deliberate revision of the ancient Gnostic charm "Abracadabra." Its 11 letters encode the union of the Pentagram (5, microcosm/humanity, represented by the five A\'s) and the Hexagram (6, macrocosm/cosmos, the six consonants B-R-H-D-B-R).',
       'Transcribed into Hebrew (Aleph-Beth-Resh-Aleph-Heh-Aleph-Daleth-Aleph-Beth-Resh-Aleph), ABRAHADABRA sums to 418 — the exact value of Cheth (spelled in full: חית = 8 + 10 + 400), the Hebrew letter of Atu VII (The Chariot) and the Sangraal (Holy Grail).',
       'Astonishingly to Crowley, "Boleskine" (his Highland estate) also sums to 418, leading him to title his Enochian scrying record Liber CDXVIII (418).'
     ],
@@ -776,7 +776,7 @@ export const THELEMAPEDIA_ENTRIES: readonly ThelemapediaEntry[] = [
       { label: '11', value: 'Number of Magick & general energy (5+6 = Pentagram + Hexagram; letters in ABRAHADABRA)' },
       { label: '31', value: 'AL (God) = LA (Not) — Key of The Book of the Law (Charles Stansfeld Jones / Frater Achad)' },
       { label: '93', value: 'Thelema (Will) = Agape (Love) = Aiwass' },
-      { label: '156', value: 'BABALON · Zion · The 12×13 Enochian Tablet' },
+      { label: '156', value: 'BABALON · Zion · Each 12×13 Enochian Watchtower Tablet' },
       { label: '210', value: 'NOX (Night of Pan: Nun 50 + Ayin 70 + Tzaddi 90 = 210; reduction of duality to unity)' },
       { label: '333', value: 'Choronzon (Demon of the Abyss) · Liber CCCXXXIII (The Book of Lies)' },
       { label: '418', value: 'ABRAHADABRA · Cheth (The Chariot) · Boleskine · The Great Work' },

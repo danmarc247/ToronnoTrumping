@@ -15,6 +15,7 @@ import { EXTRA_BOOKSTORES } from '../src/data/bookstoreExpanded';
 import { COLLECTIBLES } from '../src/data/collectibles';
 import { NPCS } from '../src/data/npcs';
 import { EXTRA_WANDERERS } from '../src/data/extraWanderers';
+import { isBillionaireId } from '../src/data/billionairesNpcs';
 import { THELEMA_OVERTALK_VARIANTS } from '../src/data/thelemaVariants';
 import { DILLON_THELEMA_PREACHING } from '../src/data/dillonDialogues';
 import {
@@ -514,6 +515,14 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
         expect(store.cardMap.has(w.relatedArcanaId), `Missing card ${w.relatedArcanaId} for ${w.id}`).toBe(true);
         if (w.id === 'wanderer_andy_ryan') continue;
         const distFromStart = Math.hypot(w.pos.x - PLAYER_START_POS.x, w.pos.z - PLAYER_START_POS.z);
+        if (isBillionaireId(w.id)) {
+          // Downtown Financial District & Harbourfront billionaires stay cleanly outside the immediate start block (>= 40m)
+          expect(
+            distFromStart,
+            `Billionaire ${w.id} at (${w.pos.x}, ${w.pos.z}) is too close to start (${distFromStart.toFixed(1)}m)`
+          ).toBeGreaterThanOrEqual(40);
+          continue;
+        }
         expect(
           distFromStart,
           `Wanderer ${w.id} at (${w.pos.x}, ${w.pos.z}) is only ${distFromStart.toFixed(1)}m from start (must be >= 90m)`

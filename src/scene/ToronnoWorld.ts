@@ -314,6 +314,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ghostPool.push({ mesh, mat, srcMatRef: null, owner: null, targetOpacity: 1, currentOpacity: 1 });
   }
   const ghostColorTmp = new THREE.Color();
+  let activeGhostCount = 0;
   const cutawayDummy = new THREE.Object3D();
   const cutawayRay = new THREE.Ray();
   const cutawayBox = new THREE.Box3();
@@ -2085,12 +2086,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     loading: boolean;
     loaded: boolean;
     template: StaticGlbInstancingTemplate | null;
-    insts: { mesh: THREE.InstancedMesh; localMatrix: THREE.Matrix4 }[];
+    insts: { mesh: THREE.InstancedMesh; localMatrix: THREE.Matrix4; precomputed: Float32Array }[];
+    lastActiveCount: number;
+    lastActiveHash: number;
   }
   const decorPoolMap = new Map<ModelSlotId, DecorSlotPool>();
   const decorSlotPools: DecorSlotPool[] = [];
   const decorPoolDummy = new THREE.Object3D();
   const decorPoolPartMat = new THREE.Matrix4();
+  const decorActiveIdxScratch: number[] = [];
   let lastDecorSyncX = PLAYER_START_POS.x;
   let lastDecorSyncZ = PLAYER_START_POS.z;
   let lastDecorSyncSq = 116 * 116;
@@ -2098,26 +2102,31 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const addDecorPlacement = (slot: ModelSlotId, placement: DecorPlacement): void => {
     let pool = decorPoolMap.get(slot);
     if (!pool) {
-      pool = { slot, placements: [], loading: false, loaded: false, template: null, insts: [] };
+      pool = {
+        slot,
+        placements: [],
+        loading: false,
+        loaded: false,
+        template: null,
+        insts: [],
+        lastActiveCount: -1,
+        lastActiveHash: 0
+      };
       decorPoolMap.set(slot, pool);
       decorSlotPools.push(pool);
     }
     pool.placements.push(placement);
   };
 
-  const syncDecorPoolInstances = (pool: DecorSlotPool, cx: number, cz: number, radiusSq: number): void => {
+  const precomputeDecorPoolMatrices = (pool: DecorSlotPool): void => {
     const tpl = pool.template;
     if (!tpl || pool.insts.length === 0) return;
     const maxDim = Math.max(tpl.sizeX, tpl.sizeY, tpl.sizeZ);
     const maxHoriz = Math.max(tpl.sizeX, tpl.sizeZ);
-    let activeCount = 0;
+    const count = pool.placements.length;
 
-    for (let i = 0; i < pool.placements.length; i++) {
+    for (let i = 0; i < count; i++) {
       const p = pool.placements[i];
-      const dx = p.x - cx;
-      const dz = p.z - cz;
-      if (dx * dx + dz * dz > radiusSq) continue;
-
       let appliedScale = 1;
       if (Number.isFinite(tpl.sizeY) && tpl.sizeY > 1e-5 && Number.isFinite(p.targetHeight) && p.targetHeight > 0) {
         let scale = p.targetHeight / tpl.sizeY;
@@ -2134,16 +2143,62 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       decorPoolDummy.scale.setScalar(appliedScale);
       decorPoolDummy.updateMatrix();
 
+      const baseOff = i * 16;
       for (let pi = 0; pi < pool.insts.length; pi++) {
         const entry = pool.insts[pi];
         decorPoolPartMat.multiplyMatrices(decorPoolDummy.matrix, entry.localMatrix);
-        entry.mesh.setMatrixAt(activeCount, decorPoolPartMat);
+        entry.precomputed.set(decorPoolPartMat.elements, baseOff);
       }
-      activeCount++;
+    }
+  };
+
+  const syncDecorPoolInstances = (pool: DecorSlotPool, cx: number, cz: number, radiusSq: number): void => {
+    if (!pool.template || pool.insts.length === 0) return;
+    decorActiveIdxScratch.length = 0;
+    let activeHash = 2166136261 >>> 0;
+
+    for (let i = 0; i < pool.placements.length; i++) {
+      const p = pool.placements[i];
+      const dx = p.x - cx;
+      const dz = p.z - cz;
+      if (dx * dx + dz * dz > radiusSq) continue;
+      decorActiveIdxScratch.push(i);
+      activeHash = Math.imul(activeHash ^ (i + 1), 16777619) >>> 0;
     }
 
+    const activeCount = decorActiveIdxScratch.length;
+    // Skip GPU bufferSubData upload & bounding-sphere recompute completely when visible set is unchanged!
+    if (activeCount === pool.lastActiveCount && activeHash === pool.lastActiveHash) {
+      return;
+    }
+    pool.lastActiveCount = activeCount;
+    pool.lastActiveHash = activeHash;
+
     for (let pi = 0; pi < pool.insts.length; pi++) {
-      const im = pool.insts[pi].mesh;
+      const entry = pool.insts[pi];
+      const im = entry.mesh;
+      const dst = im.instanceMatrix.array as Float32Array;
+      const src = entry.precomputed;
+      for (let a = 0; a < activeCount; a++) {
+        const srcOff = decorActiveIdxScratch[a] * 16;
+        const dstOff = a * 16;
+        dst[dstOff] = src[srcOff];
+        dst[dstOff + 1] = src[srcOff + 1];
+        dst[dstOff + 2] = src[srcOff + 2];
+        dst[dstOff + 3] = src[srcOff + 3];
+        dst[dstOff + 4] = src[srcOff + 4];
+        dst[dstOff + 5] = src[srcOff + 5];
+        dst[dstOff + 6] = src[srcOff + 6];
+        dst[dstOff + 7] = src[srcOff + 7];
+        dst[dstOff + 8] = src[srcOff + 8];
+        dst[dstOff + 9] = src[srcOff + 9];
+        dst[dstOff + 10] = src[srcOff + 10];
+        dst[dstOff + 11] = src[srcOff + 11];
+        dst[dstOff + 12] = src[srcOff + 12];
+        dst[dstOff + 13] = src[srcOff + 13];
+        dst[dstOff + 14] = src[srcOff + 14];
+        dst[dstOff + 15] = src[srcOff + 15];
+      }
       im.count = activeCount;
       im.visible = activeCount > 0;
       if (activeCount > 0) {
@@ -2207,8 +2262,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           im.userData.noBatch = true;
           im.userData.__isGlbModel = true;
           group.add(im);
-          pool.insts.push({ mesh: im, localMatrix: part.localMatrix });
+          pool.insts.push({
+            mesh: im,
+            localMatrix: part.localMatrix,
+            precomputed: new Float32Array(pool.placements.length * 16)
+          });
         }
+        precomputeDecorPoolMatrices(pool);
         syncDecorPoolInstances(pool, lastDecorSyncX, lastDecorSyncZ, lastDecorSyncSq);
       });
     }
@@ -2293,10 +2353,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     lampHaloGeo,
     new THREE.PointsMaterial({
       map: glowTexture,
-      color: 0xffc46b,
-      size: 4.4,
+      color: 0xffc66e,
+      size: 4.8,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.68,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     })
@@ -4172,7 +4232,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             float ang = atan(uv.y, uv.x);
             float crystal = 0.5 + 0.5 * cos(ang * 6.0);
             float core = smoothstep(0.52, 0.0, r);
-            float arms = smoothstep(0.95, 0.15, r) * pow(crystal, 2.4) * 0.65;
+            float crystalPow = crystal * crystal * sqrt(max(crystal, 0.0));
+            float arms = smoothstep(0.95, 0.15, r) * crystalPow * 0.65;
             float halo = smoothstep(1.0, 0.12, r) * 0.34;
             float shapeA = clamp(core + arms + halo, 0.0, 1.0);
             col = mix(uColor, vec3(1.0, 0.98, 0.95), core * 0.72);
@@ -4181,9 +4242,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             // Sleek slanted glistening raindrop streak with backlit silver-rose core!
             vec2 uv = gl_PointCoord * 2.0 - 1.0;
             float slantX = uv.x + uv.y * 0.16;
-            float streak = exp(-pow(slantX * 7.8, 2.0)) * smoothstep(1.0, 0.05, abs(uv.y));
+            float sx78 = slantX * 7.8;
+            float streak = exp(-(sx78 * sx78)) * smoothstep(1.0, 0.05, abs(uv.y));
             float dropHead = smoothstep(-0.2, 0.85, uv.y) * 0.45 + 0.55;
-            float core = exp(-pow(slantX * 14.0, 2.0)) * smoothstep(0.9, 0.0, abs(uv.y));
+            float sx14 = slantX * 14.0;
+            float core = exp(-(sx14 * sx14)) * smoothstep(0.9, 0.0, abs(uv.y));
             col = mix(uColor, vec3(1.0, 0.94, 0.98), core * 0.65);
             alpha *= clamp(streak * dropHead, 0.0, 1.0);
           } else if (uHasMap > 0.5) {
@@ -6351,7 +6414,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     },
     setWeatherMode(mode: ToronnoWeatherMode) {
       weatherMode = mode;
-      drizzlePoints.visible = mode === 'drizzle' && !lowPerfEnabled && currentDaylight < 0.65;
+      drizzlePoints.visible = mode === 'drizzle' && currentDaylight < 0.65;
     },
     setMajorProgress(majorCount: number) {
       if (majorCount >= 22) {
@@ -6446,9 +6509,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const isDay = daylight01 > 0.55;
       candleGroup.visible = daylight01 < 0.7;
       lampHaloPoints.visible = daylight01 < 0.7;
-      borderBeaconsGroup.visible = !lowPerfEnabled && daylight01 < 0.65;
+      borderBeaconsGroup.visible = daylight01 < 0.65;
       sigilGroup.visible = daylight01 < 0.6;
-      motes.visible = !lowPerfEnabled && daylight01 < 0.65;
+      motes.visible = daylight01 < 0.65;
       mistGroup.visible = !lowPerfEnabled && daylight01 < 0.65;
       starMat.opacity = Math.max(0, 0.8 * (1 - daylight01 * 1.4));
 
@@ -6583,16 +6646,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     },
     setLowPerformanceMode(enabled: boolean) {
       lowPerfEnabled = enabled;
-      perfHouseCullDist = enabled ? 92 : 130;
-      perfDecorCullDist = enabled ? 80 : 116;
+      perfHouseCullDist = enabled ? 96 : 130;
+      perfDecorCullDist = enabled ? 84 : 116;
       perfAmbientHz = enabled ? 20 : 30;
       perfCullExtraHouses = true;
       lastDecorCullX = Number.NaN;
       mistGroup.visible = !enabled && currentDaylight < 0.65;
-      motes.visible = !enabled && currentDaylight < 0.65;
-      borderBeaconsGroup.visible = !enabled && currentDaylight < 0.65;
+      // Keep GPU-shader candle motes & the single warm roving lantern PointLight enabled even on Firefox/lowPerf!
+      motes.visible = currentDaylight < 0.65;
       for (let i = 0; i < rovingLights.length; i++) {
-        rovingLights[i].visible = !enabled;
+        rovingLights[i].visible = true;
       }
     },
     setPerfProfile(config: ToronnoWorldPerfConfig) {
@@ -6603,10 +6666,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       perfCullExtraHouses = config.cullExtraHouses;
       lastDecorCullX = Number.NaN;
       mistGroup.visible = !config.lowPerf && currentDaylight < 0.65;
-      motes.visible = !config.lowPerf && currentDaylight < 0.65;
-      borderBeaconsGroup.visible = !config.lowPerf && currentDaylight < 0.65;
+      // Keep GPU-shader candle motes & the single warm roving lantern PointLight enabled even on Firefox/lowPerf!
+      motes.visible = currentDaylight < 0.65;
       for (let i = 0; i < rovingLights.length; i++) {
-        rovingLights[i].visible = !config.lowPerf;
+        rovingLights[i].visible = true;
       }
     },
     setCameraSightline(
@@ -6692,6 +6755,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             slot.mesh.scale.set(c.w, c.h, c.d);
             slot.mesh.visible = true;
             if (slot.owner !== c) {
+              if (slot.owner === null) activeGhostCount++;
               slot.currentOpacity = 0.94;
               slot.mat.opacity = 0.94;
             }
@@ -6839,33 +6903,36 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       lastDecorCullX = Number.NaN;
     },
     update(dt: number, time: number, playerX: number, playerZ: number, camZoom = 35) {
-      // Smoothly animate translucent ghost-fade opacity on any blocking instanced buildings
-      let restoredAnyInst = false;
-      for (let i = 0; i < ghostPool.length; i++) {
-        const slot = ghostPool[i];
-        if (!slot.owner) continue;
+      // Smoothly animate translucent ghost-fade opacity on any blocking instanced buildings (O(1) skip when idle!)
+      if (activeGhostCount > 0) {
+        let restoredAnyInst = false;
         const ease = 1 - Math.exp(-dt * 12);
-        slot.currentOpacity = THREE.MathUtils.lerp(slot.currentOpacity, slot.targetOpacity, ease);
-        slot.mat.opacity = slot.currentOpacity;
-        if (slot.targetOpacity >= 0.99 && slot.currentOpacity >= 0.96) {
-          const c = slot.owner;
-          cutawayDummy.position.set(c.x, c.h * 0.5, c.z);
-          cutawayDummy.rotation.set(0, 0, 0);
-          cutawayDummy.scale.set(c.w, c.h, c.d);
-          cutawayDummy.updateMatrix();
-          c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
-          dirtyCutawayInsts.add(c.inst);
-          restoredAnyInst = true;
-          c.ghostSlot = -1;
-          slot.owner = null;
-          slot.mesh.visible = false;
+        for (let i = 0; i < ghostPool.length; i++) {
+          const slot = ghostPool[i];
+          if (!slot.owner) continue;
+          slot.currentOpacity = THREE.MathUtils.lerp(slot.currentOpacity, slot.targetOpacity, ease);
+          slot.mat.opacity = slot.currentOpacity;
+          if (slot.targetOpacity >= 0.99 && slot.currentOpacity >= 0.96) {
+            const c = slot.owner;
+            cutawayDummy.position.set(c.x, c.h * 0.5, c.z);
+            cutawayDummy.rotation.set(0, 0, 0);
+            cutawayDummy.scale.set(c.w, c.h, c.d);
+            cutawayDummy.updateMatrix();
+            c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
+            dirtyCutawayInsts.add(c.inst);
+            restoredAnyInst = true;
+            c.ghostSlot = -1;
+            slot.owner = null;
+            activeGhostCount = Math.max(0, activeGhostCount - 1);
+            slot.mesh.visible = false;
+          }
         }
-      }
-      if (restoredAnyInst) {
-        dirtyCutawayInsts.forEach((im) => {
-          im.instanceMatrix.needsUpdate = true;
-        });
-        dirtyCutawayInsts.clear();
+        if (restoredAnyInst) {
+          dirtyCutawayInsts.forEach((im) => {
+            im.instanceMatrix.needsUpdate = true;
+          });
+          dirtyCutawayInsts.clear();
+        }
       }
       liquidMaterial.uniforms.uTime.value = time;
       (liquidMaterial.uniforms.uPlayerPos.value as THREE.Vector2).set(playerX, playerZ);
@@ -6895,7 +6962,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         const movedPastThreshold =
           Number.isNaN(lastDecorCullX) ||
           isHighOrbit !== lastHighOrbitState ||
-          dxD * dxD + dzD * dzD > 1.0;
+          dxD * dxD + dzD * dzD > 9.0;
 
         if (lazyStreamCooldown > 0) lazyStreamCooldown = Math.max(0, lazyStreamCooldown - dt);
         const runLazyCatchup = hasMoreLazyStream && lazyStreamCooldown <= 0;
@@ -6908,12 +6975,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           }
           lazyStreamCooldown = 0.06;
 
-          const decorCullSq = perfDecorCullDist * perfDecorCullDist;
+          const bufferedDecorDist = perfDecorCullDist + 4;
+          const decorCullSq = bufferedDecorDist * bufferedDecorDist;
           const moreDecor = updateDecorPools(playerX, playerZ, decorCullSq, 2);
 
           // Gentle combined spawn cap (max 2 runtime building/shop spawns per tick) so walking never stutters!
-          const houseVisCullSq = perfHouseCullDist * perfHouseCullDist;
-          const houseLoadDist = perfHouseCullDist + 15;
+          const bufferedHouseDist = perfHouseCullDist + 4;
+          const houseVisCullSq = bufferedHouseDist * bufferedHouseDist;
+          const houseLoadDist = bufferedHouseDist + 15;
           const houseLoadSq = houseLoadDist * houseLoadDist;
           let buildingSpawnsThisTick = 0;
           let moreBuildings = false;
@@ -7083,8 +7152,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         viaductSubway.rotation.y = Math.cos(time * 0.12) >= 0 ? 0 : Math.PI;
       }
 
-      // Flicker Northern Escarpment watchtower flames ONLY when near the Northern Escarpment (z = -302.5)
-      if (runAmbientTick && borderBeaconsGroup.visible && playerZ < -165) {
+      // Distance-gate & flicker Northern Escarpment watchtower flames ONLY when near the Northern Escarpment (z = -302.5)
+      const nearNorthBorder = currentDaylight < 0.65 && (isHighOrbit || playerZ < -145);
+      borderBeaconsGroup.visible = nearNorthBorder;
+      if (runAmbientTick && nearNorthBorder && playerZ < -165) {
         updateWatchtowerFlames(time);
       }
 
@@ -7098,8 +7169,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         updateLakeBarges(time);
       }
 
-      // Smoothly position the warm amber candle point-light near Dillon (disabled in Low Performance Mode)
-      if (!lowPerfEnabled && rovingLights.length > 0) {
+      // Smoothly position the single warm amber candle point-light near Dillon (kept lush on Firefox & all browsers!)
+      if (rovingLights.length > 0) {
         rovingLights[0].position.set(playerX + 6, 5.6, playerZ + 5);
         rovingLights[0].intensity = currentDaylight > 0.6 ? 0 : 11.5 + Math.sin(time * 5.2) * 1.1;
       }
@@ -7240,21 +7311,23 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
 
       // Smoothly cross-fade weather states (clear <-> mist <-> drizzle) on GPU shaders (zero CPU uploads!)
-      const targetDrizzle = weatherMode === 'drizzle' && !lowPerfEnabled && currentDaylight < 0.65 ? 1 : 0;
+      const targetDrizzle = weatherMode === 'drizzle' && currentDaylight < 0.65 ? 1 : 0;
       const targetMist = weatherMode === 'mist' ? 1 : weatherMode === 'drizzle' ? 0.45 : 0;
       const wRate = 1 - Math.exp(-dt * 0.45);
       drizzleBlend += (targetDrizzle - drizzleBlend) * wRate;
       mistBlend += (targetMist - mistBlend) * wRate;
 
-      mistShaderMat.uniforms.uMistOpacity.value = (0.11 + mistBlend * 0.16) * (1 - currentDaylight * 0.85);
-      mistShaderMat.uniforms.uBorderOpacity.value = (0.16 + mistBlend * 0.2) * (1 - currentDaylight * 0.85);
+      if (mistGroup.visible) {
+        mistShaderMat.uniforms.uMistOpacity.value = (0.11 + mistBlend * 0.16) * (1 - currentDaylight * 0.85);
+        mistShaderMat.uniforms.uBorderOpacity.value = (0.16 + mistBlend * 0.2) * (1 - currentDaylight * 0.85);
+      }
       drizzleMat.uniforms.uOpacity.value = drizzleBlend * 0.62;
       drizzlePoints.visible = drizzleBlend > 0.015;
       if (drizzlePoints.visible) {
         drizzlePoints.position.set(playerX, 0, playerZ);
         drizzleMat.uniforms.uTime.value = time;
       }
-      const snowTarget = !lowPerfEnabled && currentDaylight < 0.65 ? Math.max(mistBlend * 0.9, 0.28 * (1 - drizzleBlend)) : 0;
+      const snowTarget = currentDaylight < 0.65 ? Math.max(mistBlend * 0.9, 0.28 * (1 - drizzleBlend)) : 0;
       snowMat.uniforms.uOpacity.value = snowTarget * 0.72;
       snowPoints.visible = snowTarget > 0.02;
       if (snowPoints.visible) {
@@ -7262,8 +7335,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         snowMat.uniforms.uTime.value = time;
       }
 
-      // Flicker candle halos gently
-      if (candleGroup.visible) {
+      // Flicker candle halos gently (paced to ambientHz to avoid unnecessary uniform churn!)
+      if (runAmbientTick && candleGroup.visible) {
         candleHaloMat.size = 5.6 + Math.sin(time * 6.5) * 0.45 + Math.sin(time * 13.2) * 0.22;
       }
 

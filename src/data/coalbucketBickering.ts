@@ -259,7 +259,7 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
       },
       {
         speaker: 'Dillon',
-        text: 'But that’s the whole discipline of Liber Resh! By adoring Ra, Ahathoor, Tum, and Kephra four times daily regardless of Lake Aleister weather, I align my microcosmic clock with the hidden solar logos!'
+        text: 'But that’s the whole discipline of Liber Resh! By adoring Ra, Ahathoor, Tum, and Khephra four times daily regardless of Lake Aleister weather, I align my microcosmic clock with the hidden solar logos!'
       },
       {
         speaker: 'Coalbucket',
@@ -523,7 +523,7 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   {
     id: 'bicker_19',
     triggerLabel: 'Debate Atu II Priestess vs. door draft',
-    topic: 'Atu II High Priestess vs Hallway Draft',
+    topic: 'Atu II The Priestess vs Hallway Draft',
     turns: [
       {
         speaker: 'Dillon',
@@ -849,7 +849,7 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
     turns: [
       {
         speaker: 'Dillon',
-        text: 'Do you see those twin dark silhouettes looming down Bloor Alley? It’s Atu XVIII The Moon—Qoph, Pisces, Path 29—the twin Anubis jackals guarding the threshold while Kephra rolls the midnight sun through dark waters!'
+        text: 'Do you see those twin dark silhouettes looming down Bloor Alley? It’s Atu XVIII The Moon—Qoph, Pisces, Path 29—the twin Anubis jackals guarding the threshold while Khephra rolls the midnight sun through dark waters!'
       },
       {
         speaker: 'Coalbucket',

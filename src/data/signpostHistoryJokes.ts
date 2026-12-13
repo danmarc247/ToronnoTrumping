@@ -496,7 +496,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     occultRetelling:
       'Sweeping curved ribs of timber, glass, and blue titanium rose over Dundas Street like the Solar Barque of Ra hovering above the trolley wires, bending streetlamp reflections into liquid scrying mirrors.',
     crowleyReference:
-      'Atu XVIII: The Moon (Qoph / Pisces) & the Barque of Kephra gliding calmly over brick-and-asphalt waves.',
+      'Atu XVIII: The Moon (Qoph / Pisces) & the Barque of Khephra gliding calmly over brick-and-asphalt waves.',
     dillonComment:
       'Every time I walk under that curved glass hull I half expect an ibis-headed curator to check my coat.'
   },

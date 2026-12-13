@@ -122,6 +122,7 @@ body,
   text-align: center;
   padding: 2rem;
   overflow: hidden;
+  animation: modalBackdropFadeIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .title-bg-nebula {
@@ -518,6 +519,68 @@ body,
   margin-top: 9px;
 }
 
+.hud-quest-collapse-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 12px !important;
+  border-left: 3px solid var(--gold);
+  cursor: pointer;
+  color: #f7e6c4;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.hud-quest-collapse-pill:hover {
+  border-color: var(--gold);
+  background: linear-gradient(155deg, rgba(44, 24, 52, 0.95) 0%, rgba(18, 12, 28, 0.96) 100%);
+  color: #fff6e0;
+}
+
+.hud-quest-collapse-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.hud-quest-collapse-chevron {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: var(--gold-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hud-collapse-icon-btn {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid rgba(232, 189, 104, 0.28);
+  background: rgba(14, 10, 22, 0.72);
+  color: var(--gold-soft);
+  font-size: 0.76rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.hud-collapse-icon-btn:hover {
+  border-color: var(--gold);
+  background: rgba(54, 30, 56, 0.88);
+  color: #fff3da;
+}
+
 /* ===== NEARBY INTERACT PROMPT ===== */
 .nearby-prompt {
   position: fixed;
@@ -876,20 +939,27 @@ body.modal-overlay-open .pickup-stack {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 13px 18px;
   border-bottom: 1px solid var(--border-gold);
   background: linear-gradient(180deg, rgba(36, 20, 34, 0.92) 0%, rgba(20, 12, 26, 0.88) 100%);
+}
+
+.modal-header > div {
+  min-width: 0;
 }
 
 .modal-title {
   font-family: var(--font-serif);
   font-weight: 600;
   font-size: 1.32rem;
+  line-height: 1.25;
   color: var(--gold);
   letter-spacing: 0.05em;
 }
 
 .modal-close {
+  flex-shrink: 0;
   background: rgba(14, 10, 22, 0.7);
   border: 1px solid rgba(232, 189, 104, 0.28);
   color: var(--text-main);
@@ -900,6 +970,12 @@ body.modal-overlay-open .pickup-stack {
   font-family: var(--font-sans);
   font-size: 0.95rem;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid rgba(232, 189, 104, 0.78);
+  outline-offset: 2px;
 }
 
 .modal-close:hover {
@@ -1127,6 +1203,7 @@ body.modal-overlay-open .pickup-stack {
   grid-template-columns: repeat(3, 1fr);
   gap: 18px 12px;
   padding: 22px 18px 12px;
+  animation: tabPanelReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .phone-app-icon-btn {
@@ -1419,7 +1496,15 @@ body.modal-overlay-open .pickup-stack {
   max-height: 90vh !important;
 }
 
-.fixed-tabbed-modal .modal-body {
+.steady-shop-modal {
+  width: min(700px, 94vw) !important;
+  height: min(78vh, 660px) !important;
+  max-width: 94vw !important;
+  max-height: 88vh !important;
+}
+
+.fixed-tabbed-modal .modal-body,
+.steady-shop-modal .modal-body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -1427,7 +1512,8 @@ body.modal-overlay-open .pickup-stack {
   overflow: hidden;
 }
 
-.fixed-tabbed-modal .tabs-row {
+.fixed-tabbed-modal .tabs-row,
+.steady-shop-modal .tabs-row {
   flex: 0 0 auto;
 }
 
@@ -1436,7 +1522,7 @@ body.modal-overlay-open .pickup-stack {
   min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
-  animation: tabPanelReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tabPanelReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes tabPanelReveal {
@@ -1677,6 +1763,7 @@ body.modal-overlay-open .pickup-stack {
   border-radius: 8px;
   padding: 18px 20px;
   margin-bottom: 14px;
+  min-height: 92px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
@@ -1838,7 +1925,8 @@ body.modal-overlay-open .pickup-stack {
 
 .dialog-bottom-box {
   width: min(880px, 95vw);
-  max-height: min(64vh, 600px);
+  min-height: 236px;
+  max-height: min(68vh, 630px);
   display: flex;
   flex-direction: column;
   background: linear-gradient(165deg, rgba(20, 14, 30, 0.96) 0%, rgba(11, 8, 18, 0.98) 100%);
@@ -2589,7 +2677,7 @@ body.modal-overlay-open .pickup-stack {
   50% { opacity: 0.15; }
 }
 
-/* Phone app realistic ~0.4s-0.5s staggered section reveal */
+/* Phone app crisp, snappy staggered section reveal (never sluggish!) */
 .phone-loading-pulse {
   display: flex;
   align-items: center;
@@ -2602,33 +2690,33 @@ body.modal-overlay-open .pickup-stack {
   color: var(--gold-soft);
   font-size: 0.78rem;
   letter-spacing: 0.04em;
-  animation: phonePulseFadeOut 0.48s ease-out forwards;
+  animation: phonePulseFadeOut 240ms ease-out forwards;
   overflow: hidden;
 }
 
 @keyframes phonePulseFadeOut {
-  0% { opacity: 0.95; max-height: 36px; margin-bottom: 6px; padding-top: 5px; padding-bottom: 5px; }
-  68% { opacity: 0.85; max-height: 36px; margin-bottom: 6px; padding-top: 5px; padding-bottom: 5px; }
+  0% { opacity: 0.92; max-height: 36px; margin-bottom: 6px; padding-top: 5px; padding-bottom: 5px; }
+  62% { opacity: 0.75; max-height: 36px; margin-bottom: 6px; padding-top: 5px; padding-bottom: 5px; }
   100% { opacity: 0; max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
 }
 
 .phone-app-stagger > *:not(.phone-loading-pulse) {
   opacity: 0;
-  transform: translateY(5px);
-  animation: phoneSectionReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform: translateY(4px);
+  animation: phoneSectionReveal 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(2) { animation-delay: 0.26s; }
-.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(3) { animation-delay: 0.44s; }
-.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(4) { animation-delay: 0.62s; }
-.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(5) { animation-delay: 0.78s; }
-.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(6) { animation-delay: 0.92s; }
-.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(n+7) { animation-delay: 1.04s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(2) { animation-delay: 0.03s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(3) { animation-delay: 0.065s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(4) { animation-delay: 0.1s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(5) { animation-delay: 0.135s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(6) { animation-delay: 0.17s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(n+7) { animation-delay: 0.2s; }
 
 @keyframes phoneSectionReveal {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -2636,25 +2724,58 @@ body.modal-overlay-open .pickup-stack {
   }
 }
 
-/* Smooth, organic, quick entrance animations for menus, dialogs, and phone (never abrupt!) */
+/* Crisp, snappy entrance & exit fades across screens, modals, dialogs, phone & Thelemapedia (160–220ms) */
 .modal-backdrop.is-entering {
-  animation: modalBackdropFadeIn 0.2s ease-out both;
+  animation: modalBackdropFadeIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .modal-backdrop.is-entering > .modal-box {
-  animation: modalPanelGlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: modalPanelGlideIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .dialog-bottom-backdrop.is-entering {
-  animation: modalBackdropFadeIn 0.18s ease-out both;
+  animation: modalBackdropFadeIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .dialog-bottom-backdrop.is-entering > .dialog-bottom-box {
-  animation: dialogCardRiseIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dialogCardRiseIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .phone-shell.is-entering {
-  animation: phoneLiftIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: phoneLiftIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#thelemapedia-overlay-host > * {
+  animation: modalBackdropFadeIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ui-exit-ghost {
+  pointer-events: none !important;
+  animation: uiFadeOutGhost 175ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+.ui-exit-ghost > .modal-box,
+.ui-exit-ghost > .dialog-bottom-box {
+  animation: uiPanelGlideOut 175ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+.phone-shell.ui-exit-ghost {
+  animation: phoneDropOut 175ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+@keyframes uiFadeOutGhost {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes uiPanelGlideOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+
+@keyframes phoneDropOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(14px) scale(0.975); }
 }
 
 /* Tactile Phone Interaction Overhaul: springy press physics, smooth scroll & app transitions */
@@ -2683,7 +2804,7 @@ body.modal-overlay-open .pickup-stack {
 }
 
 .phone-app-topbar {
-  animation: phoneTopbarSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: phoneTopbarSlide 175ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .phone-screen button {
@@ -2741,4 +2862,159 @@ body.modal-overlay-open .pickup-stack {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* ===== HAIRY MAGG FREESTYLE CIPHER MODAL (GOLD & BURGUNDY) ===== */
+.hairy-magg-dialog-box {
+  border-color: #f0b949 !important;
+  background: linear-gradient(162deg, rgba(44, 14, 24, 0.97) 0%, rgba(20, 10, 22, 0.98) 54%, rgba(12, 8, 16, 0.99) 100%) !important;
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.86), 0 0 28px rgba(240, 185, 73, 0.24), inset 0 0 0 1px rgba(240, 185, 73, 0.22) !important;
+}
+
+.hairy-magg-header {
+  background: linear-gradient(180deg, rgba(84, 20, 34, 0.94) 0%, rgba(36, 12, 22, 0.92) 100%) !important;
+  border-bottom-color: rgba(240, 185, 73, 0.45) !important;
+}
+
+.hairy-magg-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+
+.hairy-magg-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem !important;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(240, 185, 73, 0.16);
+  border: 1px solid rgba(240, 185, 73, 0.56);
+  color: #ffe299;
+}
+
+.hairy-magg-bars-card {
+  border-left: 4px solid #f0b949 !important;
+  background: linear-gradient(155deg, rgba(58, 18, 30, 0.88) 0%, rgba(22, 11, 24, 0.96) 100%) !important;
+  min-height: 126px;
+}
+
+.dialog-bottom-box .hairy-magg-bars-line {
+  white-space: pre-line;
+  font-family: var(--font-serif);
+  font-size: 1.16rem !important;
+  line-height: 1.72 !important;
+  color: #fff6e2;
+  letter-spacing: 0.01em;
+}
+
+.hairy-magg-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem !important;
+  letter-spacing: 0.04em;
+  background: rgba(240, 185, 73, 0.16);
+  border: 1px solid rgba(240, 185, 73, 0.48);
+  color: #ffe4a8;
+}
+
+.hairy-magg-cue-section {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: rgba(16, 8, 20, 0.74);
+  border: 1px solid rgba(240, 185, 73, 0.3);
+}
+
+.hairy-magg-cue-heading {
+  font-family: var(--font-sans);
+  font-size: 0.76rem !important;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f6cd76;
+  margin-bottom: 8px;
+  line-height: 1.35 !important;
+}
+
+.hairy-magg-cue-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .hairy-magg-cue-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hairy-magg-cue-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(240, 185, 73, 0.54);
+  background: linear-gradient(155deg, rgba(114, 24, 42, 0.84) 0%, rgba(56, 14, 28, 0.94) 100%);
+  color: #fff3da;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 226, 153, 0.14);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.hairy-magg-cue-btn:hover {
+  transform: translateY(-2px);
+  border-color: #ffe299;
+  background: linear-gradient(155deg, rgba(146, 30, 52, 0.94) 0%, rgba(78, 18, 36, 0.96) 100%);
+  box-shadow: 0 6px 20px rgba(240, 185, 73, 0.28), inset 0 0 0 1px rgba(255, 240, 198, 0.28);
+}
+
+.hairy-magg-cue-word {
+  font-family: var(--font-serif);
+  font-size: 1.04rem !important;
+  font-weight: 700;
+  color: #ffe49c;
+  line-height: 1.25 !important;
+}
+
+.hairy-magg-cue-gloss {
+  font-family: var(--font-sans);
+  font-size: 0.74rem !important;
+  line-height: 1.34 !important;
+  color: #f0e0c8;
+}
+
+.hairy-magg-action-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.hairy-magg-diss-btn {
+  border-color: #ff7a8a !important;
+  background: linear-gradient(180deg, rgba(164, 24, 46, 0.94), rgba(92, 12, 26, 0.98)) !important;
+  color: #fff2e8 !important;
+}
+
+.hairy-magg-diss-btn:hover {
+  border-color: #ffd08a !important;
+  background: linear-gradient(180deg, rgba(196, 32, 56, 0.98), rgba(114, 16, 32, 0.98)) !important;
 }

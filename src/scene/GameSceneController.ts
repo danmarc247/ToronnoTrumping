@@ -9,6 +9,7 @@ import {
 } from '../data/shopsAndEvents';
 import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
 import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { isBillionaireId } from '../data/billionairesNpcs';
 import { getDisplayNameForPhase } from '../data/daytimeMundaneDialogues';
 import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
 import {
@@ -32,6 +33,7 @@ import {
 } from '../data/modestMouseQuest';
 
 const ALL_BOOKSTORES: BookstoreSpec[] = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
+const WEATHER_ORDER: readonly ToronnoWeatherMode[] = ['clear', 'mist', 'drizzle'];
 import {
   createToronnoWorld,
   type ColliderBox,
@@ -72,7 +74,63 @@ import {
 } from './BrowserEngineProfile';
 import type { GameStore } from '../engine/gameState';
 import type { AmbientNocturnalZone, SoundEngine } from '../audio/SoundEngine';
-import type { BuildingId, QualityTier } from '../types/game';
+import type { BuildingId, GamePhase, QualityTier } from '../types/game';
+
+/**
+ * Withholds an NPC's or wanderer's true name in the nocturnal world until Dillon has actually
+ * spoken with them (`hasSpoken === true`). After the daylight finale (`modern_toronto`),
+ * every inhabitant adopts their super-normal everyday Toronto name.
+ */
+export function resolveStrangerWorldName(
+  id: string,
+  nightName: string,
+  phase: GamePhase,
+  hasSpoken: boolean,
+  roleHint?: string
+): string {
+  if (phase === 'modern_toronto') {
+    return getDisplayNameForPhase(id, nightName, phase);
+  }
+  if (hasSpoken) {
+    return nightName;
+  }
+  if (isBillionaireId(id)) return 'Well-Dressed Tycoon';
+  if (id === 'wanderer_andy_ryan') return 'Spad-Aina Landlord';
+  if (id === 'wanderer_non_fisherman') return 'Lakeside Angler';
+  if (id === 'wanderer_hairy_magg') return 'Street Freestyler';
+  switch (roleHint) {
+    case 'musician':
+      return 'Street Musician';
+    case 'hypnotist':
+      return 'Nocturnal Hypnotist';
+    case 'psychologist':
+      return 'Street Psychologist';
+    case 'philosopher':
+      return 'Wandering Philosopher';
+    case 'priestess':
+      return 'Veiled Priestess';
+    case 'foreman':
+      return 'Sweatshop Foreman';
+    case 'dragon':
+      return 'Roaring Wyrm';
+    case 'wizard':
+      return 'Cloaked Wizard';
+    case 'witch':
+      return 'Nocturnal Witch';
+    case 'magus':
+      return 'Masked Magus';
+    case 'wonder_doctor':
+      return 'Back-Alley Apothecary';
+    case 'quack':
+      return 'Charlatan Practitioner';
+    case 'resident':
+      return 'Quiet Resident';
+    case 'occultist':
+      return 'Hooded Occultist';
+    default:
+      return 'Arcane Stranger';
+  }
+}
 
 export interface EngineDiagnostics {
   mode: BrowserEngineMode;
@@ -206,6 +264,7 @@ export interface SceneCallbacks {
   onNearbyPrompt: (prompt: string | null) => void;
   onSpaceZoomComplete?: () => void;
   onTreeOrbitChange?: (active: boolean) => void;
+  onSixxerCinematicChange?: (active: boolean) => void;
   onOverlayTick?: (labels: FloatingWorldLabel[], playerX: number, playerZ: number) => void;
   isUiBlockingWorld?: () => boolean;
 }
@@ -486,6 +545,26 @@ export class GameSceneController {
   private treeOrbitActive = false;
   private treeOrbitElapsed = 0;
   private treeOrbitBlend = 0;
+  // Sixxer the Drake Citadel-rim zoom cinematic & perched hover easter-egg label
+  private sixxerCinematicActive = false;
+  private sixxerCinematicElapsed = 0;
+  private readonly sixxerCinematicDuration = 4.6;
+  private sixxerCinematicOnComplete: (() => void) | null = null;
+  private hoveringPerchedDrake = false;
+  private lastPointerClientX = -9999;
+  private lastPointerClientY = -9999;
+  private drakeProjBuf = new THREE.Vector3();
+  private readonly perchedDrakeHoverLabel: FloatingWorldLabel = {
+    id: 'perched_sixxer_drake',
+    text: '🐉 Sixxer the Drake',
+    sub: 'Perched on The Citadel Rim',
+    accent: '#f0c35a',
+    kind: 'secret_entity',
+    targetId: 'secret_drake',
+    screenX: 0,
+    screenY: 0,
+    opacity: 1
+  };
   private readonly thelemaLabel: FloatingWorldLabel = {
     id: 'thelema_now',
     text: '🍺 Toronno Thelema Gathering',
@@ -520,6 +599,23 @@ export class GameSceneController {
   private occluderBoxCache = new WeakMap<THREE.Object3D, { box: THREE.Box3; childCount: number }>();
   private occluderRayHelper = new THREE.Ray();
   private occluderHitPoint = new THREE.Vector3();
+  private occMeshBoxScratch = new THREE.Box3();
+  private orbitalUpdateOptsScratch: {
+    spaceZoomProgress?: number;
+    voidColor: THREE.Color;
+    fogDensity: number;
+    lowPerf: boolean;
+    playerX: number;
+    playerZ: number;
+  } = {
+    spaceZoomProgress: undefined,
+    voidColor: this.orbitalVoidScratch,
+    fogDensity: 0.0074,
+    lowPerf: false,
+    playerX: 0,
+    playerZ: 0
+  };
+  private shopStationLabelsScratch: FloatingWorldLabel[] = [];
   private lowPerfMode = false;
   private textureQuality: QualityTier = 'medium';
   private detailQuality: QualityTier = 'medium';
@@ -578,10 +674,10 @@ export class GameSceneController {
     this.viewportH = container.clientHeight || window.innerHeight;
 
     const initRawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    // On Retina (>= 1.9x) displays, physical subpixels already smooth edges while disabling WebGL MSAA
-    // eliminates the expensive 4x MSAA full-screen resolve pass on Chrome ANGLE/Metal & Safari!
+    // On Retina (>= 1.9x) displays, crisp 1.15-1.5x DPR already smooths edges while disabling WebGL MSAA
+    // eliminates the expensive 4x MSAA full-screen resolve pass; on 1x displays, keep MSAA active for crispness!
     this.renderer = new THREE.WebGLRenderer({
-      antialias: this.engineProfile.antialias && initTex !== 'low' && initRawDpr < 1.9,
+      antialias: this.engineProfile.antialias && initRawDpr < 1.9,
       alpha: false,
       stencil: false,
       preserveDrawingBuffer: false,
@@ -906,11 +1002,15 @@ export class GameSceneController {
     const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     const cap = this.engineProfile.pixelRatioCap;
     const isFirefoxProfile = this.engineProfile.engine === 'firefox';
+    if (this.isSoftwareWebGL) {
+      return Math.min(rawDpr, Math.min(cap, 0.85));
+    }
     if (this.textureQuality === 'low') {
-      return Math.min(rawDpr, Math.min(cap, isFirefoxProfile ? 0.65 : 0.75));
+      // Keep Firefox & low-tier crisp (>= 1.0-1.15x) instead of blurry sub-native 0.65x mud!
+      return Math.min(rawDpr, Math.min(cap, isFirefoxProfile ? 1.15 : 1.0));
     }
     if (this.textureQuality === 'medium') {
-      return Math.min(rawDpr, Math.min(cap, isFirefoxProfile ? 0.9 : 1.15));
+      return Math.min(rawDpr, Math.min(cap, 1.25));
     }
     return Math.min(rawDpr, cap);
   }
@@ -1034,7 +1134,7 @@ export class GameSceneController {
       ? this.renderer.capabilities.getMaxAnisotropy()
       : 4;
     const desiredTierAniso =
-      this.textureQuality === 'low' ? 1 : this.textureQuality === 'medium' ? 2 : 4;
+      this.textureQuality === 'low' ? (this.isSoftwareWebGL ? 1 : 2) : this.textureQuality === 'medium' ? 2 : 4;
     const targetAnisotropy = Math.min(desiredTierAniso, profile.maxTextureAnisotropy, maxAniso);
     setModelTextureAnisotropy(targetAnisotropy);
     const seenTextures = new Set<THREE.Texture>();
@@ -1068,11 +1168,7 @@ export class GameSceneController {
     this.lastAppliedCamFar = this.camera.far;
     if (this.store.state.phase !== 'modern_toronto') {
       this.fog.density =
-        this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
-    }
-
-    if (this.detailQuality === 'low') {
-      this.footstepSplashRing.visible = false;
+        this.detailQuality === 'low' ? 0.0080 : this.detailQuality === 'medium' ? 0.0074 : 0.0066;
     }
 
     for (let i = 0; i < this.critters.length; i++) {
@@ -1083,9 +1179,9 @@ export class GameSceneController {
     }
 
     const detailHouseScale =
-      this.detailQuality === 'low' ? 0.92 : this.detailQuality === 'medium' ? 1.0 : 1.12;
+      this.detailQuality === 'low' ? 0.96 : this.detailQuality === 'medium' ? 1.0 : 1.12;
     const detailDecorScale =
-      this.detailQuality === 'low' ? 0.92 : this.detailQuality === 'medium' ? 1.0 : 1.12;
+      this.detailQuality === 'low' ? 0.96 : this.detailQuality === 'medium' ? 1.0 : 1.12;
     this.world.setPerfProfile({
       lowPerf: this.lowPerfMode,
       houseCullDist: Math.round(profile.houseCullDist * detailHouseScale),
@@ -1100,7 +1196,7 @@ export class GameSceneController {
   }
 
   private isAmbientIndexEnabled(index: number): boolean {
-    if (this.detailQuality === 'low') return index % 3 === 0;
+    if (this.detailQuality === 'low') return index % 2 === 0;
     if (this.detailQuality === 'medium') return index % 10 < 7;
     return true;
   }
@@ -1216,6 +1312,14 @@ export class GameSceneController {
     const visibleSecretEntityIds = new Set<string>();
     for (const se of SECRET_WORLD_ENTITIES) {
       if (startedSecret.has(se.questId) && !completedSecret.has(se.questId)) {
+        // Keep Sixxer perched high atop The Citadel rim during the opening sweep of his quest intro zoom!
+        if (
+          se.id === 'secret_drake' &&
+          this.sixxerCinematicActive &&
+          this.sixxerCinematicElapsed < this.sixxerCinematicDuration * 0.72
+        ) {
+          continue;
+        }
         visibleSecretEntityIds.add(se.id);
       }
     }
@@ -1280,7 +1384,7 @@ export class GameSceneController {
 
   private getBaseNightFogDensity(): number {
     const baseNightFog =
-      this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
+      this.detailQuality === 'low' ? 0.0080 : this.detailQuality === 'medium' ? 0.0074 : 0.0066;
     return baseNightFog + this.currentWeatherFogAdd;
   }
 
@@ -1423,14 +1527,14 @@ export class GameSceneController {
       this.orbitalVoidScratch.copy(this.bgColorScratch);
     }
 
-    this.orbitalLake.update(this.camZoom, this.daylightProgress, this.elapsed, {
-      spaceZoomProgress: spaceZoomT,
-      voidColor: this.orbitalVoidScratch,
-      fogDensity: this.fog.density,
-      lowPerf: this.lowPerfMode || this.detailQuality === 'low',
-      playerX: this.player.group.position.x,
-      playerZ: this.player.group.position.z
-    });
+    const opts = this.orbitalUpdateOptsScratch;
+    opts.spaceZoomProgress = spaceZoomT;
+    opts.voidColor = this.orbitalVoidScratch;
+    opts.fogDensity = this.fog.density;
+    opts.lowPerf = this.lowPerfMode || this.detailQuality === 'low';
+    opts.playerX = this.player.group.position.x;
+    opts.playerZ = this.player.group.position.z;
+    this.orbitalLake.update(this.camZoom, this.daylightProgress, this.elapsed, opts);
   }
 
   private applyCameraTransform(): void {
@@ -1487,6 +1591,39 @@ export class GameSceneController {
     const baseCamX = focusX + sinYaw * camDistXZ;
     const baseCamY = camHeight;
     const baseCamZ = focusZ + cosYaw * camDistXZ;
+
+    // Sixxer the Drake Citadel-rim intro swoop: zooms cleanly up to the top of The Citadel
+    // to show him perched on the observation rim, holds briefly, then glides back down!
+    if (this.sixxerCinematicActive && !this.currentInterior) {
+      const t = THREE.MathUtils.clamp(this.sixxerCinematicElapsed / this.sixxerCinematicDuration, 0, 1);
+      let env = 1;
+      if (t < 0.28) {
+        const u = t / 0.28;
+        env = u * u * (3 - 2 * u);
+      } else if (t > 0.68) {
+        const u = (1 - t) / 0.32;
+        env = u * u * (3 - 2 * u);
+      }
+      const drakeNode = this.world.secretEntityNodes.find((s) => s.spec.id === 'secret_drake');
+      const rimX = drakeNode && drakeNode.mesh.userData.perchedOnRim ? drakeNode.mesh.position.x : -34;
+      const rimY = drakeNode && drakeNode.mesh.userData.perchedOnRim ? drakeNode.mesh.position.y + 1.15 : 52.8;
+      const rimZ = drakeNode && drakeNode.mesh.userData.perchedOnRim ? drakeNode.mesh.position.z : 78.45;
+      const sway = Math.sin(t * Math.PI * 1.4) * 3.8;
+      const rimCamX = rimX + 11.5 + sway;
+      const rimCamY = rimY + 4.4;
+      const rimCamZ = rimZ - 15.5;
+      this.camera.position.set(
+        THREE.MathUtils.lerp(baseCamX, rimCamX, env),
+        THREE.MathUtils.lerp(baseCamY, rimCamY, env),
+        THREE.MathUtils.lerp(baseCamZ, rimCamZ, env)
+      );
+      this.camera.lookAt(
+        THREE.MathUtils.lerp(focusX, rimX, env),
+        THREE.MathUtils.lerp(lookY, rimY, env),
+        THREE.MathUtils.lerp(focusZ, rimZ, env)
+      );
+      return;
+    }
 
     // Post-Fool Tree of Life dramatic pullback showcase OR clickable hovering aerial circling orbit!
     if (this.treeRevealActive && !this.currentInterior) {
@@ -1589,6 +1726,33 @@ export class GameSceneController {
 
   public isTreeAerialOrbitActive(): boolean {
     return this.treeOrbitActive;
+  }
+
+  /**
+   * Quick dramatic zoom up to the observation rim of The Citadel when starting "The Six" quest,
+   * showing Sixxer the Drake perched above Toronno with all panes/labels hidden, then gliding
+   * smoothly back to street level where he now awaits below beside The Citadel.
+   */
+  public playSixxerRimCinematic(onComplete?: () => void): void {
+    if (this.currentInterior) {
+      this.exitBuildingScene(false, () => this.callbacks.onExitBuilding());
+    }
+    this.stopTreeAerialOrbit();
+    this.treeRevealActive = false;
+    this.spaceZoomActive = false;
+    this.idleOrbitActive = false;
+    this.moveTarget = null;
+    this.pendingAction = null;
+    this.sixxerCinematicActive = true;
+    this.sixxerCinematicElapsed = 0;
+    this.sixxerCinematicOnComplete = onComplete ?? null;
+    this.syncProgressVisuals();
+    this.sound.playGothicCue?.('iron_chime', { volumeScale: 0.85 });
+    this.callbacks.onSixxerCinematicChange?.(true);
+  }
+
+  public isSixxerCinematicActive(): boolean {
+    return this.sixxerCinematicActive;
   }
 
   private snapCameraToPlayer(): void {
@@ -2052,7 +2216,7 @@ export class GameSceneController {
       this.stopTreeAerialOrbit();
       return;
     }
-    if (this.treeRevealActive) return;
+    if (this.treeRevealActive || this.sixxerCinematicActive) return;
     if (this.store.state.phase === 'title') return;
     if (this.callbacks.isUiBlockingWorld?.()) {
       this.isHoldingMove = false;
@@ -2082,6 +2246,8 @@ export class GameSceneController {
   };
 
   private onPointerMove = (e: PointerEvent): void => {
+    this.lastPointerClientX = e.clientX;
+    this.lastPointerClientY = e.clientY;
     if (this.store.state.phase === 'title') return;
 
     if (this.isHoldingMove) {
@@ -2089,9 +2255,19 @@ export class GameSceneController {
       return;
     }
 
+    // Zero-cost 1-point projection check for the perched Sixxer the Drake easter egg atop The Citadel!
+    this.hoveringPerchedDrake = this.isPointerOverPerchedDrake(e.clientX, e.clientY);
+
     // Engine-tuned hover triangle-raycast throttle (0 disables on Firefox & Low Performance Mode!)
     const hoverMs = this.engineProfile.hoverRaycastMs;
-    if (this.lowPerfMode || hoverMs <= 0) return;
+    if (this.lowPerfMode || hoverMs <= 0) {
+      if (this.hoveringPerchedDrake) {
+        this.renderer.domElement.style.cursor = 'help';
+      } else if (this.renderer.domElement.style.cursor === 'help') {
+        this.renderer.domElement.style.cursor = 'default';
+      }
+      return;
+    }
 
     // Subtle Diablo hover cursor feedback (throttled cleanly for zero main-thread stutter!)
     const now = performance.now();
@@ -2103,8 +2279,30 @@ export class GameSceneController {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.getInteractTargets(), true);
     const hitRoot = hits.length > 0 ? this.findInteractRoot(hits[0].object) : null;
-    this.renderer.domElement.style.cursor = hitRoot ? 'pointer' : 'default';
+    this.renderer.domElement.style.cursor = hitRoot ? 'pointer' : this.hoveringPerchedDrake ? 'help' : 'default';
   };
+
+  private isPointerOverPerchedDrake(clientX: number, clientY: number): boolean {
+    if (this.currentInterior || this.sixxerCinematicActive || this.treeRevealActive || this.spaceZoomActive) {
+      return false;
+    }
+    const rect = this.canvasRect;
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const drakeNode = this.world.secretEntityNodes.find((s) => s.spec.id === 'secret_drake');
+    if (!drakeNode || !drakeNode.mesh.visible || !drakeNode.mesh.userData.perchedOnRim) return false;
+    this.drakeProjBuf.set(
+      drakeNode.mesh.position.x,
+      drakeNode.mesh.position.y + 1.4,
+      drakeNode.mesh.position.z
+    );
+    this.drakeProjBuf.project(this.camera);
+    if (this.drakeProjBuf.z > 1 || this.drakeProjBuf.z < -1) return false;
+    const sx = (this.drakeProjBuf.x * 0.5 + 0.5) * rect.width;
+    const sy = (-this.drakeProjBuf.y * 0.5 + 0.5) * rect.height;
+    const dx = sx - (clientX - rect.left);
+    const dy = sy - (clientY - rect.top);
+    return dx * dx + dy * dy <= 58 * 58;
+  }
 
   private onPointerUp = (): void => {
     this.isHoldingMove = false;
@@ -2601,17 +2799,15 @@ export class GameSceneController {
         } else {
           this.sound.playWetStep();
           this.world.triggerFootstepRipple(this.player.group.position.x, this.player.group.position.z);
-          if (this.detailQuality !== 'low') {
-            this.footstepSplashRing.position.set(
-              this.player.group.position.x,
-              0.06,
-              this.player.group.position.z
-            );
-            this.footstepSplashRing.scale.setScalar(0.65);
-            this.footstepSplashMat.opacity = 0.55;
-            this.footstepSplashRing.visible = true;
-            this.footstepSplashAge = 0;
-          }
+          this.footstepSplashRing.position.set(
+            this.player.group.position.x,
+            0.06,
+            this.player.group.position.z
+          );
+          this.footstepSplashRing.scale.setScalar(0.65);
+          this.footstepSplashMat.opacity = 0.55;
+          this.footstepSplashRing.visible = true;
+          this.footstepSplashAge = 0;
           this.store.recordWetStep();
         }
       }
@@ -2622,7 +2818,6 @@ export class GameSceneController {
       const splashT = this.footstepSplashAge / 0.52;
       if (
         splashT >= 1 ||
-        this.detailQuality === 'low' ||
         this.currentInterior ||
         this.store.state.phase === 'modern_toronto'
       ) {
@@ -2912,8 +3107,7 @@ export class GameSceneController {
         this.weatherTimer -= dt;
         if (this.weatherTimer <= 0) {
           this.weatherTimer = 68 + Math.random() * 44;
-          const order: ToronnoWeatherMode[] = ['clear', 'mist', 'drizzle'];
-          const next = order[(order.indexOf(this.weatherMode) + 1) % order.length];
+          const next = WEATHER_ORDER[(WEATHER_ORDER.indexOf(this.weatherMode) + 1) % WEATHER_ORDER.length];
           this.setWeatherMode(next);
         }
 
@@ -2979,6 +3173,17 @@ export class GameSceneController {
         this.world.setTreeRadiantBoost(0);
       }
     }
+    if (this.sixxerCinematicActive) {
+      this.sixxerCinematicElapsed += dt;
+      if (this.sixxerCinematicElapsed >= this.sixxerCinematicDuration) {
+        this.sixxerCinematicActive = false;
+        this.syncProgressVisuals();
+        this.callbacks.onSixxerCinematicChange?.(false);
+        const cb = this.sixxerCinematicOnComplete;
+        this.sixxerCinematicOnComplete = null;
+        cb?.();
+      }
+    }
     if (this.treeOrbitActive) {
       this.treeOrbitElapsed += dt;
       this.treeOrbitBlend = Math.min(1, this.treeOrbitBlend + dt * 1.65);
@@ -2992,6 +3197,7 @@ export class GameSceneController {
       this.store.state.phase !== 'title' &&
       !this.spaceZoomActive &&
       !this.treeRevealActive &&
+      !this.sixxerCinematicActive &&
       !this.treeOrbitActive &&
       !this.dialogZoomActive &&
       !this.isBurningSequence &&
@@ -3294,11 +3500,12 @@ export class GameSceneController {
     const labels = this.overlayLabelsBuf;
     labels.length = 0;
 
-    // Never show floating building/NPC labels while descending from orbital space, high idle orbit, or Tree aerial showcase!
+    // Never show floating building/NPC labels while descending from orbital space, high idle orbit, Tree showcase, or Sixxer rim zoom!
     if (
       (this.spaceZoomActive && this.camZoom > 48) ||
       (this.idleOrbitActive && this.camZoom > 56) ||
       this.treeRevealActive ||
+      this.sixxerCinematicActive ||
       this.treeOrbitActive
     ) {
       this.callbacks.onOverlayTick?.(labels, px, pz);
@@ -3312,7 +3519,13 @@ export class GameSceneController {
         const n = npcs[i];
         const lbl = this.interiorNpcLabels[i];
         if (!lbl) continue;
-        lbl.text = getDisplayNameForPhase(n.spec.id, n.spec.name, curPhase);
+        lbl.text = resolveStrangerWorldName(
+          n.spec.id,
+          n.spec.name,
+          curPhase,
+          this.store.hasSpokenToNpc(n.spec.id),
+          n.spec.archetype
+        );
         this.pushLabelIfOnScreen(
           n.group.position.x,
           n.spec.hatStyle === 'dragon' ? 4.8 : 3.8,
@@ -3405,18 +3618,28 @@ export class GameSceneController {
         this.pushLabelIfOnScreen(0, 2.55, -5.2, 0, 50, 2500, this.interiorDillonCounterLabel);
       }
       if (this.currentInterior.shopStations && this.currentInterior.shopStations.length > 0) {
-        for (let si = 0; si < this.currentInterior.shopStations.length; si++) {
-          const st = this.currentInterior.shopStations[si];
-          this.pushLabelIfOnScreen(st.x, st.y, st.z, 0, 50, 2500, {
-            id: st.id,
-            text: st.label,
-            sub: st.sub,
+        const stations = this.currentInterior.shopStations;
+        while (this.shopStationLabelsScratch.length < stations.length) {
+          this.shopStationLabelsScratch.push({
+            id: '',
+            text: '',
+            sub: '',
             screenX: 0,
             screenY: 0,
-            accent: st.accent,
+            accent: '#f2c16b',
             kind: 'shop_station',
-            targetId: st.id
+            targetId: ''
           });
+        }
+        for (let si = 0; si < stations.length; si++) {
+          const st = stations[si];
+          const lbl = this.shopStationLabelsScratch[si];
+          lbl.id = st.id;
+          lbl.text = st.label;
+          lbl.sub = st.sub;
+          lbl.accent = st.accent;
+          lbl.targetId = st.id;
+          this.pushLabelIfOnScreen(st.x, st.y, st.z, 0, 50, 2500, lbl);
         }
       }
       if (
@@ -3438,7 +3661,13 @@ export class GameSceneController {
         if (!n.group.visible) continue;
         const dx = px - n.group.position.x;
         const dz = pz - n.group.position.z;
-        this.streetNpcLabels[i].text = getDisplayNameForPhase(n.spec.id, n.spec.name, curPhase);
+        this.streetNpcLabels[i].text = resolveStrangerWorldName(
+          n.spec.id,
+          n.spec.name,
+          curPhase,
+          this.store.hasSpokenToNpc(n.spec.id),
+          n.spec.archetype
+        );
         this.pushLabelIfOnScreen(
           n.group.position.x,
           4.1,
@@ -3454,7 +3683,13 @@ export class GameSceneController {
         if (!w.group.visible) continue;
         const dx = px - w.group.position.x;
         const dz = pz - w.group.position.z;
-        this.wandererLabels[i].text = getDisplayNameForPhase(w.spec.id, w.spec.name, curPhase);
+        this.wandererLabels[i].text = resolveStrangerWorldName(
+          w.spec.id,
+          w.spec.name,
+          curPhase,
+          this.store.hasSpokenToNpc(w.spec.id),
+          w.spec.discipline
+        );
         this.pushLabelIfOnScreen(
           w.group.position.x,
           3.7,
@@ -3538,7 +3773,30 @@ export class GameSceneController {
       // Active Secret Quest World Entities (Mystical Drake, Skating Ice Prince, Lost Black Pig)
       for (let i = 0; i < this.world.secretEntityNodes.length; i++) {
         const node = this.world.secretEntityNodes[i];
-        if (!node.mesh.visible || node.mesh.userData.perchedOnRim) continue;
+        if (!node.mesh.visible) continue;
+        if (node.mesh.userData.perchedOnRim) {
+          // Easter Egg: Hovering over Sixxer the Drake perched atop The Citadel rim reveals his nameplate!
+          if (
+            node.spec.id === 'secret_drake' &&
+            this.hoveringPerchedDrake &&
+            this.isPointerOverPerchedDrake(this.lastPointerClientX, this.lastPointerClientY)
+          ) {
+            this.perchedDrakeHoverLabel.text =
+              curPhase === 'modern_toronto'
+                ? `🐉 ${getDisplayNameForPhase(node.spec.id, 'Sixxer the Drake', curPhase)}`
+                : '🐉 Sixxer the Drake';
+            this.pushLabelIfOnScreen(
+              node.mesh.position.x,
+              node.mesh.position.y + 3.2,
+              node.mesh.position.z,
+              0,
+              400,
+              160000,
+              this.perchedDrakeHoverLabel
+            );
+          }
+          continue;
+        }
         const se = node.spec;
         const dx = px - se.pos.x;
         const dz = pz - se.pos.z;
@@ -3996,11 +4254,7 @@ export class GameSceneController {
     hitMats.clear();
 
     if (nearOccluders.length > 0 && !this.spaceZoomActive && !this.idleOrbitActive && this.camZoom < 62) {
-      const samplePoints: [number, number, number][] = [
-        [px, 1.9, pz],
-        [px, 0.9, pz]
-      ];
-      const meshBoxScratch = new THREE.Box3();
+      const meshBoxScratch = this.occMeshBoxScratch;
 
       for (let i = 0; i < nearOccluders.length; i++) {
         const obj = nearOccluders[i];
@@ -4025,7 +4279,7 @@ export class GameSceneController {
         });
         if (!cached || cached.box.isEmpty() || cached.childCount !== visibleMeshCount) {
           obj.updateMatrixWorld(true);
-          const freshBox = new THREE.Box3();
+          const freshBox = cached ? cached.box.makeEmpty() : new THREE.Box3();
           obj.traverse((child) => {
             const m = child as THREE.Mesh;
             if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !m.visible) return;
@@ -4045,16 +4299,20 @@ export class GameSceneController {
             freshBox.max.x -= 0.25;
             freshBox.min.z += 0.25;
             freshBox.max.z -= 0.25;
-            cached = { box: freshBox, childCount: visibleMeshCount };
-            this.occluderBoxCache.set(obj, cached);
+            if (cached) {
+              cached.childCount = visibleMeshCount;
+            } else {
+              cached = { box: freshBox, childCount: visibleMeshCount };
+              this.occluderBoxCache.set(obj, cached);
+            }
           }
         }
         if (!cached || cached.box.isEmpty()) continue;
 
         let blocked = false;
-        for (let r = 0; r < samplePoints.length; r++) {
-          const [tx, ty, tz] = samplePoints[r];
-          this.occChestVec.set(tx, ty, tz);
+        for (let r = 0; r < 2; r++) {
+          const ty = r === 0 ? 1.9 : 0.9;
+          this.occChestVec.set(px, ty, pz);
           this.occDirVec.copy(this.occChestVec).sub(camPos);
           const rLen = this.occDirVec.length();
           if (rLen < 2.5) continue;

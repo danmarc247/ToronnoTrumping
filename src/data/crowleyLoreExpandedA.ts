@@ -148,7 +148,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'tahuti_cl_2',
       topicTag: 'Book of Lies Ch. 0 & Apophatic Speech',
       dillonSpeech:
-        'Crowley opens The Book of Lies with Chapter Zero—"Naught is the word"—which harmonizes straight with Pseudo-Dionysius’s apophatic theology and the Egyptian silence of Amun, the Hidden One, proving that your Mercurial Word in Atu I only rings true when it remembers the silence—',
+        'Crowley opens The Book of Lies with Chapter Zero—"Nothing is. Nothing becomes. Nothing is not." and "The Word is broken up"—which harmonizes straight with Pseudo-Dionysius’s apophatic theology and the Egyptian silence of Amun, the Hidden One, proving that your Mercurial Word in Atu I only rings true when it remembers the silence—',
       npcInterrupt:
         'Shhh! Speak the word "Naught" once more and Cynocephalus will erase your name from the Harbourfront elevator registry! Never hand an Ape of Thoth an excuse to edit reality.',
       dillonQuietNote:
@@ -1882,12 +1882,12 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
   {
     id: 'cc_068',
     liberRef: 'The Book of Lies (Liber 333), ΚΕΦΑΛΗ 21',
-    topic: 'Chapter 21: The Blind Webster (Wu-Wei & Effortlessness)',
+    topic: 'Chapter 21: The Blind Webster (Atu XXI & Creative Adoration)',
     crowleyTeaching:
-      'Contrasts clumsy, frantic struggling with the quiet precision of true mastery—citing the Chinese sage’s effortless motion where no wasted force interferes with the Tao.',
+      'Numbered 21 (Atu XXI The Universe / Tau and Eheieh = 21), proclaiming: "It is not necessary to understand; it is enough to adore. The god may be of clay: adore him; he becomes GOD"—celebrating fearless creation even inside a blind, fatal universe.',
     dillonConnection:
-      'Separates anxious ego-boulema from luminous Thelema: the sewing needle glides cleanest when the hand stops fighting the cloth.',
-    sephirahOrPath: 'Sephirah 6: Tiphareth'
+      'Turns ordinary Spadina craft into quiet devotion: even a humble stitched garment or clay teacup becomes sacred the moment you treat it with wholehearted care.',
+    sephirahOrPath: 'Path 32 (Tau / Atu XXI) & Eheieh (21)'
   },
   {
     id: 'cc_069',

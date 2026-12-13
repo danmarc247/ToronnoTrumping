@@ -689,6 +689,7 @@ export class SoundEngine {
   private eerieSfx = new EerieSfxBank(0.11, './sfx/eerie');
   private guitarDeck = new GuitarSampleDeck();
   private sfxReverbSend: GainNode | null = null;
+  private sfxWetScale: GainNode | null = null;
   private gothicSfxBus: BiquadFilterNode | null = null;
   private readonly gothicSfxCache = new Map<GothicSubtleCue, AudioBuffer>();
   private readonly gothicSfxLoading = new Map<GothicSubtleCue, Promise<AudioBuffer | null>>();
@@ -701,6 +702,8 @@ export class SoundEngine {
   private gothicAmbientLastPlayed = 0;
   private activeGothicVoices = 0;
   private readonly maxConcurrentGothicVoices = 3;
+  private lastWetStepMs = 0;
+  private lastDryStepMs = 0;
   /** True only during an occasional hushed MIDI interlude substituted INSTEAD of recorded guitar */
   private midiInterludeActive = false;
   private midiInterludeBarsLeft = 0;
@@ -715,6 +718,13 @@ export class SoundEngine {
     cleanup: () => void;
     endTimer: number | null;
   } | null = null;
+  private activeRapVoice: {
+    sources: AudioScheduledSourceNode[];
+    masterGain: GainNode;
+    cleanup: () => void;
+    endTimer: number | null;
+  } | null = null;
+  private readonly pendingCleanupTimers = new Set<number>();
   private thelemaChorusVoices: {
     acolyteIdx: number;
     src: AudioBufferSourceNode;
@@ -799,10 +809,53 @@ export class SoundEngine {
     return cleanup;
   }
 
+  /**
+   * Safely captures and freezes an AudioParam at its exact live automated value
+   * using `cancelAndHoldAtTime` when available (Chrome/Electron/Safari/modern Firefox),
+   * falling back cleanly to `cancelScheduledValues` + `setValueAtTime` for older engines or mocks.
+   */
+  private holdAudioParam(param: AudioParam, now: number, fallbackMin = 0.0005): number {
+    const ext = param as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+    const raw = Number.isFinite(param.value) ? param.value : fallbackMin;
+    try {
+      if (typeof ext.cancelAndHoldAtTime === 'function') {
+        ext.cancelAndHoldAtTime(now);
+      } else {
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(raw, now);
+      }
+    } catch {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(raw, now);
+    }
+    return raw;
+  }
+
+  private scheduleCleanupTimer(fn: () => void, delayMs: number): number | null {
+    if (typeof window === 'undefined') {
+      fn();
+      return null;
+    }
+    const id = window.setTimeout(() => {
+      this.pendingCleanupTimers.delete(id);
+      fn();
+    }, Math.max(0, Math.round(delayMs)));
+    this.pendingCleanupTimers.add(id);
+    return id;
+  }
+
+  private clearCleanupTimer(id: number | null): void {
+    if (id === null) return;
+    this.pendingCleanupTimers.delete(id);
+    if (typeof window !== 'undefined') {
+      window.clearTimeout(id);
+    }
+  }
+
   public unlock(): void {
     if (this.started && this.ctx) {
       if (this.ctx.state === 'suspended') {
-        void this.ctx.resume();
+        void this.ctx.resume().catch(() => {});
       }
       return;
     }
@@ -879,11 +932,21 @@ export class SoundEngine {
     this.modeFadeGain.connect(comp);
     comp.connect(this.masterGain);
 
-    // Richer nocturnal stone-street reverb send on ALL sound effects (footsteps, bells, critters, UI)
+    // SFX wet master bus tracks sfxVolume so reverb tails honor the SFX slider smoothly
+    this.sfxWetScale = this.ctx.createGain();
+    this.sfxWetScale.gain.value = this.sfxVolume;
+    this.sfxWetScale.connect(this.reverbNode);
+
+    // Default nocturnal stone-street reverb send on ALL dry SFX (scaled by sfxGain)
+    const defaultSfxReverb = this.ctx.createGain();
+    defaultSfxReverb.gain.value = 0.34;
+    this.sfxGain.connect(defaultSfxReverb);
+    defaultSfxReverb.connect(this.reverbNode);
+
+    // Dedicated per-voice extra reverb send (exact 0.34 equivalent at default sfxVolume=0.68, scales to 0 when sfx=0)
     this.sfxReverbSend = this.ctx.createGain();
-    this.sfxReverbSend.gain.value = 0.34;
-    this.sfxGain.connect(this.sfxReverbSend);
-    this.sfxReverbSend.connect(this.reverbNode);
+    this.sfxReverbSend.gain.value = 0.50;
+    this.sfxReverbSend.connect(this.sfxWetScale);
 
     // Dedicated warm lowpass bus for our gothic environment SFX cues (clear nocturnal presence behind calm guitar)
     this.gothicSfxBus = this.ctx.createBiquadFilter();
@@ -892,19 +955,22 @@ export class SoundEngine {
     this.gothicSfxBus.Q.value = 0.55;
     this.gothicSfxBus.connect(this.sfxGain);
 
-    // Preload real NPC gibberish voice clip for per-NPC pitched speech & Thelema overlapping chorus
+    // Preload real NPC gibberish voice clip for per-NPC pitched speech, Hairy Magg's rap flow & Thelema chorus
     void this.ensureNpcGibberishBuffer();
 
     this.sfxGain.connect(this.masterGain);
     this.masterGain.connect(this.ctx.destination);
 
-    this.eerieSfx.attach(this.ctx, this.sfxGain, this.reverbNode);
+    this.eerieSfx.attach(this.ctx, this.sfxGain, this.sfxWetScale);
     this.guitarDeck.setMasterGain(0.32);
     this.guitarDeck.setOnPhraseBreak((phrasesPlayed) => this.maybeBeginSubtleMidiInterlude(phrasesPlayed));
 
     this.started = true;
     void this.preloadRealStringSamples();
     if (this.mode !== 'silent') {
+      if (!this.usesSampleDeckForMode(this.mode)) {
+        this.swellMusicGain(this.ctx.currentTime, 0.75, 1.0);
+      }
       this.startActiveMusicEngine();
     }
   }
@@ -1001,11 +1067,7 @@ export class SoundEngine {
 
     if (!this.started || !this.ctx || !this.musicGain) return;
     const now = this.ctx.currentTime;
-    const g = this.musicGain.gain;
-    const cur = Math.max(0.001, g.value);
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(cur, now);
-    g.exponentialRampToValueAtTime(0.0005, now + 2.6);
+    this.fadeMusicGainDown(now, 2.5);
 
     // Leave a calm silent breathing break (4.5-7.5s) before softly drifting back to slowed guitar
     const breakMs = 4500 + Math.round(Math.random() * 3000);
@@ -1016,17 +1078,63 @@ export class SoundEngine {
         this.swellMusicGain(this.ctx.currentTime, 2.2, 1.0);
         this.guitarDeck.start(this.ctx, this.musicGain);
       }
-    }, 2650 + breakMs);
+    }, 2550 + breakMs);
+  }
+
+  /** Smoothly fades `musicGain` from its exact live automated level down to near-zero (never clicks). */
+  private fadeMusicGainDown(fromNow: number, durationSec = 0.6): void {
+    if (!this.ctx || !this.musicGain) return;
+    const g = this.musicGain.gain;
+    const dur = Math.max(0.05, durationSec);
+    const held = this.holdAudioParam(g, fromNow, Math.max(0.0005, this.musicVolume));
+    if (held <= 0.0006) {
+      g.linearRampToValueAtTime(0.0005, fromNow + Math.min(0.06, dur));
+      return;
+    }
+    const safeStart = Math.max(0.0006, held);
+    if (held <= 0) {
+      g.setValueAtTime(safeStart, fromNow);
+    }
+    g.exponentialRampToValueAtTime(0.0005, fromNow + dur);
+  }
+
+  /**
+   * Smoothly glides `musicGain` from its CURRENT live automated value to `targetGain`
+   * without snapping down to near-zero (ideal when crossfading already-playing tracks or
+   * reversing a mid-fade transition cleanly).
+   */
+  private rampMusicGainTo(fromNow: number, targetGain: number, durationSec = 0.55): void {
+    if (!this.ctx || !this.musicGain) return;
+    const g = this.musicGain.gain;
+    const dur = Math.max(0.06, durationSec);
+    const target = Math.max(0, Math.min(1, targetGain));
+    const held = this.holdAudioParam(g, fromNow, 0.0005);
+
+    if (target <= 0.001) {
+      g.linearRampToValueAtTime(target, fromNow + dur);
+      return;
+    }
+    if (held < target * 0.15) {
+      // Coming up from silence/deep dip: gentle S-shaped exponential -> linear swell
+      const startVal = Math.max(0.0005, held);
+      if (held < 0.0005) {
+        g.setValueAtTime(startVal, fromNow);
+      }
+      const mid = Math.max(startVal * 1.4, target * 0.3);
+      g.exponentialRampToValueAtTime(Math.min(target, mid), fromNow + dur * 0.42);
+      g.linearRampToValueAtTime(target, fromNow + dur);
+    } else {
+      g.linearRampToValueAtTime(target, fromNow + dur);
+    }
   }
 
   private swellMusicGain(fromNow: number, durationSec = 1.6, scale = 1.0): void {
     if (!this.ctx || !this.musicGain) return;
-    const g = this.musicGain.gain;
     const target = this.musicVolume * scale;
-    g.cancelScheduledValues(fromNow);
+    const g = this.musicGain.gain;
+    this.holdAudioParam(g, fromNow, 0.0005);
     if (target <= 0.0015) {
-      g.setValueAtTime(0.0001, fromNow);
-      g.linearRampToValueAtTime(target, fromNow + 0.12);
+      g.linearRampToValueAtTime(target, fromNow + 0.14);
       return;
     }
     const mid = Math.max(0.002, target * 0.28);
@@ -1046,7 +1154,7 @@ export class SoundEngine {
     this.midiInterludeActive = false;
     if (!this.ctx || !this.musicGain || this.mode === 'silent') {
       this.stopSequencer();
-      this.guitarDeck.stop(0.6);
+      this.guitarDeck.stop(0.55);
       return;
     }
     if (this.usesSampleDeckForMode(this.mode)) {
@@ -1054,16 +1162,18 @@ export class SoundEngine {
       this.stopSequencer();
       this.guitarDeck.start(this.ctx, this.musicGain);
     } else {
-      this.guitarDeck.stop(0.8);
+      this.guitarDeck.stop(0.2);
       this.startSequencer();
     }
   }
 
-  private smoothCrossfadeSwitch(onAtDip: () => void): void {
+  private smoothCrossfadeSwitch(onAtDip: () => void, fadeOutSec = 0.62, fadeInSec = 0.78): void {
     if (this.modeTransitionTimer !== null) {
       window.clearTimeout(this.modeTransitionTimer);
       this.modeTransitionTimer = null;
     }
+    this.clearMidiInterludeTimer();
+    this.midiInterludeActive = false;
     this.stopSequencer();
 
     if (!this.started || !this.ctx || !this.musicGain) {
@@ -1072,24 +1182,29 @@ export class SoundEngine {
     }
 
     const now = this.ctx.currentTime;
-    const g = this.musicGain.gain;
-    const cur = Math.max(0.001, g.value);
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(cur, now);
-    g.exponentialRampToValueAtTime(0.001, now + 0.5);
+    const outDur = Math.max(0.18, fadeOutSec);
+    const inDur = Math.max(0.25, fadeInSec);
+    this.fadeMusicGainDown(now, outDur);
 
+    // If leaving a GuitarSampleDeck mode for a sequencer mode or silence, fade the deck down in lockstep
+    // so zero residual guitar audio can ever bleed back in when musicGain swells for the incoming mode!
+    if (this.guitarDeck.isRunning() && !this.usesSampleDeckForMode(this.mode)) {
+      this.guitarDeck.stop(Math.max(0.14, outDur * 0.88));
+    }
+
+    const dipDelayMs = Math.ceil((outDur + 0.03) * 1000);
     this.modeTransitionTimer = window.setTimeout(() => {
       this.modeTransitionTimer = null;
       onAtDip();
       if (this.mode !== 'silent' && this.ctx && this.musicGain) {
         const t = this.ctx.currentTime;
-        this.swellMusicGain(t, 0.5);
+        this.swellMusicGain(t, inDur, 1.0);
         this.startActiveMusicEngine();
       } else {
         this.stopSequencer();
-        this.guitarDeck.stop(0.5);
+        this.guitarDeck.stop(0.35);
       }
-    }, 510);
+    }, dipDelayMs);
   }
 
   public setMode(mode: MusicMode): void {
@@ -1103,28 +1218,42 @@ export class SoundEngine {
     this.mode = mode;
 
     if (!this.started || !this.ctx || !this.musicGain) {
+      this.clearMidiInterludeTimer();
+      this.midiInterludeActive = false;
       this.barStep = 0;
       this.chordIndex = 0;
       return;
     }
 
     const now = this.ctx.currentTime;
-    // Silky-smooth musical crossfade between tracks/scenes (never an abrupt cut, never overlapping!)
+    // Silky-smooth musical fade-in from silence (or reversing a mid-dip transition cleanly)
     if (prevMode === 'silent' && mode !== 'silent') {
+      this.clearMidiInterludeTimer();
+      this.midiInterludeActive = false;
       this.barStep = 0;
       this.chordIndex = 0;
-      this.swellMusicGain(now, 0.5);
+      this.rampMusicGainTo(now, this.musicVolume, 0.75);
       this.startActiveMusicEngine();
       return;
     }
 
-    // If both old & new mode use GuitarSampleDeck (e.g. Title -> Streets or Streets -> Indoor),
-    // keep the calm nocturnal flow without abrupt cuts or overlap!
+    // If both old & new mode use GuitarSampleDeck (e.g. Title -> Streets or Streets <-> Indoor),
+    // keep the calm nocturnal flow without abrupt cuts, dead gaps, or overlap!
     if (this.usesSampleDeckForMode(prevMode) && this.usesSampleDeckForMode(mode)) {
       if (this.midiInterludeActive) {
-        this.finishSubtleMidiInterlude();
+        // Crossfade smoothly right out of the hushed MIDI interlude into the calm guitar deck (no 7s dead gap!)
+        this.smoothCrossfadeSwitch(() => {
+          this.barStep = 0;
+          this.chordIndex = 0;
+        }, 0.65, 0.9);
+      } else if (this.midiInterludeBreakTimer !== null || !this.guitarDeck.isRunning()) {
+        this.clearMidiInterludeTimer();
+        this.stopSequencer();
+        this.rampMusicGainTo(now, this.musicVolume, 0.85);
+        this.guitarDeck.start(this.ctx, this.musicGain);
       } else {
         this.stopSequencer();
+        this.rampMusicGainTo(now, this.musicVolume, 0.55);
         this.guitarDeck.crossfadeToNext(2.4);
       }
       return;
@@ -1209,23 +1338,27 @@ export class SoundEngine {
     this.clearMidiInterludeTimer();
     this.midiInterludeActive = false;
     this.stopSequencer();
-    this.swellMusicGain(this.ctx.currentTime, 0.35, 1.0);
-    const track = this.guitarDeck.playTrackByIndex(index, 0.35, this.ctx, this.musicGain);
+    this.rampMusicGainTo(this.ctx.currentTime, this.musicVolume, 0.45);
+    const track = this.guitarDeck.playTrackByIndex(index, 0.45, this.ctx, this.musicGain);
     return track ? track.title : null;
   }
 
   private switchStreetSampleMood(dir: 'next' | 'prev'): void {
+    if (this.modeTransitionTimer !== null) {
+      window.clearTimeout(this.modeTransitionTimer);
+      this.modeTransitionTimer = null;
+    }
     this.clearMidiInterludeTimer();
     this.midiInterludeActive = false;
     this.stopSequencer();
     if (!this.ctx || !this.musicGain) return;
-    this.swellMusicGain(this.ctx.currentTime, 0.45, 1.0);
+    this.rampMusicGainTo(this.ctx.currentTime, this.musicVolume, 0.55);
     if (!this.guitarDeck.isRunning()) {
       this.guitarDeck.start(this.ctx, this.musicGain);
     } else if (dir === 'next') {
-      this.guitarDeck.crossfadeToNext(0.5);
+      this.guitarDeck.crossfadeToNext(0.85);
     } else {
-      this.guitarDeck.crossfadeToPrev(0.5);
+      this.guitarDeck.crossfadeToPrev(0.85);
     }
   }
 
@@ -1269,17 +1402,32 @@ export class SoundEngine {
   }
 
   public setVolumes(music: number, sfx: number, muted: boolean): void {
+    const wasMuted = this.muted;
     this.musicVolume = Math.max(0, Math.min(1, music));
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.muted = muted;
     if (this.ctx && this.masterGain && this.musicGain && this.sfxGain) {
       const now = this.ctx.currentTime;
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.05);
-      if (this.modeTransitionTimer === null && this.midiInterludeBreakTimer === null) {
+      this.holdAudioParam(this.masterGain.gain, now, wasMuted ? 0 : 1);
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.045);
+
+      if (this.modeTransitionTimer === null && this.midiInterludeBreakTimer === null && this.mode !== 'silent') {
         const scale = this.midiInterludeActive ? 0.52 : 1.0;
-        this.musicGain.gain.setTargetAtTime(this.musicVolume * scale, now, 0.1);
+        this.holdAudioParam(this.musicGain.gain, now, this.musicVolume * scale);
+        this.musicGain.gain.setTargetAtTime(this.musicVolume * scale, now, 0.09);
       }
-      this.sfxGain.gain.setTargetAtTime(this.sfxVolume, now, 0.05);
+
+      this.holdAudioParam(this.sfxGain.gain, now, this.sfxVolume);
+      this.sfxGain.gain.setTargetAtTime(this.sfxVolume, now, 0.045);
+      if (this.sfxWetScale) {
+        this.holdAudioParam(this.sfxWetScale.gain, now, this.sfxVolume);
+        this.sfxWetScale.gain.setTargetAtTime(this.sfxVolume, now, 0.055);
+      }
+
+      // If unmuted while inside Thelema Hall, gracefully fade in any queued acolyte chorus voices
+      if (wasMuted && !muted && this.thelemaChorusDesiredCount > 0) {
+        this.setThelemaChorusIntensity(this.thelemaChorusDesiredCount);
+      }
     }
   }
 
@@ -1291,9 +1439,18 @@ export class SoundEngine {
     this.clearMidiInterludeTimer();
     this.midiInterludeActive = false;
     this.stopSequencer();
+    this.stopNpcGibberish();
+    this.stopThelemaChorus(0.05);
+    for (const tid of this.pendingCleanupTimers) {
+      if (typeof window !== 'undefined') {
+        window.clearTimeout(tid);
+      }
+    }
+    this.pendingCleanupTimers.clear();
     this.guitarDeck.stop(0.2);
     this.guitarDeck = new GuitarSampleDeck();
     this.sfxReverbSend = null;
+    this.sfxWetScale = null;
     if (this.gothicSfxBus) {
       try {
         this.gothicSfxBus.disconnect();
@@ -1306,6 +1463,16 @@ export class SoundEngine {
     this.gothicSfxLoading.clear();
     this.gothicSfxFailed.clear();
     this.gothicSfxLastPlayed.clear();
+    this.crowCawCache.clear();
+    this.crowCawLoading.clear();
+    this.crowCawFailed.clear();
+    this.npcGibberishBuffer = null;
+    this.npcGibberishLoading = null;
+    this.loadedTimbres.clear();
+    this.sampleLoadStarted = false;
+    for (const k of Object.keys(this.realSamples) as StringTimbre[]) {
+      this.realSamples[k] = [];
+    }
     this.gothicAmbientLastPlayed = 0;
     this.activeGothicVoices = 0;
     this.eerieSfx.dispose();
@@ -1492,17 +1659,18 @@ export class SoundEngine {
 
     const gain = ctx.createGain();
     const boost = usingRealSample ? 1.55 : 1.0;
-    const peak = gainAmt * boost;
+    const peak = Math.max(0.001, gainAmt * boost);
     if (timbre === 'cello' || timbre === 'viola') {
       gain.gain.setValueAtTime(0.0001, time);
       gain.gain.linearRampToValueAtTime(peak, time + 0.45);
-      gain.gain.setValueAtTime(peak * 0.85, time + 2.1);
-      gain.gain.exponentialRampToValueAtTime(0.0005, time + 3.4);
+      gain.gain.linearRampToValueAtTime(peak * 0.85, time + 2.1);
+      gain.gain.exponentialRampToValueAtTime(0.0004, time + 3.4);
     } else {
-      gain.gain.setValueAtTime(peak, time);
+      gain.gain.setValueAtTime(0.0004, time);
+      gain.gain.linearRampToValueAtTime(peak, time + 0.006);
       if (usingRealSample) {
-        gain.gain.setValueAtTime(peak * 0.85, time + 1.6);
-        gain.gain.exponentialRampToValueAtTime(0.0008, time + 3.0);
+        gain.gain.linearRampToValueAtTime(peak * 0.85, time + 1.6);
+        gain.gain.exponentialRampToValueAtTime(0.0004, time + 3.2);
       }
     }
 
@@ -1726,7 +1894,7 @@ export class SoundEngine {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(gainAmt, time + 0.95);
-    gain.gain.setValueAtTime(gainAmt * 0.9, time + duration - 1.1);
+    gain.gain.linearRampToValueAtTime(gainAmt * 0.9, time + Math.max(1.0, duration - 1.1));
     gain.gain.exponentialRampToValueAtTime(0.0004, time + duration);
 
     filter.connect(gain);
@@ -1790,8 +1958,9 @@ export class SoundEngine {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(98, time);
     osc.frequency.exponentialRampToValueAtTime(44, time + 0.14);
-    gain.gain.setValueAtTime(gainAmt, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+    gain.gain.setValueAtTime(0.0004, time);
+    gain.gain.linearRampToValueAtTime(Math.max(0.001, gainAmt), time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0004, time + 0.24);
     osc.connect(gain);
     gain.connect(this.musicGain);
     const cleanup = this.attachVoiceCleanup(osc, [gain]);
@@ -1837,8 +2006,9 @@ export class SoundEngine {
     filter.frequency.value = 4800;
     filter.Q.value = 1.6;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(gainAmt, time);
-    gain.gain.exponentialRampToValueAtTime(0.0004, time + 0.14);
+    gain.gain.setValueAtTime(0.0004, time);
+    gain.gain.linearRampToValueAtTime(Math.max(0.001, gainAmt), time + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0003, time + 0.14);
     src.connect(filter);
     filter.connect(gain);
     gain.connect(this.musicGain);
@@ -1879,10 +2049,13 @@ export class SoundEngine {
 
   public playWetStep(): void {
     if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    const nowMs = Date.now();
+    if (nowMs - this.lastWetStepMs < 75) return;
+    this.lastWetStepMs = nowMs;
     if (!this.canPlayVoice(true)) return;
     const now = this.ctx.currentTime;
     this.stepToggle = !this.stepToggle;
-    // 12 distinct lively wading-in-water variants (wider pitch, stride weight, splash timbre, and crisp volume swing)
+    // 12 distinct gentle wading-in-water variants (subtle, varied stride weight & soft liquid splash)
     const variant = Math.floor(Math.random() * 12);
     const leftRightTilt = this.stepToggle ? 0.91 : 1.09;
     const pitchJitter = (0.76 + (variant * 0.032) + Math.random() * 0.16) * leftRightTilt;
@@ -1900,9 +2073,9 @@ export class SoundEngine {
     entryBp.Q.value = 0.9 + (variant % 4) * 0.28;
 
     const entryGain = this.ctx.createGain();
-    entryGain.gain.setValueAtTime(0.001, now);
-    entryGain.gain.linearRampToValueAtTime(0.095 * depthFactor, now + 0.045);
-    entryGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    entryGain.gain.setValueAtTime(0.0003, now);
+    entryGain.gain.linearRampToValueAtTime(0.092 * depthFactor, now + 0.045);
+    entryGain.gain.exponentialRampToValueAtTime(0.0002, now + 0.345);
 
     entrySrc.connect(entryBp);
     entryBp.connect(entryGain);
@@ -1926,9 +2099,9 @@ export class SoundEngine {
       wakeBp.Q.value = 1.25 + (variant % 3) * 0.38;
 
       const wakeGain = this.ctx.createGain();
-      wakeGain.gain.setValueAtTime(0.001, now + wakeDelay);
-      wakeGain.gain.linearRampToValueAtTime(0.052 * depthFactor, now + wakeDelay + 0.07);
-      wakeGain.gain.exponentialRampToValueAtTime(0.001, now + wakeDelay + 0.3);
+      wakeGain.gain.setValueAtTime(0.0003, now + wakeDelay);
+      wakeGain.gain.linearRampToValueAtTime(0.05 * depthFactor, now + wakeDelay + 0.07);
+      wakeGain.gain.exponentialRampToValueAtTime(0.0002, now + wakeDelay + 0.305);
 
       wakeSrc.connect(wakeBp);
       wakeBp.connect(wakeGain);
@@ -2037,15 +2210,17 @@ export class SoundEngine {
       const startAt = ctxRef.currentTime + delay;
       const [minP, maxP] = spec.pitchRange;
       const pitch = minP + Math.random() * Math.max(0.01, maxP - minP);
-      const effectiveDur = Math.max(0.3, buffer.duration / pitch);
+      const actualDur = Math.max(0.12, buffer.duration / pitch);
 
       const scale = Math.max(0.35, Math.min(1.4, options.volumeScale ?? 1.0));
       // Audible, atmospheric gothic presence inside [0.048, 0.21] so nocturnal bells, rain, wind, and chimes shine through
       const peakGain = Math.max(0.048, Math.min(0.21, spec.gain * scale * 1.55));
 
-      const fadeIn = Math.max(0.08, Math.min(spec.fadeInSec, effectiveDur * 0.4));
-      const fadeOut = Math.max(0.10, Math.min(spec.fadeOutSec, Math.max(0.10, effectiveDur - fadeIn - 0.04)));
-      const fadeOutStart = Math.max(startAt + fadeIn + 0.02, startAt + effectiveDur - fadeOut);
+      const fadeIn = Math.min(Math.max(0.08, spec.fadeInSec), actualDur * 0.4);
+      const fadeEnd = startAt + Math.max(fadeIn + 0.025, actualDur - 0.008);
+      const maxFadeOut = Math.max(0.02, fadeEnd - (startAt + fadeIn) - 0.006);
+      const fadeOut = Math.min(Math.max(0.10, spec.fadeOutSec), maxFadeOut);
+      const fadeOutStart = Math.max(startAt + fadeIn + 0.004, fadeEnd - fadeOut);
 
       const src = ctxRef.createBufferSource();
       src.buffer = buffer;
@@ -2054,8 +2229,10 @@ export class SoundEngine {
       const envGain = ctxRef.createGain();
       envGain.gain.setValueAtTime(0.0001, startAt);
       envGain.gain.linearRampToValueAtTime(peakGain, startAt + fadeIn);
-      envGain.gain.setValueAtTime(peakGain, fadeOutStart);
-      envGain.gain.exponentialRampToValueAtTime(0.0001, startAt + effectiveDur);
+      if (fadeOutStart > startAt + fadeIn + 0.005) {
+        envGain.gain.setValueAtTime(peakGain, fadeOutStart);
+      }
+      envGain.gain.exponentialRampToValueAtTime(0.0001, fadeEnd);
 
       const nodesToClean: AudioNode[] = [envGain];
       src.connect(envGain);
@@ -2390,7 +2567,7 @@ export class SoundEngine {
         g.gain.exponentialRampToValueAtTime(0.0003, now + off + 1.15);
         osc.connect(g);
         over.connect(g);
-        g.connect(this.reverbNode!);
+        g.connect(this.sfxWetScale ?? this.reverbNode!);
         let remaining = 2;
         const releaseG = (): void => {
           remaining--;
@@ -2431,7 +2608,7 @@ export class SoundEngine {
       g.gain.exponentialRampToValueAtTime(0.0003, now + 2.8);
       osc.connect(g);
       harm.connect(g);
-      g.connect(this.reverbNode);
+      g.connect(this.sfxWetScale ?? this.reverbNode);
       let remaining = 2;
       const releaseG = (): void => {
         remaining--;
@@ -2472,7 +2649,7 @@ export class SoundEngine {
         g.gain.linearRampToValueAtTime(0.024, t0 + 0.022);
         g.gain.exponentialRampToValueAtTime(0.0003, t0 + 0.12);
         drop.connect(g);
-        g.connect(this.reverbNode);
+        g.connect(this.sfxWetScale ?? this.reverbNode);
         const cleanup = this.attachVoiceCleanup(drop, [g]);
         try {
           drop.start(t0);
@@ -2496,7 +2673,7 @@ export class SoundEngine {
         g.gain.linearRampToValueAtTime(0.02, t0 + 0.05);
         g.gain.exponentialRampToValueAtTime(0.0003, t0 + 1.6);
         ch.connect(g);
-        g.connect(this.reverbNode);
+        g.connect(this.sfxWetScale ?? this.reverbNode);
         const cleanup = this.attachVoiceCleanup(ch, [g]);
         try {
           ch.start(t0);
@@ -2521,7 +2698,7 @@ export class SoundEngine {
       g.gain.exponentialRampToValueAtTime(0.0003, now + 0.42);
       cat.connect(lp);
       lp.connect(g);
-      g.connect(this.reverbNode);
+      g.connect(this.sfxWetScale ?? this.reverbNode);
       const cleanup = this.attachVoiceCleanup(cat, [lp, g]);
       try {
         cat.start(now);
@@ -2669,6 +2846,9 @@ export class SoundEngine {
 
   public playDryStep(): void {
     if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    const nowMs = Date.now();
+    if (nowMs - this.lastDryStepMs < 75) return;
+    this.lastDryStepMs = nowMs;
     if (!this.canPlayVoice(true)) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
@@ -2677,9 +2857,9 @@ export class SoundEngine {
     filter.type = 'lowpass';
     filter.frequency.value = 500 + Math.random() * 160;
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.0005, now);
+    gain.gain.setValueAtTime(0.0003, now);
     gain.gain.linearRampToValueAtTime(0.085, now + 0.022);
-    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.10);
+    gain.gain.exponentialRampToValueAtTime(0.0002, now + 0.098);
     src.connect(filter);
     filter.connect(gain);
     gain.connect(this.sfxGain);
@@ -2834,7 +3014,7 @@ export class SoundEngine {
 
     const now = this.ctx.currentTime;
     const pitch = 0.92 + Math.random() * 0.16;
-    const dur = Math.max(0.25, buffer.duration / pitch);
+    const dur = Math.max(0.12, buffer.duration / pitch);
     const peakGain = Math.max(0.08, Math.min(0.32, prox * 0.28));
 
     const src = this.ctx.createBufferSource();
@@ -2847,12 +3027,16 @@ export class SoundEngine {
     tone.Q.value = 0.6;
 
     const env = this.ctx.createGain();
-    const fadeIn = Math.min(0.03, dur * 0.12);
-    const fadeOut = Math.min(0.14, dur * 0.25);
+    const fadeIn = Math.min(0.03, dur * 0.14);
+    const fadeEnd = now + Math.max(fadeIn + 0.02, dur - 0.006);
+    const fadeOut = Math.min(0.14, Math.max(0.02, (fadeEnd - (now + fadeIn)) * 0.35));
+    const fadeOutStart = Math.max(now + fadeIn + 0.004, fadeEnd - fadeOut);
     env.gain.setValueAtTime(0.0001, now);
     env.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
-    env.gain.setValueAtTime(peakGain, Math.max(now + fadeIn + 0.02, now + dur - fadeOut));
-    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    if (fadeOutStart > now + fadeIn + 0.005) {
+      env.gain.setValueAtTime(peakGain, fadeOutStart);
+    }
+    env.gain.exponentialRampToValueAtTime(0.0001, fadeEnd);
 
     src.connect(tone);
     tone.connect(env);
@@ -3112,8 +3296,13 @@ export class SoundEngine {
   /**
    * Plays a per-NPC pitched/timed variation of `npc_gibberish.mp3` while an NPC's text
    * reveals character by character. Audible yet gentle (never loud). Never used for Coalbucket.
+   * Automatically routes Hairy Magg (`wanderer_hairy_magg`) to his signature rhythmic rap cadence.
    */
   public playNpcGibberish(speakerId: string, durationSec = 1.8): void {
+    if (speakerId === 'wanderer_hairy_magg') {
+      this.playRapGibberish(durationSec);
+      return;
+    }
     this.stopNpcGibberish();
     if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const dur = Math.max(0.28, Math.min(8.0, durationSec));
@@ -3140,11 +3329,14 @@ export class SoundEngine {
     tone.Q.value = 0.7;
 
     const gain = ctx.createGain();
-    const fadeIn = Math.min(0.045, dur * 0.18);
-    const fadeOut = Math.min(0.24, Math.max(0.11, dur * 0.34));
+    const fadeIn = Math.min(0.05, dur * 0.18);
+    const fadeOut = Math.min(0.24, Math.max(0.14, dur * 0.34));
+    const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
     gain.gain.setValueAtTime(0.0004, now);
     gain.gain.linearRampToValueAtTime(0.145, now + fadeIn);
-    gain.gain.setValueAtTime(0.145, now + Math.max(fadeIn + 0.02, dur - fadeOut));
+    if (fadeOutStart > now + fadeIn + 0.005) {
+      gain.gain.setValueAtTime(0.145, fadeOutStart);
+    }
     gain.gain.linearRampToValueAtTime(0.0001, now + dur);
 
     src.connect(tone);
@@ -3178,6 +3370,360 @@ export class SoundEngine {
   }
 
   /**
+   * Plays Hairy Magg's unmistakable, charismatic boom-bap freestyle rap gibberish:
+   * steady 92-96 BPM 16th-note pocket with syncopated hip-hop flow patterns,
+   * natural bar-end breath pauses, rhythmically gated & inflected vocal bursts,
+   * a subtle warm chest/head-nod pulse, and street-corner reverb.
+   */
+  public playRapGibberish(durationSec = 1.85): void {
+    this.stopNpcGibberish();
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const dur = Math.max(0.35, Math.min(8.5, durationSec));
+
+    if (!this.npcGibberishBuffer) {
+      void this.ensureNpcGibberishBuffer();
+    }
+
+    // Silky master envelope with warm street-corner reverb send (~0.38)
+    const masterGain = ctx.createGain();
+    const fadeIn = Math.min(0.05, dur * 0.14);
+    const fadeOut = Math.min(0.24, Math.max(0.16, dur * 0.28));
+    const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
+    masterGain.gain.setValueAtTime(0.0004, now);
+    masterGain.gain.linearRampToValueAtTime(0.158, now + fadeIn);
+    if (fadeOutStart > now + fadeIn + 0.005) {
+      masterGain.gain.setValueAtTime(0.158, fadeOutStart);
+    }
+    masterGain.gain.linearRampToValueAtTime(0.0001, now + dur);
+    masterGain.connect(this.sfxGain);
+
+    const extraNodes: AudioNode[] = [masterGain];
+    const sources: AudioScheduledSourceNode[] = [];
+
+    if (this.sfxReverbSend) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.38, now);
+      masterGain.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      extraNodes.push(wet);
+    }
+
+    // Boom-bap tempo (92-96 BPM -> 16th-note grid ~156-163ms) + subtle pocket swing
+    const bpm = 92 + Math.random() * 4;
+    const sixteenth = 60 / bpm / 4;
+    const swingOffset = 0.011;
+
+    // 4 rotating 16-step hip-hop cadence patterns (0 = rest/breath, 1 = pocket syllable, 2 = accented rhyme hit)
+    const patterns: readonly (readonly number[])[] = [
+      // Classic 1-e-&-a, 2-&-a, 3-e-&, 4-a with natural bar-end breath pause
+      [2, 1, 1, 1, 2, 0, 1, 1, 2, 1, 1, 0, 2, 0, 1, 0],
+      // Syncopated street-corner bounce with punchline drop & breath
+      [2, 0, 1, 1, 2, 1, 1, 0, 1, 1, 2, 1, 2, 1, 0, 0],
+      // Brisk internal-rhyme flow + breath before next bar
+      [1, 1, 2, 1, 2, 0, 1, 1, 1, 2, 1, 1, 2, 0, 0, 0],
+      // Laid-back Toronto freestyle cadence + pickup into beat 1
+      [2, 1, 0, 1, 2, 1, 1, 1, 0, 1, 2, 1, 2, 0, 1, 0]
+    ];
+    const startPatternIdx = Math.floor(Math.random() * patterns.length);
+
+    const hasSample = this.npcGibberishBuffer !== null;
+
+    // Layer 1: Rhythmically chopped/gated `npc_gibberish.mp3` with dynamic vocal-tract formant shaping
+    let sampleSrc: AudioBufferSourceNode | null = null;
+    let sampleFormant: BiquadFilterNode | null = null;
+    let sampleGate: GainNode | null = null;
+    if (this.npcGibberishBuffer) {
+      const buf = this.npcGibberishBuffer;
+      sampleSrc = ctx.createBufferSource();
+      sampleSrc.buffer = buf;
+      sampleSrc.loop = true;
+      sampleSrc.playbackRate.setValueAtTime(1.06, now);
+
+      sampleFormant = ctx.createBiquadFilter();
+      sampleFormant.type = 'peaking';
+      sampleFormant.frequency.setValueAtTime(860, now);
+      sampleFormant.Q.setValueAtTime(2.3, now);
+      sampleFormant.gain.setValueAtTime(4.5, now);
+
+      const sampleTone = ctx.createBiquadFilter();
+      sampleTone.type = 'lowpass';
+      sampleTone.frequency.setValueAtTime(3400, now);
+      sampleTone.Q.setValueAtTime(0.65, now);
+
+      sampleGate = ctx.createGain();
+      sampleGate.gain.setValueAtTime(0.0005, now);
+
+      sampleSrc.connect(sampleFormant);
+      sampleFormant.connect(sampleTone);
+      sampleTone.connect(sampleGate);
+      sampleGate.connect(masterGain);
+
+      extraNodes.push(sampleFormant, sampleTone, sampleGate);
+      sources.push(sampleSrc);
+    }
+
+    // Layer 2: Rhythmic vocal-tract dual-formant cadence synth (adds unmistakable spoken pitch inflection
+    // beneath the sample, and seamlessly carries the full rap cadence if sample is still loading)
+    const vocalOsc = ctx.createOscillator();
+    vocalOsc.type = 'sawtooth';
+    const chestOsc = ctx.createOscillator();
+    chestOsc.type = 'triangle';
+
+    const chestMix = ctx.createGain();
+    chestMix.gain.setValueAtTime(0.45, now);
+    const sylGate = ctx.createGain();
+    sylGate.gain.setValueAtTime(0.0005, now);
+
+    const formant1 = ctx.createBiquadFilter();
+    formant1.type = 'bandpass';
+    formant1.frequency.setValueAtTime(540, now);
+    formant1.Q.setValueAtTime(2.8, now);
+
+    const formant2 = ctx.createBiquadFilter();
+    formant2.type = 'bandpass';
+    formant2.frequency.setValueAtTime(1320, now);
+    formant2.Q.setValueAtTime(3.3, now);
+
+    const f1Gain = ctx.createGain();
+    f1Gain.gain.setValueAtTime(0.85, now);
+    const f2Gain = ctx.createGain();
+    f2Gain.gain.setValueAtTime(0.52, now);
+
+    const vocalWarmth = ctx.createBiquadFilter();
+    vocalWarmth.type = 'lowpass';
+    vocalWarmth.frequency.setValueAtTime(2450, now);
+    vocalWarmth.Q.setValueAtTime(0.65, now);
+
+    const synthLevel = ctx.createGain();
+    synthLevel.gain.setValueAtTime(hasSample ? 0.32 : 0.92, now);
+
+    vocalOsc.connect(sylGate);
+    chestOsc.connect(chestMix);
+    chestMix.connect(sylGate);
+    sylGate.connect(formant1);
+    sylGate.connect(formant2);
+    formant1.connect(f1Gain);
+    formant2.connect(f2Gain);
+    f1Gain.connect(vocalWarmth);
+    f2Gain.connect(vocalWarmth);
+    vocalWarmth.connect(synthLevel);
+    synthLevel.connect(masterGain);
+
+    extraNodes.push(chestMix, sylGate, formant1, formant2, f1Gain, f2Gain, vocalWarmth, synthLevel);
+    sources.push(vocalOsc, chestOsc);
+
+    // Layer 3: Super subtle warm low-end chest / head-nod boom-bap pulse on beats 1 & 3 (+ syncopated pickup)
+    const pulseOsc = ctx.createOscillator();
+    pulseOsc.type = 'sine';
+    pulseOsc.frequency.setValueAtTime(64, now);
+    const pulseGain = ctx.createGain();
+    pulseGain.gain.setValueAtTime(0.0004, now);
+    pulseOsc.connect(pulseGain);
+    pulseGain.connect(masterGain);
+    extraNodes.push(pulseGain);
+    sources.push(pulseOsc);
+
+    // Whisper-soft rhythmic consonant / backbeat breath accent on beats 2 & 4
+    let breathSrc: AudioBufferSourceNode | null = null;
+    let breathGate: GainNode | null = null;
+    if (this.noiseBuffer) {
+      breathSrc = ctx.createBufferSource();
+      breathSrc.buffer = this.noiseBuffer;
+      breathSrc.loop = true;
+      const breathBp = ctx.createBiquadFilter();
+      breathBp.type = 'bandpass';
+      breathBp.frequency.setValueAtTime(1850, now);
+      breathBp.Q.setValueAtTime(1.5, now);
+      breathGate = ctx.createGain();
+      breathGate.gain.setValueAtTime(0.0003, now);
+      breathSrc.connect(breathBp);
+      breathBp.connect(breathGate);
+      breathGate.connect(masterGain);
+      extraNodes.push(breathBp, breathGate);
+      sources.push(breathSrc);
+    }
+
+    // Charismatic spoken-rap vowel & baritone-tenor cadence tables
+    const rapPitches = [156, 164, 150, 172, 144, 160, 168, 138, 158, 166, 148, 134];
+    const vowelF1 = [520, 680, 440, 740, 580, 410, 640, 490];
+    const vowelF2 = [1260, 1620, 1080, 1740, 1380, 1020, 1520, 1180];
+    const samplePeaks = [720, 1040, 820, 1320, 900, 1180, 680, 1420];
+    const seed = Math.floor(Math.random() * rapPitches.length);
+
+    // Schedule the entire utterance onto the tight 16th-note boom-bap cadence grid
+    const totalSteps = Math.max(2, Math.floor((dur - 0.04) / sixteenth));
+    for (let step = 0; step < totalSteps; step++) {
+      const barIdx = Math.floor(step / 16);
+      const stepInBar = step % 16;
+      const pattern = patterns[(startPatternIdx + barIdx) % patterns.length];
+      const hit = pattern[stepInBar];
+      const t = now + 0.012 + step * sixteenth + (step % 2 === 1 ? swingOffset : 0);
+      if (t >= now + dur - 0.03) break;
+
+      // Subtle warm low-end head-nod pulse on beat 1, beat 3, and syncopated "3-&"
+      if (stepInBar === 0 || stepInBar === 8 || stepInBar === 10) {
+        const thumpPeak = stepInBar === 0 ? 0.21 : stepInBar === 8 ? 0.17 : 0.11;
+        pulseOsc.frequency.setValueAtTime(84, t);
+        pulseOsc.frequency.exponentialRampToValueAtTime(47, t + 0.088);
+        pulseGain.gain.setValueAtTime(0.0004, t);
+        pulseGain.gain.linearRampToValueAtTime(thumpPeak, t + 0.01);
+        pulseGain.gain.exponentialRampToValueAtTime(0.0004, t + 0.115);
+      }
+
+      // Whisper-soft rhythmic breath/consonant snap on backbeats 2 & 4
+      if (breathGate && (stepInBar === 4 || stepInBar === 12)) {
+        breathGate.gain.setValueAtTime(0.0003, t);
+        breathGate.gain.linearRampToValueAtTime(0.085, t + 0.008);
+        breathGate.gain.exponentialRampToValueAtTime(0.0003, t + 0.052);
+      }
+
+      if (hit === 0) {
+        // Natural breath / rhythmic rest pocket
+        if (sampleGate) {
+          sampleGate.gain.setTargetAtTime(0.004, t, 0.016);
+        }
+        sylGate.gain.setTargetAtTime(0.0005, t, 0.014);
+        continue;
+      }
+
+      const isAccent = hit >= 2;
+      const isRhymeLanding = stepInBar === 4 || stepInBar === 12;
+      const sylDur = Math.min(sixteenth * (isAccent ? 0.84 : 0.72), Math.max(0.04, now + dur - t - 0.015));
+      const att = Math.min(0.014, sylDur * 0.25);
+
+      // Rhythmic pitch inflection: energetic forward setups, confident drop on beat-2/4 rhyme hits
+      const baseHz =
+        rapPitches[(step + seed) % rapPitches.length] *
+        (isRhymeLanding ? 0.91 : isAccent ? 1.05 : 1.0) *
+        (0.98 + Math.random() * 0.04);
+      const endHz = baseHz * (isRhymeLanding ? 0.88 : isAccent ? 0.96 : 1.04);
+      const f1 = vowelF1[(step + seed) % vowelF1.length];
+      const f2 = vowelF2[(step + seed) % vowelF2.length];
+
+      vocalOsc.frequency.setValueAtTime(baseHz, t);
+      vocalOsc.frequency.linearRampToValueAtTime(endHz, t + sylDur);
+      chestOsc.frequency.setValueAtTime(baseHz * 0.5, t);
+      chestOsc.frequency.linearRampToValueAtTime(endHz * 0.5, t + sylDur);
+      formant1.frequency.setValueAtTime(f1, t);
+      formant2.frequency.setValueAtTime(f2, t);
+
+      const synthPeak = isAccent ? 0.95 : 0.68;
+      sylGate.gain.setValueAtTime(0.0005, t);
+      sylGate.gain.linearRampToValueAtTime(synthPeak, t + att);
+      sylGate.gain.exponentialRampToValueAtTime(0.0008, t + sylDur);
+
+      if (sampleSrc && sampleFormant && sampleGate) {
+        const rateTarget = Math.max(
+          0.92,
+          Math.min(1.18, (isRhymeLanding ? 0.99 : isAccent ? 1.11 : 1.05) + (Math.random() - 0.5) * 0.04)
+        );
+        sampleSrc.playbackRate.setValueAtTime(rateTarget, t);
+        sampleFormant.frequency.setValueAtTime(samplePeaks[(step + seed) % samplePeaks.length], t);
+        const samplePeak = isAccent ? 1.0 : 0.72;
+        sampleGate.gain.setValueAtTime(0.006, t);
+        sampleGate.gain.linearRampToValueAtTime(samplePeak, t + att);
+        sampleGate.gain.setValueAtTime(samplePeak * 0.92, t + Math.max(att + 0.006, sylDur * 0.65));
+        sampleGate.gain.linearRampToValueAtTime(0.006, t + sylDur);
+      }
+    }
+
+    let cleaned = false;
+    const cleanup = (): void => {
+      if (cleaned) return;
+      cleaned = true;
+      for (const n of extraNodes) {
+        try {
+          n.disconnect();
+        } catch {
+          // ignore
+        }
+      }
+      for (const s of sources) {
+        try {
+          s.disconnect();
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    const stopAt = now + dur + 0.04;
+    const endTimer = this.scheduleCleanupTimer(() => {
+      if (this.activeRapVoice?.masterGain === masterGain) {
+        this.activeRapVoice = null;
+        cleanup();
+      }
+    }, Math.round((dur + 0.16) * 1000));
+
+    this.activeRapVoice = {
+      sources,
+      masterGain,
+      cleanup,
+      endTimer
+    };
+
+    try {
+      if (sampleSrc && this.npcGibberishBuffer) {
+        const maxOff = Math.max(0, this.npcGibberishBuffer.duration - 0.35);
+        const off = maxOff > 0.1 ? Math.random() * maxOff : 0;
+        sampleSrc.start(now, off);
+        sampleSrc.stop(stopAt);
+      }
+      if (breathSrc) {
+        breathSrc.start(now, Math.random() * 0.8);
+        breathSrc.stop(stopAt);
+      }
+      vocalOsc.start(now);
+      chestOsc.start(now);
+      pulseOsc.start(now);
+      vocalOsc.stop(stopAt);
+      chestOsc.stop(stopAt);
+      pulseOsc.stop(stopAt);
+    } catch {
+      this.clearCleanupTimer(endTimer);
+      this.activeRapVoice = null;
+      cleanup();
+    }
+  }
+
+  public stopRapGibberish(): void {
+    const cur = this.activeRapVoice;
+    if (!cur) return;
+    this.activeRapVoice = null;
+    this.clearCleanupTimer(cur.endTimer);
+    if (this.ctx && this.ctx.state === 'running') {
+      const now = this.ctx.currentTime;
+      const releaseSec = 0.18;
+      try {
+        this.holdAudioParam(cur.masterGain.gain, now, 0.15);
+        cur.masterGain.gain.linearRampToValueAtTime(0.0001, now + releaseSec);
+        for (const src of cur.sources) {
+          try {
+            src.stop(now + releaseSec + 0.03);
+          } catch {
+            // already stopped
+          }
+        }
+        this.scheduleCleanupTimer(() => cur.cleanup(), Math.round((releaseSec + 0.16) * 1000));
+      } catch {
+        cur.cleanup();
+      }
+    } else {
+      for (const src of cur.sources) {
+        try {
+          src.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      cur.cleanup();
+    }
+  }
+
+  /**
    * Plays Dillon's own unmistakable, calm, bookish baritone reed-formant gibberish
    * whenever Dillon speaks or murmurs aloud himself — completely distinct in timbre,
    * rhythm, and warmth from the NPCs' `npc_gibberish.mp3` chatter.
@@ -3191,10 +3737,13 @@ export class SoundEngine {
 
     const masterGain = ctx.createGain();
     const fadeIn = Math.min(0.05, dur * 0.16);
-    const fadeOut = Math.min(0.22, Math.max(0.11, dur * 0.32));
+    const fadeOut = Math.min(0.22, Math.max(0.14, dur * 0.32));
+    const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
     masterGain.gain.setValueAtTime(0.0004, now);
     masterGain.gain.linearRampToValueAtTime(0.115, now + fadeIn);
-    masterGain.gain.setValueAtTime(0.115, now + Math.max(fadeIn + 0.02, dur - fadeOut));
+    if (fadeOutStart > now + fadeIn + 0.005) {
+      masterGain.gain.setValueAtTime(0.115, fadeOutStart);
+    }
     masterGain.gain.linearRampToValueAtTime(0.0001, now + dur);
 
     // Warm low-mid vocal tract shaping (soft woodwind/hum character — never harsh or squeaky)
@@ -3283,7 +3832,10 @@ export class SoundEngine {
       step++;
     }
 
+    let cleaned = false;
     const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
       for (const n of extraNodes) {
         try {
           n.disconnect();
@@ -3300,15 +3852,12 @@ export class SoundEngine {
     };
 
     const stopAt = now + dur + 0.04;
-    const endTimer =
-      typeof window !== 'undefined'
-        ? window.setTimeout(() => {
-            if (this.activeDillonVoice?.masterGain === masterGain) {
-              this.activeDillonVoice = null;
-              cleanup();
-            }
-          }, Math.round((dur + 0.14) * 1000))
-        : null;
+    const endTimer = this.scheduleCleanupTimer(() => {
+      if (this.activeDillonVoice?.masterGain === masterGain) {
+        this.activeDillonVoice = null;
+        cleanup();
+      }
+    }, Math.round((dur + 0.14) * 1000));
 
     this.activeDillonVoice = {
       oscs: [voiceOsc, subOsc],
@@ -3323,7 +3872,7 @@ export class SoundEngine {
       voiceOsc.stop(stopAt);
       subOsc.stop(stopAt);
     } catch {
-      if (endTimer !== null && typeof window !== 'undefined') window.clearTimeout(endTimer);
+      this.clearCleanupTimer(endTimer);
       this.activeDillonVoice = null;
       cleanup();
     }
@@ -3333,21 +3882,13 @@ export class SoundEngine {
     const cur = this.activeDillonVoice;
     if (!cur) return;
     this.activeDillonVoice = null;
-    if (cur.endTimer !== null && typeof window !== 'undefined') {
-      window.clearTimeout(cur.endTimer);
-    }
+    this.clearCleanupTimer(cur.endTimer);
     if (this.ctx && this.ctx.state === 'running') {
       const now = this.ctx.currentTime;
       const releaseSec = 0.18;
       try {
-        const gParam = cur.masterGain.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
-        if (typeof gParam.cancelAndHoldAtTime === 'function') {
-          gParam.cancelAndHoldAtTime(now);
-        } else {
-          gParam.cancelScheduledValues(now);
-          gParam.setValueAtTime(Math.max(0.0005, gParam.value || 0.11), now);
-        }
-        gParam.linearRampToValueAtTime(0.0001, now + releaseSec);
+        this.holdAudioParam(cur.masterGain.gain, now, 0.11);
+        cur.masterGain.gain.linearRampToValueAtTime(0.0001, now + releaseSec);
         for (const osc of cur.oscs) {
           try {
             osc.stop(now + releaseSec + 0.03);
@@ -3355,11 +3896,7 @@ export class SoundEngine {
             // already stopped
           }
         }
-        if (typeof window !== 'undefined') {
-          window.setTimeout(() => cur.cleanup(), Math.round((releaseSec + 0.16) * 1000));
-        } else {
-          cur.cleanup();
-        }
+        this.scheduleCleanupTimer(() => cur.cleanup(), Math.round((releaseSec + 0.16) * 1000));
       } catch {
         cur.cleanup();
       }
@@ -3377,6 +3914,7 @@ export class SoundEngine {
 
   public stopNpcGibberish(): void {
     this.stopDillonGibberish();
+    this.stopRapGibberish();
     const cur = this.activeNpcVoice;
     if (!cur) return;
     this.activeNpcVoice = null;
@@ -3384,14 +3922,8 @@ export class SoundEngine {
       const now = this.ctx.currentTime;
       const releaseSec = 0.19;
       try {
-        const gParam = cur.gain.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
-        if (typeof gParam.cancelAndHoldAtTime === 'function') {
-          gParam.cancelAndHoldAtTime(now);
-        } else {
-          gParam.cancelScheduledValues(now);
-          gParam.setValueAtTime(Math.max(0.0005, gParam.value || 0.14), now);
-        }
-        gParam.linearRampToValueAtTime(0.0001, now + releaseSec);
+        this.holdAudioParam(cur.gain.gain, now, 0.14);
+        cur.gain.gain.linearRampToValueAtTime(0.0001, now + releaseSec);
         cur.src.stop(now + releaseSec + 0.03);
       } catch {
         cur.cleanup();
@@ -3409,7 +3941,8 @@ export class SoundEngine {
   /**
    * Scales the overlapping, reverberant multi-acolyte gibberish chorus inside the
    * 3D Toronno Thelema Meetup Hall. Each of the 8 acolytes speaks in their own
-   * distinctive lower/higher/slower/faster pitch simultaneously and never stops until exit.
+   * distinctive lower/higher/slower/faster pitch simultaneously and smoothly fades
+   * voices in or out as intensity changes.
    */
   public setThelemaChorusIntensity(activeAcolyteCount: number): void {
     const target = Math.max(0, Math.min(8, Math.floor(activeAcolyteCount)));
@@ -3425,6 +3958,22 @@ export class SoundEngine {
     }
     const ctx = this.ctx;
     const now = ctx.currentTime;
+
+    // Smoothly fade out any excess acolyte voices when intensity scales down
+    const excess = this.thelemaChorusVoices.filter((v) => v.acolyteIdx >= target);
+    if (excess.length > 0) {
+      this.thelemaChorusVoices = this.thelemaChorusVoices.filter((v) => v.acolyteIdx < target);
+      for (const v of excess) {
+        try {
+          this.holdAudioParam(v.gain.gain, now, 0.05);
+          v.gain.gain.linearRampToValueAtTime(0.0001, now + 0.42);
+          v.src.stop(now + 0.48);
+        } catch {
+          v.cleanup();
+        }
+      }
+    }
+
     const buf = this.npcGibberishBuffer;
     // 8 distinctive acolyte vocal timbres (Darron..Dyrron: mix of low/slow, mid, high/quick)
     const acolyteVoices: { rate: number; filterHz: number; gain: number }[] = [
@@ -3438,6 +3987,7 @@ export class SoundEngine {
       { rate: 1.12, filterHz: 3350, gain: 0.058 }  // Dyrron (chirpy overlapping)
     ];
 
+    const wetDest = this.sfxWetScale ?? this.reverbNode;
     for (let idx = 0; idx < target; idx++) {
       if (this.thelemaChorusVoices.some((v) => v.acolyteIdx === idx)) continue;
       const spec = acolyteVoices[idx % acolyteVoices.length];
@@ -3456,14 +4006,14 @@ export class SoundEngine {
       gain.gain.linearRampToValueAtTime(spec.gain, now + 0.55);
 
       const reverbSend = ctx.createGain();
-      reverbSend.gain.setValueAtTime(0.58, now);
+      reverbSend.gain.setValueAtTime(0.68, now);
 
       src.connect(filter);
       filter.connect(gain);
       gain.connect(this.sfxGain);
-      if (this.reverbNode) {
+      if (wetDest) {
         gain.connect(reverbSend);
-        reverbSend.connect(this.reverbNode);
+        reverbSend.connect(wetDest);
       }
 
       const cleanup = this.attachVoiceCleanup(src, [filter, gain, reverbSend], () => {
@@ -3492,9 +4042,9 @@ export class SoundEngine {
     for (const v of voices) {
       if (ctx && ctx.state === 'running') {
         try {
-          v.gain.gain.cancelScheduledValues(now);
-          v.gain.gain.setTargetAtTime(0.0001, now, fade * 0.28);
-          v.src.stop(now + fade + 0.08);
+          this.holdAudioParam(v.gain.gain, now, 0.05);
+          v.gain.gain.linearRampToValueAtTime(0.0001, now + fade);
+          v.src.stop(now + fade + 0.06);
         } catch {
           v.cleanup();
         }
@@ -3544,7 +4094,15 @@ export class SoundEngine {
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(this.sfxGain);
-      const cleanup = this.attachVoiceCleanup(osc, [filter, gain]);
+      const nodes: AudioNode[] = [filter, gain];
+      if (this.sfxReverbSend) {
+        const wet = ctx.createGain();
+        wet.gain.setValueAtTime(0.34, t);
+        gain.connect(wet);
+        wet.connect(this.sfxReverbSend);
+        nodes.push(wet);
+      }
+      const cleanup = this.attachVoiceCleanup(osc, nodes);
       try {
         osc.start(t);
         osc.stop(t + dur + 0.02);

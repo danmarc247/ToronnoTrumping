@@ -99,6 +99,8 @@ export interface PbrMaterialOptions {
 const sharedLoader = new THREE.TextureLoader();
 sharedLoader.setCrossOrigin('anonymous');
 const textureCache = new Map<string, THREE.Texture>();
+const baseTextureByUrl = new Map<string, THREE.Texture>();
+const pendingUrlCallbacks = new Map<string, Array<(baseTex: THREE.Texture) => void>>();
 const normalCanvasCache = new Map<string, HTMLCanvasElement>();
 const albedoCanvasCache = new Map<string, HTMLCanvasElement>();
 const roughnessCanvasCache = new Map<string, HTMLCanvasElement>();
@@ -793,17 +795,52 @@ function loadCachedTexture(
     onReady(cached);
     return;
   }
+
+  const finalizeVariant = (baseTex: THREE.Texture): void => {
+    const existingVariant = textureCache.get(key);
+    if (existingVariant) {
+      onReady(existingVariant);
+      return;
+    }
+    // Share the decoded GPU image source across all repeat variants (1 fetch + 1 image decode per URL!)
+    const variant = baseTex.clone();
+    variant.source = baseTex.source;
+    configurePbrTexture(variant, repeatX, repeatY, isColor);
+    variant.needsUpdate = true;
+    textureCache.set(key, variant);
+    onReady(variant);
+  };
+
   const resolvedUrl = resolveAssetUrl(url);
+  const existingBase = baseTextureByUrl.get(resolvedUrl);
+  if (existingBase) {
+    finalizeVariant(existingBase);
+    return;
+  }
+
+  const waiting = pendingUrlCallbacks.get(resolvedUrl);
+  if (waiting) {
+    waiting.push(finalizeVariant);
+    return;
+  }
+
+  const callbacks: Array<(baseTex: THREE.Texture) => void> = [finalizeVariant];
+  pendingUrlCallbacks.set(resolvedUrl, callbacks);
+
   sharedLoader.load(
     resolvedUrl,
     (tex) => {
-      configurePbrTexture(tex, repeatX, repeatY, isColor);
-      tex.needsUpdate = true;
-      textureCache.set(key, tex);
-      onReady(tex);
+      configurePbrTexture(tex, 1, 1, isColor);
+      baseTextureByUrl.set(resolvedUrl, tex);
+      pendingUrlCallbacks.delete(resolvedUrl);
+      for (let i = 0; i < callbacks.length; i++) {
+        callbacks[i](tex);
+      }
     },
     undefined,
-    () => {}
+    () => {
+      pendingUrlCallbacks.delete(resolvedUrl);
+    }
   );
 }
 
@@ -916,7 +953,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
         loadCachedTexture(localPbrPack.normal, opts.repeatX, opts.repeatY, false, (tex) => {
           const hadNormal = mat.normalMap !== null;
           mat.normalMap = tex;
-          mat.normalScale = new THREE.Vector2(scale, scale);
+          mat.normalScale.set(scale, scale);
           if (!hadNormal) mat.needsUpdate = true;
         });
         loadCachedTexture(localPbrPack.roughness, opts.repeatX, opts.repeatY, false, (tex) => {
@@ -944,7 +981,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
           loadCachedTexture(`${base}_NormalGL.jpg`, opts.repeatX, opts.repeatY, false, (tex) => {
             const hadNormal = mat.normalMap !== null;
             mat.normalMap = tex;
-            mat.normalScale = new THREE.Vector2(scale, scale);
+            mat.normalScale.set(scale, scale);
             if (!hadNormal) mat.needsUpdate = true;
           });
         }

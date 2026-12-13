@@ -122,13 +122,37 @@ export class EerieSfxBank {
   private readonly failedClips = new Set<string>();
   private readonly shuffleBags = new Map<EerieSfxCategory, number[]>();
   private readonly lastIndexByCategory = new Map<EerieSfxCategory, number>();
+  private readonly lastCategoryPlayMs = new Map<EerieSfxCategory, number>();
+  private readonly activeSources = new Set<{
+    source: AudioBufferSourceNode;
+    gain: GainNode;
+    cleanup: () => void;
+  }>();
   private activeVoices = 0;
   private readonly maxConcurrentVoices = 4;
+  private readonly minCategoryIntervalMs = 140;
   private disposed = false;
 
   constructor(baseBusGain = 0.14, basePath = './sfx/eerie') {
     this.baseBusGain = Math.max(0.06, Math.min(0.24, baseBusGain));
     this.basePath = basePath.replace(/\/+$/, '');
+  }
+
+  private holdParam(param: AudioParam, now: number, fallback = 0.0001): number {
+    const ext = param as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+    const current = Number.isFinite(param.value) ? param.value : fallback;
+    try {
+      if (typeof ext.cancelAndHoldAtTime === 'function') {
+        ext.cancelAndHoldAtTime(now);
+      } else {
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(current, now);
+      }
+    } catch {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(current, now);
+    }
+    return current;
   }
 
   public attach(ctx: AudioContext, sfxDestination: AudioNode, reverbSend?: AudioNode | null): void {
@@ -139,20 +163,20 @@ export class EerieSfxBank {
     this.ctx = ctx;
 
     const bus = ctx.createGain();
-    bus.gain.value = this.baseBusGain;
+    bus.gain.setValueAtTime(this.baseBusGain, ctx.currentTime);
 
     // Gentle gothic warmth: roll off harsh upper frequencies so eerie SFX sit softly behind guitars
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 3600;
-    lp.Q.value = 0.65;
+    lp.frequency.setValueAtTime(3600, ctx.currentTime);
+    lp.Q.setValueAtTime(0.65, ctx.currentTime);
 
     bus.connect(lp);
     lp.connect(sfxDestination);
 
     if (reverbSend) {
       const wetSend = ctx.createGain();
-      wetSend.gain.value = 0.22;
+      wetSend.gain.setValueAtTime(0.28, ctx.currentTime);
       lp.connect(wetSend);
       wetSend.connect(reverbSend);
       this.wetSend = wetSend;
@@ -165,7 +189,9 @@ export class EerieSfxBank {
   public setBusGainScale(scale: number): void {
     if (!this.ctx || !this.busGain) return;
     const clamped = Math.max(0.05, Math.min(1.5, scale));
-    this.busGain.gain.setTargetAtTime(this.baseBusGain * clamped, this.ctx.currentTime, 0.08);
+    const now = this.ctx.currentTime;
+    this.holdParam(this.busGain.gain, now, this.baseBusGain);
+    this.busGain.gain.setTargetAtTime(this.baseBusGain * clamped, now, 0.08);
   }
 
   public getTotalClipCount(): number {
@@ -188,6 +214,11 @@ export class EerieSfxBank {
     if (this.ctx.state !== 'running') return;
     if (this.activeVoices >= this.maxConcurrentVoices) return;
 
+    const nowMs = Date.now();
+    const lastMs = this.lastCategoryPlayMs.get(category) ?? 0;
+    if (nowMs - lastMs < this.minCategoryIntervalMs) return;
+    this.lastCategoryPlayMs.set(category, nowMs);
+
     const clips = EERIE_SFX_CATALOG[category];
     if (!clips || clips.length === 0) return;
 
@@ -207,13 +238,43 @@ export class EerieSfxBank {
     }
   }
 
+  public stopAll(fadeSec = 0.22): void {
+    if (this.activeSources.size === 0) return;
+    const entries = [...this.activeSources];
+    this.activeSources.clear();
+    const ctx = this.ctx;
+    const fade = Math.max(0.05, fadeSec);
+    for (const entry of entries) {
+      if (ctx && ctx.state === 'running') {
+        const now = ctx.currentTime;
+        try {
+          this.holdParam(entry.gain.gain, now, 0.05);
+          entry.gain.gain.linearRampToValueAtTime(0.0001, now + fade);
+          entry.source.stop(now + fade + 0.025);
+        } catch {
+          entry.cleanup();
+        }
+      } else {
+        try {
+          entry.source.stop();
+        } catch {
+          // Already stopped
+        }
+        entry.cleanup();
+      }
+    }
+  }
+
   public dispose(): void {
     this.disposed = true;
+    this.stopAll(0.06);
     this.detachBus();
     this.bufferCache.clear();
     this.pendingLoads.clear();
+    this.failedClips.clear();
     this.shuffleBags.clear();
     this.lastIndexByCategory.clear();
+    this.lastCategoryPlayMs.clear();
     this.activeVoices = 0;
     this.ctx = null;
   }
@@ -313,8 +374,10 @@ export class EerieSfxBank {
   }
 
   private async loadAndPlayClip(clip: EerieClipSpec, options: EeriePlayOptions): Promise<void> {
+    const ctxRef = this.ctx;
+    if (!ctxRef) return;
     const buffer = await this.loadClipBuffer(clip);
-    if (!buffer || this.disposed || !this.ctx || !this.busGain) return;
+    if (!buffer || this.disposed || !this.ctx || this.ctx !== ctxRef || !this.busGain) return;
     if (this.ctx.state !== 'running') return;
     if (this.activeVoices >= this.maxConcurrentVoices) return;
 
@@ -324,18 +387,20 @@ export class EerieSfxBank {
 
     const [minPitch, maxPitch] = options.pitchRange ?? [0.93, 1.07];
     const pitch = minPitch + Math.random() * Math.max(0.01, maxPitch - minPitch);
-    const effectiveDur = Math.max(0.25, buffer.duration / pitch);
+    const actualDur = Math.max(0.09, buffer.duration / pitch);
 
     const clipGain = clip.gain ?? 0.72;
     const scale = Math.max(0.05, Math.min(1.25, options.volumeScale ?? 1));
     const peakGain = Math.max(0.002, Math.min(1.0, clipGain * scale));
 
-    // Always fade in smoothly (>= 0.08s) and fade out softly for zero harsh clicks or sudden blasts
+    // Always fade in smoothly and reach near-zero slightly before EOF for zero clicks or cutoffs
     const rawFadeIn = options.fadeInSec ?? clip.fadeInSec ?? 0.14;
-    const fadeIn = Math.max(0.08, Math.min(rawFadeIn, effectiveDur * 0.38));
+    const fadeIn = Math.min(Math.max(0.08, rawFadeIn), actualDur * 0.38);
     const rawFadeOut = options.fadeOutSec ?? clip.fadeOutSec ?? 0.45;
-    const fadeOut = Math.max(0.08, Math.min(rawFadeOut, Math.max(0.08, effectiveDur - fadeIn - 0.03)));
-    const fadeOutStart = Math.max(startAt + fadeIn + 0.02, startAt + effectiveDur - fadeOut);
+    const fadeEnd = startAt + Math.max(fadeIn + 0.025, actualDur - 0.006);
+    const maxFadeOut = Math.max(0.02, fadeEnd - (startAt + fadeIn) - 0.005);
+    const fadeOut = Math.min(Math.max(0.08, rawFadeOut), maxFadeOut);
+    const fadeOutStart = Math.max(startAt + fadeIn + 0.004, fadeEnd - fadeOut);
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;
@@ -344,36 +409,44 @@ export class EerieSfxBank {
     const voiceGain = ctx.createGain();
     voiceGain.gain.setValueAtTime(0.0001, startAt);
     voiceGain.gain.linearRampToValueAtTime(peakGain, startAt + fadeIn);
-    voiceGain.gain.setValueAtTime(peakGain, fadeOutStart);
-    voiceGain.gain.exponentialRampToValueAtTime(0.0001, startAt + effectiveDur);
+    if (fadeOutStart > startAt + fadeIn + 0.005) {
+      voiceGain.gain.setValueAtTime(peakGain, fadeOutStart);
+    }
+    voiceGain.gain.exponentialRampToValueAtTime(0.0001, fadeEnd);
 
     source.connect(voiceGain);
     voiceGain.connect(this.busGain);
 
     this.activeVoices++;
     let cleaned = false;
-    const cleanup = (): void => {
-      if (cleaned) return;
-      cleaned = true;
-      this.activeVoices = Math.max(0, this.activeVoices - 1);
-      source.onended = null;
-      try {
-        source.disconnect();
-      } catch {
-        // Already disconnected
-      }
-      try {
-        voiceGain.disconnect();
-      } catch {
-        // Already disconnected
+    const entry = {
+      source,
+      gain: voiceGain,
+      cleanup: (): void => {
+        if (cleaned) return;
+        cleaned = true;
+        this.activeSources.delete(entry);
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+        source.onended = null;
+        try {
+          source.disconnect();
+        } catch {
+          // Already disconnected
+        }
+        try {
+          voiceGain.disconnect();
+        } catch {
+          // Already disconnected
+        }
       }
     };
-    source.onended = cleanup;
+    this.activeSources.add(entry);
+    source.onended = entry.cleanup;
 
     try {
       source.start(startAt);
     } catch {
-      cleanup();
+      entry.cleanup();
     }
   }
 }

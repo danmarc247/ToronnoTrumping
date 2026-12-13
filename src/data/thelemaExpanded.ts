@@ -14,12 +14,12 @@ export const EXTRA_THELEMA_NIGHT_TOPICS: ThelemaNightTopic[] = [
     id: 'tn_x_reusable_bags',
     topicOfTheNight: 'Forgetting Your Reusable Grocery Bags in the Hallway Again as a Failure of Liber Resh Vigilance',
     talkingPoints: [
-      { speaker: 'Darron', line: 'Bro, if you can salute Ra at noon in Liber Resh, you can remember one canvas tote at No Frills!' },
+      { speaker: 'Darron', line: 'Bro, if you can salute Ra at dawn in Liber Resh, you can remember one canvas tote at No Frills!' },
       { speaker: 'Dirron', line: '93! Buying a thirty-fourth reusable bag at checkout is clearly Ordeal x testing my humility!' },
       { speaker: 'Duroon', line: 'Wait, I have forty-eight bags stuffed inside one giant mother-bag—pure Nuit containing infinite space!' },
       { speaker: 'Dollon', line: 'Record every forgotten tote in your Magickal Diary, man, or you’ll never conquer the astral grocery run!' },
       { speaker: 'Dellon', line: 'Carrying loose carrots, oat milk, and Cakes of Light ingredients in your bare arms builds Adept posture!' },
-      { speaker: 'Dorron', line: 'Honestly, Khephra at dawn never had to juggle six loose onions down Spadina in the rain!' }
+      { speaker: 'Dorron', line: 'Honestly, Khephra at midnight never had to juggle six loose onions down Spadina in the rain!' }
     ]
   },
   {

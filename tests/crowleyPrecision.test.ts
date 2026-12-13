@@ -11,11 +11,13 @@ import * as crowleyGematriaVault from '../src/data/crowleyGematriaVault';
 import * as crowleyHypnotistLoop from '../src/data/crowleyHypnotistLoop';
 import * as crowleyLoreExpandedA from '../src/data/crowleyLoreExpandedA';
 import * as crowleyLoreExpandedB from '../src/data/crowleyLoreExpandedB';
+import * as crowleyScholarlyArchive from '../src/data/crowleyScholarlyArchive';
 import * as dillonDialogues from '../src/data/dillonDialogues';
 import * as disbarExpanded from '../src/data/disbarExpanded';
 import * as extraWanderers from '../src/data/extraWanderers';
 import * as immaculateLady from '../src/data/immaculateLady';
 import * as egyptianMythology from '../src/data/egyptianMythology';
+import * as indoorResidents from '../src/data/indoorResidents';
 import * as majorArcana from '../src/data/majorArcana';
 import * as minorArcana from '../src/data/minorArcana';
 import * as npcs from '../src/data/npcs';
@@ -23,6 +25,7 @@ import * as qabalah from '../src/data/qabalah';
 import * as shopsAndEvents from '../src/data/shopsAndEvents';
 import * as streetVignettesExpanded from '../src/data/streetVignettesExpanded';
 import * as thelemaExpanded from '../src/data/thelemaExpanded';
+import * as thelemapediaIndex from '../src/data/thelemapediaIndex';
 import * as thelemaTopics from '../src/data/thelemaTopics';
 import * as thelemaVariants from '../src/data/thelemaVariants';
 import * as toronnoDetails from '../src/data/toronnoDetails';
@@ -259,7 +262,7 @@ describe('Crowley, Thelema, Liber 777, Liber AL, Liber 418 & Liber 500 Scholarly
       }
     });
 
-    it('verifies exact scriptural citations on Hierophant (II:5, not II:35) and Magus (Liber I vel Magi, verse 0, not verse 1)', () => {
+    it('verifies exact scriptural citations on Hierophant (II:5, not II:35) and Magus (Liber B vel Magi sub figurâ I, verse 1, not verse 0)', () => {
       const hierophant = MAJOR_ARCANA.find((c) => c.id === 'major_5');
       expect(hierophant).toBeDefined();
       expect(hierophant?.crowleyQuote.source).toContain('II:5');
@@ -267,8 +270,8 @@ describe('Crowley, Thelema, Liber 777, Liber AL, Liber 418 & Liber 500 Scholarly
 
       const magus = MAJOR_ARCANA.find((c) => c.id === 'major_1');
       expect(magus).toBeDefined();
-      expect(magus?.crowleyQuote.source).toContain('Liber I vel Magi, verse 0');
-      expect(magus?.crowleyQuote.source).not.toMatch(/verse 1\b/);
+      expect(magus?.crowleyQuote.source).toContain('Liber B vel Magi (sub figurâ I), verse 1');
+      expect(magus?.crowleyQuote.source).not.toMatch(/verse 0\b/);
     });
   });
 
@@ -819,6 +822,208 @@ describe('Crowley, Thelema, Liber 777, Liber AL, Liber 418 & Liber 500 Scholarly
       expect(tvText).toContain('Queen Scale (Briah) really IS orange');
       expect(tvText).not.toContain('Hod in Yetzirah really IS orange');
       expect(tvText).toContain('19th Aethyr (POP) explores dizzying paradoxes');
+    });
+  });
+
+  describe('6. Deep Scholarly Precision: QABALAH_PATHS, Pillars, A∴A∴ Grades, Thelemapedia, Star Ruby, Liber Resh & Trivia Integrity', () => {
+    it('keeps QABALAH_PATHS in 100% lockstep with MAJOR_ARCANA across all 22 paths, gematria values, letter classes, and Sephiroth endpoints', () => {
+      const { QABALAH_PATHS } = qabalah;
+      expect(QABALAH_PATHS).toHaveLength(22);
+
+      const mothers = QABALAH_PATHS.filter((p) => p.letterClass === 'Mother');
+      const doubles = QABALAH_PATHS.filter((p) => p.letterClass === 'Double');
+      const simples = QABALAH_PATHS.filter((p) => p.letterClass === 'Simple');
+      expect(mothers).toHaveLength(3);
+      expect(doubles).toHaveLength(7);
+      expect(simples).toHaveLength(12);
+
+      const hebrewValues: Record<string, number> = {
+        א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10,
+        כ: 20, ל: 30, מ: 40, נ: 50, ס: 60, ע: 70, פ: 80, צ: 90, ק: 100,
+        ר: 200, ש: 300, ת: 400
+      };
+
+      for (const p of QABALAH_PATHS) {
+        const card = MAJOR_ARCANA.find((c) => c.id === p.cardId);
+        expect(card, `Missing card ${p.cardId}`).toBeDefined();
+        expect(card?.number).toBe(p.atuNumber);
+        expect(card?.title).toBe(p.title);
+        expect(card?.pathNumber).toBe(p.pathNumber);
+        expect(card?.astrology).toBe(p.attribution);
+        expect(card?.hebrewLetter).toContain(p.hebrew);
+        expect(hebrewValues[p.hebrew]).toBe(p.gematria);
+        expect(sortedPair([p.from, p.to])).toEqual(sortedPair(card!.sephirothLink!));
+      }
+    });
+
+    it('verifies all 10 Sephiroth Pillars, Planets, Archangels, and A∴A∴ Grades in qabalah.ts & thelemapediaIndex.ts', () => {
+      // Pillar of Severity (Left): Binah (3), Geburah (5), Hod (8)
+      expect([3, 5, 8].map((id) => SEPHIROTH[id as SephirahId].pillar)).toEqual([
+        'Severity', 'Severity', 'Severity'
+      ]);
+      // Pillar of Mercy (Right): Chokmah (2), Chesed (4), Netzach (7)
+      expect([2, 4, 7].map((id) => SEPHIROTH[id as SephirahId].pillar)).toEqual([
+        'Mercy', 'Mercy', 'Mercy'
+      ]);
+      // Pillar of Equilibrium (Middle): Kether (1), Tiphareth (6), Yesod (9), Malkuth (10)
+      expect([1, 6, 9, 10].map((id) => SEPHIROTH[id as SephirahId].pillar)).toEqual([
+        'Equilibrium', 'Equilibrium', 'Equilibrium', 'Equilibrium'
+      ]);
+
+      const expectedArchangels: Record<SephirahId, string> = {
+        1: 'Metatron',
+        2: 'Ratziel',
+        3: 'Tzaphkiel',
+        4: 'Tzadkiel',
+        5: 'Khamael',
+        6: 'Raphael',
+        7: 'Haniel',
+        8: 'Michael',
+        9: 'Gabriel',
+        10: 'Sandalphon'
+      };
+      for (const [idStr, archangel] of Object.entries(expectedArchangels)) {
+        expect(SEPHIROTH[Number(idStr) as SephirahId].archangel).toBe(archangel);
+      }
+
+      const sephEntry = thelemapediaIndex.getThelemapediaEntryById('sephiroth-table');
+      expect(sephEntry).toBeDefined();
+      const sephText = JSON.stringify(sephEntry);
+      for (const grade of [
+        '10°=1□ Ipsissimus',
+        '9°=2□ Magus',
+        '8°=3□ Magister Templi',
+        '7°=4□ Adeptus Exemptus',
+        '6°=5□ Adeptus Major',
+        '5°=6□ Adeptus Minor',
+        '4°=7□ Philosophus',
+        '3°=8□ Practicus',
+        '2°=9□ Zelator',
+        '1°=10□ Neophyte',
+        '0°=0□ Probationer'
+      ]) {
+        expect(sephText).toContain(grade);
+      }
+    });
+
+    it('verifies all 78 Tarot quests have exactly 1 correct trivia choice out of 3 and enforces Thoth Charioteer no-reins iconography', () => {
+      const allCards = [...MAJOR_ARCANA, ...MINOR_ARCANA];
+      expect(allCards).toHaveLength(78);
+
+      for (const card of allCards) {
+        expect(card.quest.riddleQuestion.trim().length).toBeGreaterThan(15);
+        expect(card.quest.riddleChoices).toHaveLength(3);
+        const correctChoices = card.quest.riddleChoices.filter((c) => c.correct);
+        expect(correctChoices, `Card ${card.id} must have exactly 1 correct choice`).toHaveLength(1);
+        for (const ch of card.quest.riddleChoices) {
+          expect(ch.label.trim().length).toBeGreaterThan(0);
+          expect(ch.response.trim().length).toBeGreaterThan(0);
+        }
+      }
+
+      // Thoth Charioteer (Atu VII) holds NO reins or bridle
+      const minorText: string[] = [];
+      collectStringValues(MINOR_ARCANA, minorText);
+      const joinedMinor = minorText.join('\n');
+      expect(joinedMinor).not.toMatch(/Charioteer\s+checks\s+his\s+(reins|silver\s+bridle)/i);
+    });
+
+    it('enforces precision across Thelemapedia, Scholarly Archive, Lore Expanded A/B, Indoor Residents, and Thelema Expanded', () => {
+      const tpStrings: string[] = [];
+      collectStringValues(thelemapediaIndex.THELEMAPEDIA_ENTRIES, tpStrings);
+      const tpText = tpStrings.join('\n');
+
+      // Star Ruby (Liber XXV) precision: no NOFX, no SOY, proper SOI & both 1913/MITP quarter names
+      expect(tpText).not.toContain('NOFX');
+      expect(tpText).not.toMatch(/\bSOY,\s*O PHALLE/);
+      expect(tpText).toContain('SOI');
+      expect(tpText).toContain('Mater Triumphans');
+      expect(tpText).toContain('THERION');
+
+      // 418 ABRAHADABRA is Liber AL III:1 and III:75, never III:47
+      const entry418 = thelemapediaIndex.getThelemapediaEntryById('418');
+      expect(JSON.stringify(entry418)).toContain('verses 1 and 75');
+      expect(JSON.stringify(entry418)).not.toContain('verse 47');
+
+      // 156 is each 12x13 Watchtower Tablet, NEVER the 5x4 Tablet of Union
+      expect(tpText).not.toMatch(/12×13\s+Enochian\s+Tablet\s+of\s+Union/i);
+      expect(tpText).toContain('12×13 Enochian Elemental Watchtower Tablet');
+
+      // 777 is Achath Ruach Elohim Chayyim (not truncated "Achas")
+      expect(tpText).not.toContain('"Achas"');
+      expect(tpText).toContain('Achath Ruach Elohim Chayyim');
+
+      // Scholarly Archive fixes: fn_08 (no III:47), fn_12 (Golden Dawn swapped VIII/XI; Crowley restored Marseille), dq_42 (authentic Mass of the Phoenix)
+      const fn08 = crowleyScholarlyArchive.CROWLEY_SCHOLARLY_FOOTNOTES.find((f) => f.id === 'fn_08');
+      expect(fn08?.primarySource).not.toContain('III:47');
+
+      const fn12 = crowleyScholarlyArchive.CROWLEY_SCHOLARLY_FOOTNOTES.find((f) => f.id === 'fn_12');
+      expect(fn12?.note).toContain('Crowley departed from the Golden Dawn');
+      expect(fn12?.note).not.toContain('Following the Golden Dawn, Crowley retained');
+
+      const dq42 = crowleyScholarlyArchive.DILLON_BOOK_STASH_QUOTATIONS.find((q) => q.id === 'dq_42');
+      expect(dq42?.quote).toContain('There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!');
+      expect(dq42?.quote).not.toContain('slain the lion');
+
+      // crowleyLoreExpandedA: Book of Lies Ch. 0 & Ch. 21 accuracy
+      const tahutiCl2 = EXTRA_NPC_DIALOGUES_A.npc_tahuti?.find((d) => d.id === 'tahuti_cl_2');
+      expect(tahutiCl2?.dillonSpeech).toContain('Nothing is. Nothing becomes. Nothing is not.');
+      expect(tahutiCl2?.dillonSpeech).not.toContain('Naught is the word');
+
+      const cc068 = CROWLEY_CORRESPONDENCE_COMPENDIUM.find((c) => c.id === 'cc_068');
+      expect(cc068?.crowleyTeaching).toContain('It is not necessary to understand; it is enough to adore');
+      expect(cc068?.sephirahOrPath).toContain('Atu XXI');
+
+      // crowleyLoreExpandedB: Empress has two-headed white eagle on her shield (pelican at her feet)
+      const dalethB4 = EXTRA_NPC_DIALOGUES_B.npc_daleth?.find((d) => d.id === 'daleth_ex_b4');
+      expect(dalethB4?.dillonSpeech).toContain('two-headed white eagle shield');
+      expect(dalethB4?.dillonSpeech).not.toContain('white pelican shield');
+
+      // thelemaExpanded: Liber Resh stations (Ra=Dawn, Ahathoor=Noon, Tum=Sunset, Khephra=Midnight)
+      const teStrings: string[] = [];
+      collectStringValues(thelemaExpanded, teStrings);
+      const teText = teStrings.join('\n');
+      expect(teText).not.toMatch(/Ra\s+at\s+noon/i);
+      expect(teText).not.toMatch(/Khephra\s+at\s+dawn/i);
+
+      // indoorResidents: sanity check zero RWS slips or Kephra typos
+      const irStrings: string[] = [];
+      collectStringValues(indoorResidents.INDOOR_RESIDENTS, irStrings);
+      const irText = irStrings.join('\n');
+      expect(irText).not.toContain('Kephra');
+      expect(irText).not.toContain('Frida Harris');
+    });
+
+    it('arithmetically verifies core Thelemic constants (93, 418, 156, 210, 333, 666, 31, 777) independently', () => {
+      const g = (s: string): number => {
+        const m: Record<string, number> = {
+          א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10,
+          כ: 20, ך: 20, ל: 30, מ: 40, ם: 40, נ: 50, ן: 50, ס: 60, ע: 70,
+          פ: 80, ף: 80, צ: 90, ץ: 90, ק: 100, ר: 200, ש: 300, ת: 400,
+          Α: 1, Β: 2, Γ: 3, Δ: 4, Ε: 5, Ϛ: 6, Ζ: 7, Η: 8, Θ: 9, Ι: 10,
+          Κ: 20, Λ: 30, Μ: 40, Ν: 50, Ξ: 60, Ο: 70, Π: 80, Ϙ: 90, Ρ: 100,
+          Σ: 200, Τ: 300, Υ: 400, Φ: 500, Χ: 600, Ψ: 700, Ω: 800
+        };
+        return [...s].reduce((acc, ch) => acc + (m[ch] ?? 0), 0);
+      };
+
+      expect(g('ΘΕΛΗΜΑ')).toBe(93);
+      expect(g('ΑΓΑΠΗ')).toBe(93);
+      expect(g('עיוז')).toBe(93);
+      expect(g('אבראהאדאברא')).toBe(418);
+      expect(g('חית')).toBe(418);
+      expect(g('בולשכין')).toBe(418);
+      expect(g('ΒΑΒΑΛΟΝ')).toBe(156);
+      expect(g('ציון')).toBe(156);
+      expect(12 * 13).toBe(156);
+      expect(g('נעצ')).toBe(210);
+      expect(g('חורונזון')).toBe(333);
+      expect(g('ΤΟΜΕΓΑΘΗΡΙΟΝ')).toBe(666);
+      expect((36 * 37) / 2).toBe(666); // 6x6 Sun Kamea (sum 1..36)
+      expect(g('אל')).toBe(31);
+      expect(g('לא')).toBe(31);
+      expect(g('אחתרוחאלהיםחיים')).toBe(777);
+      expect(g('עולםהקליפות')).toBe(777);
     });
   });
 });

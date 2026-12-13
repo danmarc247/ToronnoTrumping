@@ -5,9 +5,15 @@ export default defineConfig({
   test: {
     testTimeout: 20000
   },
+  esbuild: {
+    legalComments: 'none',
+    drop: ['debugger']
+  },
   build: {
     target: 'es2022',
     sourcemap: false,
+    cssMinify: 'esbuild',
+    modulePreload: { polyfill: false },
     chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {

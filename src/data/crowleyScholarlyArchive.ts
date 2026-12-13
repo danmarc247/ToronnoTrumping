@@ -275,7 +275,7 @@ export const CROWLEY_SCHOLARLY_FOOTNOTES: CrowleyScholarlyFootnote[] = [
     id: 'fn_08',
     category: 'liber_al',
     title: 'ABRAHADABRA and the Eleven-Letter Word of the Aeon',
-    primarySource: 'Liber AL vel Legis III:1, III:47, III:75',
+    primarySource: 'Liber AL vel Legis III:1, III:75',
     archiveId: 'sacred_texts_oto',
     archiveUrl: 'https://sacred-texts.com/oto/index.htm',
     note: 'Liber AL Chapter III opens with "Abrahadabra! the reward of Ra Hoor Khut" (III:1) and closes with "The ending of the words is the Word Abrahadabra" (III:75). Spelled in Hebrew as Aleph-Beth-Resh-Aleph-Heh-Aleph-Daleth-Aleph-Beth-Resh-Aleph, its eleven letters total 418.',
@@ -319,7 +319,7 @@ export const CROWLEY_SCHOLARLY_FOOTNOTES: CrowleyScholarlyFootnote[] = [
     primarySource: 'The Book of Thoth, Part II, Atu VIII and Atu XI',
     archiveId: 'thelemagick_library',
     archiveUrl: 'https://tarrdanielcom.ipage.com/documents/Thelemagick/thelemagick_table_of_contents.html',
-    note: 'Following the Golden Dawn, Crowley retained Adjustment at VIII (Libra, Lamed) and Lust at XI (Leo, Teth) rather than Waite\'s swapped order, preserving Libra between Virgo (IX Hermit) and Leo (XI Lust) via Fortune (X) while keeping Adjustment paired with Lust in the formula of Nuit and Hadit.',
+    note: 'Whereas the Hermetic Order of the Golden Dawn (and A. E. Waite) swapped VIII to Strength (Leo, Teth) and XI to Justice (Libra, Lamed), Crowley departed from the Golden Dawn and restored the traditional Tarot de Marseille numbering of VIII Adjustment (Libra, Lamed) and XI Lust (Leo, Teth), forming a symmetrical Double Loop in the Zodiac alongside the IV/XVII Tzaddi-Heh exchange.',
     tags: ['major_8', 'major_11', 'thoth_tarot']
   },
   {
@@ -521,7 +521,7 @@ export const CROWLEY_SCHOLARLY_FOOTNOTES: CrowleyScholarlyFootnote[] = [
     primarySource: 'The Equinox Vol. I No. 7 (March 1912), Liber B vel Magi sub figura I',
     archiveId: 'keep_silence',
     archiveUrl: 'https://keepsilence.org/the-equinox/',
-    note: 'Liber B vel Magi sub figura I describes the Grade of Magus (9=2). Depending on edition (Equinox I:7 vs. Book Four / digital transcriptions), the opening lines carry verse numbers 00, 0, and 1, accounting for the bibliographic citation of "In the beginning doth the Magus speak Truth..." as either verse 0 or verse 1.',
+    note: 'Liber B vel Magi sub figura I describes the Grade of Magus (9°=2□). Its canonical opening verses run 00 ("One is the Magus; twain His forces; four His weapons..."), 0 ("Yet the Magus hath power upon the Mother both directly and through Love..."), and 1 ("In the beginning doth the Magus speak Truth, and send forth Illusion and Falsehood to enslave the soul. Yet therein is the Mystery of Redemption.").',
     tags: ['major_1', 'equinox', 'liber_b', 'bibliography']
   },
   {
@@ -1206,13 +1206,13 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
   },
   {
     id: 'dq_42',
-    quote: 'I am at peace; serene; well; happy. I have slain the lion, and eaten the honey. I am come to the place of Oasis. There is no god but man.',
+    quote: 'There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!',
     workTitle: 'The Book of Lies (Liber CCCXXXIII)',
-    citation: 'Chapter 44: The Mass of the Phoenix (1913)',
+    citation: 'Chapter 44: The Mass of the Phoenix (Liber XLIV, 1913)',
     archiveId: 'sacred_texts_oto',
     bookTheme: 'ceremonial_magick',
-    footnote: 'Closing declarations of the daily solar eucharist The Mass of the Phoenix, fusing Samson\'s riddle with the affirmation of Liber OZ.',
-    dillonMarginNote: 'Even without an oasis, a quiet bench in Allan Gardens gets surprisingly close.',
+    footnote: 'Closing declaration of the solitary daily solar Eucharist The Mass of the Phoenix (Liber XLIV), performed at sunset with Cakes of Light and the invocation of Ra-Hoor-Khuit.',
+    dillonMarginNote: 'No grace, no guilt—just sunset over Lake Aleister and clean True Will.',
     relatedCards: ['major_19', 'major_11']
   },
   {
