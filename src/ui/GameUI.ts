@@ -2590,15 +2590,18 @@ export class GameUI {
       ).map((sq) => sq.rewardBook);
       bodyHtml = `
         <p style="font-size:0.9rem;color:var(--text-muted);margin-top:0;line-height:1.5">
-          Dillon's growing book stash holds primary quotations and verified footnotes across 9 Crowley &amp; Thelema archives, plus any mystical folios earned from Toronno's secret questlines.
-          Books owned: <strong style="color:var(--gold)">${ownedBooksCount}</strong> |
-          Secret Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}/${SECRET_QUESTS.length}</strong> |
+          Dillon's growing book stash holds primary quotations and verified footnotes across his collected Crowley &amp; Thelema volumes.
+          Books owned: <strong style="color:var(--gold)">${ownedBooksCount}</strong>${
+            unlockedSecretBooks.length > 0
+              ? ` | Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
+              : ''
+          } |
           Stash quotations unlocked: <strong style="color:var(--gold)">${unlockedQuoteCount}/${DILLON_BOOK_STASH_QUOTATIONS.length}</strong>.
         </p>
         ${
           unlockedSecretBooks.length > 0
             ? `
-          <div style="font-size:0.94rem;color:#f5b841;margin:8px 0 6px;font-weight:600">✦ Secret Quest Mystical Folios (${unlockedSecretBooks.length}/${SECRET_QUESTS.length})</div>
+          <div style="font-size:0.94rem;color:#f5b841;margin:8px 0 6px;font-weight:600">✦ Rare Folios (${unlockedSecretBooks.length})</div>
           <div class="item-grid" style="margin-bottom:14px">
             ${unlockedSecretBooks
               .map(
@@ -4955,31 +4958,24 @@ export class GameUI {
         </div>
       `;
     } else if (m.tab === 'secret') {
-      const startedCount = (s.startedSecretQuestIds ?? []).length;
-      const doneCount = (s.completedSecretQuestIds ?? []).length;
-      tabBody = `
-        <div style="font-size:0.88rem;color:var(--text-muted);margin-bottom:10px;line-height:1.5">
-          Hidden 2-3 step Toronno storylines triggered via colored dialog options with wandering thinkers. Each awards a mystical book with 3 rare Crowley quotations.
-          Started: <strong style="color:var(--gold)">${startedCount}/${SECRET_QUESTS.length}</strong> |
-          Completed: <strong style="color:#7be396">${doneCount}/${SECRET_QUESTS.length}</strong>
-        </div>
+      const discovered = SECRET_QUESTS.filter(
+        (sq) => this.store.getSecretQuestStatus(sq.id) !== 'not_started'
+      );
+      tabBody =
+        discovered.length === 0
+          ? `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">Nothing recorded yet. Some things in Toronno are only found by listening.</div>`
+          : `
         <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
-          ${SECRET_QUESTS.map((sq) => {
-            const st = this.store.getSecretQuestStatus(sq.id);
-            const stepNum = this.store.getActiveSecretQuestStep(sq.id);
-            const isTracked = s.activeSecretQuestId === sq.id;
-            if (st === 'not_started') {
+          ${discovered
+            .map((sq) => {
+              const st = this.store.getSecretQuestStatus(sq.id);
+              const stepNum = this.store.getActiveSecretQuestStep(sq.id);
+              const isTracked = s.activeSecretQuestId === sq.id;
+              const visibleSteps =
+                st === 'completed'
+                  ? sq.steps
+                  : sq.steps.filter((step) => step.stepNumber <= stepNum);
               return `
-                <div class="item-card" style="border-color:rgba(232,189,104,0.2);opacity:0.78">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                    <strong style="color:#d6c8a8">✦ Undiscovered Secret Thread</strong>
-                    <span style="font-size:0.78rem;color:var(--text-muted)">Whispered in ${esc(sq.giverDistrict)}</span>
-                  </div>
-                  <div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px">Look for colored dialogue options when chatting with passersby in ${esc(sq.giverDistrict)}.</div>
-                </div>
-              `;
-            }
-            return `
               <div class="item-card" style="border-left:4px solid ${esc(sq.accentColor)};border-color:${esc(sq.accentColor)}77">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <strong style="color:${esc(sq.accentColor)};font-family:var(--font-serif);font-size:1rem">
@@ -4996,16 +4992,17 @@ export class GameUI {
                 </div>
                 <div style="font-size:0.84rem;color:var(--text-muted);margin-top:4px">${esc(sq.tagline)}</div>
                 <ul style="margin:6px 0 2px 18px;padding:0;font-size:0.86rem;line-height:1.45">
-                  ${sq.steps
+                  ${visibleSteps
                     .map((step) => {
                       const done = st === 'completed' || step.stepNumber < stepNum;
-                      return `<li style="color:${done ? '#7be396' : step.stepNumber === stepNum ? '#ffe6a8' : 'var(--text-muted)'}">${done ? '✓' : step.stepNumber === stepNum ? '▸' : '○'} ${esc(step.objective)}</li>`;
+                      return `<li style="color:${done ? '#7be396' : '#ffe6a8'}">${done ? '✓' : '▸'} ${esc(step.objective)}</li>`;
                     })
                     .join('')}
                 </ul>
               </div>
             `;
-          }).join('')}
+            })
+            .join('')}
         </div>
       `;
     } else {
@@ -5060,7 +5057,7 @@ export class GameUI {
             <div class="tabs-row" style="margin-bottom:12px">
               <button class="tab-btn ${m.tab === 'main' ? 'active' : ''}" data-action="quest-log-tab" data-tab="main">✦ Main Quest (${majorCount}/22)</button>
               <button class="tab-btn ${m.tab === 'side' ? 'active' : ''}" data-action="quest-log-tab" data-tab="side">◈ Side Quests (${minorCount}/56)</button>
-              <button class="tab-btn ${m.tab === 'secret' ? 'active' : ''}" data-action="quest-log-tab" data-tab="secret">🔮 Secret (${(s.completedSecretQuestIds ?? []).length}/${SECRET_QUESTS.length})</button>
+              <button class="tab-btn ${m.tab === 'secret' ? 'active' : ''}" data-action="quest-log-tab" data-tab="secret">🔮 Whispers${(s.startedSecretQuestIds ?? []).length > 0 ? ` (${(s.startedSecretQuestIds ?? []).length})` : ''}</button>
               <button class="tab-btn ${m.tab === 'activities' ? 'active' : ''}" data-action="quest-log-tab" data-tab="activities">🍗 Errands &amp; Sanctuaries</button>
             </div>
             ${tabBody}

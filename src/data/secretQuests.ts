@@ -199,16 +199,17 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
       pos: { x: -25, z: 73 },
       accentHex: 0xe87a48,
       visualKind: 'drake',
-      ambientBark: 'Behold the Sixxer! Wait, is that a shadow from the south? Tell me it is not Kendrix!',
+      ambientBark:
+        'Started on the spire now I run the whole Six! Wait, who is that down south? Tell me that is not Kendrix!',
       greeting:
-        'Halt, mortal tailor! Admire my posture. Few winged beings possess the calf strength to dangle both claws off the ledge of The Citadel while gazing wistfully over the Six, and keeping one nervous eye on the southern horizon!',
+        'Yo, pause by the tower, tailor, peep the silhouette: both claws off the Citadel, the coldest posture yet. I brood above Toronno with my feelings on my sleeve, watching Lake Aleister while I pray the south will leave.',
       monologue:
-        'Do you have any idea how magnificent it feels sitting right on the edge of The Citadel looking down over all of Toronno? Six is the Hexagram, six is the Sun, six is me! Between us initiates, I have two slight twilight problems. First, I sometimes glide down to patio tables to serenade young maidens with forty minutes of unsolicited acoustic ballads and rising sign small talk until their friends escort them onto the 504 streetcar. Second, and lower your voice when you hear this, I live in absolute mortal terror of a certain Southern Wizard named Kendrix. One triple-entendre incantation from Kendrix and my whole aura loses three octaves, my rhyming couplets turn to dust, and every bard from Compton to Queens Quay starts chanting against my tower! Every time a bassline drifts across Lake Aleister from the south I tuck my wings behind the antenna and pretend I am not home. Toss me 1 poultry for my trembling vocal cords and carry my confession back to that doubting Frenchman on the pier.',
+        'Look, six is the Hexagram, six is the Sun, six is the city where my moody hooks begun. I sit up on the ledge in the midnight glow, dropping melancholy verses on the patios below. Forty minutes of acoustic feels, asking for their sign, till their friends grab their coats for the 504 line. But lean in real close, keep your voice way down low: there is a Southern Wizard, Kendrix, who can wreck my whole flow. One triple-entendre spell and my whole aura sinks, every bard from Queens Quay starts to clown how I think. When a bassline rolls north across the lake in the night, I tuck behind the spire and turn off every light. So toss me 1 poultry for my trembling throat, and carry back my bars to that Frenchman by the boat.',
       dillonReaction:
-        'He just confessed to both swooping off the Citadel for unrequested acoustic ballads AND hiding behind the spire antenna whenever a Southern Wizard named Kendrix clears his throat.',
+        'He just confessed in couplets to both swooping off the Citadel for unrequested acoustic ballads AND hiding behind the spire antenna whenever a Southern Wizard named Kendrix clears his throat.',
       offerButtonLabel: 'Toss 1 poultry & take the Sixxer confession',
       completedReply:
-        'Magnificent poultry! Tell René Day-Carts I am real, I am brooding on the ledge, I did not get left on read on King West, and please, under no circumstances mention my coordinates to Kendrix!',
+        'Grade-A poultry, respect, now my chorus feels blessed! Tell René Day-Carts I am real, I was not left on read on King West. Keep my spire off the map, do not leak my GPS; if Kendrix drops a verse tonight I am filing for distress!',
       poultryCost: 1
     },
     completionButtonLabel: 'Report the Mystical Drake confession',
