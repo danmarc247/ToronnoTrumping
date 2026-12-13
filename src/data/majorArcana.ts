@@ -67,25 +67,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Lay the chalk-line across the black wool bolt and name the true nature of the thirty-second path from Malkuth.',
       riddleQuestion:
-        'Foreman Mordecai snaps his brass yardstick. "You wish to leave Malkuth, Dillon? Then tell me: Atu XXI is attributed to the final Hebrew letter Tau (ת), meaning a cross or mark, and to what planetary weight that governs both lead and the completion of the Great Work?"',
+        'Foreman Mordecai snaps his brass yardstick. "Before I clock you out of Malkuth, pass this Thelemapedia check: On what exact date was Aleister Crowley initiated into the Hermetic Order of the Golden Dawn in London, taking the motto Frater Perdurabo?"',
       riddleChoices: [
         {
-          label: 'Saturn — the dark crystallization of Earth and Time, whose lead must be accepted before it can be transmuted.',
+          label: 'November 18, 1898, in the Isis-Urania Temple',
           correct: true,
           response:
-            'Mordecai’s monocle fogs over. The loom needles halt in unison, and a black-and-gold card slides out from beneath a stack of unfinished wizard sleeves.'
+            'Mordecai’s monocle fogs over. The loom needles halt in unison, and Atu XXI: The Universe slides out from beneath a stack of unfinished sleeves.'
         },
         {
-          label: 'Jupiter — the generous expansion of corporate bonuses and overtime wages.',
+          label: 'April 8, 1904, in the Boulaq Museum',
           correct: false,
           response:
-            'Mordecai laughs so hard a button flies off his waistcoat. "Jupiter? In a Spadina sweatshop? Back to the serger, Acolyte."'
+            'Mordecai snaps his ruler. "That is Cairo and Liber AL, not his Golden Dawn initiation. Check Thelemapedia and try again."'
         },
         {
-          label: 'Mercury — the swift courier who delivers robes via astral streetcar.',
+          label: 'October 12, 1907, at Boleskine House',
           correct: false,
           response:
-            '"Mercury sits at the very summit in The Citadel, boy. Down here in the red puddles, you belong to heavier gravity."'
+            '"October 12 was his birthday (1875), and 1907 was the A∴A∴! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_21'
@@ -158,25 +158,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Step into the red reflection of the arches and proclaim the Aeon that succeeds the slain Osiris.',
       riddleQuestion:
-        'The Crowned Child balances a burning matchstick on one finger. "Old priests painted skeletons climbing from graves on Card XX. Why did the Beast rename it The Aeon, and whose double-form rises inside the letter Shin?"',
+        'The Crowned Child balances a burning matchstick on one finger. "Thelemapedia quiz before you claim Atu XX: In what city and on what exact three days was Liber AL vel Legis (The Book of the Law) dictated to Aleister Crowley by Aiwass?"',
       riddleChoices: [
         {
-          label: 'Osiris returning from the underworld to demand steeper penance from tired garment workers.',
+          label: 'London, England, from March 21 to 23, 1909',
           correct: false,
           response:
-            'The Child blows a raspberry that sends sparks into the mist. "Osiris had two thousand years and gave you twelve-hour shifts. Try again."'
+            'The Child blows sparks into the mist. "March 1909 was the first issue of The Equinox! Check Thelemapedia under The Book of the Law and try again."'
         },
         {
-          label: 'Heru-ra-ha—the Crowned and Conquering Child Horus, uniting active Ra-Hoor-Khuit with silent Harpocrates beneath Nuit and Hadit.',
+          label: 'Cairo, Egypt, from April 8 to 10, 1904',
           correct: true,
           response:
-            'The crimson pool flashes white-gold like a solar eclipse. The Child tosses Atu XX straight into Dillon’s chest like a frisbee of fire.'
+            'The crimson pool flashes white-gold like a solar eclipse. The Child tosses Atu XX: The Aeon straight into Dillon’s chest like a frisbee of fire.'
         },
         {
-          label: 'Anubis blowing a brass trumpet to audit unpaid municipal parking tickets.',
+          label: 'Cefalu, Sicily, from June 12 to 14, 1920',
           correct: false,
           response:
-            '"Close to Toronno’s soul," giggles the Child, "but far from the Equinox of the Gods."'
+            '"Cefalu was the Abbey of Thelema years later! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_20'
@@ -249,25 +249,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Anoint the beeswax disk with chicken fat and turn toward the four quarters of the solar day.',
       riddleQuestion:
-        'The Quack waves a magnifying glass over a smoking candle. "Every charlatan sells sunshine in a bottle! Yet in Crowley’s Atu XIX, why do the twin winged children dance freely upon the green hill ABOVE the wall, rather than trapped behind it?"',
+        'The Quack waves a magnifying glass over a smoking candle. "Quick Thelemapedia check on Liber Resh vel Helios (Liber CC): Which four Egyptian solar god-forms are adored at Dawn (East), Noon (South), Sunset (West), and Midnight (North)?"',
       riddleChoices: [
         {
-          label: 'Because the wall represents the guilt and shame of the Old Aeon—transcended when the solar twins unite in shameless, radiant liberation.',
+          label: 'Thoth, Ma’at, Anubis, and Sobek',
+          correct: false,
+          response:
+            'The Quack shakes his head. "Those are not the four solar stations of Liber Resh! Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Nuit, Hadit, Ra-Hoor-Khuit, and Babalon',
+          correct: false,
+          response:
+            '"Core Thelemic deities, yes, but not the four hourly stations of Liber Resh! Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Ra, Ahathoor, Tum, and Khephra',
           correct: true,
           response:
-            'The beeswax bursts into harmless golden light, warming Dillon’s damp socks for the first time all night. Atu XIX gleams upon the counter.'
-        },
-        {
-          label: 'Because Toronno condo developers privatized the lower courtyard and charged a cover fee.',
-          correct: false,
-          response:
-            'The Quack sighs wistfully. "Painfully accurate for Queen West, yet not quite what Lady Frieda Harris painted."'
-        },
-        {
-          label: 'Because Resh means "basement" in Hebrew and symbolizes hiding from the rays of Sol.',
-          correct: false,
-          response:
-            '"Resh means Head, my damp-booted friend! Never confuse the crown of the Sun with a sub-lease."'
+            'The beeswax bursts into harmless golden light, warming Dillon’s damp socks for the first time all night. Atu XIX: The Sun gleams upon the counter.'
         }
       ],
       coalbucketHintId: 'cb_major_19'
@@ -340,25 +340,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Toss the pale poultry to the jackal shadows and gaze steadily into the back-of-the-head mirror of Qoph.',
       riddleQuestion:
-        'Vespera dips her lantern close to the red canal. "Atu XVIII is the darkest threshold of the Tarot—blood-drops falling between twin watchtowers. What Egyptian solar deity hides in the lowest Piscean mud of this card, carrying the hidden Sun toward dawn?"',
+        'Vespera dips her lantern close to the red canal. "Before crossing the pylons, pass this Thelemapedia check: Who identified the wooden funerary Stele of Ankh-af-na-khonsu in the Boulaq Museum in Cairo, already catalogued as Exhibit 666?"',
       riddleChoices: [
         {
-          label: 'Bastet, lounging on a velvet radiator while ignoring the tides.',
-          correct: false,
-          response:
-            'Vespera chuckles dryly. "Cats refuse to wade in the Lower Don, Dillon. Look deeper into the silt."'
-        },
-        {
-          label: 'Thoth as a bookkeeping ibis filing nocturnal dream-receipts.',
-          correct: false,
-          response:
-            '"Thoth waits atop The Citadel in daylight-bright irony. Down here in Qoph, a humbler insect bears the Sun."'
-        },
-        {
-          label: 'Khephra, the sacred Scarab rolling the Midnight Sun through the underworld waters between the jackals of Anubis.',
+          label: 'Rose Edith Kelly (Ouarda the Seer), Crowley’s first wife',
           correct: true,
           response:
-            'A metallic-blue beetle skims across the red ripples, leaving a silver wake. Vespera lifts Atu XVIII dripping from the canal and presses it into Dillon’s palm.'
+            'A metallic-blue beetle skims across the red ripples, leaving a silver wake. Vespera lifts Atu XVIII: The Moon from the canal and presses it into Dillon’s palm.'
+        },
+        {
+          label: 'Lady Frieda Harris, painter of the Thoth Tarot',
+          correct: false,
+          response:
+            'Vespera shakes her head. "Lady Frieda Harris painted the Thoth deck decades later in 1938 to 1943! Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Leila Waddell (Laylah), violinist of the Rites of Eleusis',
+          correct: false,
+          response:
+            '"Laylah inspired The Book of Lies in 1913, not the Cairo working of 1904! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_18'
@@ -434,19 +434,19 @@ export const MAJOR_ARCANA: TarotCard[] = [
         'The Keeper of Nuit ripples the starlit pool. "Every Victorian textbook swore Tzaddi belonged to Atu XVII. Yet Liber AL vel Legis I:57 shattered that error: \'צ is not the Star.\' Which Hebrew letter truly crowns Aquarius and The Star in Crowley’s Thoth Tarot?"',
       riddleChoices: [
         {
-          label: 'Heh (ה) — the Window of Nuit, exchanged with Tzaddi (צ), which ascends to Atu IV: The Emperor.',
+          label: 'Heh (ה), the Window of Nuit, exchanged with Tzaddi (צ), which ascends to Atu IV: The Emperor.',
           correct: true,
           response:
             'Seven-pointed stars flare across the cistern ceiling. The Keeper pours silver water over a sapphire card and hands Dillon Atu XVII: The Star.'
         },
         {
-          label: 'Tzaddi (צ) — Liber AL was merely being sarcastic for comedic effect.',
+          label: 'Tzaddi (צ), because Liber AL was merely being sarcastic for comedic effect.',
           correct: false,
           response:
-            'The cistern ripples turn frosty. "Aiwass did not dictate a sacred Cairo transmission to pull a prank on Qabalists. Try again."'
+            'The cistern ripples turn frosty. "Aiwass did not dictate a sacred Cairo transmission to pull a prank on Qabalists. Check Thelemapedia and try again."'
         },
         {
-          label: 'Mem (מ) — because water belongs everywhere and nobody checks the index.',
+          label: 'Mem (מ), because water belongs everywhere and nobody checks the index.',
           correct: false,
           response:
             '"Mem hangs suspended down in Union Crypt, Acolyte. Aquarius is Fixed Air bearing the celestial waters of Heh."'
@@ -522,25 +522,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Strike the black granite cornerstone with an iron nail and name the hidden mercy inside catastrophic ruin.',
       riddleQuestion:
-        'The Shiva-Broker taps a smoking briefcase. "Everyone weeps when Atu XVI appears in a spread. Yet in Crowley’s Book of Thoth, why does the radiant Eye of Shiva open above the crumbling Tower of Mars, accompanied by the Dove and the Serpent?"',
+        'The Shiva-Broker taps a smoking briefcase. "Quick Crowley biography check (consult Thelemapedia under Aleister Crowley): Which two colossal Karakoram and Himalayan peaks did Crowley attempt on major expeditions in 1902 and 1905?"',
       riddleChoices: [
         {
-          label: 'Because insurance fraud is the highest form of Hermetic alchemy on Bay Street.',
+          label: 'Mount Everest in 1902 and Annapurna in 1905',
           correct: false,
           response:
-            'The Broker winces. "Even I draw a line between Shiva’s cosmic dance and securities violations, Dillon."'
+            'The Broker winces. "Wrong mountains! Check Thelemapedia under Aleister Crowley and try again."'
         },
         {
-          label: 'Because true liberation requires annihilating the rigid fortress of false ego—destroying illusion so Love (Dove) and Will (Serpent) can escape.',
+          label: 'K2 (Chogo Ri) in 1902 and Kangchenjunga in 1905',
           correct: true,
           response:
-            'A thunderclap rattles every glass facade on Bay Street. Charred ticker-tape rains down, and Atu XVI lands squarely in Dillon’s gloved hand.'
+            'A thunderclap rattles every glass facade on Bay Street. Charred ticker-tape rains down, and Atu XVI: The Tower lands squarely in Dillon’s gloved hand.'
         },
         {
-          label: 'Because Peh is ruled by Saturn and commands absolute silence in architectural demolition.',
+          label: 'Nanga Parbat in 1902 and Makalu in 1905',
           correct: false,
           response:
-            '"Peh is Mars, value 80, the roaring Mouth of Fire! Quiet demolition is for committees, not Horus."'
+            '"Not those peaks! Check Crowley’s early mountaineering record on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_16'
@@ -613,25 +613,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Look straight through the horned shadow without blinking, and laugh at the chains that were never locked.',
       riddleQuestion:
-        'Barnaby rattles two tin bells. "Puritans shriek at Card XV! Yet what does its Hebrew letter Ayin (ע) literally mean, and what divine force does the Himalayan goat leaping in Capricorn actually represent in the Thoth deck?"',
+        'Barnaby rattles two tin bells. "Before I hand over Atu XV, pass a pure biography test (check Thelemapedia if needed): Where was Aleister Crowley born on October 12, 1875, and where did he die on December 1, 1947?"',
       riddleChoices: [
         {
-          label: 'Ayin means "Chains," proving that material existence is a hopeless trap for unfeathered fowl.',
+          label: 'Born in Edinburgh, Scotland, and died in Cairo, Egypt',
           correct: false,
           response:
-            'Barnaby snorts like a billy-goat. "Wrong! Only those who fear joy think the collar is padlocked."'
+            'Barnaby snorts. "Incorrect cities! Check Aleister Crowley on Thelemapedia and try again."'
         },
         {
-          label: 'Ayin means "Eye"—the Third Eye of Pan and creative impulse, exalting fearless vitality, mirth, and mastery of matter at the heights of Capricorn.',
+          label: 'Born in Oxford, England, and died in Cefalu, Sicily',
+          correct: false,
+          response:
+            '"He stayed at Cefalu in the 1920s, not at his death in 1947! Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Born in Royal Leamington Spa, England, and died in Hastings, Sussex',
           correct: true,
           response:
-            'Every neon billboard in Yonge-Dundas flashes "IO PAN!" for two glorious seconds. Barnaby bows low and hands over Atu XV: The Devil.'
-        },
-        {
-          label: 'Ayin means "Tax," representing the municipal levy on midnight wizard garments.',
-          correct: false,
-          response:
-            '"Leave tax law to Ignis the Dragon in the Distillery! Ayin is the blazing Eye of creative ecstasy."'
+            'Every neon billboard in Yonge-Dundas flashes "IO PAN!" for two seconds. Barnaby bows low and hands over Atu XV: The Devil.'
         }
       ],
       coalbucketHintId: 'cb_major_15'
@@ -704,25 +704,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Pour water into the blazing retort without flinching, and read the rainbow rising from the steam.',
       riddleQuestion:
-        'Ignis exhales a courteous curl of emerald smoke. "Traditional decks timidly call Card XIV Temperance. Crowley called it ART—the consummation of the Royal Marriage. What does the alchemical motto V.I.T.R.I.O.L. upon the card’s cauldron command the initiate to do?"',
+        'Ignis exhales a courteous curl of emerald smoke. "Thelemapedia check on Thoth Tarot: Between what years did Lady Frieda Harris paint all 78 cards under Crowley’s direction, and in what year was The Book of Thoth first published?"',
       riddleChoices: [
         {
-          label: 'Verify Income Taxes Regularly In Ontario Law.',
-          correct: false,
-          response:
-            'Ignis’s nostrils flare crimson. "I am a REGISTERED religious crucible! Do not speak of the CRA inside my alembic."'
-        },
-        {
-          label: 'Visita Interiora Terrae Rectificando Invenies Occultum Lapidem — Visit the interior of the earth, and by rectifying thou shalt find the Hidden Stone.',
+          label: 'Painted 1938 to 1943, and The Book of Thoth was published in 1944 (Equinox Vol. III No. 5)',
           correct: true,
           response:
-            'Fire and water swirl together in the copper cauldron without extinguishing, condensing into an iridescent rainbow that solidifies into Atu XIV: Art.'
+            'Fire and water swirl together in the copper cauldron without extinguishing, condensing into an iridescent rainbow and Atu XIV: Art.'
         },
         {
-          label: 'Vow Infinite Temperance Regarding Intoxicating Oenological Liquors.',
+          label: 'Painted 1909 to 1913, and The Book of Thoth was published in 1919 (The Blue Equinox)',
           correct: false,
           response:
-            '"Temperance as mere timidity is for waterlogged clerks! True Art marries fire and water at white heat."'
+            'Ignis snorts sparks. "That was The Equinox Volume I era! Check Thoth Tarot on Thelemapedia and try again."'
+        },
+        {
+          label: 'Painted 1920 to 1923, and The Book of Thoth was published in 1929 (with Liber ABA Part III)',
+          correct: false,
+          response:
+            '"1920 to 1923 was the Abbey of Thelema in Sicily! Check Thoth Tarot on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_14'
@@ -795,25 +795,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Drop your old Spadina punch-card into the red current and watch what rises from the foam.',
       riddleQuestion:
-        'Vespera traces a bone scythe through the crimson mist. "Nun (נ) means Fish—life swimming beneath the dark waters of Scorpio. What three creatures represent the ascending stages of putrefaction, energy, and sublimation on Crowley’s Atu XIII?"',
+        'Vespera traces a bone scythe through the crimson mist. "Check Thelemapedia under Enochian or Liber 418: In December 1909 near Bou-Saada in the Algerian desert, who guarded the magic circle while Crowley entered the triangle to face Choronzon (333) in the 10th Aethyr ZAX?"',
       riddleChoices: [
         {
-          label: 'The Scorpion, the Serpent, and the Eagle—showing that decay is merely the engine of higher rebirth.',
+          label: 'George Cecil Jones (Frater Volo Noscere)',
+          correct: false,
+          response:
+            'Vespera shakes her head. "Jones co-founded the A∴A∴ with Crowley in 1907, not the Algerian desert working. Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Victor Neuburg (Frater Omnia Vincam)',
           correct: true,
           response:
             'Iridescent bubbles rise from the canal and burst into faint ozone. Vespera bows as Atu XIII: Death settles weightlessly into Dillon’s fingers.'
         },
         {
-          label: 'The Raccoon, the Pigeon, and the Canada Goose—the three apex sovereigns of nocturnal Toronno.',
+          label: 'Allan Bennett (Frater Iehi Aour)',
           correct: false,
           response:
-            'Vespera tries not to smile. "Formidable psychopomps indeed, yet none of them appear in Liber 777 under Scorpio."'
-        },
-        {
-          label: 'The Crow, the Worm, and the Empty Coffin—signifying final annihilation with no remainder.',
-          correct: false,
-          response:
-            '"Mere morbidity! In Thelema, Death is perpetual transformation; the skeleton dances because nothing truly ends."'
+            '"Allan Bennett was Crowley’s early Golden Dawn mentor who later became a Buddhist monk in Burma. Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_13'
@@ -886,25 +886,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Hold your breath for three beats of the station clock and view the grid of Toronno upside down.',
       riddleQuestion:
-        'The Hanged Porter tips his brass cap while dangling by one ankle. "Mem (מ) is the Mother Letter of Water. In The Book of Thoth, why does Crowley treat the Hanged Man’s martyrdom with fierce irony—calling it a relic of the Dying-God Aeon—even while honoring its watery surrender?"',
+        'The Hanged Porter tips his brass cap while dangling by one ankle. "Hermetic Qabalah memorization check (Liber 777): Which three Hebrew Mother Letters correspond to the primal elements Air, Water, and Fire?"',
       riddleChoices: [
         {
-          label: 'Because GO Transit delays are an eternal metaphysical sacrament that must never be questioned.',
+          label: 'Beth (Air), Gimel (Water), and Daleth (Fire)',
           correct: false,
           response:
-            'The Porter swings wildly laughing. "Not even Crowley could redeem the 11:45 Lakeshore East, friend."'
+            'The Porter swings gently. "Those are three Double Letters (Mercury, Luna, Venus)! Check Qabalah on Thelemapedia and try again."'
         },
         {
-          label: 'Because true initiation is not groveling self-punishment, but lucid inversion of the ego in the Abyssal Waters so that the individual will yields to the higher cosmic tide.',
+          label: 'Yod (Air), Heh (Water), and Vau (Fire)',
+          correct: false,
+          response:
+            '"Those are letters of Tetragrammaton, not the three Mother Letters of Sefer Yetzirah! Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Aleph (א, Air), Mem (מ, Water), and Shin (ש, Fire)',
           correct: true,
           response:
-            'The chandelier chimes like a sunken buoy. A cool green-blue wave ripples across the marble floor, leaving Atu XII: The Hanged Man dry at Dillon’s feet.'
-        },
-        {
-          label: 'Because Mem represents Air, and the Hanged Man is merely practicing aerial acrobatics.',
-          correct: false,
-          response:
-            '"Aleph is Air and Shin is Fire! Mem is the deep, heavy sea—feel the dampness in these vaults."'
+            'The chandelier chimes like a sunken buoy. A cool wave ripples across the marble floor, leaving Atu XII: The Hanged Man dry at Dillon’s feet.'
         }
       ],
       coalbucketHintId: 'cb_major_12'
@@ -977,25 +977,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Raise the crimson cup beside the iron rods of the Baquet and let fear burn away in solar mirth.',
       riddleQuestion:
-        'Lady Babalon swirls a chalice glowing like molten amber. "Old decks called this card Strength and drew a pious maiden muzzling a lion. Why did Crowley rename Atu XI \'Lust\'—attributed to Leo and the Serpent letter Teth (ט)?"',
+        'Lady Babalon swirls a chalice glowing like molten amber. "Thelemapedia check under Babalon and Gematria: In Greek isopsephy, what is the exact numerical value of BABALON (ΒΑΒΑΛΟΝ), matching Hebrew Zion (City of the Pyramids) and 12 times 13?"',
       riddleChoices: [
         {
-          label: 'Because passion is a dangerous sin that can only be defeated by cold Victorian willpower.',
-          correct: false,
-          response:
-            'The velvet drapes shudder with laughter. "Wrong century, darling. Go ask Foreman Mordecai for more wool."'
-        },
-        {
-          label: 'Because true divine power is not repressive willpower, but fierce, joyous union with the fiery vitality of life—the Bride riding the Solar Beast in fearless rapture.',
+          label: '156',
           correct: true,
           response:
             'A leonine purr vibrates through the floorboards of Queen West. Babalon kisses the rim of Atu XI: Lust and slips it into Dillon’s breast pocket.'
         },
         {
-          label: 'Because Teth means "Accountant" and Leo governs quarterly spreadsheets.',
+          label: '418',
           correct: false,
           response:
-            '"Teth is the coiled Lion-Serpent of solar vigor! Leave spreadsheets to the ghosts on Bay Street."'
+            'Babalon laughs softly. "418 is ABRAHADABRA, the Word of the Aeon! Check Babalon on Thelemapedia and try again."'
+        },
+        {
+          label: '666',
+          correct: false,
+          response:
+            '"666 belongs to To Mega Therion, my beast! Babalon’s own number is smaller. Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_11'
@@ -1068,25 +1068,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Place your palm flat on the spinning brass axle of Kaph and balance the three Gunas.',
       riddleQuestion:
-        'The Shiva-Broker spins a violet lightning-wheel. "Kaph (כ) means Palm—the open hand of Jupiter grasping chance. Three mythic beings ride Crowley’s Wheel of Fortune representing the three Hindu Gunas (Sattva, Rajas, Tamas). Who are they?"',
+        'The Shiva-Broker halts a spinning brass wheel. "Check Thelemapedia under A∴A∴: In what year did Aleister Crowley and George Cecil Jones found the A∴A∴, and what motto appeared on all ten issues of The Equinox Vol. I (1909 to 1913)?"',
       riddleChoices: [
         {
-          label: 'The Bull, the Bear, and the Day-Trader—eternally chasing quarterly dividends.',
+          label: 'Founded in 1898 with the motto "Solve et Coagula"',
           correct: false,
           response:
-            'The Broker sighs. "That’s the TSX, Dillon, not the Wheel of Ezekiel and Jupiter."'
+            'The Broker sighs. "1898 was Crowley’s Golden Dawn initiation! Check A∴A∴ on Thelemapedia and try again."'
         },
         {
-          label: 'Isis, Osiris, and Nephthys playing bridge in the shadow of the CN Tower.',
-          correct: false,
-          response:
-            '"Wrong triad! Look at the sworded lion-guardian at the top and the crocodile plunging below."'
-        },
-        {
-          label: 'The Sphinx (Sattva / Equilibrium), Hermanubis (Rajas / Energy), and Typhon (Tamas / Inertia) turning endlessly around the still axle of Hadit.',
+          label: 'Founded in 1907 with the motto "The Method of Science, the Aim of Religion"',
           correct: true,
           response:
-            'The spinning wheel locks into luminous stillness for one heartbeat. A violet-and-gold bolt drops Atu X: Fortune straight into Dillon’s open palm.'
+            'The spinning wheel locks into stillness for one heartbeat. A violet-and-gold bolt drops Atu X: Fortune straight into Dillon’s open palm.'
+        },
+        {
+          label: 'Founded in 1912 with the motto "Every Man and Every Woman Is a Star"',
+          correct: false,
+          response:
+            '"1912 was Crowley’s O.T.O. British charter, not the founding of the A∴A∴! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_10'
@@ -1159,25 +1159,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Cup your hand around the solitary flame so only the stone floor ahead—and your own pulse—is visible.',
       riddleQuestion:
-        'Zarathustra lowers his hooded lantern. "Atu IX is ruled by Virgo—the solitary virgin harvest—and by Yod (י), the smallest letter of the Hebrew alphabet. Why is this quiet, solitary Hermit paradoxically the secret father of all creative Magick?"',
+        'Zarathustra lowers his hooded lantern. "Crowley biography test (check Thelemapedia if needed): What house on the southeastern shore of Loch Ness did Crowley acquire in 1899 specifically to perform the six-month Abramelin operation?"',
       riddleChoices: [
         {
-          label: 'Because Yod is the primal spark and seed-point—the first letter of Tetragrammaton from which all other letters grow—just as deep solitude incubates every true creation.',
+          label: 'Netherwood House in Hastings',
+          correct: false,
+          response:
+            'Zarathustra chuckles into his beard. "Netherwood was the boarding house where Crowley died in 1947! Check Thelemapedia and try again."'
+        },
+        {
+          label: 'The Abbey of Telepylus in Cefalu',
+          correct: false,
+          response:
+            '"Telepylus is the fictionalized Sicilian abbey in Diary of a Drug Fiend! Look to Scotland on Thelemapedia and try again."'
+        },
+        {
+          label: 'Boleskine House near Foyers, Scotland',
           correct: true,
           response:
-            'The cloister shadows part around a golden grain of wheat. Zarathustra nods once, bearded smile barely visible, and lays Atu IX: The Hermit beside the lamp.'
-        },
-        {
-          label: 'Because graduate students in gothic libraries automatically inherit cosmic authority after ten years of footnotes.',
-          correct: false,
-          response:
-            'Zarathustra chuckles into his mustache. "I fled the scholars precisely to escape footnotes! Think of Yod, the seed of fire."'
-        },
-        {
-          label: 'Because The Hermit rejects life completely and seeks to freeze the earth into eternal ice.',
-          correct: false,
-          response:
-            '"Look at the glowing wheat and the coiled Orphic Egg on the card! Solitude is not sterility—it is gestation."'
+            'The cloister shadows part around a golden grain of wheat. Zarathustra nods once and lays Atu IX: The Hermit beside the lamp.'
         }
       ],
       coalbucketHintId: 'cb_major_9'
@@ -1256,10 +1256,10 @@ export const MAJOR_ARCANA: TarotCard[] = [
           label: 'Because "Adjustment" sounds more impressive on a Toronno law-firm invoice.',
           correct: false,
           response:
-            'The ostrich feather trembles disapprovingly. "Lawyers bill by the hour; Ma’at balances by eternity."'
+            'The ostrich feather trembles disapprovingly. "Lawyers bill by the hour, whereas Ma’at balances by eternity."'
         },
         {
-          label: 'Because cosmic law is not sentimental human revenge or courtroom morality, but impersonal, perpetual balance—Nature automatically restoring equilibrium between every force and its opposite.',
+          label: 'Because cosmic law is not sentimental human revenge or courtroom morality, but impersonal, perpetual balance: Nature automatically restoring equilibrium between every force and its opposite.',
           correct: true,
           response:
             'Both bronze pans stop dead level in mid-air. The feather glows emerald, and Atu VIII: Adjustment glides cleanly across the marble bench to Dillon.'
@@ -1268,7 +1268,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
           label: 'Because Libra is ruled by Mars and demands harsh military tribunals.',
           correct: false,
           response:
-            '"Libra is ruled by Venus and exalts Saturn! Beauty and exact limitation dance together here—not blind warfare."'
+            '"Libra is ruled by Venus and exalts Saturn! Beauty and exact limitation dance together here, not blind warfare."'
         }
       ],
       coalbucketHintId: 'cb_major_8'
@@ -1341,25 +1341,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Release the imaginary reins, steady your breathing against the viaduct gale, and keep the cup level.',
       riddleQuestion:
-        'The Amber Charioteer rests one gauntlet beside a rotating violet chalice. "Cheth (ח) spelled in full totals 418—the exact Qabalistic value of ABRAHADABRA, the Word of the Aeon. Why does the Charioteer of Atu VII grip neither sword nor whip, holding instead the Sangraal?"',
+        'The Amber Charioteer rests one gauntlet beside a rotating violet chalice. "Thelemapedia check on 418: How many Hebrew letters form ABRAHADABRA, the Word of the Aeon in Liber AL Chapter III, and what Hebrew letter of Atu VII spelled in full also sums to 418?"',
       riddleChoices: [
         {
-          label: 'Because he dropped his whip somewhere around Castle Frank Station and refuses to turn back.',
-          correct: false,
-          response:
-            'All four sphinxes groan in unison. "Dignity, Acolyte! Look into the spinning Grail of Binah."'
-        },
-        {
-          label: 'Because his sole duty is to guard and bear the Holy Grail—the blood of Babalon and the Great Work—driving the four opposite Kerubim by silent inward mastery rather than brute coercion.',
+          label: '11 letters, equal to Cheth spelled in full (Cheth-Yod-Tav = 8 + 10 + 400 = 418)',
           correct: true,
           response:
-            'The four sphinxes bow their black-and-white crests as amber sparks whirl down the viaduct. The Charioteer salutes and grants Dillon Atu VII: The Chariot.'
+            'The four sphinxes bow their crests as amber sparks whirl down the viaduct. The Charioteer salutes and grants Dillon Atu VII: The Chariot.'
         },
         {
-          label: 'Because Cancer is a Fire sign that forbids any contact with cups or water.',
+          label: '9 letters, equal to Teth spelled in full (Teth-Yod-Tav = 9 + 10 + 400 = 419)',
           correct: false,
           response:
-            '"Cancer is Cardinal Water, the house of the Moon and the Grail! Feel the mist rising off the Don."'
+            'All four sphinxes groan. "Check the letter count and arithmetic under 418 on Thelemapedia and try again!"'
+        },
+        {
+          label: '7 letters, equal to Zayin spelled in full (Zayin-Yod-Nun = 7 + 10 + 50 = 67)',
+          correct: false,
+          response:
+            '"67 is Binah, nowhere near 418! Check 418 on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_7'
@@ -1432,25 +1432,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Touch the white petal and the black root simultaneously beneath the vaulted iron ribs of the conservatory.',
       riddleQuestion:
-        'The Alchemist Twins speak in unison through orchid steam. "Zayin (ז) means Sword—an instrument of cutting and division! Why does Crowley attribute this cutting Gemini Sword to Atu VI: The Lovers, and what alchemical operation does it represent?"',
+        'The Alchemist Twins speak in unison through orchid steam. "Check Thelemapedia under 93: In Greek isopsephy, which pair of central concepts from Liber AL vel Legis both sum to 93, inspiring the customary Thelemic greeting?"',
       riddleChoices: [
         {
-          label: 'Solve (Analysis/Division)—because consciousness must first separate into polar opposites (King and Queen, Red Lion and White Eagle) so they may unite ecstatically in the Royal Marriage.',
+          label: 'Logos (Word) and Sophia (Wisdom)',
+          correct: false,
+          response:
+            'The Black Twin shakes his head. "Those are Gnostic terms, not the 93 equation! Check 93 on Thelemapedia and try again."'
+        },
+        {
+          label: 'Thelema (ΘΕΛΗΜΑ, Will) and Agape (ΑΓΑΠΗ, Love)',
           correct: true,
           response:
             'A night-blooming lotus unfurls with a soft chime, revealing a glowing emerald-and-rose parchment: Atu VI: The Lovers.'
         },
         {
-          label: 'Because romance always ends in a sword-fight over who gets custody of the cast-iron skillet.',
+          label: 'Gnosis (Knowledge) and Pistis (Faith)',
           correct: false,
           response:
-            'The Black Twin laughs while the White Twin sighs. "Witty, Dillon, yet far too domestic for the Hermetic Marriage."'
-        },
-        {
-          label: 'Because Gemini is a Water sign symbolizing blind sentimental conformity.',
-          correct: false,
-          response:
-            '"Gemini is Mutable Air—intellect, duality, and the sparkling twin blades of perception!"'
+            'The White Twin sighs. "Incorrect Greek nouns! Look up 93 on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_6'
@@ -1523,25 +1523,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Rest both palms against the vibrating organ pipe and receive the wordless transmission of Taurus.',
       riddleQuestion:
-        'Friar Vau lets the organ chord fade into silence. "Vau (ו) means Nail—binding microcosm to macrocosm—and Taurus is Fixed Earth ruled by Venus. Why does Crowley place a crowned Woman bearing a sword before the Hierophant’s throne, instead of two kneeling monks?"',
+        'Friar Vau lets the organ chord fade into silence. "Thelemapedia check on O.T.O.: Which German occultist chartered Crowley in 1912 as National Grand Master General X° for Great Britain and Ireland, before Crowley later became Outer Head of the Order (O.H.O.)?"',
       riddleChoices: [
         {
-          label: 'Because the monks went on strike over the acoustics of the choir loft.',
+          label: 'S. L. MacGregor Mathers',
           correct: false,
           response:
-            'Friar Vau coughs politely. "Our choir union is fierce, Dillon, but look at the astrology of Taurus."'
+            'Friar Vau shakes his head. "Mathers led the Hermetic Order of the Golden Dawn, not O.T.O.! Check O.T.O. on Thelemapedia and try again."'
         },
         {
-          label: 'Because in the New Aeon, Venusian strength and active sovereign partnership replace servile priesthood—joining the Dancing Child Horus within the Pentagram to earthly manifestation.',
+          label: 'Karl Germer',
+          correct: false,
+          response:
+            '"Karl Germer succeeded Crowley as O.H.O. after 1947! Look back to 1912 on Thelemapedia and try again."'
+        },
+        {
+          label: 'Theodor Reuss',
           correct: true,
           response:
             'A deep, warm golden chord swells from the unplayed organ pipes. Friar Vau draws Atu V: The Hierophant from a hollowed hymnal and bows as an equal.'
-        },
-        {
-          label: 'Because Taurus is an Air sign symbolizing endless doctrinal debate.',
-          correct: false,
-          response:
-            '"Taurus is the patient, earth-shaking Bull of Apis! Speak less, listen deeper."'
         }
       ],
       coalbucketHintId: 'cb_major_5'
@@ -1614,25 +1614,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Cross your ankles into the alchemical glyph of Sulfur before the ram-headed throne and claim self-rule.',
       riddleQuestion:
-        'Sovereign Tzaddi leans forward upon his scarlet cube. "Because \'צ is not the Star\' in Liber AL I:57, Crowley placed Tzaddi (צ) here upon Atu IV: The Emperor, ruling Aries. Beyond its Hebrew meaning \'Fish-hook,\' what linguistic and alchemical clues confirm Tzaddi as the Emperor’s true throne?"',
+        'Sovereign Tzaddi leans forward upon his scarlet cube. "Crowley history check (consult Thelemapedia if needed): In what Sicilian coastal town did Aleister Crowley establish the Abbey of Thelema from 1920 to 1923 before Mussolini’s government expelled him?"',
       riddleChoices: [
         {
-          label: 'Tzaddi echoes Tsar, Kaiser, and Caesar—sovereign authority—and the Emperor’s legs and arms form the alchemical sigil of Sulfur, fiery active Will.',
+          label: 'Cefalu (Cefalù), Sicily',
           correct: true,
           response:
             'Crimson banners unfurl along Casa Loma’s battlements. Tzaddi strikes his ram-headed orb once against the stone, and Atu IV: The Emperor blazes into Dillon’s hand.'
         },
         {
-          label: 'Tzaddi means "Suburban Lawn," proving the Emperor rules only north of Bloor Street.',
+          label: 'Taormina, Sicily',
           correct: false,
           response:
-            'Sovereign Tzaddi frowns beneath his iron crown. "Aries is the spring equinox of cosmic fire, not midtown zoning law!"'
+            'Sovereign Tzaddi frowns beneath his iron crown. "Wrong Sicilian town! Check Aleister Crowley on Thelemapedia and try again."'
         },
         {
-          label: 'Tzaddi belongs to Water and humility, commanding the Emperor to abdicate immediately.',
+          label: 'Syracuse, Sicily',
           correct: false,
           response:
-            '"Aries is Cardinal Fire, the first spark of the zodiac! Stand straight and answer like a king."'
+            '"Syracuse is famous for Archimedes, not the Abbey of Thelema! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_4'
@@ -1705,25 +1705,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Lay a sprig of birch bark across the red pool and welcome the emerald light of Daleth.',
       riddleQuestion:
-        'Lady Daleth gestures toward a white pelican etched upon her shield. "Daleth (ד) means Door, bridging Chokmah (Wisdom) and Binah (Understanding) beneath Venus. In the alchemical triad shared by The Magus, The Emperor, and The Empress, which principle does Atu III embody?"',
+        'Lady Daleth gestures toward the white birches. "Check Thelemapedia under Magick: How does Crowley famously define \'Magick\' in the opening sentence of Magick in Theory and Practice (Liber ABA Part III, 1929)?"',
       riddleChoices: [
         {
-          label: 'Alchemical Lead—because parks are notoriously damp after midnight.',
+          label: '"The art of commanding invisible elementals through Latin conjurations alone"',
           correct: false,
           response:
-            'Lady Daleth smiles warmly. "Lead rests down in Saturn and Malkuth, Dillon. Up here in the Supernals, taste the living crystal of the sea."'
+            'Lady Daleth smiles gently. "Too narrow and medieval! Check Magick on Thelemapedia and try again."'
         },
         {
-          label: 'Alchemical Salt—the fertile, unifying matrix of Love and Nature that receives Sulfur’s fire and births living form through the Door of Venus.',
+          label: '"The Science and Art of causing Change to occur in conformity with Will"',
           correct: true,
           response:
             'The white birches shiver with emerald light and shed fragrant blossoms into the red puddles. Lady Daleth presses Atu III: The Empress into Dillon’s hands.'
         },
         {
-          label: 'Alchemical Arsenic—representing passive-aggressive gossip in Queen West cafés.',
+          label: '"The passive contemplation of astral dreams without earthly action"',
           correct: false,
           response:
-            '"Hardly! The Pelican feeds its young from its own heart—this is generous creation, not spite."'
+            '"Crowley always insisted on active Will and empirical results! Check Magick on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_major_3'
@@ -1796,25 +1796,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Stand motionless before the Stele of Revealing until your reflection dissolves into pure silver blue.',
       riddleQuestion:
-        'Priestess Brenda plucks a single note on her silver bow. "Gimel (ג) means Camel—the patient beast that carries water across a waterless desert. On the Tree of Life, what vast desert does Atu II: The Priestess cross directly from Tiphareth (6) to Kether (1)?"',
+        'Priestess Brenda taps the obsidian plinth. "Check Thelemapedia under Liber 777: In what year was Crowley’s correspondence table Liber 777 first published privately (500 copies), and what numerical Hebrew dictionary later accompanied it in The Equinox Vol. I No. 8 (1912)?"',
       riddleChoices: [
         {
-          label: 'The 401 Highway at rush hour, where even Hermes loses his nerve.',
+          label: 'Published in 1904 alongside Liber O',
           correct: false,
           response:
-            'Brenda’s lunar veil flickers with amusement. "A harrowing ordeal, Dillon, yet slightly south of the Supernal Triad."'
+            'Brenda’s lunar veil flickers. "1904 was Liber AL in Cairo, and Liber O appeared in 1909! Check Liber 777 on Thelemapedia and try again."'
         },
         {
-          label: 'The Abyss—the gulf of Da’ath separating individual human consciousness from the Supernal Crown of Kether, crossed only by pure lunar clarity and total surrender of ego.',
+          label: 'Published in 1919 alongside The Blue Equinox',
+          correct: false,
+          response:
+            '"The Blue Equinox came ten years after the first edition of 777! Check Liber 777 on Thelemapedia and try again."'
+        },
+        {
+          label: 'Published in 1909, paired with Sepher Sephiroth (Liber D) in Equinox I:8',
           correct: true,
           response:
             'The crystalline walls of the ROM hum with an azure silver chord. Brenda parts the shimmering veil and hands Dillon Atu II: The Priestess.'
-        },
-        {
-          label: 'The path from Malkuth to Yesod, where camels trade wizard robes for poultry.',
-          correct: false,
-          response:
-            '"That was Tau, your very first step in Spadina! You have climbed far higher now—look straight toward Kether."'
         }
       ],
       coalbucketHintId: 'cb_major_2'
@@ -1887,10 +1887,10 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Balance Wand, Cup, Sword, and Disk in one continuous arc of air—and laugh when the Ape steals your shadow.',
       riddleQuestion:
-        'Tahuti spins a golden stylus between two fingers while the crimson city curves below the Citadel glass. "Beth (ב) means House, ruled by Mercury—the Logos that speaks worlds into being. Why does Crowley’s Book of Thoth declare that the Magus is eternally trailed by the Cynocephalus Ape of Thoth, distorting his sacred Word into falsehood?"',
+        'Tahuti spins a golden stylus between two fingers while the crimson city curves below the Citadel glass. "Beth (ב) means House, ruled by Mercury, the Logos that speaks worlds into being. Why does Crowley’s Book of Thoth declare that the Magus is eternally trailed by the Cynocephalus Ape of Thoth, distorting his sacred Word into falsehood?"',
       riddleChoices: [
         {
-          label: 'Because the moment pure Truth is translated into language, speech, and dualistic form, it becomes metaphor and illusion—yet mastering that very illusion is the art of Magick.',
+          label: 'Because the moment pure Truth is translated into language, speech, and dualistic form, it becomes metaphor and illusion, yet mastering that very illusion is the art of Magick.',
           correct: true,
           response:
             'The Citadel spire rings like a tuning fork struck by lightning. Across the midnight city to the north, Queen’s Park trembles as the Tree of Life prepares to bloom. Tahuti bows deeply and places Atu I: The Magus into Dillon’s hand.'
@@ -1905,7 +1905,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
           label: 'Because Mercury is a slow Earth planet that hates communication and riddles.',
           correct: false,
           response:
-            '"Mercury is quicksilver thought itself—alchemical Mercury uniting Sulfur and Salt! Try once more at the summit."'
+            '"Mercury is quicksilver thought itself, alchemical Mercury uniting Sulfur and Salt! Try once more at the summit."'
         }
       ],
       coalbucketHintId: 'cb_major_1'
@@ -1978,25 +1978,25 @@ export const MAJOR_ARCANA: TarotCard[] = [
       ritualPrompt:
         'Step lightly off the edge of the crimson night, drop every solemn mask, and breathe the clean Air of Aleph.',
       riddleQuestion:
-        'The Crowned Child stands amidst golden roots bursting through the red pavement of Queen’s Park. "You climbed from XXI The Universe all the way to Path 11—Aleph (א), Air, Kether to Chokmah. What is the supreme Qabalistic equation of Atu 0: The Fool, by which Nothingness births the entire living universe?"',
+        'The Crowned Child stands amidst golden roots bursting through the red pavement of Queen’s Park. "You climbed from XXI The Universe all the way to Path 11, Aleph (א), Air, Kether to Chokmah. What is the supreme Qabalistic equation of Atu 0: The Fool, by which Nothingness births the entire living universe?"',
       riddleChoices: [
         {
-          label: '0 = 2 — Nothingness dividing into equal and opposite polarities (+1 and -1, Nuit and Hadit) for the sheer joy of union, so the whole cosmos sums back to pure, fearless Zero.',
+          label: '0 = 2: Nothingness dividing into equal and opposite polarities (+1 and -1, Nuit and Hadit) for the sheer joy of union, so the whole cosmos sums back to pure, fearless Zero.',
           correct: true,
           response:
             'The sky above Queen’s Park cracks into blinding morning gold! The crimson puddles evaporate into steam, the Spadina looms fall silent forever, and Atu 0: The Fool floats gently into Dillon’s open hands.'
         },
         {
-          label: '0 = 0 — meaning nothing ever changes, and Dillon must report back to the sweatshop at 6:00 a.m.',
+          label: '0 = 0, meaning nothing ever changes, and Dillon must report back to the sweatshop at 6:00 a.m.',
           correct: false,
           response:
             'The Child laughs so brightly the red mist recoils. "If zero stayed asleep, there would be no stars, no coffee, and no Toronno! Look again at Liber AL I:28."'
         },
         {
-          label: '0 = 99 — the exact number of chicken pieces required to bribe Foreman Mordecai.',
+          label: '0 = 99, the exact number of chicken pieces required to bribe Foreman Mordecai.',
           correct: false,
           response:
-            '"Deliciously absurd, Acolyte—almost Fool-worthy! Yet seek the true equation of Nuit and Hadit: None, and Two."'
+            '"Deliciously absurd, Acolyte, almost Fool-worthy! Yet seek the true equation of Nuit and Hadit: None, and Two."'
         }
       ],
       coalbucketHintId: 'cb_major_0'

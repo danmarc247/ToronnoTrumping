@@ -855,11 +855,11 @@ export interface ThelemaAcolyteLine {
 export const THELEMA_GATHERING_SPOTS: { name: string; x: number; z: number }[] = [
   { name: "Yonge-Aeon & Dun-Da'ath Neon Crosswalk", x: 36, z: -4 },
   { name: 'Queen of Disks & Spad-Aina Streetcar Island', x: -56, z: 24 },
-  { name: 'Bay of Binah & King Sol Obsidian Plaza', x: 12, z: 50 },
+  { name: 'Bay of Binah & King Sol Obsidian Plaza', x: 0, z: 39 },
   { name: 'Bloo-Ur & Univers-Aethyr Stone Steps', x: -20, z: -65 },
   { name: 'Astral Front & Yonge-Aeon Steam Grate', x: 40, z: 76 },
-  { name: 'Trinitarian Bell-Woods Birch Gate', x: -88, z: 24 },
-  { name: 'Runes-Valles & Queen of Disks Lantern Corner', x: -148, z: 24 },
+  { name: 'Trinitarian Bell-Woods Birch Gate', x: -116, z: 24 },
+  { name: 'Runes-Valles & Queen of Disks Lantern Corner', x: -155, z: 18 },
   { name: 'Broad-Veil & Dan-Fourth Viaduct Overlook', x: 144, z: -62 }
 ];
 

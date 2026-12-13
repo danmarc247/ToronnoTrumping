@@ -57,27 +57,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Release of the Ten Crossed Bars',
       ritualPrompt: 'Unbuckle the twin Dorje clamps and let the trapped fire breathe above the Spadina looms.',
       riddleQuestion:
-        'In Crowley’s Thoth Tarot, why does the Ten of Wands signify Oppression rather than triumphant Fire?',
+        'Foreman Mordecai taps his yardstick. "Thelemapedia check before your break: In what year did Crowley issue the one-page Thelemic charter of rights Liber OZ (sub figura LXXVII), and what does the Hebrew word OZ (עז) mean?"',
       riddleChoices: [
         {
-          label: 'Because Saturn in Sagittarius at Malkuth cuts Fire off from its spiritual root, turning Will into blind, crushing weight.',
+          label: '1941, and OZ (77) means "Strength" or "Goat"',
           correct: true,
           response:
-            'Exact. The twin clubs drop to the floor with a wet thud; the Foreman grudgingly grants you a four-minute break.'
+            'Exact. The twin clubs drop to the floor with a wet thud, and the Foreman grants you a four-minute break.'
         },
-
         {
-          label: 'Because ten is an even number and Fire is allergic to arithmetic.',
+          label: '1904, and OZ (77) means "Silence" or "Veil"',
           correct: false,
           response:
-            'The Foreman glares over his ledger. "Fire loves geometry, Dillon. It hates Saturnian bottlenecks."'
+            'The Foreman glares over his ledger. "Not 1904, Dillon! Check Thelemapedia and try again."'
         },
-
         {
-          label: 'Because Wands belong to Water and hate dry wool.',
+          label: '1925, and OZ (77) means "Crown" or "Wheel"',
           correct: false,
           response:
-            'A sewing machine hisses in disgust. Wands are pure Atziluthic Fire—never Water.'
+            'A sewing machine hisses in disapproval. "Check Liber OZ on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_10'
@@ -136,27 +134,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Alignment of Sun and Moon in Yesod',
       ritualPrompt: 'Steady the central shaft until the eight background arrows stop trembling in the red mist.',
       riddleQuestion:
-        'Why is the Nine of Wands (Moon in Sagittarius, Yesod) called Strength despite being ruled by the fickle Moon?',
+        'The Hanged Porter swings gently upside-down. "Thelemapedia check on The Book of the Law: How many total verses appear across the three chapters of Liber AL vel Legis (66 in Chapter I, 79 in Chapter II, and 75 in Chapter III)?"',
       riddleChoices: [
-
         {
-          label: 'Because the Moon secretly outweighs Jupiter in Qabalistic astronomy.',
+          label: '156 verses',
           correct: false,
           response:
-            'The Porter swings gently upside-down. "Wrong weight, Dillon. Think of Yesod as the subconscious bowstring."'
+            'The Porter shakes his head upside-down. "156 is Babalon! Add 66 + 79 + 75 and try again."'
         },
         {
-          label: 'Because Yesod is the Foundation, uniting lunar unconscious momentum with fiery Sagittarian aim—change itself becomes stability.',
+          label: '220 verses',
           correct: true,
           response:
-            'The inverted lanterns flare silver-gold. "Steady as a suspended pendulum," the Porter murmurs.'
+            'The inverted lanterns flare silver-gold. "Exact arithmetic, 22 Paths times 10 Sephiroth," the Porter murmurs.'
         },
-
         {
-          label: 'Because nine arrows intimidate anyone trying to dodge TTC fare.',
+          label: '333 verses',
           correct: false,
           response:
-            'Even in Toronno, transit enforcement does not explain Crowley’s Yesod.'
+            '"333 is Choronzon and The Book of Lies! Check The Book of the Law on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_9'
@@ -215,27 +211,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Prism of the Eight Light-Bolts',
       ritualPrompt: 'Catch the Mercurial flash before your sceptical brain finishes clearing its throat.',
       riddleQuestion:
-        'In Hod (Splendour), how does the Eight of Wands transform the element of Fire?',
+        'The Charioteer checks his reins. "Thelemapedia check under Enochian: Which two Elizabethan occultists originally recorded the 30 Aethyrs and Enochian Watchtowers in the 1580s that Crowley later scryed for Liber 418?"',
       riddleChoices: [
-
         {
-          label: 'Into wet peat moss suitable for slow Victorian horticulture.',
+          label: 'Heinrich Cornelius Agrippa and Paracelsus',
           correct: false,
           response:
-            'The Charioteer nearly drops his reins laughing. "Mercury in Sagittarius does not do slow moss!"'
+            'The Charioteer shakes his head. "Continental Renaissance authors, not the Elizabethan Enochian scryers! Check Enochian on Thelemapedia and try again."'
         },
-
         {
-          label: 'Into an indefinite pause where nothing travels anywhere.',
+          label: 'Eliphas Levi and Alphonse Louis Constant',
           correct: false,
           response:
-            'No—that sounds like the Eglinton Crosstown, not the Eight of Wands.'
+            '"Those are two names for the same nineteenth-century French mage! Check Enochian on Thelemapedia and try again."'
         },
         {
-          label: 'From brute combustion into high-velocity radiance: light, electricity, and swift intelligible speech.',
+          label: 'Dr. John Dee and Edward Kelley',
           correct: true,
           response:
-            'A spectral rainbow snaps across the Don mist, imprinting the card right into your wet sleeve.'
+            'A spectral rainbow snaps across the Don mist, imprinting the Eight of Wands right into your wet sleeve.'
         }
       ],
       coalbucketHintId: 'cb_wands_8'
@@ -297,19 +291,17 @@ export const MINOR_ARCANA: TarotCard[] = [
         'Why is the central weapon of the Seven of Wands an unpolished wooden club opposing six balanced wands?',
       riddleChoices: [
         {
-          label: 'Because Netzach weakens formal order—victory here depends on desperate, gritty personal valour rather than tidy hierarchy.',
+          label: 'Because Netzach weakens formal order: victory here depends on gritty personal valour rather than tidy hierarchy.',
           correct: true,
           response:
             'Lord Tzaddi salutes with a spark of Aries fire. "Messy, defiant, unbeatable. Take the card."'
         },
-
         {
           label: 'Because Lady Frieda Harris ran out of straight rulers while painting.',
           correct: false,
           response:
             'Tzaddi frowns. "Never slander Frieda Harris’s projective geometry in my fortress."'
         },
-
         {
           label: 'Because Mars in Leo forbids anyone from fighting back.',
           correct: false,
@@ -373,27 +365,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Crowning of the Six Balanced Wands',
       ritualPrompt: 'Ignite the nine lamp-flames without boasting; let the Sun speak for itself.',
       riddleQuestion:
-        'What makes the Six of Wands (Jupiter in Leo at Tiphareth) the quintessential card of balanced Victory?',
+        'The Charioteer pauses his bronze lance. "Thoth Tarot check: Starting with Mars in the 1st decan of Aries (Two of Wands), in what traditional planetary sequence do the seven classical planets cycle through the 36 pip cards?"',
       riddleChoices: [
-
         {
-          label: 'Because six is the number of Saturnian despair.',
-          correct: false,
-          response:
-            'Six is the Sun—Tiphareth! Leave Saturnian gloom to the Five and Ten.'
-        },
-        {
-          label: 'Solar harmony in Tiphareth unites Jupiterian expansion with Leonine fire, resolving the turbulence of the Five into luminous triumph.',
+          label: 'Chaldean descending order (Mars, Sun, Venus, Mercury, Moon, Saturn, Jupiter), starting at Mars in Aries',
           correct: true,
           response:
-            'Nine golden tongues of flame blossom above the crimson water. Victory feels suspiciously warm.'
+            'Nine golden tongues of flame blossom above the crimson water. The Charioteer salutes and hands over the Six of Wands.'
         },
-
         {
-          label: 'Because Jupiter in Leo puts all fire to sleep under wet wool.',
+          label: 'Weekday order (Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn)',
           correct: false,
           response:
-            'The Charioteer rattles his bronze lance. "Jupiter expands Fire; it never smothers it."'
+            'The Charioteer rattles his lance. "Not weekday order! Check the Chaldean decan cycle and try again."'
+        },
+        {
+          label: 'Alphabetical order (Jupiter, Mars, Mercury, Moon, Saturn, Sun, Venus)',
+          correct: false,
+          response:
+            '"Qabalists do not sort planets by English spelling, Dillon! Try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_6'
@@ -452,27 +442,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Tempering the Five Crossed Staves',
       ritualPrompt: 'Let the Saturnian hammer strike the Leonine anvil until only true metal remains.',
       riddleQuestion:
-        'Why does Crowley consider the Strife of the Five of Wands (Geburah / Saturn in Leo) spiritually necessary rather than mere petty brawling?',
+        'Barnaby raises his bullhorn. "Thelemapedia check on The Book of the Law: After Crowley rediscovered the Cairo manuscript at Boleskine House, in which two publications was Liber AL vel Legis first printed in 1909 and 1912?"',
       riddleChoices: [
-
         {
-          label: 'Because five people shouting at Yonge-Dundas automatically lowers rent.',
+          label: 'Konx Om Pax (1907) and The Book of Lies (1913)',
           correct: false,
           response:
-            'If only. Rent in Toronno rises even faster during apocalyptic Strife.'
-        },
-
-        {
-          label: 'Because Geburah is ruled by Venus and promotes polite tea-parties.',
-          correct: false,
-          response:
-            'Geburah is Mars! Nothing about the Five of Wands resembles a polite tea-party.'
+            'Barnaby shakes his megaphone. "Neither of those! Check The Book of the Law on Thelemapedia and try again."'
         },
         {
-          label: 'Because Geburah is purifying Severity: the clash of Saturn’s resistance against Leo’s fire forges dynamic volcanic energy.',
+          label: 'The three-volume collection ΘΕΛΗΜΑ (1909) and The Equinox Vol. I No. 7 (1912)',
           correct: true,
           response:
-            'Barnaby bangs his megaphone approvingly. "Hear that, Toronno?! Friction is how stars ignite!"'
+            'Barnaby bangs his megaphone approvingly. "Hear that, Toronno?! Accurate bibliography!"'
+        },
+        {
+          label: 'The Blue Equinox (1919) and Magick in Theory and Practice (1929)',
+          correct: false,
+          response:
+            '"Both came years later! Check 1909 and 1912 on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_5'
@@ -531,27 +519,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Sealing the Four-Spoked Wheel',
       ritualPrompt: 'Set the ram-headed ends inward and the doves outward until the cathedral chord resolves.',
       riddleQuestion:
-        'In the Four of Wands (Venus in Aries, Chesed), what delicate warning accompanies its title "Completion"?',
+        'Friar Vau rests his hands on the organ bench. "Check Thelemapedia under The Book of Lies: What is the Liber number of The Book of Lies (1913), and how many chapters does it actually contain?"',
       riddleChoices: [
         {
-          label: 'That every completed structure imposes a limit; tact and gentleness (Venus) are required lest order harden into rigidity.',
+          label: 'Liber 777, containing 77 numbered chapters',
+          correct: false,
+          response:
+            'Friar Vau coughs softly. "777 is the correspondence table, not The Book of Lies! Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Liber 418, containing 30 numbered chapters',
+          correct: false,
+          response:
+            '"Liber 418 is The Vision and the Voice of the 30 Aethyrs! Check The Book of Lies on Thelemapedia and try again."'
+        },
+        {
+          label: 'Liber CCCXXXIII (333), containing 91 numbered chapters plus Chapter 0 (92 total)',
           correct: true,
           response:
             'The pipe-organ resolves into a warm golden fifth. Friar Vau bows and hands over the Four of Wands.'
-        },
-
-        {
-          label: 'That once you complete anything, you are forbidden from ever walking outdoors again.',
-          correct: false,
-          response:
-            'Friar Vau chuckles softly. "Completion is a sanctuary, Dillon, not house arrest."'
-        },
-
-        {
-          label: 'That Aries refuses to share a roof with Chesed.',
-          correct: false,
-          response:
-            'On the contrary—Chesed gives Aries fire a four-cornered house to dwell in.'
         }
       ],
       coalbucketHintId: 'cb_wands_4'
@@ -610,27 +596,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Blooming of the Three Lotus Staves',
       ritualPrompt: 'Feed the crucible steady breath rather than anxious panic; watch the three wands burst into lotus fire.',
       riddleQuestion:
-        'Why is "Virtue" (Latin virtus, living potency) the exact Thoth title for the Sun in Aries at Binah?',
+        'Ignis stirs the copper alembic. "Thelemapedia check on Liber 418: Which two outermost Enochian Aethyrs did Crowley scry in Mexico in 1900 before resuming the full sequence from 28 BAG to 1 LIL in Algeria in 1909?"',
       riddleChoices: [
-
         {
-          label: 'Because the card rewards sitting quietly and apologizing for having ambitions.',
-          correct: false,
-          response:
-            'Ignis snorts sparks across the brick floor. "That is slave-morality, not the Three of Wands!"'
-        },
-        {
-          label: 'Because the Sun is exalted in Aries and received by Binah, transforming raw impulse into noble, self-sustaining creative power.',
+          label: '30 TEX and 29 RII',
           correct: true,
           response:
-            'Ignis exhales a polite golden ring of smoke. "Virtus, not prudishness! Even the CRA respects an exalted Sun."'
+            'Ignis exhales a polite golden ring of smoke. "Exact Aethyr sequence! Even the CRA respects accurate Enochian scholarship."'
         },
-
         {
-          label: 'Because Saturn is exalted in Cancer.',
+          label: '10 ZAX and 1 LIL',
           correct: false,
           response:
-            'Wrong planet, wrong sign, wrong Sephirah—try the exalted Sun in Aries!'
+            'Ignis snorts sparks across the brick floor. "Those were scryed in Algeria in December 1909! Check Enochian on Thelemapedia and try again."'
+        },
+        {
+          label: '19 POP and 9 ZIP',
+          correct: false,
+          response:
+            '"Both belong to the 1909 Algerian working! Look back to the first two Aethyrs from 1900 and try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_3'
@@ -688,27 +672,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Crossing of the Twin Dorjes',
       ritualPrompt: 'Strike the two thunderbolt-wands together once—decisively, with zero apology.',
       riddleQuestion:
-        'In the Two of Wands, why does Crowley depict Tibetan Dorjes (symbols of destruction) for Dominion?',
+        'Lord Tzaddi taps his iron gauntlet. "Crowley lore check (consult Thelemapedia if needed): Which early disciple proposed the Hebrew key AL = 31 (matching LA = Not = 31) in 1918 to unlock the cipher grid of Liber AL II:76?"',
       riddleChoices: [
-
         {
-          label: 'Because Tibetan Dorjes are actually ceremonial soup ladles.',
+          label: 'Allan Bennett (Frater Iehi Aour)',
           correct: false,
           response:
-            'Tzaddi’s gauntlets clench. "Only if you ladle molten sulfur, Dillon."'
-        },
-
-        {
-          label: 'Because Chokmah is the lowest, most passive Sephirah on the Tree.',
-          correct: false,
-          response:
-            'Chokmah is Sephirah 2—pure active Wisdom and dynamic male energy!'
+            'Tzaddi shakes his gauntleted hand. "Bennett co-compiled Sepher Sephiroth, not Key 31! Check The Book of the Law and try again."'
         },
         {
-          label: 'Because Mars in Aries at Chokmah destroys old stagnant forms as the necessary first step of all sovereign creation.',
+          label: 'Charles Stansfeld Jones (Frater Achad)',
           correct: true,
           response:
-            'Six sharp flames crackle from the crossed Dorjes. Lord Tzaddi nods: "Now you command yourself."'
+            'Six sharp flames crackle from the crossed Dorjes. Lord Tzaddi nods: "AL equals 31. Take the Two of Wands."'
+        },
+        {
+          label: 'Israel Regardie',
+          correct: false,
+          response:
+            '"Regardie served as Crowley’s secretary later in the 1920s and 1930s! Look to 1918 and try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_2'
@@ -775,19 +757,17 @@ export const MINOR_ARCANA: TarotCard[] = [
           response:
             'The crucible roars in pure gold. Ignis bows his horned snout: "Take the Root of Fire, weaver. Burn wisely."'
         },
-
         {
           label: 'Ten flaming chicken wings celebrating a Distillery happy hour.',
           correct: false,
           response:
             'Ignis blinks. "Flattering, Dillon, and delicious, yet entirely un-Qabalistic."'
         },
-
         {
           label: 'Ten drops of lukewarm Lake Aleister water.',
           correct: false,
           response:
-            'Not a chance—this is the Root of the Powers of Fire!'
+            'Not a chance: this is the Root of the Powers of Fire!'
         }
       ],
       coalbucketHintId: 'cb_wands_1'
@@ -845,27 +825,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Mounting the Lightning Steed',
       ritualPrompt: 'Unlatch the alembic and grasp the blazing torch before the flash vanishes.',
       riddleQuestion:
-        'In Crowley’s Thoth Court system, why is the highest rank of Wands called the Knight (not King) and attributed to Yod / Chokmah?',
+        'Ignis lowers his brass tongs. "Thoth Tarot check (consult Thelemapedia if needed): Crowley abolished traditional Kings and Pages for what four court ranks mapped to Tetragrammaton (Yod, Heh, Vau, Heh-final)?"',
       riddleChoices: [
-
         {
-          label: 'Because Crowley hated chess kings and banned them from Canada.',
+          label: 'Emperor, Empress, Hierophant, and Hermit',
           correct: false,
           response:
-            'Ignis laughs smoke out both nostrils. "Crowley restored the mounted Knight to Yod for elemental accuracy!"'
+            'Ignis laughs smoke out both nostrils. "Those are Major Arcana, not the minor court ranks! Check Thoth Tarot on Thelemapedia and try again."'
         },
         {
-          label: 'Because the Knight is the mounted, active Fire of the suit—swift lightning of Atziluth—whereas the Prince is the Airy son on the chariot.',
+          label: 'Baron, Viscount, Earl, and Duke',
+          correct: false,
+          response:
+            '"British peerage titles do not map to Tetragrammaton, Dillon! Check Thoth Tarot on Thelemapedia and try again."'
+        },
+        {
+          label: 'Knight (Yod), Queen (Heh), Prince (Vau), and Princess (Heh-final)',
           correct: true,
           response:
             'A miniature black stallion of sparks leaps straight into your palm, settling into the Knight of Wands.'
-        },
-
-        {
-          label: 'Because Knights represent passive Earth and steady gardening.',
-          correct: false,
-          response:
-            'No—that is the Princess! The Knight is blazing Fire of Fire.'
         }
       ],
       coalbucketHintId: 'cb_wands_knight'
@@ -924,27 +902,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Salute to the Pine-Cone Wand',
       ritualPrompt: 'Rest a steady hand beside the leopard’s amber eyes as the salon candles flare crimson.',
       riddleQuestion:
-        'How does the watery aspect of the Queen of Wands (Water of Fire, Binah) modify raw Fire?',
+        'Lady Babalon taps a crimson goblet. "Thelemapedia check on The Book of the Law: Which three speakers deliver Chapters I, II, and III of Liber AL vel Legis in exact order?"',
       riddleChoices: [
-
         {
-          label: 'It extinguishes the fire completely into cold dishwater.',
-          correct: false,
-          response:
-            'Babalon arches a scarlet eyebrow. "Does this salon feel like cold dishwater to you, Dillon?"'
-        },
-
-        {
-          label: 'It turns the Queen into a nervous accountant.',
-          correct: false,
-          response:
-            'The leopard yawns revealing terrifyingly sharp canines. Definitely not an accountant.'
-        },
-        {
-          label: 'It lends Fire fluidity, colour, and calm, steady magnetic attraction—fierce devotion that never burns out like a sudden flash.',
+          label: 'Chapter I: Nuit, Chapter II: Hadit, Chapter III: Ra-Hoor-Khuit',
           correct: true,
           response:
             'The leopard rumbles like distant thunder, and Babalon slips the glowing Queen of Wands into your coat.'
+        },
+        {
+          label: 'Chapter I: Ra-Hoor-Khuit, Chapter II: Nuit, Chapter III: Babalon',
+          correct: false,
+          response:
+            'Babalon arches a scarlet eyebrow. "Wrong order, darling! Check The Book of the Law on Thelemapedia and try again."'
+        },
+        {
+          label: 'Chapter I: Aiwass, Chapter II: Ankh-af-na-khonsu, Chapter III: Harpocrates',
+          correct: false,
+          response:
+            '"Aiwass dictated all three chapters, but did not speak as chapter narrator! Check The Book of the Law on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_queen'
@@ -1003,27 +979,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Flourish of the Phoenix Wand',
       ritualPrompt: 'Step onto the chariot wheel and fan the blaze with clear, fearless Air.',
       riddleQuestion:
-        'Which zodiacal arc and elemental sub-division belong to the Thoth Prince of Wands?',
+        'The Charioteer checks his silver bridle. "Check Thelemapedia under The Star Ruby: What is the Liber number of The Star Ruby, and what Greek phrase is shouted while dashing down the hand at its opening?"',
       riddleChoices: [
         {
-          label: 'Air of Fire (Yetzirah / Tiphareth), ruling 21° Cancer to 20° Leo—expanding Fire with fierce, proud, leonine romance.',
+          label: 'Liber XXXVI, opening with "KHABS AM PEKHT"',
+          correct: false,
+          response:
+            'The Charioteer scoffs. "Liber XXXVI is The Star Sapphire! Check The Star Ruby on Thelemapedia and try again."'
+        },
+        {
+          label: 'Liber XXV, opening with "APO PANTOS KAKODAIMONOS"',
           correct: true,
           response:
             'The flaming lion leaps over the crimson canal, leaving the Prince of Wands glowing in your wake.'
         },
-
         {
-          label: 'Earth of Water, ruling damp basements in January.',
+          label: 'Liber XV, opening with "ABRAHADABRA"',
           correct: false,
           response:
-            'The Charioteer scoffs. "Princes are ALWAYS Air of their suit, Dillon!"'
-        },
-
-        {
-          label: 'Water of Earth, ruling polite compromise.',
-          correct: false,
-          response:
-            'Nothing about a lion-drawn chariot is Water of Earth.'
+            '"Liber XV is The Gnostic Mass! Check The Star Ruby on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_wands_prince'
@@ -1082,27 +1056,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Leap of the Feathered Flame',
       ritualPrompt: 'Toss the unfeathered offering to the striped guardian and strike the sun-headed wand.',
       riddleQuestion:
-        'How does Crowley describe the Princess of Wands (Earth of Fire) in relation to the Ace of Wands?',
+        'The Alchemist Twins speak in unison. "Thoth Tarot check: Unlike Knights, Queens, and Princes (who each rule 30-degree zodiacal arcs), what do the four Princesses rule in The Book of Thoth?"',
       riddleChoices: [
-
         {
-          label: 'She is a cold pile of wet ashes left over after a campfire.',
+          label: 'The four classical seasons of the agricultural year',
           correct: false,
           response:
-            'The Twins shake their heads in perfect sync. "She is living fuel—brilliant and untamed!"'
+            'The Twins shake their heads in sync. "Think celestial geometry, not farming! Check The Book of Thoth and try again."'
         },
         {
-          label: 'She is the fuel of Fire and the Throne of the Ace of Wands—irresistible, fearless, brilliant energy crystallized into living form.',
+          label: 'Only the four fixed signs Taurus, Leo, Scorpio, and Aquarius',
+          correct: false,
+          response:
+            '"Those four signs belong to the Cherubim, not the Princesses! Try again."'
+        },
+        {
+          label: 'The four quadrants of the heavens around the North Pole (serving as Thrones of their Aces)',
           correct: true,
           response:
-            'A spiral of warm sparks dances around the Victorian glass dome; the Twins applaud in unison.'
-        },
-
-        {
-          label: 'She rules Libra and prefers silent spreadsheets.',
-          correct: false,
-          response:
-            'Princesses rule celestial quadrants of their element, and this one prefers tigers to spreadsheets.'
+            'A spiral of warm sparks dances around the Victorian glass dome, and the Twins applaud in unison as the Princess of Wands appears.'
         }
       ],
       coalbucketHintId: 'cb_wands_princess'
@@ -1164,27 +1136,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Libation of the Ten Sephiroth',
       ritualPrompt: 'Pour the final cup from Kether down through Malkuth until the circle hums.',
       riddleQuestion:
-        'Why is the Ten of Cups in the Thoth Tarot titled "Satiety" rather than simple domestic bliss?',
+        'The Kether Child sets down the tenth cup. "Liber AL lore check: In what North African city did Crowley write the short 1925 Comment forbidding institutional dogma and disputes over The Book of the Law?"',
       riddleChoices: [
-
         {
-          label: 'Because Pisces is a dry desert sign with no cups at all.',
-          correct: false,
-          response:
-            'Pisces is Mutable Water! Your ankles are literally soaked in proof.'
-        },
-
-        {
-          label: 'Because Crowley despised rainbows on greeting cards.',
-          correct: false,
-          response:
-            'Probably also true, yet the real reason is Mars’s restless fire inside Pisces at Malkuth.'
-        },
-        {
-          label: 'Because Mars in Pisces at Malkuth drives emotional fulfillment to its absolute brim—complete, overflowing, and already aching to tip into disruption.',
+          label: 'Tunis, Tunisia (signed Ankh-f-n-khonsu)',
           correct: true,
           response:
-            'The Kether Child claps twice as ten crystal droplets freeze into a shining glyph on the card.'
+            'The Kether Child claps twice as ten crystal droplets freeze into a shining glyph on the Ten of Cups.'
+        },
+        {
+          label: 'Cairo, Egypt (signed Frater Perdurabo)',
+          correct: false,
+          response:
+            'The Child shakes his head. "Cairo was 1904! This Comment came twenty-one years later. Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Tangier, Morocco (signed Baphomet)',
+          correct: false,
+          response:
+            '"Wrong North African city! Check the 1925 Comment to Liber AL and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_10'
@@ -1243,27 +1213,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Resonance of the Nine Lotuses',
       ritualPrompt: 'Draw your fingers lightly around the nine brass rims until the chapel rings like a glass harmonica.',
       riddleQuestion:
-        'Why does Crowley call the Nine of Cups (Jupiter in Pisces, Yesod) the pinnacle of Water’s beneficent force?',
+        'Dr. Mesmer adjusts his lace cufflinks. "Liber 777 precision check: Which four colour scales in Columns XV to XVIII correspond strictly to Atziluth, Briah, Yetzirah, and Assiah?"',
       riddleChoices: [
         {
-          label: 'Because Jupiter is the traditional ruler of Pisces, multiplying Yesod’s lunar receptivity into radiant, self-renewing Happiness.',
+          label: 'Solar Scale, Lunar Scale, Planetary Scale, and Zodiacal Scale',
+          correct: false,
+          response:
+            'Mesmer waves a magnetized wand. "Not those names, mon ami! Think royal Qabalistic titles in Liber 777 and try again."'
+        },
+        {
+          label: 'King Scale (Atziluth), Queen Scale (Briah), Emperor Scale (Yetzirah), and Empress Scale (Assiah)',
           correct: true,
           response:
-            'Mesmer beams beneath his wig as his glass harmonica chimes. "Ah! Pure planetary sympathy!"'
+            'Mesmer beams beneath his wig as his glass harmonica chimes. "Exact Liber 777 precision!"'
         },
-
         {
-          label: 'Because nine cups contain enough espresso to keep Spadina awake for a week.',
+          label: 'White Scale, Black Scale, Red Scale, and Gold Scale',
           correct: false,
           response:
-            'Mesmer waves a magnetized wand. "Not espresso, mon ami—Jupiterian fluid in Pisces!"'
-        },
-
-        {
-          label: 'Because Yesod is ruled by Saturn and loves melancholy.',
-          correct: false,
-          response:
-            'Yesod is the Moon, and Jupiter in Pisces is anything but Saturnian gloom.'
+            '"Those are alchemical stages, not the Four Colour Scales of Liber 777! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_9'
@@ -1322,27 +1290,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Unclogging the Eight Cracked Basins',
       ritualPrompt: 'Tip the heavy clay cups and break the film of apathy upon the canal.',
       riddleQuestion:
-        'What planetary affliction turns the Eight of Cups into "Indolence" in the Thoth deck?',
+        'Vespera leans over the dark canal. "Thelemapedia check on Liber 418: In what Algerian desert oasis did Aleister Crowley and Victor Neuburg scry the 1st and highest Aethyr, LIL, on December 19, 1909?"',
       riddleChoices: [
-
         {
-          label: 'Mercury in Aries makes everyone run too fast to sit down.',
+          label: 'Oran, Algeria',
           correct: false,
           response:
-            'Wrong planet and opposite energy—this is heavy Saturn slowing Pisces to a crawl.'
+            'Vespera shakes her head. "Oran lies on the coast! Look toward the Sahara oases on Thelemapedia and try again."'
         },
         {
-          label: 'Saturn in Pisces at Hod deadens emotional water into stagnant lethargy—things are left half-finished and souring.',
+          label: 'Algiers, Algeria',
+          correct: false,
+          response:
+            '"They passed through Algiers, not where the 1st Aethyr LIL was scryed! Check Enochian on Thelemapedia and try again."'
+        },
+        {
+          label: 'Biskra, Algeria',
           correct: true,
           response:
-            'A cold breeze clears the canal’s film. Vespera sighs: "Even lethargy ends when you name it."'
-        },
-
-        {
-          label: 'Venus in Leo makes the cups too shiny to drink from.',
-          correct: false,
-          response:
-            'Look at the broken lotuses—there is nothing shiny about Saturn in Pisces.'
+            'A cold breeze clears the canal’s film. Vespera sighs: "Biskra it was. Take the Eight of Cups."'
         }
       ],
       coalbucketHintId: 'cb_cups_8'
@@ -1401,27 +1367,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Distillation of the Green Slime',
       ritualPrompt: 'Hold a clear mirror over the seven lotus-rims until mirage separates from truth.',
       riddleQuestion:
-        'Why does Venus in Scorpio at Netzach produce "Debauch" in the Seven of Cups?',
+        'Lady Babalon sets down seven goblets. "Publication check: In what American city was The Equinox Vol. III No. 1 (The Blue Equinox) published in March 1919, printing Liber II, Liber XV (The Gnostic Mass), and Liber LII?"',
       riddleChoices: [
-
         {
-          label: 'Because seven is a holy number that prohibits all parties.',
-          correct: false,
-          response:
-            'Babalon rolls her eyes. "Thelema is never puritan—Debauch is poisoned delusion, not honest joy."'
-        },
-
-        {
-          label: 'Because Saturn in Capricorn froze the cups solid.',
-          correct: false,
-          response:
-            'No ice here—this is Venus in Scorpio’s sultry, venomous swamp.'
-        },
-        {
-          label: 'Because Venus is in her detriment in Scorpio, and Netzach lacks intellectual restraint—desire curdles into self-deceiving excess and toxic illusion.',
+          label: 'Detroit, Michigan',
           correct: true,
           response:
-            'The green vapour snaps cleanly into crystal dew. Babalon laughs: "Know your poison before you sip, darling."'
+            'The green vapour snaps cleanly into crystal dew. Babalon laughs: "Universal Publishing Co., Detroit. Well remembered, darling."'
+        },
+        {
+          label: 'New York City, New York',
+          correct: false,
+          response:
+            'Babalon shakes her head. "Crowley spent much of WWI in New York, yet The Blue Equinox was printed elsewhere in the Midwest. Check Thelemapedia and try again."'
+        },
+        {
+          label: 'Chicago, Illinois',
+          correct: false,
+          response:
+            '"Wrong Great Lakes city! Think Michigan in March 1919 and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_7'
@@ -1480,27 +1444,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Tide of the Six Blooming Lotuses',
       ritualPrompt: 'Toast the Sun in the dark water without guilt, irony, or rush.',
       riddleQuestion:
-        'How does the Sun in Scorpio (Six of Cups, Tiphareth) redeem Scorpio’s dark waters?',
+        'Lady Babalon smiles over the velvet divan. "O.T.O. lore check (consult Thelemapedia under O.T.O. if needed): What public ecclesiastical arm of Ordo Templi Orientis celebrates Crowley’s central ritual, Liber XV (The Gnostic Mass)?"',
       riddleChoices: [
         {
-          label: 'Solar harmony in Tiphareth illuminates Scorpio’s intensity, creating deep, unforced, fertile Pleasure—well-being free of Debauch’s poison.',
+          label: 'The Hermetic Order of the Golden Dawn',
+          correct: false,
+          response:
+            'Babalon laughs softly. "The Golden Dawn predated Crowley’s Gnostic Mass! Check O.T.O. on Thelemapedia and try again."'
+        },
+        {
+          label: 'Ecclesia Gnostica Catholica (E.G.C.)',
           correct: true,
           response:
-            'Six lotus-stems unfurl warm gold across the velvet rug. "Remember how joy feels," Babalon whispers.'
+            'Six lotus-stems unfurl warm gold across the velvet rug. "Precisely right," Babalon whispers, handing over the Six of Cups.'
         },
-
         {
-          label: 'It evaporates every drop of water until only dry gravel remains.',
+          label: 'The Order of the Silver Star (A∴A∴)',
           correct: false,
           response:
-            'Not dry gravel—six overflowing chalices fed by thriving lotuses!'
-        },
-
-        {
-          label: 'It replaces emotion with dry municipal bylaws.',
-          correct: false,
-          response:
-            'Toronno City Council has zero jurisdiction over Tiphareth.'
+            '"A∴A∴ is the one-to-one teaching order, whereas the Gnostic Mass belongs to O.T.O.’s church! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_6'
@@ -1559,27 +1521,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Righting the Scorched Roots',
       ritualPrompt: 'Acknowledge the spilled nectar—then turn your face toward the deeper current still running beneath.',
       riddleQuestion:
-        'In Crowley’s Thoth Tarot, why do the five empty cups form an inverted pentagram?',
+        'Vespera traces the wet stone bank. "Crowley bibliography check: Composed between 1943 and 1945 and published posthumously in 1954, which book consists of 80 instructional letters addressed to \'Cara Soror\'?"',
       riddleChoices: [
-
         {
-          label: 'Because five cups cannot stand upright on Toronno cobblestones.',
+          label: 'Little Essays Toward Truth',
           correct: false,
           response:
-            'Blame Geburah and Mars in Scorpio, not the municipal paving crew.'
+            'Vespera shakes her head. "Little Essays Toward Truth appeared in 1938 as 16 philosophical essays! Check Thelemapedia and try again."'
         },
         {
-          label: 'Because Geburah’s Mars-in-Scorpio intensity signifies matter triumphing over spirit—hot, bitter disappointment when desire turns sour.',
+          label: 'Eight Lectures on Yoga',
+          correct: false,
+          response:
+            '"Eight Lectures on Yoga appeared in 1939! Look to Crowley’s late epistolary manual and try again."'
+        },
+        {
+          label: 'Magick Without Tears',
           correct: true,
           response:
             'The wilted petals blow off into the red mist. Vespera hands you the Five of Cups with a wry nod.'
-        },
-
-        {
-          label: 'Because Jupiter in Pisces always empties your tea.',
-          correct: false,
-          response:
-            'Jupiter in Pisces is the Nine of Cups (Happiness); this is Mars in Scorpio!'
         }
       ],
       coalbucketHintId: 'cb_cups_5'
@@ -1638,27 +1598,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Stillness Before the Ripple',
       ritualPrompt: 'Touch the rim of the fourth chalice and note where comfort ends and complacency begins.',
       riddleQuestion:
-        'What subtle warning lurks beneath the shimmering beauty of the Four of Cups (Moon in Cancer, Chesed)?',
+        'The Keeper of Nuit watches the dark cistern pool. "Check Thelemapedia under Holy Guardian Angel: In Magick Without Tears (Chapter XLIII), why does Crowley attack calling the Holy Guardian Angel one’s \'Higher Self\'?"',
       riddleChoices: [
-
         {
-          label: 'Because the Moon hates Cancer and refuses to shine there.',
-          correct: false,
-          response:
-            'The Moon actually rules Cancer! That is why the luxury is so plush—and so dangerously drowsy.'
-        },
-
-        {
-          label: 'Because four cups are legally too many for a single wizard.',
-          correct: false,
-          response:
-            'No bylaw limits your chalices—only the law of Chesed below the Abyss.'
-        },
-        {
-          label: 'Because Chesed is below the Abyss, even pure lunar Water begins to ruffle—Luxury carries the faint seed of decay and emotional surfeit.',
+          label: 'He insists the Holy Guardian Angel is an objective individual spiritual intelligence, not a mere psychological abstraction.',
           correct: true,
           response:
             'The cistern’s mirrored constellations settle cleanly. The Nuit Keeper slides the Four of Cups across the stone.'
+        },
+        {
+          label: 'He argues the Holy Guardian Angel is simply an archaic spelling of the subconscious id.',
+          correct: false,
+          response:
+            'The Nuit Keeper shakes her head. "Quite the opposite! Crowley rejected reducing the Angel to Freudian psychology. Check Thelemapedia and try again."'
+        },
+        {
+          label: 'He claims the Holy Guardian Angel exists only during the full moon of Taurus.',
+          correct: false,
+          response:
+            '"Nowhere in Magick Without Tears does Crowley say that! Check Holy Guardian Angel on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_4'
@@ -1717,27 +1675,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Harvest of the Three Pomegranates',
       ritualPrompt: 'Open both palms beneath the birch canopy and let the silver torrent fill the three cups.',
       riddleQuestion:
-        'Why do pomegranates crown the three chalices of the Thoth Three of Cups (Mercury in Cancer, Binah)?',
+        'Lady Daleth pauses beneath the birches. "A∴A∴ curriculum check (consult Thelemapedia under A∴A∴ or Holy Guardian Angel): Which grade in the Order of the R.C. sits at Tiphareth (5=6), tasked with attaining the Knowledge and Conversation of the Holy Guardian Angel?"',
       riddleChoices: [
         {
-          label: 'They symbolize Binah’s fertile, overflowing Abundance—the fruit of Love’s union in the Two ripened into joyous hospitality.',
+          label: 'Neophyte (1=10)',
+          correct: false,
+          response:
+            'Lady Daleth smiles gently. "Neophyte 1=10 sits at Malkuth in the Outer Order of the G.D.! Check A∴A∴ on Thelemapedia and try again."'
+        },
+        {
+          label: 'Adeptus Minor (5=6), assisted by Liber Samekh',
           correct: true,
           response:
-            'Ruby seeds chime like bells inside the bronze chalices. Lady Daleth smiles and offers you the card.'
+            'Ruby seeds chime like bells inside the bronze chalices. Lady Daleth smiles and offers you the Three of Cups.'
         },
-
         {
-          label: 'Because pomegranates are the official municipal fruit of Mississauga.',
+          label: 'Magister Templi (8=3)',
           correct: false,
           response:
-            'Lady Daleth laughs softly under the birches. "Think Persephone and Binah, not suburban transit."'
-        },
-
-        {
-          label: 'Because Mercury in Cancer destroys every harvest.',
-          correct: false,
-          response:
-            'Quite the opposite—Mercury’s lively flow enriches Cancer’s receptive cups!'
+            '"Magister Templi 8=3 sits above the Abyss in Binah! Look to Tiphareth and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_3'
@@ -1797,25 +1753,23 @@ export const MINOR_ARCANA: TarotCard[] = [
       riddleQuestion:
         'In the Thoth Two of Cups (Venus in Cancer, Chokmah), what do the two dolphins entwined around the lotus represent?',
       riddleChoices: [
-
         {
           label: 'Two escaped aquarium employees from Harbourfront.',
           correct: false,
           response:
-            'Lady Daleth chuckles. "Keep your dolphins mythological, Dillon—royal symbols of love and harmony!"'
+            'Lady Daleth chuckles. "Keep your dolphins mythological, Dillon: royal symbols of love and harmony!"'
         },
         {
-          label: 'The royal art of Love under Will—male and female polarities harmonized in Chokmah’s joyful union.',
+          label: 'The royal art of Love under Will: male and female polarities harmonized in Chokmah’s joyful union.',
           correct: true,
           response:
             'The twin streams braid cleanly in midair, glowing rose-gold as the Two of Cups materializes.'
         },
-
         {
           label: 'The bitter separation of Mars in Scorpio.',
           correct: false,
           response:
-            'That is the Five of Cups; here Venus in Cancer unites what was divided.'
+            'That is the Five of Cups! Here Venus in Cancer unites what was divided.'
         }
       ],
       coalbucketHintId: 'cb_cups_2'
@@ -1876,22 +1830,20 @@ export const MINOR_ARCANA: TarotCard[] = [
       riddleQuestion:
         'How does Crowley relate the Ace of Cups to the Ace of Wands in the Thoth Tarot?',
       riddleChoices: [
-
         {
           label: 'As bitter rivals that must never be kept in the same deck.',
           correct: false,
           response:
-            'Mesmer shakes his powdered head. "Fire and Water are polar complements—never enemies!"'
+            'Mesmer shakes his powdered head. "Fire and Water are polar complements, never enemies!"'
         },
-
         {
-          label: 'As a mundane souvenir mug from the CN Tower gift shop.',
+          label: 'As a mundane souvenir mug from the Citadel gift shop.',
           correct: false,
           response:
-            'Even Coalbucket wouldn’t dare call the Holy Grail of Briah a souvenir mug.'
+            'Even Coalbucket would not dare call the Holy Grail of Briah a souvenir mug.'
         },
         {
-          label: 'As the receptive feminine Holy Grail complementing the solar-phallic Ace of Wands—the primordial, undivided Root of Water in Kether.',
+          label: 'As the receptive feminine Holy Grail complementing the solar-phallic Ace of Wands: the primordial, undivided Root of Water in Kether.',
           correct: true,
           response:
             'A shaft of silver-white light falls through the pier roof, illuminating the Ace of Cups in Mesmer’s hands.'
@@ -1953,27 +1905,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Pass of the Winged Chalice',
       ritualPrompt: 'Sweep both hands in wide magnetic arcs until the air shimmers like peacock-green rain.',
       riddleQuestion:
-        'What elemental paradox defines the Thoth Knight of Cups (Fire of Water, 21° Aquarius–20° Pisces)?',
+        'Dr. Mesmer raises a magnifying glass. "Deep Book of Thoth check: In his written text on the Knight of Cups, Crowley says he wears \'black armour\' with bright wings, yet what colours did Lady Frieda Harris actually paint on his armour?"',
       riddleChoices: [
         {
-          label: 'The swift, volatile Fire inside Water—making him graceful, romantic, and capable of sudden passionate elevation, though prone to swift mood shifts.',
+          label: 'Crimson and burnished gold',
+          correct: false,
+          response:
+            'Mesmer shakes his head. "Those are Wands colours, mon ami! Check the Knight of Cups artwork and try again."'
+        },
+        {
+          label: 'Pure alabaster white and ash grey',
+          correct: false,
+          response:
+            '"Not grey! Think iridescent oceanic hues. Try again."'
+        },
+        {
+          label: 'Luminous metallic greens and blues',
           correct: true,
           response:
-            'Peacock-blue light ripples across the chapel floor. Mesmer bows: "Magnificent rapport, Dillon!"'
-        },
-
-        {
-          label: 'The slow, unmoving mud of deep winter.',
-          correct: false,
-          response:
-            'Knights are always Fire of their suit—swift, mounted, and anything but sluggish mud.'
-        },
-
-        {
-          label: 'Cold mathematical logic completely free of emotion.',
-          correct: false,
-          response:
-            'That sounds like Swords, not Fire of Water!'
+            'Peacock-blue light ripples across the chapel floor. Mesmer bows: "Exact eye for detail, Dillon!"'
         }
       ],
       coalbucketHintId: 'cb_cups_knight'
@@ -2032,27 +1982,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Scrying the Veiled Shell-Cup',
       ritualPrompt: 'Kneel by the black water and wait until your own face dissolves into starlight.',
       riddleQuestion:
-        'Why is the Queen of Cups (Water of Water, 21° Gemini–20° Cancer) nearly impossible to see clearly on the Thoth card?',
+        'The Keeper of Nuit ripples the water. "Gematria check (Thelemapedia / Sepher Sephiroth): In Crowley’s Liber LXV, Adonai (the Holy Guardian Angel) equals 65. Which other two Hebrew words share that exact value of 65?"',
       riddleChoices: [
-
         {
-          label: 'Because the painting was accidentally left out in a Toronno drizzle.',
-          correct: false,
-          response:
-            'The Nuit Keeper frowns. "That shimmering veil is deliberate Binah-Water symbolism!"'
-        },
-        {
-          label: 'Because pure Water reflects whatever stands before it; she is a dreamy, enigmatic clairvoyant veiled in shifting ripples of light.',
+          label: 'Has ("Silence!" or "Hush!") and Hekal ("Palace" or "Temple")',
           correct: true,
           response:
             'A ghostly ibis steps across the cistern rim, leaving the shimmering Queen of Cups at your knees.'
         },
-
         {
-          label: 'Because she belongs to Earth of Fire and is hiding behind a volcano.',
+          label: 'Thelema ("Will") and Agape ("Love")',
           correct: false,
           response:
-            'She is pure Water of Water—Briah within Briah.'
+            'The Nuit Keeper shakes her head. "Those are Greek words summing to 93! Check Gematria on Thelemapedia and try again."'
+        },
+        {
+          label: 'Choronzon ("Dispersion") and Sheleg ("Snow")',
+          correct: false,
+          response:
+            '"Those both equal 333, not 65! Check Liber LXV gematria and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_queen'
@@ -2111,27 +2059,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Equilibrium of the Eagle and Serpent',
       ritualPrompt: 'Keep your gaze level as the serpent lifts its hooded head from the cool cup.',
       riddleQuestion:
-        'What physical state of Water does Crowley compare to the Prince of Cups (Air of Water, 21° Libra–20° Scorpio)?',
+        'Vespera watches the mist curl. "Qabalah check (consult Thelemapedia under Gematria): What two famous Hebrew words both sum to 358 in gematria, linking the lifted serpent of wisdom with the anointed liberator?"',
       riddleChoices: [
-
         {
-          label: 'Solid gravel with zero moisture.',
+          label: 'Ain (Nothing) and Ani (I)',
           correct: false,
           response:
-            'Air of Water is vapour and cloud, never dry gravel.'
-        },
-
-        {
-          label: 'Loud, reckless fireworks with zero subtlety.',
-          correct: false,
-          response:
-            'No—that is Fire of Fire! The Prince of Cups moves silently and secretly.'
+            'Vespera shakes her head. "Ain and Ani sum to 61! Try the 358 equation."'
         },
         {
-          label: 'Cloud, vapour, and catalytic steam—subtle, secretive, outwardly tranquil yet charged with intense Scorpio transformative power.',
+          label: 'Nachash (Serpent) and Mashiach (Messiah)',
           correct: true,
           response:
-            'Warm steam curls off the dark canal into the silhouette of an eagle. Vespera nods in quiet respect.'
+            'Warm steam curls off the dark canal into the silhouette of an eagle. Vespera nods in quiet respect as she hands over the Prince of Cups.'
+        },
+        {
+          label: 'Elohim (Gods) and Ha-Teva (Nature)',
+          correct: false,
+          response:
+            '"Elohim and Ha-Teva equal 86! Check Gematria on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_cups_prince'
@@ -2190,27 +2136,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Crystallization of the Swan’s Dew',
       ritualPrompt: 'Breathe softly across the glass-house orchid until a delicate frost-crystal blooms.',
       riddleQuestion:
-        'What alchemical faculty does the Thoth Princess of Cups (Earth of Water) embody?',
+        'The Alchemist Twins raise a glass prism. "Check Thelemapedia under Gematria: What two core Hebrew words both sum to 13, uniting the Path of Gimel (Atu II) in love and oneness?"',
       riddleChoices: [
         {
-          label: 'Crystallization—the tender, romantic power of Water to give translucent form and living nourishment to material substance.',
+          label: 'Melek (King) and Mayim (Water)',
+          correct: false,
+          response:
+            'The Twins shake their heads. "Melek and Mayim both sum to 90 (Tzaddi)! Try 13."'
+        },
+        {
+          label: 'Dam (Blood) and Chol (Phoenix)',
+          correct: false,
+          response:
+            '"Dam and Chol sum to 44, the chapter of The Mass of the Phoenix! Look for 13 and try again."'
+        },
+        {
+          label: 'Echad (Unity / One) and Ahabah (Love)',
           correct: true,
           response:
             'A tiny emerald crystal forms atop the lotus fountain. The Twins smile and present the Princess of Cups.'
-        },
-
-        {
-          label: 'Combustion—turning glass-houses into charred rubble.',
-          correct: false,
-          response:
-            'Keep combustion in the Suit of Wands! Earth of Water crystallizes and nurtures.'
-        },
-
-        {
-          label: 'Cold bureaucratic auditing of water meters.',
-          correct: false,
-          response:
-            'The diving swan hisses politely at your lack of romance.'
         }
       ],
       coalbucketHintId: 'cb_cups_princess'
@@ -2272,27 +2216,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Breaking the Clockwork Syllogism',
       ritualPrompt: 'Sweep the splintered blades aside and step out of the argument completely.',
       riddleQuestion:
-        'In the Thoth Ten of Swords (Sun in Gemini, Malkuth), what specifically is being destroyed in "Ruin"?',
+        'Zarathustra closes a worn notebook. "The Book of Lies trivia check (check Thelemapedia if needed): Chapter 0 (\'The Ante-Primal Triad Which Is Not-God\') is symbolized by what three punctuation marks mirroring Ain, Ain Soph, and Ain Soph Aur?"',
       riddleChoices: [
-
         {
-          label: 'The wearer’s favourite winter parka on Queen Street.',
-          correct: false,
-          response:
-            'Sad, yes, yet the Ten of Swords ruins disembodied rationality—not outerwear.'
-        },
-        {
-          label: 'Soulless, runaway intellect divorced from spiritual reality—the central solar sword of Tiphareth is shattered by nine mechanical anxieties.',
+          label: 'Exclamation point, asterisk, and question mark (! * ?)',
           correct: true,
           response:
-            'Zarathustra chuckles into his beard. "When the mind eats itself, silence finally gets a word in."'
+            'Zarathustra chuckles into his beard. "Three tiny marks before language even starts! Take the Ten of Swords."'
         },
-
         {
-          label: 'Earthly wealth gained through Taurus prudence.',
+          label: 'Comma, colon, and period (, : .)',
           correct: false,
           response:
-            'Wrong suit—Swords are Air and Intellect in Yetzirah!'
+            'Zarathustra shakes his head. "Grammarians use those, whereas Chapter 0 uses exclamation, star, and inquiry! Check The Book of Lies and try again."'
+        },
+        {
+          label: 'Plus, minus, and equals (+ - =)',
+          correct: false,
+          response:
+            '"Arithmetic signs belong later! Check Chapter 0 of The Book of Lies and try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_10'
@@ -2351,27 +2293,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Exorcism of the Rusted Edge',
       ritualPrompt: 'Name the nine jagged fears aloud in plain daylight tones until their rust flakes to dust.',
       riddleQuestion:
-        'What psychological trap does Crowley diagnose in the Nine of Swords (Mars in Gemini, Yesod)?',
+        'The Hanged Porter swings gently. "Equinox Vol. I No. 2 check: Which famous A∴A∴ manual warns students NOT to attribute objective reality or philosophic validity to the gods, spirits, and planes it invokes, stating simply that \'By doing certain things certain results will follow\'?"',
       riddleChoices: [
-
         {
-          label: 'Excessive merriment caused by too much champagne.',
+          label: 'Liber VII (Liber Liberi vel Lapidis Lazuli)',
           correct: false,
           response:
-            'Nobody looks at nine dripping rusty swords and thinks "champagne."'
-        },
-
-        {
-          label: 'The blissful peace of Moon in Libra.',
-          correct: false,
-          response:
-            'Moon in Libra is the Two of Swords (Peace); Mars in Gemini is raw Cruelty.'
+            'The Porter swings his cap. "Liber VII is a Class A holy book! Look to Equinox I:2 and try again."'
         },
         {
-          label: 'Passive, agonizing self-torture—Mars’s blade turned inward inside the lunar dream-world of Yesod, dripping despair and guilt.',
+          label: 'Liber O vel Manus et Sagittae (sub figura VI)',
           correct: true,
           response:
-            'The rusted edges dissolve into clean cold air. The Porter nods from his inverted perch.'
+            'The rusted edges dissolve into clean cold air. The Porter nods from his inverted perch and grants the Nine of Swords.'
+        },
+        {
+          label: 'Liber AL vel Legis (sub figura CCXX)',
+          correct: false,
+          response:
+            '"Liber AL is Cairo 1904, not the Equinox I:2 Pentagram/Hexagram manual! Try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_9'
@@ -2430,27 +2370,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Clearing the Six Cross-Blades',
       ritualPrompt: 'Ignore the six noisy banners and stare straight down the corridor between the two clean swords.',
       riddleQuestion:
-        'Why does beneficent Jupiter produce "Interference" in the Eight of Swords (Jupiter in Gemini, Hod)?',
+        'Barnaby waves a pocket notebook. "Equinox Vol. I No. 1 check: Which A∴A∴ Probationer instruction mandates recording time, place, weather, and physical condition in detailed magical diaries during or immediately after every experiment?"',
       riddleChoices: [
         {
-          label: 'Because Jupiter is in detriment in Gemini, scattering Hod’s focus across too many competing details and petty interruptions.',
+          label: 'Liber OZ (sub figura LXXVII)',
+          correct: false,
+          response:
+            'Barnaby shakes his head. "Liber OZ is the 1941 five-rights manifesto! Look to Equinox I:1 and try again."'
+        },
+        {
+          label: 'Liber XXV (The Star Ruby)',
+          correct: false,
+          response:
+            '"Liber XXV is a banishing ritual in The Book of Lies! Check Equinox I:1 and try again."'
+        },
+        {
+          label: 'Liber E vel Exercitiorum (sub figura IX)',
           correct: true,
           response:
-            'Six neon signs blink out at once. Barnaby sighs in relief: "Finally—a single uninterrupted sentence!"'
-        },
-
-        {
-          label: 'Because Jupiter has no moons and feels lonely in Gemini.',
-          correct: false,
-          response:
-            'Jupiter has dozens of moons! The issue is Jupiter’s astrological detriment in chatty Gemini.'
-        },
-
-        {
-          label: 'Because Hod forbids the use of any swords.',
-          correct: false,
-          response:
-            'Hod is Mercury’s own sephirah—it loves blades of intellect, just not tangled distractions.'
+            'Six neon signs blink out at once. Barnaby sighs in relief: "Keep your diary crisp, Dillon! Take the Eight of Swords."'
         }
       ],
       coalbucketHintId: 'cb_swords_8'
@@ -2509,27 +2447,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Dismissal of the Six Wavering Hilts',
       ritualPrompt: 'Throw the main switch once—no hedging, no polite apologies.',
       riddleQuestion:
-        'Why is the Seven of Swords (Moon in Aquarius, Netzach) titled "Futility" in Crowley’s Thoth Tarot?',
+        'The Hanged Porter taps his pocket watch. "Check Thelemapedia under Gematria: Apart from Greek TO MEGA THERION and the solar spirit Sorath, what mathematical grid has every row, column, and diagonal summing to 111 and a grand total of 666?"',
       riddleChoices: [
-
         {
-          label: 'Because Aquarius is a Water sign that rusts all steel.',
-          correct: false,
-          response:
-            'Classic rookie trap! Aquarius is Fixed AIR—the Water-Bearer pours waves of ethereal intellect.'
-        },
-        {
-          label: 'Because Netzach weakens Air’s precision, while the wavering Moon in Aquarius breeds hesitant compromise—trying to win by timidity instead of wholehearted Will.',
+          label: 'The 6x6 Magic Square (Kamea) of the Sun, summing the numbers 1 through 36',
           correct: true,
           response:
-            'The six little switches click quiet; the main iron rail locks home with a resounding chime.'
+            'The six little switches click quiet, and the main iron rail locks home with a resounding chime.'
         },
-
         {
-          label: 'Because seven swords are too heavy for one coat pocket.',
+          label: 'The 3x3 Magic Square (Kamea) of Saturn, summing the numbers 1 through 9',
           correct: false,
           response:
-            'True of Dillon’s sweatshop pocket, yet Qabalistically this is Netzach’s wavering hesitation.'
+            'The Porter shakes his head. "Saturn’s 3x3 square totals 45, with rows of 15! Check 666 on Thelemapedia and try again."'
+        },
+        {
+          label: 'The 9x9 Magic Square (Kamea) of the Moon, summing the numbers 1 through 81',
+          correct: false,
+          response:
+            '"Luna’s 9x9 square totals 3321, with rows of 369! Look to Sol and try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_7'
@@ -2590,22 +2526,20 @@ export const MINOR_ARCANA: TarotCard[] = [
       riddleQuestion:
         'Why is the Six of Swords (Mercury in Aquarius, Tiphareth) the supreme card of "Science" in the Thoth deck?',
       riddleChoices: [
-
         {
           label: 'Because it depicts six scientists rowing a leaky canoe across Lake Aleister.',
           correct: false,
           response:
-            'Wrong deck! That’s Rider-Waite’s ferryman; Crowley’s Thoth Six of Swords is the geometric Rose Cross of Science.'
+            'Wrong deck! That is Rider-Waite’s ferryman, whereas Crowley’s Thoth Six of Swords is the geometric Rose Cross of Science.'
         },
-
         {
           label: 'Because Mercury hates Air signs and hides in Earth.',
           correct: false,
           response:
-            'Mercury thrives in Aquarius—fixed, lucid, objective Air!'
+            'Mercury thrives in Aquarius: fixed, lucid, objective Air!'
         },
         {
-          label: 'Because Mercury is powerfully dignified in Fixed Air (Aquarius) and balanced in Tiphareth—uniting all six blades impartially at the Rose Cross of exact, unprejudiced truth.',
+          label: 'Because Mercury is powerfully dignified in Fixed Air (Aquarius) and balanced in Tiphareth, uniting all six blades impartially at the Rose Cross of exact, unprejudiced truth.',
           correct: true,
           response:
             'Tahuti’s ibis-stylus traces a luminous hexagram in midair. "Method of Science, Aim of Religion."'
@@ -2667,27 +2601,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Disarming the Inverted Star',
       ritualPrompt: 'Refuse to trade petty insults; drop the five crooked hilts flat into the gutter.',
       riddleQuestion:
-        'Why does Venus in Aquarius at Geburah yield "Defeat" in the Five of Swords?',
+        'Barnaby adjusts his collar. "The Book of Lies check (consult Thelemapedia if needed): Chapter 25 is The Star Ruby (New Aeon Pentagram ritual). What ritual appears in Chapter 36 of The Book of Lies as the New Aeon Hexagram ritual?"',
       riddleChoices: [
         {
-          label: 'Because Geburah’s severity clashes with soft Venusian sentiment in detached Aquarius—intellect loses courage and decays into bitter, spiteful defeat.',
+          label: 'The Mass of the Phoenix (Liber XLIV)',
+          correct: false,
+          response:
+            'Barnaby shakes his head. "The Mass of the Phoenix is Chapter 44! Check The Book of Lies and try again."'
+        },
+        {
+          label: 'The Star Sapphire (Liber XXXVI)',
           correct: true,
           response:
-            'Barnaby laughs out loud. "Ressentiment is the cheapest poison on Yonge Street! Take the Five of Swords."'
+            'Barnaby laughs out loud. "Chapter 36, Liber XXXVI, exact! Take the Five of Swords."'
         },
-
         {
-          label: 'Because five swords are legally classified as a jazz quintet.',
+          label: 'The Bornless Ritual (Liber Samekh)',
           correct: false,
           response:
-            'Nothing jazzy about five notched blades dripping malice!'
-        },
-
-        {
-          label: 'Because Venus rules Geburah and makes every war gentle.',
-          correct: false,
-          response:
-            'Mars rules Geburah—which is why soft sentimentality collapses so miserably here.'
+            '"Liber Samekh is Liber DCCC, not Chapter 36 of The Book of Lies! Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_5'
@@ -2746,27 +2678,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Sheathing in the Rose of Chesed',
       ritualPrompt: 'Lay the four judicial blades gently around the forty-nine petals and call a recess.',
       riddleQuestion:
-        'Why is the Four of Swords (Jupiter in Libra, Chesed) called "Truce" rather than permanent Peace?',
+        'Lady Ma’at lowers her emerald sword tip. "Crowley bibliography check: Under what ironic Indian-sounding pseudonym did Crowley publish Eight Lectures on Yoga (Equinox Vol. III No. 4, 1939), divided into \'Yoga for Yahoos\' and \'Yoga for Yellowbellies\'?"',
       riddleChoices: [
-
         {
-          label: 'Because Jupiter in Libra forbids anyone from ever resting.',
+          label: 'Frater Perdurabo',
           correct: false,
           response:
-            'The whole point of the Four of Swords is strategic rest and truce!'
+            'Ma’at shakes her head. "Frater Perdurabo was his Golden Dawn Neophyte motto from 1898! Check his 1939 yoga lectures and try again."'
         },
         {
-          label: 'Because Chesed imposes authoritative diplomatic order upon Air—a welcome, intelligent respite from conflict, yet still a convention rather than eternal resolution.',
+          label: 'Baphomet X°',
+          correct: false,
+          response:
+            '"Baphomet was his O.T.O. title! Look for the comedic Sanskrit-style pseudonym from 1939 and try again."'
+        },
+        {
+          label: 'Mahatma Guru Sri Paramahansa Shivaji',
           correct: true,
           response:
             'Ma’at taps her feather-gavel once. The courtroom falls blissfully silent, and the Four of Swords slides into your palm.'
-        },
-
-        {
-          label: 'Because there are only three swords hidden under the carpet.',
-          correct: false,
-          response:
-            'Count the hilts at the corners of the St. Andrew’s Cross—four exact blades.'
         }
       ],
       coalbucketHintId: 'cb_swords_4'
@@ -2825,27 +2755,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Vigil of the Shattered Rose',
       ritualPrompt: 'Stand beneath the cloister rain and accept the clean cut that ends false comfort.',
       riddleQuestion:
-        'Why is Saturn EXALTED in Libra inside the Three of Swords ("Sorrow"), making it far deeper than mere personal bad luck?',
+        'Zarathustra checks his chalkboard. "Check Thelemapedia under A∴A∴: In Crowley’s One Star in Sight, what is the highest grade of the Order of the S.S. (Silver Star), attributed to Kether (10=1) above Magus (9=2) and Magister Templi (8=3)?"',
       riddleChoices: [
-
         {
-          label: 'Because Saturn is debilitated in Libra and drops his wallet.',
-          correct: false,
-          response:
-            'Saturn is actually EXALTED in Libra! Its clarity here is razor-sharp and profound.'
-        },
-
-        {
-          label: 'Because the Three of Swords belongs to Malkuth’s petty errands.',
-          correct: false,
-          response:
-            'No—this sits high above the Abyss in Binah, Sephirah 3!'
-        },
-        {
-          label: 'Because Binah is the Great Sea of Understanding (Marah, bitterness): the card signifies the cosmic melancholy of division and clarity—the necessary womb of wisdom.',
+          label: 'Ipsissimus (10=1)',
           correct: true,
           response:
-            'Zarathustra lowers his hooded lantern. "Only the heart pierced cleanly can understand the weight of stars."'
+            'Zarathustra lowers his hooded lantern. "10=1, the Crown of Kether! Take the Three of Swords."'
+        },
+        {
+          label: 'Adeptus Exemptus (7=4)',
+          correct: false,
+          response:
+            'Zarathustra shakes his head. "7=4 is the highest grade of the Second Order (R.C.) at Chesed! Check A∴A∴ on Thelemapedia and try again."'
+        },
+        {
+          label: 'Philosophus (4=7)',
+          correct: false,
+          response:
+            '"4=7 sits in Netzach in the Outer Order (G.D.)! Check A∴A∴ on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_3'
@@ -2904,27 +2832,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Crossing of the Twin Blades',
       ritualPrompt: 'Lay both edges cleanly across the blue rose without leaning a hair toward either side.',
       riddleQuestion:
-        'How does Crowley explain "Peace" appearing in the turbulent suit of Swords at Chokmah (Moon in Libra)?',
+        'Lady Ma’at balances both scales. "Hermetic Qabalah check (Liber 777): Which four suits of the Thoth Tarot correspond in exact order to Atziluth, Briah, Yetzirah, and Assiah?"',
       riddleChoices: [
         {
-          label: 'Chokmah is above the Abyss, uncorrupted by division; the Moon’s calm in Libra balances two equal blades in serene geometric equilibrium.',
+          label: 'Swords (Atziluth), Wands (Briah), Disks (Yetzirah), Cups (Assiah)',
+          correct: false,
+          response:
+            'Ma’at shakes her head. "Check your Four Worlds and Elements on Thelemapedia and try again!"'
+        },
+        {
+          label: 'Wands (Atziluth), Cups (Briah), Swords (Yetzirah), Disks (Assiah)',
           correct: true,
           response:
-            'White pinwheel rays bloom across the marble courtroom. Ma’at inclines her feathered brow and awards the card.'
+            'White pinwheel rays bloom across the marble courtroom. Ma’at inclines her feathered brow and awards the Two of Swords.'
         },
-
         {
-          label: 'Because two swords cancel each other out and transform into a bowl of soup.',
+          label: 'Cups (Atziluth), Swords (Briah), Wands (Yetzirah), Disks (Assiah)',
           correct: false,
           response:
-            'Ma’at sighs. "Equilibrium of Air, Dillon, not culinary transmutation."'
-        },
-
-        {
-          label: 'Because Libra is ruled by Mars and loves chaotic brawls.',
-          correct: false,
-          response:
-            'Venus rules Libra—and here the Moon adds calm reflection.'
+            '"Atziluth is Fire (Wands), not Water! Check Qabalah on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_2'
@@ -2985,20 +2911,18 @@ export const MINOR_ARCANA: TarotCard[] = [
       riddleQuestion:
         'What Greek word is inscribed along the blade of Crowley’s Thoth Ace of Swords, and what do the 22 rays of its crown signify?',
       riddleChoices: [
-
         {
           label: 'TORONNO, piercing 22 delayed streetcars.',
           correct: false,
           response:
-            'Funny, yet deeply inaccurate—try the Greek word for Will and the 22 Atus!'
+            'Funny, yet deeply inaccurate. Try the Greek word for Will and the 22 Atus!'
         },
         {
-          label: 'THELEMA (ΘΕΛΗΜΑ, Will), piercing a 22-rayed crown corresponding to the 22 Hebrew letters and Major Arcana—invoked Air cutting away all illusion.',
+          label: 'THELEMA (ΘΕΛΗΜΑ, Will), piercing a 22-rayed crown corresponding to the 22 Hebrew letters and Major Arcana: invoked Air cutting away all illusion.',
           correct: true,
           response:
-            'Green lightning leaps up the Citadel elevator shaft. Tahuti nods: "Cut cleanly, Dillon—never cruelly."'
+            'Green lightning leaps up the Citadel elevator shaft. Tahuti nods: "Cut cleanly, Dillon, never cruelly."'
         },
-
         {
           label: 'APATHY, piercing 10 leaden weights.',
           correct: false,
@@ -3062,24 +2986,22 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Taming the Spinning Wing-Crest',
       ritualPrompt: 'Step into the draft and parry two rapid paradoxes without blinking.',
       riddleQuestion:
-        'What elemental combination gives the Thoth Knight of Swords (21° Taurus–20° Gemini) his hurricane velocity?',
+        'Tahuti spins his golden stylus. "Liber 777 arithmetic check: Beyond the 3 Mother Letters (Elements), how are the remaining 19 Hebrew letters divided between the Classical Planets and Zodiac Signs?"',
       riddleChoices: [
-
         {
-          label: 'Earth of Water—gentle dew resting on moss.',
+          label: '10 Sephiroth Letters and 9 Elemental Letters',
           correct: false,
           response:
-            'Look at those spinning blades and storm clouds—there is nothing gentle or mossy here!'
+            'Tahuti shakes his ibis crest. "7 plus 12 equals 19! Check Qabalah on Thelemapedia and try again."'
         },
-
         {
-          label: 'Water of Earth—patient seasonal agriculture.',
+          label: '12 Double Letters (Planets) and 7 Simple Letters (Zodiac)',
           correct: false,
           response:
-            'Wrong pair! The Knight of Swords is blazing Fire of Air.'
+            '"You swapped the counts! There are 7 Classical Planets and 12 Zodiac Signs. Try again."'
         },
         {
-          label: 'Fire of Air (Atziluth / Chokmah)—the stormy, lightning-swift charge of an idea rushing down from the heights with ferocious brilliance.',
+          label: '7 Double Letters (Classical Planets) and 12 Simple Letters (Zodiac Signs)',
           correct: true,
           response:
             'The Citadel wind snaps into a crisp salute, dropping the Knight of Swords right into your open hand.'
@@ -3141,27 +3063,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Stroke of the Crystal Crown',
       ritualPrompt: 'Draw one cold, precise line through the illusion and let the hollow mask fall away.',
       riddleQuestion:
-        'Why does the Thoth Queen of Swords (Water of Air, 21° Virgo–20° Libra) hold a severed bearded head in her left hand?',
+        'Lady Ma’at sets down the crystal mask. "Crowley bibliography check: What are the four parts comprising Liber ABA (Book Four), Crowley’s magnum opus on Mysticism and Magick?"',
       riddleChoices: [
         {
-          label: 'It represents the dead mask of stale authority and false convention, cleanly severed by her sharp, liberating clarity of perception.',
+          label: 'Part I Mysticism (Yoga), Part II Magick (Weapons), Part III Magick in Theory and Practice, Part IV The Law (The Equinox of the Gods)',
           correct: true,
           response:
             'The hollow mask shatters like frost-glass. Ma’at smiles coolly and presents the Queen of Swords.'
         },
-
         {
-          label: 'Because she collects antique Halloween props from Kensington Market.',
+          label: 'Part I Liber AL, Part II Liber 777, Part III The Book of Lies, Part IV The Book of Thoth',
           correct: false,
           response:
-            'Ma’at raises one flawless eyebrow. "It is the severed mask of illusion—not a Kensington novelty."'
+            'Ma’at shakes her head. "Those are four separate books, not the four parts of Liber ABA! Check Thelemapedia and try again."'
         },
-
         {
-          label: 'Because she belongs to Earth of Disks and is sculpting clay.',
+          label: 'Part I Geomancy, Part II Enochian, Part III Alchemy, Part IV Astrology',
           correct: false,
           response:
-            'She is Water of Air—crystalline, observant, and completely unimpressed by mud.'
+            '"Wrong breakdown! Check Book Four / Liber ABA and try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_queen'
@@ -3219,27 +3139,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Reining the Three Winged Fancies',
       ritualPrompt: 'Sheathe the sickle for ten seconds and let one brilliant theorem actually survive.',
       riddleQuestion:
-        'Why do three wild winged fairies pull the chariot of the Thoth Prince of Swords (Air of Air, 21° Capricorn–20° Aquarius) in divergent directions?',
+        'Zarathustra pauses beside the stone pillar. "Thoth Tarot trivia check: How many distinct versions of Atu I (The Magus) did Lady Frieda Harris paint for Crowley before he selected the acrobatic golden Tahuti in the caduceus?"',
       riddleChoices: [
-
         {
-          label: 'Because the Prince forgot to buy winter tires for his chariot.',
+          label: 'One single version painted in 1938',
           correct: false,
           response:
-            'Even studded tires cannot anchor pure Air of Air without focused Will.'
+            'Zarathustra shakes his head. "She painted multiple variants of Atu I! Check Thoth Tarot lore and try again."'
         },
         {
-          label: 'Because pure Air of Air is endlessly inventive and unconstrained—brilliant, creative, yet dangerously unanchored unless given a single direction by Will.',
+          label: 'Three distinct versions',
           correct: true,
           response:
-            'The three chalk-diagrams snap into one radiant star. Zarathustra laughs: "Now your thoughts pull the same chariot!"'
+            'The three chalk-diagrams snap into one radiant star. Zarathustra laughs: "Three versions, and only one chosen for the deck! Take the Prince of Swords."'
         },
-
         {
-          label: 'Because Capricorn and Aquarius are slow Earth-Water signs.',
+          label: 'Twelve versions, one for each zodiac sign',
           correct: false,
           response:
-            'Aquarius is Fixed Air—pure, restless, electric thought!'
+            '"Too many! Look for a smaller number of Atu I variants and try again."'
         }
       ],
       coalbucketHintId: 'cb_swords_prince'
@@ -3298,27 +3216,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Shattering the Smoky Altar',
       ritualPrompt: 'Strike the bogus glass placard once and watch the counterfeit fog evaporate.',
       riddleQuestion:
-        'Why is the Thoth Princess of Swords (Earth of Air) depicted smashing a smoking altar beneath storm clouds?',
+        'Priestess Brenda taps a glass vitrine. "Thoth Tarot precision check: Crowley replaced six traditional Major Arcana titles in The Book of Thoth. Which list gives his exact six replacements for High Priestess, Justice, Strength, Temperance, Judgement, and World?"',
       riddleChoices: [
-
         {
-          label: 'Because she accidentally tripped over a velvet museum rope.',
+          label: 'Sibyl, Law, Fortitude, Alchemy, Resurrection, and Cosmos',
           correct: false,
           response:
-            'Nothing accidental about a Medusa-helmeted Valkyrie swinging a broadsword!'
+            'Brenda shakes her head. "None of those are Crowley’s Atu titles! Check Thoth Tarot on Thelemapedia and try again."'
         },
-
         {
-          label: 'Because Earth of Air loves blindly obeying dusty traditions.',
+          label: 'Priestess, Equity, Power, Synthesis, Awakening, and Earth',
           correct: false,
           response:
-            'Quite the opposite—she is the ultimate rebel against stale idols.'
+            '"Close on Priestess, wrong on the other five! Check Thoth Tarot on Thelemapedia and try again."'
         },
         {
-          label: 'Because Earth of Air grounds volatile intellect into fierce practical iconoclasm—destroying smoky humbug and demanding concrete truth.',
+          label: 'Priestess, Adjustment, Lust, Art, The Aeon, and The Universe',
           correct: true,
           response:
-            'Brenda fist-bumps the air as the bogus museum plaque crumbles. "No fake Egyptology on my watch!"'
+            'Brenda fist-bumps the air as the bogus museum plaque crumbles. "No fake Thoth nomenclature on my watch!"'
         }
       ],
       coalbucketHintId: 'cb_swords_princess'
@@ -3380,27 +3296,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Circulation of the Ten Engraved Disks',
       ritualPrompt: 'Flip the great Mercurial coin at Malkuth so the entire Tree of bullion chimes.',
       riddleQuestion:
-        'Why is Mercury in Virgo (Malkuth) crucial to understanding Crowley’s Ten of Disks ("Wealth")?',
+        'The Shiva-Broker holds up ten coins. "Liber 777 check (consult Thelemapedia under Liber 777): On its title page, what two Hebrew phrases from Sefer Yetzirah and Qabalah both sum to 777, equating the Spirit of the Living Gods with the World of Shells?"',
       riddleChoices: [
         {
-          label: 'Because earthly wealth at Malkuth grows inert and dead unless animated by Mercury’s swift intelligence and continual exchange.',
+          label: 'Achath Ruach Elohim Chayyim ("One is the Spirit of the Living Gods") and Olam ha-Qelippoth ("World of Shells")',
           correct: true,
           response:
-            'Ten golden glyphs chime across the granite plaza. "Liquid capital—and I don’t mean the red street water," smirks the Broker.'
+            'Ten golden glyphs chime across the granite plaza. "777 balanced cleanly to the last Hebrew letter," smirks the Broker.'
         },
-
         {
-          label: 'Because Mercury commands you to bury all coins under concrete forever.',
+          label: 'Eheieh Asher Eheieh ("I Am That I Am") and Adonai ha-Aretz',
           correct: false,
           response:
-            'Hoarded coins rot into Saturnian lead! Mercury insists on movement and wit.'
+            'The Broker shakes his head. "Eheieh Asher Eheieh equals 543! Check Liber 777 on Thelemapedia and try again."'
         },
-
         {
-          label: 'Because the Thoth deck calls this suit Pentacles.',
+          label: 'Bereshit Elohim ("In the Beginning, Elohim") and Shemhamphorasch',
           correct: false,
           response:
-            'The Shiva Broker gasps in genuine horror. "NEVER Pentacles! In the Thoth Tarot, they are DISKS—whirling orbs of Assiah!"'
+            '"Bereshit Elohim equals 999! Look up 777 and try again."'
         }
       ],
       coalbucketHintId: 'cb_disks_10'
@@ -3459,27 +3373,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Orbit of the Nine Golden Spheres',
       ritualPrompt: 'Set the three central Disks spinning inside the triangle until the outer six fall effortlessly into orbit.',
       riddleQuestion:
-        'In the Thoth Nine of Disks (Venus in Virgo, Yesod), why does Gain arrive with grace rather than brutal sweat?',
+        'The Shiva-Broker spins a golden disk. "A∴A∴ bibliography check (check Thelemapedia under A∴A∴ or Equinox I:1): In which official publication class are immutable Thelemic Holy Books like Liber AL vel Legis and Liber VII placed, forbidden to be altered even in punctuation?"',
       riddleChoices: [
-
         {
-          label: 'Because Mars in Scorpio kicks open an ATM.',
+          label: 'Class E (public announcements)',
           correct: false,
           response:
-            'Mars in Scorpio is the Five of Cups! Gain here is Venusian charm in Virgo.'
+            'The Broker sighs. "Class E covers public manifests and announcements! Check the A∴A∴ publication classes and try again."'
         },
         {
-          label: 'Because Yesod restores balance to Assiah, and Venus in meticulous Virgo rewards good sense and magnetic charm with harmonious material fortune.',
+          label: 'Class A',
           correct: true,
           response:
             'The Broker flicks a luminous brass Disk cleanly through the mist into your palm.'
         },
-
         {
-          label: 'Because Yesod is made entirely of unpaid overtime.',
+          label: 'Class D (official instructions)',
           correct: false,
           response:
-            'Leave unpaid overtime back at the Spadina sweatshop!'
+            '"Class D contains official rituals and instructions, not immutable Class A scripture! Try again."'
         }
       ],
       coalbucketHintId: 'cb_disks_9'
@@ -3540,14 +3452,12 @@ export const MINOR_ARCANA: TarotCard[] = [
       riddleQuestion:
         'Why is the Eight of Disks (Sun in Virgo, Hod) illustrated as a quiet tree protecting eight budding flowers?',
       riddleChoices: [
-
         {
           label: 'Because Virgo loves reckless gambling and sudden explosions.',
           correct: false,
           response:
             'Virgo is the polar opposite of reckless gambling! Think quiet, meticulous prudence.'
         },
-
         {
           label: 'Because trees do not grow in Earth signs.',
           correct: false,
@@ -3555,7 +3465,7 @@ export const MINOR_ARCANA: TarotCard[] = [
             'Earth signs practically invented trees! Look closer at Sun in Virgo.'
         },
         {
-          label: 'Because Hod’s precision and the Sun in Virgo signify patient Prudence—careful craftsmanship and wise husbandry waiting for the right harvest.',
+          label: 'Because Hod’s precision and the Sun in Virgo signify patient Prudence: careful craftsmanship and wise husbandry waiting for the right harvest.',
           correct: true,
           response:
             'The Foreman inspects your stitches, grunts in rare approval, and slides the Eight of Disks onto the cutting bench.'
@@ -3620,19 +3530,17 @@ export const MINOR_ARCANA: TarotCard[] = [
         'Why do the seven tarnished Disks of the Thoth Seven of Disks (Saturn in Taurus, Netzach) signify "Failure"?',
       riddleChoices: [
         {
-          label: 'Because Saturn’s leaden weight in slow Taurus inside passive Netzach freezes labour into hopeless sloth—expecting defeat before striking a blow.',
+          label: 'Because Saturn’s leaden weight in slow Taurus inside passive Netzach freezes labour into hopeless sloth, expecting defeat before striking a blow.',
           correct: true,
           response:
-            'The Quack sighs and sweeps the lead filings away. "Alright, alright—the levitation wax was mostly lard. Take the card."'
+            'The Quack sighs and sweeps the lead filings away. "Alright, alright, the levitation wax was mostly lard. Take the card."'
         },
-
         {
           label: 'Because seven is universally unlucky in every Tarot suit.',
           correct: false,
           response:
-            'Not true—the Seven of Wands is Valour! Here it is specifically Saturn bogging down Taurus in Netzach.'
+            'Not true: the Seven of Wands is Valour! Here it is specifically Saturn bogging down Taurus in Netzach.'
         },
-
         {
           label: 'Because Jupiter in Capricorn is too generous.',
           correct: false,
@@ -3696,27 +3604,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Orbit of the Six Planetary Disks',
       ritualPrompt: 'Place the six bronze spheres in a clean ring around the rose and let the nave’s chord bloom.',
       riddleQuestion:
-        'Why is the Six of Disks (Moon in Taurus, Tiphareth) one of the most auspicious Earth cards—yet still tempered with a gentle caution?',
+        'Friar Vau traces the golden floor-cross. "Thoth Tarot detail check: How many petals does the central Rose Cross have on both the Four of Swords and the Six of Disks (representing seven times seven)?"',
       riddleChoices: [
-
         {
-          label: 'Because the Moon is in detriment in Taurus and breaks all clocks.',
+          label: '22 petals',
           correct: false,
           response:
-            'The Moon is EXALTED in Taurus! That is why this card radiates calm material harmony.'
+            'Friar Vau shakes his head. "22 is the Hebrew alphabet! Multiply 7 by 7 and try again."'
         },
         {
-          label: 'The Moon is exalted in Taurus and centred in Tiphareth, bringing harmonious Success—yet because the Moon rules change, material success stays alive only when generously shared.',
+          label: '32 petals',
+          correct: false,
+          response:
+            '"32 is the sum of Sephiroth and Paths! Check the Seven-by-Seven Rose Cross in The Book of Thoth and try again."'
+        },
+        {
+          label: '49 petals',
           correct: true,
           response:
-            'Six warm bronze reflections dance up the cathedral pillars. Friar Vau blesses your shroud-pocket with the card.'
-        },
-
-        {
-          label: 'Because Tiphareth is located in the bottom corner of Assiah.',
-          correct: false,
-          response:
-            'Tiphareth is the luminous solar heart right at the centre of the Tree of Life!'
+            'Six warm bronze reflections dance up the cathedral pillars. Friar Vau blesses your shroud-pocket with the Six of Disks.'
         }
       ],
       coalbucketHintId: 'cb_disks_6'
@@ -3775,27 +3681,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Unjamming the Five Tattva Wheels',
       ritualPrompt: 'Stop forcing the frozen brass teeth; grease the axle and let slow Earth move at Earth’s pace.',
       riddleQuestion:
-        'Why do five toothed gear-wheels jam together in the Thoth Five of Disks ("Worry", Mercury in Taurus, Geburah)?',
+        'The Quack taps a jammed wax-gear. "Liber 777 check (consult Thelemapedia under Liber 777): Because 22 Hebrew letters already assign Shin to Fire and Tau to Saturn, what two supplemental rows does Liber 777 add so pure Spirit and pure Earth stay distinct?"',
       riddleChoices: [
-
         {
-          label: 'Because five is the number of luxurious naps.',
-          correct: false,
-          response:
-            'Every Five sits in Geburah (Mars)—not a single nap to be found!'
-        },
-
-        {
-          label: 'Because Mercury is a heavy Earth planet that loves standing still.',
-          correct: false,
-          response:
-            'Mercury is swift Airy quicksilver—that’s why dragging heavy Taurus drives it frantic!'
-        },
-        {
-          label: 'Because rapid, anxious Mercury clashes with slow, immovable Taurus inside severe Geburah—creating intense mental friction and stalled material effort.',
+          label: 'Paths 31-bis (Spirit) and 32-bis (Earth)',
           correct: true,
           response:
             'With a sharp metallic clunk, the five wax-gears spin freely again. The Quack exhales and tosses you the Five of Disks.'
+        },
+        {
+          label: 'Paths 0-bis (Air) and 1-bis (Water)',
+          correct: false,
+          response:
+            'The Quack shakes his head. "Air already has Path 11 (Aleph) and Water already has Path 23 (Mem)! Check Liber 777 and try again."'
+        },
+        {
+          label: 'Paths 11-bis (Da’ath) and 22-bis (Malkuth)',
+          correct: false,
+          response:
+            '"Not 11-bis or 22-bis! Look at the bottom two paths (31 and 32) on Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_disks_5'
@@ -3854,27 +3758,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Locking the Four Elemental Turrets',
       ritualPrompt: 'Set Fire, Water, Air, and Earth squarely into the four corner bastions of stone.',
       riddleQuestion:
-        'Why are the four Disks of the Thoth Four of Disks (Sun in Capricorn, Chesed) depicted as the square turrets of a walled fortress?',
+        'Lord Tzaddi taps the obsidian parapet. "Stele of Revealing check (consult Thelemapedia under The Book of the Law): Which two Egyptologists prepared the canonical English translation of the Stele of Ankh-af-na-khonsu printed by Crowley in The Equinox Vol. I No. 7 (1912)?"',
       riddleChoices: [
         {
-          label: 'Because Chesed’s stability combined with Capricorn’s ambition manifests as consolidated earthly Power—unshakeable order, law, and fortified territory.',
+          label: 'Howard Carter and Lord Carnarvon',
+          correct: false,
+          response:
+            'Tzaddi frowns. "Carter and Carnarvon opened Tutankhamun’s tomb in 1922! Check the Stele translation of 1912 and try again."'
+        },
+        {
+          label: 'Alan Gardiner and Battiscombe Gunn',
           correct: true,
           response:
             'The obsidian battlements rumble solidly beneath your feet. Lord Tzaddi salutes and hands over the Four of Disks.'
         },
-
         {
-          label: 'Because round disks rolled down Davenport Ridge during the siege.',
+          label: 'E. A. Wallis Budge and Flinders Petrie',
           correct: false,
           response:
-            'Tzaddi chuckles dryly. "Square turrets symbolize the immovable stability of Four in Assiah!"'
-        },
-
-        {
-          label: 'Because Capricorn is a flighty Air sign that hates walls.',
-          correct: false,
-          response:
-            'Capricorn is Cardinal Earth—the master architect of stone fortresses!'
+            '"Famous Victorian Egyptologists, yes, but not the pair who translated the Stele for Equinox I:7! Try again."'
         }
       ],
       coalbucketHintId: 'cb_disks_4'
@@ -3933,27 +3835,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Raising the Three-Wheeled Pyramid',
       ritualPrompt: 'Press the Sulfur, Mercury, and Salt pedals in clean threefold time until the cloak stitches itself in gold.',
       riddleQuestion:
-        'Why does fiery Mars build a lasting pyramid in the Three of Disks ("Works", Mars in Capricorn, Binah) instead of smashing things?',
+        'Foreman Mordecai taps his ruler. "Book of Thoth alchemy check: Crowley assigns the three classical alchemical principles (Mercury, Salt, and Sulfur) to which three Major Arcana?"',
       riddleChoices: [
-
         {
-          label: 'Because Mars lost his sword and had to borrow a sewing thimble.',
+          label: 'Mercury = The Fool (0), Salt = The Hermit (IX), Sulfur = The Tower (XVI)',
           correct: false,
           response:
-            'Mars didn’t lose his edge—Capricorn turned that edge into architectural mastery!'
+            'The Foreman shakes his head. "Look at the early Major trumps crowned with eagles and planetary titles! Try again."'
         },
         {
-          label: 'Because Mars is EXALTED in Capricorn and received by Binah—directing raw aggressive force into disciplined, enduring material craftsmanship.',
+          label: 'Mercury = The Chariot (VII), Salt = Adjustment (VIII), Sulfur = Art (XIV)',
+          correct: false,
+          response:
+            '"Art fuses alchemy in Sagittarius, yet the three principles belong to I, III, and IV! Try again."'
+        },
+        {
+          label: 'Mercury = The Magus (I), Salt = The Empress (III), Sulfur = The Emperor (IV)',
           correct: true,
           response:
-            'The three treadle-wheels hum in flawless harmony. The Foreman actually smiles—for half a second—and hands you the card.'
-        },
-
-        {
-          label: 'Because Binah forbids any work from ever being completed.',
-          correct: false,
-          response:
-            'Binah gives form to force—she is the very Mother of concrete structure.'
+            'The three treadle-wheels hum in flawless harmony. The Foreman actually smiles for half a second and hands you the Three of Disks.'
         }
       ],
       coalbucketHintId: 'cb_disks_3'
@@ -4012,27 +3912,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Dance of the Figure-Eight Serpent',
       ritualPrompt: 'Toss the two painted medallions in a smooth infinity loop without freezing up.',
       riddleQuestion:
-        'What great Hermetic paradox is illustrated by the Ouroboros looping around two Yin-Yang wheels in the Thoth Two of Disks ("Change")?',
+        'The Quack tosses two brass medallions. "The Book of Lies gematria check: What is the Hebrew numerical value of NOX (Nun-Ayin-Tzaddi, the Night of Pan), symbolizing the dissolution of the Dyad into Zero?"',
       riddleChoices: [
-
         {
-          label: 'That snakes make terrible accountants in Kensington Market.',
-          correct: false,
-          response:
-            'The Quack protests: "My serpent keeps better books than Bay Street! Think of Change supporting stability."'
-        },
-
-        {
-          label: 'That Earth signs can never alter or move under any circumstance.',
-          correct: false,
-          response:
-            'Even solid Capricorn turns on the great wheel of Jupiterian Change!'
-        },
-        {
-          label: 'That "Change is stability"—in Chokmah of Earth, only rhythmic alternation and perpetual circulation keep material reality alive.',
+          label: '210',
           correct: true,
           response:
             'The green serpent winks and coils cleanly into the gold-rimmed Two of Disks.'
+        },
+        {
+          label: '93',
+          correct: false,
+          response:
+            'The Quack protests: "93 is Thelema and Agape! Add Nun (50) + Ayin (70) + Tzaddi (90) and try again."'
+        },
+        {
+          label: '418',
+          correct: false,
+          response:
+            '"418 is Abrahadabra! Sum Nun (50), Ayin (70), and Tzaddi (90) and try again."'
         }
       ],
       coalbucketHintId: 'cb_disks_2'
@@ -4094,24 +3992,22 @@ export const MINOR_ARCANA: TarotCard[] = [
         'Why did Aleister Crowley design the Thoth Ace of Disks as a winged, spinning wheel inscribed TO MEGA THERION rather than a static gold coin?',
       riddleChoices: [
         {
-          label: 'To proclaim that in the New Aeon, Earth is not dead, sinful mud—it is a living, whirling, luminous vehicle of the Great Work and joy.',
+          label: 'To proclaim that in the New Aeon, Earth is not dead, sinful mud, but a living, whirling, luminous vehicle of the Great Work and joy.',
           correct: true,
           response:
             'Emerald light pulses beneath Queen’s Park’s flagstones as the Ace of Disks locks into your deck.'
         },
-
         {
-          label: 'Because he wanted to design a commemorative TTC subway token.',
+          label: 'Because he wanted to design a commemorative Toronno streetcar token.',
           correct: false,
           response:
-            'The Kether Child giggles. "Even better than a subway token—it is the living Root of the Powers of Earth!"'
+            'The Kether Child giggles. "Even better than a streetcar token: it is the living Root of the Powers of Earth!"'
         },
-
         {
           label: 'Because the Ace of Disks belongs to the Suit of Cups.',
           correct: false,
           response:
-            'Impossible—this is pure Kether of Assiah, the Root of Earth!'
+            'Impossible: this is pure Kether of Assiah, the Root of Earth!'
         }
       ],
       coalbucketHintId: 'cb_disks_1'
@@ -4170,27 +4066,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Tread of the Heavy Shire-Steed',
       ritualPrompt: 'Set your shoulder against the granite cornerstone and push steadily until it shifts an inch.',
       riddleQuestion:
-        'Why is the Thoth Knight of Disks (Fire of Earth, 21° Leo–20° Virgo) riding a massive motionless draft horse rather than charging like the other Knights?',
+        'The Shiva-Broker leans on his umbrella. "Crowley biography check: Only Volumes I and II of Crowley’s autobiography appeared during his lifetime (1929) under the title The Spirit of Solitude. What Greek-coined subtitle did Crowley give the work?"',
       riddleChoices: [
-
         {
-          label: 'Because his horse got stuck in wet cement on King Street.',
+          label: 'A Hermetic Chronicle',
           correct: false,
           response:
-            'That shire-steed isn’t stuck—he is taking a deliberate breather over a golden harvest!'
+            'The Broker shakes his head. "Too modest for Crowley! Check The Confessions on Thelemapedia and try again."'
         },
         {
-          label: 'Because Fire of Earth is the steady, tireless heat of agricultural labour—patient, heavy, materialistic, and utterly reliable over the long haul.',
+          label: 'An Autohagiography',
           correct: true,
           response:
-            'The Broker tips his dark umbrella. "Flash fades; Fire of Earth builds empires that last."'
+            'The Broker tips his dark umbrella. "A self-written saint’s life! Take the Knight of Disks."'
         },
-
         {
-          label: 'Because Knights of Disks are made of Weightless Air.',
+          label: 'A Confessional of the Beast',
           correct: false,
           response:
-            'Knights are always Fire of their suit—here, solid, heavy Fire of Earth.'
+            '"Not that title! Think of a playful pun on \'autobiography\' and \'hagiography\' and try again."'
         }
       ],
       coalbucketHintId: 'cb_disks_knight'
@@ -4249,24 +4143,22 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Watering the Capricorn Desert',
       ritualPrompt: 'Rest the cubed crystal sceptre against the dry sand and feel living streams stir beneath.',
       riddleQuestion:
-        'How does the Queen of Disks (Water of Earth, 21° Sagittarius–20° Capricorn) embody the culmination of the earthly maternal archetype?',
+        'Priestess Brenda taps the glass vitrine. "Thoth Tarot zoology check: In The Book of Thoth, Crowley explicitly identifies the great spiral horns crowning the Queen of Disks as belonging to what wild mountain goat?"',
       riddleChoices: [
-
         {
-          label: 'Water washes all the Earth away until nothing solid exists.',
+          label: 'The Chamois',
           correct: false,
           response:
-            'No erosion here—Water of Earth turns arid rock into fertile abundance!'
+            'Brenda shakes her head. "Chamois horns are short and hooked! Check The Book of Thoth and try again."'
         },
-
         {
-          label: 'She rules reckless aerial stunts over Harbourfront.',
+          label: 'The Alpine Ibex',
           correct: false,
           response:
-            'Wrong element entirely! She is deeply rooted Water of Earth.'
+            '"Wrong species! Crowley names a Himalayan corkscrew-horned goat. Try again."'
         },
         {
-          label: 'Water saturates Earth to make the barren desert bloom—practical, affectionate, deeply grounded, and quietly generous.',
+          label: 'The Markhor',
           correct: true,
           response:
             'Tiny emerald shoots pierce the museum sand beneath the glass. Brenda beams and awards the Queen of Disks.'
@@ -4328,27 +4220,25 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Drafting the Mathematical Globe',
       ritualPrompt: 'Trace the meridians across the heavy bronze sphere until the bull-chariot rolls cleanly forward.',
       riddleQuestion:
-        'Why does the Thoth Prince of Disks (Air of Earth, 21° Aries–20° Taurus) carry a sphere scored with crisp mathematical lines?',
+        'Friar Vau points to a gilded Hebrew alphabet chart. "Liber 777 memorization check: What are the exact standard gematria values of Yod (י), Kaph (כ), Lamed (ל), Mem (מ), and Nun (נ) in order?"',
       riddleChoices: [
         {
-          label: 'Because Air of Earth applies precise, methodical intellect to concrete matter—bringing architecture, agriculture, and durable geometric form to life.',
+          label: '10, 20, 30, 40, and 50',
           correct: true,
           response:
             'The nave’s stone ribs glow with golden Euclidean lines. Friar Vau nods solemnly and hands you the Prince of Disks.'
         },
-
         {
-          label: 'Because it is a bowling ball he brought to St. James Cathedral.',
+          label: '10, 11, 12, 13, and 14',
           correct: false,
           response:
-            'Friar Vau raises an eyebrow. "Please refrain from bowling down the secret nave, Dillon."'
+            'Friar Vau shakes his head. "Hebrew gematria jumps by tens after Yod! Check Gematria on Thelemapedia and try again."'
         },
-
         {
-          label: 'Because Princes of Disks hate planning and act on wild impulsive whims.',
+          label: '20, 30, 40, 50, and 60',
           correct: false,
           response:
-            'Slow, thorough, and methodical—he is the exact opposite of wild impulse!'
+            '"You shifted every letter up by ten! Yod begins at 10. Check Thelemapedia and try again."'
         }
       ],
       coalbucketHintId: 'cb_disks_prince'
@@ -4409,25 +4299,23 @@ export const MINOR_ARCANA: TarotCard[] = [
       riddleQuestion:
         'Why is the Princess of Disks (Earth of Earth, Malkuth of Assiah) depicted as pregnant and crowned with the horns of Aries?',
       riddleChoices: [
-
         {
           label: 'Because Earth of Earth means everything turns permanently to concrete.',
           correct: false,
           response:
-            'Look at the ram-horns of Aries and the blossoming grove—the end of Earth is the secret womb of rebirth!'
+            'Look at the ram-horns of Aries and the blossoming grove: the end of Earth is the secret womb of rebirth!'
         },
         {
-          label: 'Because at the absolute limit of Earth, the cycle turns back to Fire—Malkuth becomes pregnant with Kether, heralding renewal and transfiguration.',
+          label: 'Because at the absolute limit of Earth, the cycle turns back to Fire: Malkuth becomes pregnant with Kether, heralding renewal and transfiguration.',
           correct: true,
           response:
             'A warm golden tremor runs beneath Trinity Bellwoods’ birch roots. Lady Daleth places the Princess of Disks gently in your palm.'
         },
-
         {
           label: 'Because she wandered in from the Suit of Swords by accident.',
           correct: false,
           response:
-            'No accident—she is the sovereign Princess of Disks, Throne of the Ace of Disks!'
+            'No accident: she is the sovereign Princess of Disks, Throne of the Ace of Disks!'
         }
       ],
       coalbucketHintId: 'cb_disks_princess'

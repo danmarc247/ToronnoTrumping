@@ -317,6 +317,12 @@ export interface SpottedCatPhoto {
   spottedAt: string;
 }
 
+export interface DillonMusingEntry {
+  text: string;
+  district: string;
+  at: string;
+}
+
 export interface SaveState {
   version: number;
   phase: GamePhase;
@@ -357,6 +363,7 @@ export interface SaveState {
   exploredCells?: string[];
   discoveredDistrictIds?: string[];
   mapFogRevealed?: boolean;
+  musingLog?: DillonMusingEntry[];
   treeAwakenedSeen: boolean;
   endingSeen: boolean;
   settings: {

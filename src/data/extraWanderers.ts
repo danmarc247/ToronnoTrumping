@@ -12,7 +12,7 @@ export interface ExtraWanderer {
   id: string;
   name: string;
   title: string;
-  discipline: 'psychologist' | 'philosopher' | 'hypnotist';
+  discipline: 'psychologist' | 'philosopher' | 'hypnotist' | 'musician';
   parodyOf: string;
   district: string;
   pos: { x: number; z: number };
@@ -1672,6 +1672,136 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     quote:
       'Intelligence is what you use when you don’t know what to do.',
     quoteAuthor: 'Jean Piaget'
+  },
+  {
+    id: 'wanderer_neil_old',
+    name: 'Neil Old',
+    title: 'Nostalgic Flannel Folk-Bard of Queen-Hex West',
+    discipline: 'musician',
+    parodyOf: 'Neil Young',
+    district: 'Queen-Hex West',
+    pos: { x: -134, z: 26 },
+    accentHex: 0xd99b43,
+    relatedArcanaId: 'major_18',
+    relatedArcanaName: 'The Moon',
+    greeting:
+      'Old man, take a look at this street, tailor. Back in the old days before every kid stared at glowing glass, you walked down by the river under a proper Harvest Moon and nobody compressed the chords into tin cans!',
+    ramblingTheory:
+      'Everything was better After the Gold Rush, I tell you! People had a Heart of Gold, guitars actually rattled the drywall, and you could stay Rockin’ in the Free World till your harmonica rack rusted shut. Now? Every Cinnamon Girl on Queen-Hex listens to flat digital streams! Hey Hey, My My, rust never sleeps, and neither do the kids yelling outside my porch at 3:33 AM.',
+    questNudge:
+      'I do not care about your Tarot errands, kid, though if you are wandering out into the black you might as well keep your boots dry.',
+    dillonAttempt:
+      'Wait, Neil Old, you actually sound like you have forty years of great analog guitar stories, and speaking of Harvest Moon...',
+    interruption:
+      'Keep on rockin’ somewhere quieter, kid! Back in seventy-two you could hear a single acoustic chord echo all the way from Massey Hall to Lake Aleister without a single streetcar squeaking over the bridge!',
+    dillonSigh:
+      'He just complained about digital compression for three minutes straight using nine of his own song titles and refused to let me finish a single sentence.',
+    quote: 'It is better to burn out than to fade away.',
+    quoteAuthor: 'Neil Old (Queen-Hex West Porch Commentary)'
+  },
+  {
+    id: 'wanderer_hurry',
+    name: 'Hurry (Geddy Ley-Line)',
+    title: 'Prog-Rock 7/8 Time-Keeper of Yonge-Aeon',
+    discipline: 'musician',
+    parodyOf: 'Rush',
+    district: 'Yonge-Aeon Corridor',
+    pos: { x: 40, z: -48 },
+    accentHex: 0xe85a4f,
+    relatedArcanaId: 'major_10',
+    relatedArcanaName: 'Fortune',
+    greeting:
+      'Hold it, Working Man! Do you realize how much better the Spirit of Radio used to be back in 2112, I mean back in seventy-six?! Nowadays nobody even has the patience for a nineteen-minute bass solo in seven-eight time!',
+    ramblingTheory:
+      'Look around these Subdivisions, tailor! Used to be a modern-day warrior like Tom Sawyer could Fly by Night out of YYZ with a wall of analog synthesizers and Moving Pictures on the tour bus! Everyone back then was Closer to the Heart and respected real Freewill! Now you step into the Limelight on Yonge-Aeon for five seconds and people ask why your intro is longer than twelve bars!',
+    questNudge:
+      'No mystical riddles from me, friend. Just go appreciate a decent snare drum before the young folks replace it with a metronome app.',
+    dillonAttempt:
+      'Honestly, Hurry, odd time signatures and a twenty-minute epic about temples of Syrinx sound right up Toronno’s alley...',
+    interruption:
+      'Shh! Hear that streetcar clattering down Yonge? Da-da-DUM, da-da-DUM-da-DUM! That is Morse code for YYZ! Even the old streetcars had better rhythm in the eighties!',
+    dillonSigh:
+      'He is now air-drumming a triple-meter polyrhythm against a damp mailbox and muttering about luggage tags.',
+    quote: 'If you choose not to decide, you still have made a choice.',
+    quoteAuthor: 'Hurry (Yonge-Aeon Acoustic Nostalgia)'
+  },
+  {
+    id: 'wanderer_glenn_ghoul',
+    name: 'Glenn Ghoul',
+    title: 'Mittened Counterpoint Hermit of Bloo-Ur West',
+    discipline: 'musician',
+    parodyOf: 'Glenn Gould',
+    district: 'Bloo-Ur & Philosopher’s Cloister',
+    pos: { x: -72, z: -62 },
+    accentHex: 0x8fb4d8,
+    relatedArcanaId: 'major_9',
+    relatedArcanaName: 'The Hermit',
+    greeting:
+      'Brrr! Do NOT shake my hand, tailor, my wool mittens stay on even in July! Everything was infinitely better back in 1955 when a civilized fellow could record the Goldberg Variations in absolute silence without coughing audiences ruining the counterpoint!',
+    ramblingTheory:
+      'Back in the old days, we understood The Idea of North and the Solitude Trilogy! You sawed four inches off a folding chair, hunched over a Well-Tempered Clavier, hummed happily through your nose, and spliced magnetic tape by hand until the Art of Fugue shone like frost! Today? Dreadful live concerts everywhere! Not one soul respects a proper Italian Concerto or a crisp Partita played at 2:00 AM over the telephone!',
+    questNudge:
+      'Do not mind my humming, tailor. If you value acoustic sanity, stay out of drafty concert halls and cherish a warm wool scarf.',
+    dillonAttempt:
+      'Maestro Ghoul, your 1981 Goldberg Variations actually sound incredible when walking through quiet Bloo-Ur drizzle...',
+    interruption:
+      'Hmph! The 1955 tempo was brisker, the 1981 tempo was wiser, and NEITHER required standing outdoors in a damp breeze listening to modern streetcars clatter out of tune in B-flat! Good night!',
+    dillonSigh:
+      'He just sat down on an invisible fourteen-inch chair in two wool coats and started humming a four-voice fugue through his nose.',
+    quote: 'The purpose of art is not the release of a momentary ejection of adrenaline but rather the gradual, lifelong construction of a state of wonder and serenity.',
+    quoteAuthor: 'Glenn Ghoul (Bloo-Ur Midnight Tape Splice)'
+  },
+  {
+    id: 'wanderer_the_workds',
+    name: 'The Workds',
+    title: 'Crimson-Shaded After-Hours Crooner of Astral Front',
+    discipline: 'musician',
+    parodyOf: 'The Weeknd',
+    district: 'Harbour-Veil & King Sol',
+    pos: { x: -134, z: 76 },
+    accentHex: 0xd9385a,
+    relatedArcanaId: 'major_17',
+    relatedArcanaName: 'The Star',
+    greeting:
+      'Ooh, tailor, Save Your Tears for another block. Back in the old House of Balloons days, this city knew how to do After Hours right! Look at these Blinding Lights now, half the streetlamps are flickering in the wrong shade of crimson!',
+    ramblingTheory:
+      'I swear, we are Out of Time and nobody remembers how smooth Toronno used to feel! Used to be a Starboy could drift down from The Hills at 3:33 AM playing Wicked Games in the fog until you Can’t Feel My Face from the Lake Aleister wind! Even the pirate radio used to spin Dawn FM with real analog reverb. Now everybody just complains about damp socks and forgets the vibe!',
+    questNudge:
+      'I got zero advice for your quest, man. I am just standing under this red glow reminiscing about better mixtapes.',
+    dillonAttempt:
+      'Wait, The Workds, wearing dark sunglasses at 3:33 AM in eternal crimson night is honestly a bold commitment...',
+    interruption:
+      'Shades stay on even in the mist, baby! I would Die For You if you could bring back that 2011 Queen West synth haze. Until then, let me brood by this puddle in peace!',
+    dillonSigh:
+      'I think he just hit a crisp falsetto note at a parked streetcar and blamed modern Toronno for ruining his reverb.',
+    quote: 'I said, ooh, I am blinded by the lights.',
+    quoteAuthor: 'The Workds (Astral Front 3:33 AM Lament)'
+  },
+  {
+    id: 'wanderer_non_fisherman',
+    name: 'Barnaby Unhooked',
+    title: 'Dedicated Non-Fisherman of Lake Aleister Pier',
+    discipline: 'philosopher',
+    parodyOf: 'The Non-Fishing Angler',
+    district: 'Harbour-Veil Black Quay',
+    pos: { x: 0, z: 134.2 },
+    accentHex: 0x7cb8d6,
+    relatedArcanaId: 'major_12',
+    relatedArcanaName: 'The Hanged Man',
+    greeting:
+      'Evening, neighbour. Careful near the planks, you will disturb the slack in my line. Oh, do not worry about the fish down there, I am strictly non-fishing. No hook, no bait, just plain string in Lake Aleister so nobody gets hurt.',
+    ramblingTheory:
+      'Non-fishing requires the complete apparatus of fishing so that the absence of the hook carries genuine structural weight.',
+    questNudge:
+      'Just watch the dark water off the pier and appreciate a line with zero hooks attached.',
+    dillonAttempt:
+      'Wait, so why bring the entire rod, reel, and twelve-pocket vest out here at 3:33 AM?',
+    interruption:
+      'Without the rod it would merely be loitering! With the rod and no hook, it is principled non-fishing!',
+    dillonSigh:
+      'He is holding sixteen feet of empty nylon into Lake Aleister and keeping a written ledger of zero bites per hour.',
+    quote: 'No bribes, no barbs, no hidden terms and conditions.',
+    quoteAuthor: 'Barnaby Unhooked (Lake Aleister Central Pier)'
   }
 ];
 

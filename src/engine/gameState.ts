@@ -253,6 +253,18 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
     discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
     mapFogRevealed: typeof p.mapFogRevealed === 'boolean' ? p.mapFogRevealed : false,
+    musingLog: Array.isArray(p.musingLog)
+      ? p.musingLog
+          .filter(
+            (m): m is { text: string; district: string; at: string } =>
+              Boolean(m) &&
+              typeof m === 'object' &&
+              typeof (m as { text?: unknown }).text === 'string' &&
+              typeof (m as { district?: unknown }).district === 'string' &&
+              typeof (m as { at?: unknown }).at === 'string'
+          )
+          .slice(-80)
+      : [],
     treeAwakenedSeen: typeof p.treeAwakenedSeen === 'boolean' ? p.treeAwakenedSeen : defaults.treeAwakenedSeen,
     endingSeen: typeof p.endingSeen === 'boolean' ? p.endingSeen : defaults.endingSeen,
     settings: {
@@ -622,13 +634,24 @@ export class GameStore {
     this.markDistrictDiscovered(dist.id, dist.name);
   }
 
+  private lastWardToastMs = 0;
+
   public markDistrictDiscovered(districtId: string, districtName?: string): boolean {
     if (!this.state.discoveredDistrictIds) {
       this.state.discoveredDistrictIds = [];
     }
     if (this.state.discoveredDistrictIds.includes(districtId)) return false;
     this.state.discoveredDistrictIds.push(districtId);
-    if (districtName && this.state.phase !== 'title') {
+    const now = Date.now();
+    // Keep ward announcements calm and unhurried: wait at least 32s between ward toasts
+    // (and skip during the initial steps right after spawn) so borders never feel hectic.
+    if (
+      districtName &&
+      this.state.phase !== 'title' &&
+      this.state.totalStepsInBlood >= 12 &&
+      now - this.lastWardToastMs >= 32000
+    ) {
+      this.lastWardToastMs = now;
       this.emit({
         type: 'toast',
         title: `New Ward Charted: ${districtName}`,
@@ -759,6 +782,18 @@ export class GameStore {
       this.saveToStorage();
       this.emit({ type: 'state_changed' });
     }
+  }
+
+  public recordMusing(text: string, district: string): void {
+    const clean = text.trim();
+    if (!clean) return;
+    const list = this.state.musingLog ? [...this.state.musingLog] : [];
+    if (list.length > 0 && list[list.length - 1].text === clean) return;
+    const at = this.state.phase === 'modern_toronto' ? '2:14 PM' : '3:33 AM';
+    list.push({ text: clean, district, at });
+    if (list.length > 80) list.splice(0, list.length - 80);
+    this.state.musingLog = list;
+    this.saveToStorage();
   }
 
   public spotCatOnFinstergram(catId: string, name: string, locationLabel: string, caption: string): SpottedCatPhoto {

@@ -102,6 +102,19 @@ export type ModelSlotId =
   | 'dragon'
   | 'secret_drake'
   | 'secret_black_pig'
+  | 'musician_neil_old'
+  | 'musician_hurry'
+  | 'musician_glenn_ghoul'
+  | 'musician_workds'
+  | 'clerk_bookstore_1'
+  | 'clerk_bookstore_2'
+  | 'clerk_produce_1'
+  | 'clerk_produce_2'
+  | 'npc_non_fisherman'
+  | 'prop_bookshop_shelf_full'
+  | 'prop_book_stack_tall'
+  | 'prop_produce_crate_veg'
+  | 'prop_shop_counter'
   | 'chicken_drumstick'
   | 'arcane_relic'
   | 'bench'
@@ -231,6 +244,19 @@ export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   dragon: '/models/dragon.glb',
   secret_drake: '/models/secret_drake.glb',
   secret_black_pig: '/models/secret_black_pig.glb',
+  musician_neil_old: '/models/musician_neil_old.glb',
+  musician_hurry: '/models/musician_hurry.glb',
+  musician_glenn_ghoul: '/models/musician_glenn_ghoul.glb',
+  musician_workds: '/models/musician_workds.glb',
+  clerk_bookstore_1: '/models/clerk_bookstore_1.glb',
+  clerk_bookstore_2: '/models/clerk_bookstore_2.glb',
+  clerk_produce_1: '/models/clerk_produce_1.glb',
+  clerk_produce_2: '/models/clerk_produce_2.glb',
+  npc_non_fisherman: '/models/npc_non_fisherman.glb',
+  prop_bookshop_shelf_full: '/models/prop_bookshop_shelf_full.glb',
+  prop_book_stack_tall: '/models/prop_book_stack_tall.glb',
+  prop_produce_crate_veg: '/models/prop_produce_crate_veg.glb',
+  prop_shop_counter: '/models/prop_shop_counter.glb',
   chicken_drumstick: '/models/chicken_drumstick.glb',
   arcane_relic: '/models/arcane_relic.glb',
   bench: '/models/bench.glb',
@@ -370,6 +396,19 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   dragon: { maxTriangles: 7500, maxTextureSize: 512 },
   secret_drake: { maxTriangles: 7000, maxTextureSize: 512 },
   secret_black_pig: { maxTriangles: 4500, maxTextureSize: 512 },
+  musician_neil_old: { maxTriangles: 6500, maxTextureSize: 512 },
+  musician_hurry: { maxTriangles: 6500, maxTextureSize: 512 },
+  musician_glenn_ghoul: { maxTriangles: 6500, maxTextureSize: 512 },
+  musician_workds: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_bookstore_1: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_bookstore_2: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_produce_1: { maxTriangles: 6500, maxTextureSize: 512 },
+  clerk_produce_2: { maxTriangles: 6500, maxTextureSize: 512 },
+  npc_non_fisherman: { maxTriangles: 6500, maxTextureSize: 512 },
+  prop_bookshop_shelf_full: { maxTriangles: 4500, maxTextureSize: 512 },
+  prop_book_stack_tall: { maxTriangles: 2500, maxTextureSize: 512 },
+  prop_produce_crate_veg: { maxTriangles: 4500, maxTextureSize: 512 },
+  prop_shop_counter: { maxTriangles: 3000, maxTextureSize: 512 },
   chicken_drumstick: { maxTriangles: 1800, maxTextureSize: 256 },
   arcane_relic: { maxTriangles: 2200, maxTextureSize: 256 },
   bench: { maxTriangles: 2000, maxTextureSize: 512 },
@@ -1533,8 +1572,11 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
   'building_extra_12',
   'building_extra_25',
   'building_extra_26',
+  'building_extra_27',
+  'building_extra_28',
   'building_extra_29',
   'building_extra_30',
+  'building_extra_31',
   'building_extra_32',
   'building_haunted_house',
   'building_two_storey_house',
@@ -1542,13 +1584,28 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
   'building_house_for_spirits',
   'building_gothic_1',
   'building_gothic_2',
+  'building_medieval_1',
+  'building_medieval_lowpoly',
   'building_dark_1',
   'building_dark_2',
   'building_dark_3',
+  'building_dark_4',
+  'streetlamp_2',
+  'tree_1',
+  'tree_2',
+  'tree_3',
   'npc_variant_1',
   'npc_variant_2',
   'npc_variant_3',
   'npc_variant_4',
+  'npc_variant_5',
+  'npc_variant_6',
+  'npc_variant_7',
+  'npc_variant_8',
+  'musician_neil_old',
+  'musician_hurry',
+  'musician_glenn_ghoul',
+  'musician_workds',
 ];
 
 export const DEFERRED_INTERIOR_SLOTS: ModelSlotId[] = [
@@ -1583,7 +1640,7 @@ export const DEFERRED_INTERIOR_SLOTS: ModelSlotId[] = [
  */
 export async function preloadEssentialModels(
   onProgress?: (loaded: number, total: number, slot: ModelSlotId) => void,
-  timeoutMs = 7500,
+  timeoutMs = 18000,
 ): Promise<{ loaded: number; total: number }> {
   const total = ESSENTIAL_PRELOAD_SLOTS.length;
   if (!isBrowserRuntime() || (typeof navigator !== 'undefined' && navigator.userAgent.includes('jsdom'))) {
@@ -1593,7 +1650,7 @@ export async function preloadEssentialModels(
 
   let loaded = 0;
   let nextIndex = 0;
-  const concurrency = 4;
+  const concurrency = 6;
 
   const yieldFrame = () =>
     new Promise<void>((resolve) => {

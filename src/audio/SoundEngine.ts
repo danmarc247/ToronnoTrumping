@@ -706,6 +706,18 @@ export class SoundEngine {
   private midiInterludeBarsLeft = 0;
   private midiInterludeBreakTimer: number | null = null;
   private phrasesUntilMidiInterlude = 2;
+  private npcGibberishBuffer: AudioBuffer | null = null;
+  private npcGibberishLoading: Promise<AudioBuffer | null> | null = null;
+  private activeNpcVoice: { src: AudioBufferSourceNode; gain: GainNode; cleanup: () => void } | null = null;
+  private thelemaChorusVoices: {
+    acolyteIdx: number;
+    src: AudioBufferSourceNode;
+    gain: GainNode;
+    reverbSend: GainNode;
+    filter: BiquadFilterNode;
+    cleanup: () => void;
+  }[] = [];
+  private thelemaChorusDesiredCount = 0;
 
   constructor() {
     this.streetShuffleBag = this.createShuffledBag(STREET_SONGS.length, 0, true);
@@ -873,6 +885,9 @@ export class SoundEngine {
     this.gothicSfxBus.frequency.value = 2850;
     this.gothicSfxBus.Q.value = 0.6;
     this.gothicSfxBus.connect(this.sfxGain);
+
+    // Preload real NPC gibberish voice clip for per-NPC pitched speech & Thelema overlapping chorus
+    void this.ensureNpcGibberishBuffer();
 
     this.sfxGain.connect(this.masterGain);
     this.masterGain.connect(this.ctx.destination);
@@ -2219,6 +2234,82 @@ export class SoundEngine {
     }
   }
 
+  /** Very subtle micro-tick played per word when non-spoken inscriptions/chalk/notes animate onto screen. */
+  public playTextRevealTick(
+    style: 'chalk' | 'parchment' | 'brass' | 'candle' | 'stone' = 'parchment'
+  ): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const jitter = 0.92 + Math.random() * 0.16;
+    if (style === 'chalk') {
+      // Dry tiny chalk-on-brick tap
+      this.playSoftUiTone(1240 * jitter, 720 * jitter, 0.022, 0.015, 'triangle', 0, 2200);
+    } else if (style === 'brass') {
+      // Delicate quiet brass-sign shimmer tick
+      this.playSoftUiTone(980 * jitter, 940 * jitter, 0.032, 0.014, 'sine', 0, 2100);
+    } else if (style === 'candle') {
+      // Soft warm beeswax ember pulse
+      this.playSoftUiTone(460 * jitter, 510 * jitter, 0.034, 0.014, 'sine', 0, 1100);
+    } else if (style === 'stone') {
+      // Muted carved-stone low tap
+      this.playSoftUiTone(310 * jitter, 220 * jitter, 0.026, 0.016, 'triangle', 0, 900);
+    } else {
+      // Soft quill-on-parchment whisper tick
+      this.playSoftUiTone(760 * jitter, 540 * jitter, 0.022, 0.014, 'triangle', 0, 1500);
+    }
+  }
+
+  /** Distinct subtle tactile click sounds tailored to each UI control purpose. */
+  public playActionClick(
+    kind: 'tab' | 'nav' | 'back' | 'phone' | 'shop' | 'ritual' | 'toggle' | 'book' | 'dialog' | 'default' = 'default'
+  ): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const j = 0.95 + Math.random() * 0.1;
+    switch (kind) {
+      case 'tab':
+        // Crisp index-card / parchment tab flick
+        this.playSoftUiTone(620 * j, 490 * j, 0.036, 0.024, 'triangle', 0, 1850);
+        break;
+      case 'nav':
+        // Brass compass directional tick
+        this.playSoftUiTone(540 * j, 740 * j, 0.052, 0.028, 'sine', 0, 1950);
+        this.playSoftUiTone(810 * j, 825 * j, 0.04, 0.016, 'triangle', 0.02, 2100);
+        break;
+      case 'back':
+        // Soft descending velvet-thud
+        this.playSoftUiTone(360 * j, 250 * j, 0.05, 0.024, 'sine', 0, 1050);
+        break;
+      case 'phone':
+        // Crisp smartphone glass haptic tap
+        this.playSoftUiTone(920 * j, 680 * j, 0.026, 0.022, 'sine', 0, 2600);
+        break;
+      case 'shop':
+        // Delicate brass coin / till key clink
+        this.playSoftUiTone(880 * j, 1180 * j, 0.048, 0.024, 'triangle', 0, 2500);
+        this.playSoftUiTone(1320 * j, 1290 * j, 0.055, 0.014, 'sine', 0.022, 2700);
+        break;
+      case 'ritual':
+        // Resonant soft occult harmonic pluck
+        this.playSoftUiTone(440 * j, 659 * j, 0.08, 0.028, 'sine', 0, 1800);
+        break;
+      case 'toggle':
+        // Mechanical miniature switch click
+        this.playSoftUiTone(740 * j, 420 * j, 0.028, 0.024, 'square', 0, 1300);
+        break;
+      case 'book':
+        // Warm soft page-edge rustle tone
+        this.playSoftUiTone(340 * j, 460 * j, 0.058, 0.022, 'triangle', 0, 1250);
+        break;
+      case 'dialog':
+        // Warm wooden-bead dialog choice tap
+        this.playSoftUiTone(420 * j, 495 * j, 0.042, 0.024, 'sine', 0, 1450);
+        break;
+      default:
+        // Subtle gothic ivory click
+        this.playSoftUiTone(510 * j, 440 * j, 0.032, 0.02, 'triangle', 0, 1500);
+        break;
+    }
+  }
+
   /**
    * Plays a gentle, atmospheric random nocturnal Toronno city sound
    * (distant church bells, midnight wind, rain eaves, owl/crow,
@@ -2968,11 +3059,255 @@ export class SoundEngine {
   }
 
   /**
+   * Loads and decodes `public/audio/sfx/npc_gibberish.mp3` once for per-NPC voice variants
+   * and the reverberant multi-acolyte Toronno Thelema Meetup Hall chorus.
+   */
+  private async ensureNpcGibberishBuffer(): Promise<AudioBuffer | null> {
+    if (this.npcGibberishBuffer) return this.npcGibberishBuffer;
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    if (this.npcGibberishLoading) return this.npcGibberishLoading;
+    const ctx = this.ctx;
+    this.npcGibberishLoading = (async () => {
+      try {
+        const res = await fetch(resolveAssetUrl('/audio/sfx/npc_gibberish.mp3'));
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        this.npcGibberishBuffer = decoded;
+        // If the player is already inside the Toronno Thelema Hall, kick off queued chorus voices
+        if (this.thelemaChorusDesiredCount > 0) {
+          this.setThelemaChorusIntensity(this.thelemaChorusDesiredCount);
+        }
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.npcGibberishLoading = null;
+      }
+    })();
+    return this.npcGibberishLoading;
+  }
+
+  /** Deterministic voice pitch/speed profile per NPC within strict +-20% bounds (0.80..1.20). */
+  private getNpcVoiceProfile(speakerId: string): { rate: number; filterHz: number } {
+    let h = 2166136261;
+    for (let i = 0; i < speakerId.length; i++) {
+      h ^= speakerId.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const norm = ((h >>> 0) % 1000) / 999; // 0..1
+    const rate = 0.8 + norm * 0.4; // exact 0.80..1.20 (+-20% max)
+    const filterHz = 2400 + norm * 1600; // deeper voices slightly warmer, higher voices crisper
+    return { rate, filterHz };
+  }
+
+  /**
+   * Plays a per-NPC pitched/timed variation of `npc_gibberish.mp3` while an NPC's text
+   * reveals character by character. Audible yet gentle (never loud). Never used for Coalbucket.
+   */
+  public playNpcGibberish(speakerId: string, durationSec = 1.8): void {
+    this.stopNpcGibberish();
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const dur = Math.max(0.28, Math.min(8.0, durationSec));
+    if (!this.npcGibberishBuffer) {
+      void this.ensureNpcGibberishBuffer();
+      this.playProfessorGibberish();
+      return;
+    }
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const buf = this.npcGibberishBuffer;
+    const profile = this.getNpcVoiceProfile(speakerId);
+    const jitter = (Math.random() - 0.5) * 0.06;
+    const playbackRate = Math.max(0.8, Math.min(1.2, profile.rate + jitter));
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.playbackRate.setValueAtTime(playbackRate, now);
+
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(profile.filterHz, now);
+    tone.Q.value = 0.7;
+
+    const gain = ctx.createGain();
+    const fadeIn = Math.min(0.032, dur * 0.2);
+    const fadeOut = Math.min(0.065, dur * 0.28);
+    gain.gain.setValueAtTime(0.0004, now);
+    gain.gain.linearRampToValueAtTime(0.145, now + fadeIn);
+    gain.gain.setValueAtTime(0.145, now + Math.max(fadeIn + 0.02, dur - fadeOut));
+    gain.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+    src.connect(tone);
+    tone.connect(gain);
+    gain.connect(this.sfxGain);
+
+    // Subtle gothic room/street reverb send so the gibberish sits warmly in space
+    const extraNodes: AudioNode[] = [tone, gain];
+    if (this.sfxReverbSend) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.28, now);
+      gain.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      extraNodes.push(wet);
+    }
+
+    const cleanup = this.attachVoiceCleanup(src, extraNodes, () => {
+      if (this.activeNpcVoice?.src === src) {
+        this.activeNpcVoice = null;
+      }
+    });
+    this.activeNpcVoice = { src, gain, cleanup };
+
+    const maxOffset = Math.max(0, buf.duration - 0.35);
+    const offset = maxOffset > 0.1 ? Math.random() * maxOffset : 0;
+    try {
+      src.start(now, offset, dur + 0.025);
+    } catch {
+      cleanup();
+    }
+  }
+
+  public stopNpcGibberish(): void {
+    const cur = this.activeNpcVoice;
+    if (!cur) return;
+    this.activeNpcVoice = null;
+    if (this.ctx && this.ctx.state === 'running') {
+      const now = this.ctx.currentTime;
+      try {
+        cur.gain.gain.cancelScheduledValues(now);
+        const curVal = Math.max(0.0005, cur.gain.gain.value || 0.1);
+        cur.gain.gain.setValueAtTime(curVal, now);
+        cur.gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.055);
+        cur.src.stop(now + 0.065);
+      } catch {
+        cur.cleanup();
+      }
+    } else {
+      try {
+        cur.src.stop();
+      } catch {
+        // already stopped
+      }
+      cur.cleanup();
+    }
+  }
+
+  /**
+   * Scales the overlapping, reverberant multi-acolyte gibberish chorus inside the
+   * 3D Toronno Thelema Meetup Hall. Each of the 8 acolytes speaks in their own
+   * distinctive lower/higher/slower/faster pitch simultaneously and never stops until exit.
+   */
+  public setThelemaChorusIntensity(activeAcolyteCount: number): void {
+    const target = Math.max(0, Math.min(8, Math.floor(activeAcolyteCount)));
+    this.thelemaChorusDesiredCount = target;
+    if (target === 0) {
+      this.stopThelemaChorus(0.45);
+      return;
+    }
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    if (!this.npcGibberishBuffer) {
+      void this.ensureNpcGibberishBuffer();
+      return;
+    }
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const buf = this.npcGibberishBuffer;
+    // 8 distinctive acolyte vocal timbres (Darron..Dyrron: mix of low/slow, mid, high/quick)
+    const acolyteVoices: { rate: number; filterHz: number; gain: number }[] = [
+      { rate: 0.80, filterHz: 2150, gain: 0.072 }, // Darron (deep, solemn)
+      { rate: 1.15, filterHz: 3500, gain: 0.062 }, // Dirron (quick, bright)
+      { rate: 0.88, filterHz: 2500, gain: 0.066 }, // Duroon (measured baritone)
+      { rate: 1.07, filterHz: 3150, gain: 0.062 }, // Dollon (animated)
+      { rate: 0.83, filterHz: 2300, gain: 0.064 }, // Dellon (grumpy low)
+      { rate: 1.20, filterHz: 3700, gain: 0.056 }, // Dorron (fast high)
+      { rate: 0.95, filterHz: 2800, gain: 0.062 }, // Derron (steady mid)
+      { rate: 1.12, filterHz: 3350, gain: 0.058 }  // Dyrron (chirpy overlapping)
+    ];
+
+    for (let idx = 0; idx < target; idx++) {
+      if (this.thelemaChorusVoices.some((v) => v.acolyteIdx === idx)) continue;
+      const spec = acolyteVoices[idx % acolyteVoices.length];
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.playbackRate.setValueAtTime(spec.rate, now);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(spec.filterHz, now);
+      filter.Q.value = 0.65;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0004, now);
+      gain.gain.linearRampToValueAtTime(spec.gain, now + 0.55);
+
+      const reverbSend = ctx.createGain();
+      reverbSend.gain.setValueAtTime(0.58, now);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      if (this.reverbNode) {
+        gain.connect(reverbSend);
+        reverbSend.connect(this.reverbNode);
+      }
+
+      const cleanup = this.attachVoiceCleanup(src, [filter, gain, reverbSend], () => {
+        this.thelemaChorusVoices = this.thelemaChorusVoices.filter((v) => v.src !== src);
+      });
+      this.thelemaChorusVoices.push({ acolyteIdx: idx, src, gain, reverbSend, filter, cleanup });
+
+      const offset = ((idx * 0.73 + Math.random() * 0.4) % Math.max(0.25, buf.duration));
+      try {
+        src.start(now + idx * 0.04, offset);
+      } catch {
+        cleanup();
+      }
+    }
+  }
+
+  /** Smoothly fades out all overlapping Toronno Thelema acolyte voices when Dillon exits the hall. */
+  public stopThelemaChorus(fadeSec = 0.55): void {
+    this.thelemaChorusDesiredCount = 0;
+    const voices = [...this.thelemaChorusVoices];
+    this.thelemaChorusVoices = [];
+    if (voices.length === 0) return;
+    const ctx = this.ctx;
+    const now = ctx?.currentTime ?? 0;
+    const fade = Math.max(0.08, fadeSec);
+    for (const v of voices) {
+      if (ctx && ctx.state === 'running') {
+        try {
+          v.gain.gain.cancelScheduledValues(now);
+          v.gain.gain.setTargetAtTime(0.0001, now, fade * 0.28);
+          v.src.stop(now + fade + 0.08);
+        } catch {
+          v.cleanup();
+        }
+      } else {
+        try {
+          v.src.stop();
+        } catch {
+          // already stopped
+        }
+        v.cleanup();
+      }
+    }
+  }
+
+  /**
    * Brief academic gibberish speech burst for Professor Mark S. Com-Pleted's phone hints.
-   * Synthesized via formant-filtered syllables so it works offline with zero external audio assets.
+   * Uses `npc_gibberish.mp3` when loaded, with an offline formant fallback.
    */
   public playProfessorGibberish(): void {
     if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    if (this.npcGibberishBuffer) {
+      this.playNpcGibberish('professor_mark_s_completed', 1.25);
+      return;
+    }
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const syllables = 8;

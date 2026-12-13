@@ -156,8 +156,10 @@ function bootstrap(): void {
     }
 
     ui = new GameUI(uiRoot, store, scene, sound);
+    // Engage preload Start gate immediately before streaming essential assets
+    ui.setPreloadProgress(0, 64, false);
     // Dismiss bare HTML boot curtain immediately so the player enters the animated Title Screen
-    // with live preload progress while essential assets stream cleanly in a concurrency-4 pool!
+    // with live preload progress while essential assets stream cleanly in a concurrency-6 pool!
     dismissPreloader();
 
     void preloadEssentialModels((loaded, total) => {

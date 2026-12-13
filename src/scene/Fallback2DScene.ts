@@ -93,6 +93,10 @@ export class Fallback2DSceneController {
   }
   public setLowPerformanceMode(_enabled: boolean): void {}
   public applyGraphicsQuality(_textureQuality: QualityTier, _detailQuality: QualityTier): void {}
+  public pointWayTo(_x: number, _z: number, _label: string, _accentHex?: number): void {}
+  public getWayfinderTarget(): { x: number; z: number; label: string; accentHex: number } | null {
+    return null;
+  }
   public startBurningFinale(): void {
     this.burning = true;
     this.sound.setMode('burning');

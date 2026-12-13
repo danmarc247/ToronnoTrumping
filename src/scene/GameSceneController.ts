@@ -215,7 +215,7 @@ export class GameSceneController {
   private world: ToronnoWorldHandle;
   private orbitalLake: OrbitalLakeAleisterHandle;
   private thelemaSim = new ThelemaGatheringSim();
-  private thelemaBubbleScratch: FloatingWorldLabel[] = [0, 1, 2, 3].map((i) => ({
+  private thelemaBubbleScratch: FloatingWorldLabel[] = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
     id: `thelema_wiz_bubble_${i}`,
     text: '',
     sub: '',
@@ -225,6 +225,23 @@ export class GameSceneController {
     kind: 'thelema',
     targetId: 'thelema_gathering'
   }));
+  private dillonThelemaBubbleScratch: FloatingWorldLabel = {
+    id: 'thelema_dillon_bubble',
+    text: 'Dillon',
+    sub: '',
+    screenX: 0,
+    screenY: 0,
+    accent: '#ffe39a',
+    kind: 'thelema',
+    targetId: 'thelema_dillon'
+  };
+  // 3D Golden Wayfinder Compass Arrow orbiting Dillon's feet (replaces quest teleports!)
+  private wayfinderGroup!: THREE.Group;
+  private wayfinderMat!: THREE.MeshBasicMaterial;
+  private wayfinderTarget: { x: number; z: number; label: string; accentHex: number } | null = null;
+  private wayfinderPulse = 0;
+  // Smooth NPC turn-toward-Dillon animation map (rotates clicked NPCs cleanly toward player)
+  private npcTurnTargets = new Map<THREE.Object3D, number>();
   private dillonBookstoreLabel: FloatingWorldLabel = {
     id: 'lbl_dillon_bookstore',
     text: "Dillon's Quiet Pages",
@@ -703,6 +720,38 @@ export class GameSceneController {
     this.footstepSplashRing.position.y = 0.06;
     this.footstepSplashRing.visible = false;
     this.exteriorGroup.add(this.footstepSplashRing);
+
+    // 3D Golden Wayfinder Compass Arrow floating at Dillon's feet pointing straight to tracked objectives
+    this.wayfinderGroup = new THREE.Group();
+    this.wayfinderMat = new THREE.MeshBasicMaterial({
+      color: 0xf4cc70,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(0, 0.56);
+    arrowShape.lineTo(0.32, -0.18);
+    arrowShape.lineTo(0.11, -0.06);
+    arrowShape.lineTo(0, -0.26);
+    arrowShape.lineTo(-0.11, -0.06);
+    arrowShape.lineTo(-0.32, -0.18);
+    arrowShape.closePath();
+    const arrowMesh = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), this.wayfinderMat);
+    arrowMesh.rotation.x = -Math.PI / 2;
+    arrowMesh.rotation.z = Math.PI; // Tip points along +Z so lookAt / rotation.y aligns naturally
+    arrowMesh.position.set(0, 0.22, 1.55);
+    const arcRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.12, 1.24, 24, 1, -Math.PI * 0.28, Math.PI * 0.56),
+      this.wayfinderMat
+    );
+    arcRing.rotation.x = -Math.PI / 2;
+    arcRing.rotation.z = Math.PI / 2;
+    arcRing.position.set(0, 0.19, 0);
+    this.wayfinderGroup.add(arrowMesh, arcRing);
+    this.wayfinderGroup.visible = false;
+    this.exteriorGroup.add(this.wayfinderGroup);
 
     // Sync initial visual progress (Tree of Life / Modern Daytime / Immaculate Lady candles)
     this.syncProgressVisuals();
@@ -1522,6 +1571,12 @@ export class GameSceneController {
       this.snapCameraToPlayer();
 
       this.store.enterBuilding(buildingId);
+      if (buildingId === 'thelema_lodge') {
+        this.thelemaSim.beginVisit(performance.now() * 0.001);
+        this.sound.setThelemaChorusIntensity(0);
+      } else {
+        this.sound.stopThelemaChorus(0.35);
+      }
       if (this.store.state.phase !== 'modern_toronto') {
         this.sound.setMode(building.musicMode === 'citadel' ? 'citadel' : 'indoor_traditional');
         if (playSound) {
@@ -1574,6 +1629,7 @@ export class GameSceneController {
       this.snapCameraToPlayer();
 
       this.store.exitBuilding();
+      this.sound.stopThelemaChorus(0.55);
       this.sound.setMode(this.store.state.phase === 'modern_toronto' ? 'daytime_toronto' : 'streets');
       onDone?.();
     };
@@ -1859,10 +1915,18 @@ export class GameSceneController {
 
     if (type === 'npc') {
       const npcId = obj.userData.npcId as string;
-      this.walkToAndDo(worldPos.x, worldPos.z, 3.6, () => this.callbacks.onInteractNpc(npcId));
+      this.faceNpcById(npcId);
+      this.walkToAndDo(worldPos.x, worldPos.z, 3.6, () => {
+        this.faceNpcById(npcId);
+        this.callbacks.onInteractNpc(npcId);
+      });
     } else if (type === 'wanderer') {
       const wandererId = obj.userData.wandererId as string;
-      this.walkToAndDo(worldPos.x, worldPos.z, 3.6, () => this.callbacks.onInteractWanderer?.(wandererId));
+      this.faceWandererById(wandererId);
+      this.walkToAndDo(worldPos.x, worldPos.z, 3.6, () => {
+        this.faceWandererById(wandererId);
+        this.callbacks.onInteractWanderer?.(wandererId);
+      });
     } else if (type === 'immaculate_lady') {
       this.walkToAndDo(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 2.6, 4.2, () =>
         this.callbacks.onInteractImmaculateLady?.()
@@ -1883,9 +1947,13 @@ export class GameSceneController {
       }
     } else if (type === 'secret_entity') {
       const entityId = obj.userData.secretEntityId as SecretWorldEntityId;
-      this.walkToAndDo(worldPos.x, worldPos.z + 2.2, 4.4, () =>
-        this.callbacks.onInteractSecretEntity?.(entityId)
-      );
+      const seNode = this.world.secretEntityNodes.find((s) => s.spec.id === entityId);
+      if (seNode?.mesh.userData.perchedOnRim) return;
+      this.faceSecretEntityById(entityId);
+      this.walkToAndDo(worldPos.x, worldPos.z + 2.2, 4.4, () => {
+        this.faceSecretEntityById(entityId);
+        this.callbacks.onInteractSecretEntity?.(entityId);
+      });
     } else if (type === 'collectible') {
       const spawnKey = obj.userData.spawnKey as string;
       const itemId = obj.userData.itemId as string;
@@ -1921,7 +1989,16 @@ export class GameSceneController {
         this.enterBuildingScene('thelema_lodge', true, () => this.callbacks.onEnterBuilding('thelema_lodge'));
       });
     } else if (type === 'thelema_wizard') {
-      this.callbacks.onInteractThelema?.();
+      // Interact directly in-world inside the 3D Meetup Hall (no popup modal covering the room!)
+      const wizName = (obj.userData.wizardName as string) || 'Darron';
+      const wizEntry = this.currentInterior?.thelemaWizards?.find((w) => w.name === wizName);
+      if (wizEntry) {
+        this.faceObjectTowardPlayer(wizEntry.group);
+      }
+      const nowSec = performance.now() * 0.001;
+      this.thelemaSim.nudgeWizard(wizName, nowSec);
+      this.sound.playNpcGibberish(`thelema_${wizName}`, 1.15);
+      this.overlayAccum = 99;
     } else if (type === 'dillon_bookstore') {
       if (this.currentInterior?.building.id === 'dillon_bookstore') {
         this.callbacks.onInteractDillonBookstore?.();
@@ -2419,6 +2496,79 @@ export class GameSceneController {
         n.beacon.position.y = 3.35 + Math.sin(this.elapsed * 3 + n.spec.x) * 0.16;
       }
 
+      // Smoothly turn any recently clicked NPC/wanderer/acolyte toward Dillon
+      if (this.npcTurnTargets.size > 0) {
+        const turnRate = Math.min(1, dt * 8.5);
+        this.npcTurnTargets.forEach((targetRot, obj) => {
+          let delta = targetRot - obj.rotation.y;
+          while (delta > Math.PI) delta -= Math.PI * 2;
+          while (delta < -Math.PI) delta += Math.PI * 2;
+          obj.rotation.y += delta * turnRate;
+          if (Math.abs(delta) < 0.025) {
+            obj.rotation.y = targetRot;
+            this.npcTurnTargets.delete(obj);
+          }
+        });
+      }
+
+      // 3D Golden Wayfinder Compass Arrow orbiting Dillon's feet pointing straight toward tracked target
+      if (this.wayfinderGroup) {
+        let tgtX: number | null = null;
+        let tgtZ: number | null = null;
+        let tgtColor = 0xf4cc70;
+        if (this.wayfinderTarget) {
+          tgtX = this.wayfinderTarget.x;
+          tgtZ = this.wayfinderTarget.z;
+          tgtColor = this.wayfinderTarget.accentHex;
+        } else if (this.store.state.activeQuestCardId) {
+          const ac = this.store.cardMap.get(this.store.state.activeQuestCardId);
+          if (ac) {
+            if (ac.quest.locationType === 'building' && ac.quest.locationId) {
+              const b = getBuildingById(ac.quest.locationId);
+              if (b) {
+                const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
+                tgtX = door.x;
+                tgtZ = door.z;
+              }
+            }
+            if (tgtX === null || tgtZ === null) {
+              tgtX = ac.quest.x;
+              tgtZ = ac.quest.z;
+            }
+          }
+        }
+        if (
+          tgtX !== null &&
+          tgtZ !== null &&
+          !this.currentInterior &&
+          this.store.state.phase !== 'title' &&
+          this.store.state.phase !== 'modern_toronto'
+        ) {
+          const dx = tgtX - px;
+          const dz = tgtZ - pz;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 4.5 && this.wayfinderTarget) {
+            this.wayfinderTarget = null;
+            this.wayfinderGroup.visible = false;
+          } else if (dist >= 3.2) {
+            this.wayfinderGroup.visible = true;
+            this.wayfinderGroup.position.set(px, this.player.group.position.y, pz);
+            this.wayfinderGroup.rotation.y = Math.atan2(dx, dz);
+            if (this.wayfinderPulse > 0) {
+              this.wayfinderPulse = Math.max(0, this.wayfinderPulse - dt * 1.4);
+            }
+            const pulse = 1 + Math.sin(this.elapsed * 4.2) * 0.08 + this.wayfinderPulse * 0.35;
+            this.wayfinderGroup.scale.setScalar(pulse);
+            this.wayfinderMat.color.setHex(tgtColor);
+            this.wayfinderMat.opacity = Math.min(1, 0.72 + Math.sin(this.elapsed * 4.2) * 0.14 + this.wayfinderPulse * 0.25);
+          } else {
+            this.wayfinderGroup.visible = false;
+          }
+        } else {
+          this.wayfinderGroup.visible = false;
+        }
+      }
+
       // The Silent Busker (Hoor-paar-kraat): whimsical slow circular jog around Queen's Pentacle Park anchor!
       if (this.silentBuskerEntry && this.silentBuskerEntry.group.visible) {
         const busker = this.silentBuskerEntry;
@@ -2866,31 +3016,55 @@ export class GameSceneController {
           lbl
         );
       }
-      // Inside the mystical Toronno Thelema Meetup Hall: 3-4 live floating wizard speech bubbles
-      // quarrelling and interrupting each other right over their standing heads, de-overlapped cleanly in screen space!
+      // Inside the mystical Toronno Thelema Meetup Hall: steady, readable floating speech bubbles
+      // anchored cleanly to each wizard's own stable ID & fixed height so boxes never jump around!
       if (this.currentInterior.thelemaWizards && this.currentInterior.thelemaWizards.length > 0) {
-        const bubbles = this.thelemaSim.tickAndGetWorldBubbles(performance.now() * 0.001);
+        const nowSec = performance.now() * 0.001;
+        this.sound.setThelemaChorusIntensity(this.thelemaSim.getActiveChorusCount(nowSec));
+        const bubbles = this.thelemaSim.tickAndGetWorldBubbles(nowSec);
         const startIdx = labels.length;
-        for (let bi = 0; bi < bubbles.length && bi < this.thelemaBubbleScratch.length; bi++) {
+        for (let bi = 0; bi < bubbles.length; bi++) {
           const b = bubbles[bi];
-          const wiz = this.currentInterior.thelemaWizards.find((w) => w.name === b.speaker);
-          const slot = this.thelemaBubbleScratch[bi];
+          const wizIdx = this.currentInterior.thelemaWizards.findIndex((w) => w.name === b.speaker);
+          const wiz = wizIdx >= 0 ? this.currentInterior.thelemaWizards[wizIdx] : null;
+          const slotIdx = wizIdx >= 0 ? wizIdx % this.thelemaBubbleScratch.length : bi % this.thelemaBubbleScratch.length;
+          const slot = this.thelemaBubbleScratch[slotIdx];
+          slot.id = `thelema_wiz_${b.wizardId}`;
           slot.text = b.speaker;
-          slot.sub = b.text.length > 74 ? `${b.text.slice(0, 71)}…` : b.text;
+          slot.sub = b.text.length > 88 ? `${b.text.slice(0, 85)}…` : b.text;
           slot.accent = b.accentHex;
+          slot.targetId = b.speaker;
           const wx = wiz ? wiz.x : b.localX;
           const wz = wiz ? wiz.z : b.localZ;
-          this.pushLabelIfOnScreen(wx, 3.3 + (bi % 2) * 0.65, wz, 0, 50, 2500, slot);
+          const stableY = 3.05 + ((wizIdx >= 0 ? wizIdx : bi) % 3) * 0.42;
+          this.pushLabelIfOnScreen(wx, stableY, wz, 0, 50, 2500, slot);
         }
-        // 2D screen-space separation pass so simultaneous talking bubbles never overlap each other
+        const dillonSay = this.thelemaSim.getDillonBubble(nowSec);
+        if (dillonSay) {
+          this.dillonThelemaBubbleScratch.sub = dillonSay.length > 88 ? `${dillonSay.slice(0, 85)}…` : dillonSay;
+          this.pushLabelIfOnScreen(
+            this.player.group.position.x,
+            3.35,
+            this.player.group.position.z,
+            0,
+            50,
+            2500,
+            this.dillonThelemaBubbleScratch
+          );
+        }
+        // Gentle deterministic clamp + light non-jittery vertical separation so boxes stay readable & still
         const endIdx = labels.length;
-        const boxW = 246;
-        const boxH = 74;
-        const minX = 136;
-        const maxX = Math.max(minX + 40, this.viewportW - 136);
-        const minY = 92;
-        const maxY = Math.max(minY + 40, this.viewportH - 142);
-        for (let iter = 0; iter < 8; iter++) {
+        const boxW = 248;
+        const boxH = 72;
+        const minX = 142;
+        const maxX = Math.max(minX + 40, this.viewportW - 142);
+        const minY = 96;
+        const maxY = Math.max(minY + 40, this.viewportH - 168);
+        for (let a = startIdx; a < endIdx; a++) {
+          labels[a].screenX = Math.round(Math.max(minX, Math.min(maxX, labels[a].screenX)) / 2) * 2;
+          labels[a].screenY = Math.round(Math.max(minY, Math.min(maxY, labels[a].screenY)) / 2) * 2;
+        }
+        for (let iter = 0; iter < 2; iter++) {
           for (let a = startIdx; a < endIdx; a++) {
             for (let b = a + 1; b < endIdx; b++) {
               const la = labels[a];
@@ -3025,7 +3199,7 @@ export class GameSceneController {
       // Active Secret Quest World Entities (Mystical Drake, Skating Ice Prince, Lost Black Pig)
       for (let i = 0; i < this.world.secretEntityNodes.length; i++) {
         const node = this.world.secretEntityNodes[i];
-        if (!node.mesh.visible) continue;
+        if (!node.mesh.visible || node.mesh.userData.perchedOnRim) continue;
         const se = node.spec;
         const dx = px - se.pos.x;
         const dz = pz - se.pos.z;
@@ -3206,6 +3380,47 @@ export class GameSceneController {
     return this.weatherMode;
   }
 
+  public pointWayTo(x: number, z: number, label: string, accentHex = 0xf4cc70): void {
+    this.wayfinderTarget = { x, z, label, accentHex };
+    this.wayfinderPulse = 1.0;
+    this.world.setActiveQuestBeacon(x, z, true);
+  }
+
+  public getWayfinderTarget(): { x: number; z: number; label: string; accentHex: number } | null {
+    return this.wayfinderTarget;
+  }
+
+  private faceObjectTowardPlayer(obj: THREE.Object3D): void {
+    const px = this.player.group.position.x;
+    const pz = this.player.group.position.z;
+    const dx = px - obj.position.x;
+    const dz = pz - obj.position.z;
+    if (dx * dx + dz * dz < 0.001) return;
+    this.npcTurnTargets.set(obj, Math.atan2(dx, dz));
+  }
+
+  private faceNpcById(npcId: string): void {
+    const street = this.streetNpcs.find((n) => n.spec.id === npcId);
+    if (street) {
+      this.faceObjectTowardPlayer(street.group);
+      return;
+    }
+    const indoor = this.currentInterior?.npcs.find((n) => n.spec.id === npcId);
+    if (indoor) {
+      this.faceObjectTowardPlayer(indoor.group);
+    }
+  }
+
+  private faceWandererById(wandererId: string): void {
+    const found = this.wandererNpcs.find((w) => w.spec.id === wandererId);
+    if (found) this.faceObjectTowardPlayer(found.group);
+  }
+
+  private faceSecretEntityById(entityId: SecretWorldEntityId): void {
+    const found = this.world.secretEntityNodes.find((s) => s.spec.id === entityId);
+    if (found) this.faceObjectTowardPlayer(found.mesh);
+  }
+
   public interactByLabel(kind: FloatingWorldLabel['kind'], targetId: string): void {
     this.sound.unlock();
     this.camYawTarget = 0;
@@ -3224,9 +3439,11 @@ export class GameSceneController {
     if (kind === 'wanderer') {
       const found = this.wandererNpcs.find((w) => w.spec.id === targetId);
       if (found) {
-        this.walkToAndDo(found.group.position.x, found.group.position.z, 3.8, () =>
-          this.callbacks.onInteractWanderer?.(targetId)
-        );
+        this.faceObjectTowardPlayer(found.group);
+        this.walkToAndDo(found.group.position.x, found.group.position.z, 3.8, () => {
+          this.faceObjectTowardPlayer(found.group);
+          this.callbacks.onInteractWanderer?.(targetId);
+        });
       }
       return;
     }
@@ -3246,7 +3463,12 @@ export class GameSceneController {
     }
     if (kind === 'thelema') {
       if (this.currentInterior?.building.id === 'thelema_lodge') {
-        this.callbacks.onInteractThelema?.();
+        if (targetId === 'thelema_dillon') return;
+        const wizEntry = this.currentInterior.thelemaWizards?.find((w) => w.name === targetId);
+        if (wizEntry) this.faceObjectTowardPlayer(wizEntry.group);
+        this.thelemaSim.nudgeWizard(targetId || 'Darron', performance.now() * 0.001);
+        this.sound.playNpcGibberish(`thelema_${targetId || 'Darron'}`, 1.15);
+        this.overlayAccum = 99;
       } else if (this.activeThelemaSpot) {
         const doorPos = this.getThelemaDoorWorldPos();
         this.walkToAndDo(doorPos.x, doorPos.z, 4.4, () => {
@@ -3284,9 +3506,11 @@ export class GameSceneController {
     if (kind === 'secret_entity') {
       const se = SECRET_WORLD_ENTITIES.find((s) => s.id === targetId);
       if (se) {
-        this.walkToAndDo(se.pos.x, se.pos.z + 2.2, 4.4, () =>
-          this.callbacks.onInteractSecretEntity?.(se.id)
-        );
+        this.faceSecretEntityById(se.id);
+        this.walkToAndDo(se.pos.x, se.pos.z + 2.2, 4.4, () => {
+          this.faceSecretEntityById(se.id);
+          this.callbacks.onInteractSecretEntity?.(se.id);
+        });
       }
       return;
     }
@@ -3294,9 +3518,11 @@ export class GameSceneController {
       const list = this.currentInterior ? this.currentInterior.npcs : this.streetNpcs;
       const found = list.find((n) => n.spec.id === targetId);
       if (found) {
-        this.walkToAndDo(found.group.position.x, found.group.position.z, 3.8, () =>
-          this.callbacks.onInteractNpc(targetId)
-        );
+        this.faceObjectTowardPlayer(found.group);
+        this.walkToAndDo(found.group.position.x, found.group.position.z, 3.8, () => {
+          this.faceObjectTowardPlayer(found.group);
+          this.callbacks.onInteractNpc(targetId);
+        });
       }
       return;
     }
@@ -3558,6 +3784,8 @@ export class GameSceneController {
 
   public dispose(): void {
     cancelAnimationFrame(this.animId);
+    this.sound.stopThelemaChorus(0.1);
+    this.sound.stopNpcGibberish();
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('pointerup', this.onPointerUp);

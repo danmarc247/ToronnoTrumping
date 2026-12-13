@@ -64,8 +64,8 @@ export const PAYPHONE_SPOTS: PayphoneSpot[] = [
   {
     id: 'pp_queen_bathurst',
     label: 'Queen of Disks & Bath-Thirst Payphone',
-    x: -71,
-    z: 29.5
+    x: -73,
+    z: 34
   },
   {
     id: 'pp_bay_adelaide',
@@ -437,8 +437,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_01_spadina_garment',
     title: 'Loading Dock Chalk Ledger',
     locationLabel: 'Spad-Aina Garment Alley',
-    x: -48,
-    z: 43,
+    x: -28,
+    z: 38,
     glyph: '0=2',
     chalkText: '0 = 2 bolts of midnight wool. Whoever borrowed the brass shears, return them before Saturn rises.',
     dillonReaction: 'Someone mixed Qabalistic cosmogony with a tailoring complaint. That feels right at home on Spad-Aina.'
@@ -497,8 +497,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_07_yonge_gerrard',
     title: 'Lantern Walk Margin Note',
     locationLabel: 'Yonge-Aeon & Ger-Ward Backwall',
-    x: 33,
-    z: -11,
+    x: 31,
+    z: -12,
     glyph: 'I',
     chalkText: 'All signs translate at the border. Also, the upstairs radiator bangs at 1:15 AM.',
     dillonReaction: 'Yuri Lotman meets Toronno apartment plumbing. I would subscribe to this newsletter.'
@@ -508,7 +508,7 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     title: 'Market Arcade Chalk Star',
     locationLabel: 'St. Law-Rence Brick Arch',
     x: 62,
-    z: 57,
+    z: 60,
     glyph: 'XVII',
     chalkText: 'Tzaddi is not the Star, and Tuesday is not garbage day. Put the bins out Wednesday.',
     dillonReaction: 'Thelemic scripture paired with municipal pickup rules. Clear and helpful.'
@@ -557,8 +557,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_13_kensingtome_bazaar',
     title: 'Kensing-Tome Vintage & Alchemy Bazaar',
     locationLabel: 'Kensing-Tome Mural Fence (Augur-Sta)',
-    x: -61,
-    z: -4.5,
+    x: -59,
+    z: -4,
     glyph: '93',
     chalkText: 'Vintage corduroy robes, roasted corn on sticks, and four coats of spray paint over every meter box. Bargain politely in Kensing-Tome or the mothballs win.',
     dillonReaction: 'I once bought a dry tweed jacket and a hot spicy empanada off the same folding table here. Best ten dollars I ever spent.'
@@ -607,8 +607,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_18_wrecked_roundhouse',
     title: 'The Wrecked Roundhouse Arcade of Fortuna',
     locationLabel: 'Roundhouse Brick Turntable Wall',
-    x: -16,
-    z: 81,
+    x: -18,
+    z: 80,
     glyph: 'X',
     chalkText: 'Old steam locomotive bays packed with neon pinball, skeeball reels, ginger mocktails, and tarot tokens. Wheel of Fortune pays out best on the third flipper.',
     dillonReaction: 'Forty thousand ticket points gets you either a plastic compass or one tiny plush raccoon. I am already saving my tokens for the raccoon.'
@@ -617,8 +617,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_19_st_lawrence_hall',
     title: 'St. Law-Rence Market Hall',
     locationLabel: 'St. Law-Rence South Market Arcade',
-    x: 68,
-    z: 80.5,
+    x: 72,
+    z: 92,
     glyph: '0=2',
     chalkText: 'Two centuries of Saturday bells, sharp mustard, and sizzling griddles beneath the brick vault. Ask the north stall for the smoky oat-and-seitan peameal sandwich on a warm kaiser.',
     dillonReaction: 'Everybody raves about the classic peameal bun in here, and honestly the cornmeal-crusted oat and seitan version with hot mustard hits the spot without breaking my vegetarian streak.'
@@ -627,8 +627,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_20_rom_crystal_vault',
     title: 'Royal Ontar-Aeon Crystal Vault',
     locationLabel: 'Bloo-Ur Crystal Cornerstone',
-    x: -2,
-    z: -66.5,
+    x: 0,
+    z: -66,
     glyph: '666',
     chalkText: 'Barosaurus ribs upstairs, Egyptian steles down the east wing, and a jagged obsidian crystal jutting straight over Bloo-Ur. Whisper politely near the trilobites.',
     dillonReaction: 'Where else can you walk from a ninety-foot dinosaur skeleton straight to a 26th Dynasty stele in forty paces? Brenda keeps the best night gallery in Toronno.'
@@ -677,8 +677,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_25_berczy_dog_fountain',
     title: 'Berczy-Sigil Hound Fountain & Rebel Cat',
     locationLabel: 'Berczy-Sigil Pocket Park & Astral Front',
-    x: 42,
-    z: 72,
+    x: 45,
+    z: 68,
     glyph: '27+1',
     chalkText: 'Twenty seven cast iron dogs sit staring up at one giant gilded bone. Walk around the basin to spot the lone bronze cat ignoring the bone completely to glare at two birds.',
     dillonReaction: 'Twenty seven dogs obsessed with one golden prize, and one quiet cat looking sideways at sparrows. That might be the cleanest Qabalistic diagram in downtown Toronno.'
@@ -757,8 +757,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_33_allan_palm_house',
     title: '1910 Cast Iron Palm House Banana Canopy',
     locationLabel: "Aleister's Glass-Gardens North Iron Rail",
-    x: 72,
-    z: -32,
+    x: 75,
+    z: -33,
     glyph: 'VI',
     chalkText: 'Built in 1910 after fire cleared the old pavilion, this wrought iron glass dome keeps towering banana fronds and bright hibiscus blooming straight through Lake Aleister sleet.',
     dillonReaction: 'Walking out of freezing wind on Carl-Tome straight into humid banana leaves and red hibiscus feels like stepping through a mild astral shortcut for free.'
@@ -827,8 +827,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_40_cloud_gardens_conservatory',
     title: 'Cloud-Aethyr Pocket Greenhouse & Builder Monument',
     locationLabel: 'Cloud-Aethyr Pocket Greenhouse (Bay of Binah)',
-    x: 22,
-    z: 37,
+    x: 24,
+    z: 39,
     glyph: 'XVII',
     chalkText: 'Wedged tight between glass bank towers sits a quiet waterfall, a small tropical greenhouse, and a bronze monument honouring the ironworkers and masons who raised the skyline.',
     dillonReaction: 'Half the suits rushing down Bay of Binah miss this little waterfall completely. Sitting five minutes beside damp fern moss under forty storeys of glass resets your whole pulse.'

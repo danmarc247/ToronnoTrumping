@@ -20,11 +20,11 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#e6b89c',
     spawnLocations: [
       { x: -55, z: 51, locationLabel: 'King & Spadina Curb, outside the Sweatshop' },
-      { x: -57, z: 24, locationLabel: 'Queen & Spadina Red-Puddle Crosswalk' },
+      { x: -40, z: 23, locationLabel: 'Queen & Spadina Red-Puddle Crosswalk' },
       { x: -20, z: 50, locationLabel: 'King & University Tram-Track Gutter' },
-      { x: 12, z: 76, locationLabel: 'Front & Bay outside Union Crypt' },
+      { x: 17, z: 73, locationLabel: 'Front & Bay outside Union Crypt' },
       { x: 40, z: 24, locationLabel: 'Yonge & Queen Obsidian Hydrant' },
-      { x: -96, z: 24, locationLabel: 'Trinity Bellwoods Gate on Queen' }
+      { x: -104, z: 31, locationLabel: 'Trinity Bellwoods Gate on Queen' }
     ]
   },
   {
@@ -42,12 +42,12 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🪽',
     color: '#f0cbb1',
     spawnLocations: [
-      { x: -34, z: 72, locationLabel: 'Front Street Approach to The Citadel' },
+      { x: -25, z: 63, locationLabel: 'Front Street Approach to The Citadel' },
       { x: -20, z: 102, locationLabel: 'Harbourfront Black Quay Pier' },
-      { x: -56, z: -4, locationLabel: 'Spadina & Dundas Dragon-Gate Corner' },
-      { x: 40, z: -4, locationLabel: 'Yonge-Dundas Pan-Crossroads' },
-      { x: 72, z: 50, locationLabel: 'King & Church Spire Shadow' },
-      { x: -20, z: -30, locationLabel: "Queen's Park South Walkway" }
+      { x: -56, z: -15, locationLabel: 'Spadina & Dundas Dragon-Gate Corner' },
+      { x: 31, z: 4, locationLabel: 'Yonge-Dundas Pan-Crossroads' },
+      { x: 71, z: 48, locationLabel: 'King & Church Spire Shadow' },
+      { x: -10, z: -37, locationLabel: "Queen's Park South Walkway" }
     ]
   },
   {
@@ -65,11 +65,11 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🪨',
     color: '#c9937e',
     spawnLocations: [
-      { x: 12, z: 50, locationLabel: 'Bay & King Ruined Bank Steps' },
-      { x: 12, z: 24, locationLabel: 'Bay & Queen Wet Tram Island' },
-      { x: -56, z: -62, locationLabel: 'Spadina & Bloor North Curb' },
+      { x: 3, z: 48, locationLabel: 'Bay & King Ruined Bank Steps' },
+      { x: 6, z: 13, locationLabel: 'Bay & Queen Wet Tram Island' },
+      { x: -58, z: -59, locationLabel: 'Spadina & Bloor North Curb' },
       { x: 40, z: -62, locationLabel: 'Yonge & Bloor Obsidian Arcade' },
-      { x: 72, z: 76, locationLabel: 'Front & Jarvis Old Brick Arch' },
+      { x: 78, z: 81, locationLabel: 'Front & Jarvis Old Brick Arch' },
       { x: 8, z: 83, locationLabel: 'Union Crypt Platform Bench', buildingId: 'union_crypt' }
     ]
   },
@@ -88,11 +88,11 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '⑂',
     color: '#efe1ce',
     spawnLocations: [
-      { x: -20, z: -62, locationLabel: 'University & Bloor Crystal Edge' },
+      { x: -28, z: -70, locationLabel: 'University & Bloor Crystal Edge' },
       { x: -56, z: -92, locationLabel: 'Spadina & Davenport Ridge Steps' },
       { x: 12, z: -34, locationLabel: 'Bay & College Lantern Post' },
-      { x: 72, z: -34, locationLabel: 'Jarvis & Carlton Conservatory Fence' },
-      { x: 104, z: -4, locationLabel: 'Parliament & Dundas Canal Bridge' },
+      { x: 70, z: -41, locationLabel: 'Jarvis & Carlton Conservatory Fence' },
+      { x: 97, z: -10, locationLabel: 'Parliament & Dundas Canal Bridge' },
       { x: -96, z: -34, locationLabel: 'Ossington & College Red Gutter' }
     ]
   },
@@ -112,10 +112,10 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#e8b4a6',
     spawnLocations: [
       { x: -52, z: -12, locationLabel: 'Kensington Wax-Bazaar Alley' },
-      { x: -44, z: -4, locationLabel: 'Dundas Street outside Kensington' },
-      { x: -74, z: 24, locationLabel: 'Queen West Velvet Quarter Curb' },
+      { x: -35, z: -8, locationLabel: 'Dundas Street outside Kensington' },
+      { x: -66, z: 15, locationLabel: 'Queen West Velvet Quarter Curb' },
       { x: 72, z: 24, locationLabel: 'Queen & Jarvis Gutter Grate' },
-      { x: 104, z: 50, locationLabel: 'Parliament & King Distillery Gate' },
+      { x: 103, z: 63, locationLabel: 'Parliament & King Distillery Gate' },
       { x: -43, z: -13, locationLabel: 'Kensington Wax-Foundry Counter', buildingId: 'wax_foundry' }
     ]
   },
@@ -134,10 +134,10 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🍖',
     color: '#c84b4b',
     spawnLocations: [
-      { x: -56, z: 76, locationLabel: 'Spadina & Front Flooded Crossing' },
+      { x: -54, z: 76, locationLabel: 'Spadina & Front Flooded Crossing' },
       { x: -56, z: 102, locationLabel: 'Spadina Quay Red Tide' },
       { x: 40, z: 102, locationLabel: 'Yonge Quay Ferry Slip' },
-      { x: 104, z: 24, locationLabel: 'Queen & Parliament East Viaduct' },
+      { x: 97, z: 18, locationLabel: 'Queen & Parliament East Viaduct' },
       { x: 104, z: -34, locationLabel: 'Lower Don Crimson Canal Footbridge' },
       { x: -96, z: 50, locationLabel: 'Ossington & King Stone Bollard' }
     ]
@@ -157,11 +157,11 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🦴',
     color: '#b88572',
     spawnLocations: [
-      { x: 96, z: 50, locationLabel: 'Distillery Brick Lane at King' },
-      { x: 104, z: 76, locationLabel: 'Parliament & Front Kiln Shadow' },
+      { x: 98, z: 43, locationLabel: 'Distillery Brick Lane at King' },
+      { x: 102, z: 85, locationLabel: 'Parliament & Front Kiln Shadow' },
       { x: 72, z: 102, locationLabel: 'Jarvis Quay Slipway' },
-      { x: 40, z: 76, locationLabel: 'Yonge & Front Rain-Spout' },
-      { x: -20, z: 24, locationLabel: 'Queen & University Court Steps' }
+      { x: 33, z: 70, locationLabel: 'Yonge & Front Rain-Spout' },
+      { x: -24, z: 21, locationLabel: 'Queen & University Court Steps' }
     ]
   },
   {
@@ -180,8 +180,8 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#d9b59a',
     spawnLocations: [
       { x: -65, z: 43, locationLabel: 'Sweatshop Cutting Table #4', buildingId: 'sweatshop' },
-      { x: -56, z: 42, locationLabel: 'Spadina Alley beside the Sweatshop' },
-      { x: -78, z: 50, locationLabel: 'King West Loom-Dock' },
+      { x: -42, z: 36, locationLabel: 'Spadina Alley beside the Sweatshop' },
+      { x: -72, z: 59, locationLabel: 'King West Loom-Dock' },
       { x: -96, z: -4, locationLabel: 'Ossington & Dundas Corner' },
       { x: -20, z: -4, locationLabel: 'University & Dundas Median' }
     ]
@@ -201,11 +201,11 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🫀',
     color: '#a85652',
     spawnLocations: [
-      { x: -56, z: -34, locationLabel: 'Spadina & College Circle' },
-      { x: 40, z: -34, locationLabel: 'Yonge & Carlton Subway Grate' },
-      { x: 12, z: -62, locationLabel: 'Bay & Bloor Midnight Kiosk' },
-      { x: 72, z: -62, locationLabel: 'Jarvis & Bloor Ravine Edge' },
-      { x: 40, z: -92, locationLabel: 'Yonge & Davenport Escarpment' }
+      { x: -56, z: -33, locationLabel: 'Spadina & College Circle' },
+      { x: 38, z: -35, locationLabel: 'Yonge & Carlton Subway Grate' },
+      { x: 10, z: -61, locationLabel: 'Bay & Bloor Midnight Kiosk' },
+      { x: 65, z: -68, locationLabel: 'Jarvis & Bloor Ravine Edge' },
+      { x: 40, z: -104, locationLabel: 'Yonge & Davenport Escarpment' }
     ]
   },
 
@@ -247,7 +247,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#3f3d56',
     spawnLocations: [
       { x: -73, z: 17, locationLabel: 'Velvet Salon Back Alcove', buildingId: 'velvet_salon' },
-      { x: -82, z: 24, locationLabel: 'Queen Street West Mirror-Peddler Stoop' }
+      { x: -82, z: 17, locationLabel: 'Queen Street West Mirror-Peddler Stoop' }
     ]
   },
   {
@@ -266,7 +266,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#d9b44a',
     spawnLocations: [
       { x: -43, z: -47, locationLabel: "Philosopher's Cloister Reading Desk", buildingId: 'philosopher_cloister' },
-      { x: -30, z: -34, locationLabel: "Queen's Park West Bench" }
+      { x: -30, z: -27, locationLabel: "Queen's Park West Bench" }
     ]
   },
   {
@@ -284,8 +284,8 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '◈',
     color: '#6b7a8f',
     spawnLocations: [
-      { x: -50, z: -4, locationLabel: 'Kensington & Dundas Ironmonger Crate' },
-      { x: 12, z: 38, locationLabel: 'Bay Street Granite Plinth' }
+      { x: -36, z: -18, locationLabel: 'Kensington & Dundas Ironmonger Crate' },
+      { x: 7, z: 33, locationLabel: 'Bay Street Granite Plinth' }
     ]
   },
   {
@@ -341,7 +341,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🍃',
     color: '#6fb384',
     spawnLocations: [
-      { x: -96, z: 12, locationLabel: 'Trinity Birch-Hollow North Edge' },
+      { x: -96, z: 11, locationLabel: 'Trinity Birch-Hollow North Edge' },
       { x: 81, z: -23, locationLabel: 'Allan Gardens Conservatory Fern-Bed', buildingId: 'allan_glasshouse' }
     ]
   },
@@ -361,7 +361,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#88c5e8',
     spawnLocations: [
       { x: 61, z: 41, locationLabel: 'St. James Organ Loft Step', buildingId: 'st_james_nave' },
-      { x: -64, z: 24, locationLabel: 'Queen West Acoustic Alley' }
+      { x: -73, z: 9, locationLabel: 'Queen West Acoustic Alley' }
     ]
   },
   {
@@ -403,7 +403,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#3d99b8',
     spawnLocations: [
       { x: -9, z: -73, locationLabel: 'ROM Crystal Vault Display Pedestal', buildingId: 'rom_vault' },
-      { x: -10, z: -62, locationLabel: 'Bloor Street Crystal Plaza' }
+      { x: -5, z: -57, locationLabel: 'Bloor Street Crystal Plaza' }
     ]
   },
   {
@@ -422,7 +422,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#2e3847',
     spawnLocations: [
       { x: 104, z: -20, locationLabel: 'Lower Don Canal Retaining Wall' },
-      { x: 90, z: -62, locationLabel: 'Bloor Viaduct Eastern Pier' }
+      { x: 94, z: -59, locationLabel: 'Bloor Viaduct Eastern Pier' }
     ]
   },
   {
@@ -535,7 +535,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '𓂀',
     color: '#3cb4c4',
     spawnLocations: [
-      { x: -20, z: -44, locationLabel: "Queen's Park Northern Monument" },
+      { x: -26, z: -45, locationLabel: "Queen's Park Northern Monument" },
       { x: -65, z: -101, locationLabel: 'Casa Loma Watchtower Sill', buildingId: 'casa_loma' }
     ]
   },
@@ -554,8 +554,8 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '𓆣',
     color: '#c9b37e',
     spawnLocations: [
-      { x: -34, z: -62, locationLabel: 'Bloor & St. George Bookstall Curb' },
-      { x: 62, z: 50, locationLabel: 'King & Church Cloister Corner' }
+      { x: -38, z: -71, locationLabel: 'Bloor & St. George Bookstall Curb' },
+      { x: 53, z: 48, locationLabel: 'King & Church Cloister Corner' }
     ]
   },
 
@@ -578,7 +578,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#b83232',
     spawnLocations: [
       { x: -45, z: -49, locationLabel: "Philosopher's Cloister Archway", buildingId: 'philosopher_cloister' },
-      { x: -32, z: -50, locationLabel: 'University of Toronno Front Campus Path' }
+      { x: -47, z: -56, locationLabel: 'University of Toronno Front Campus Path' }
     ]
   },
   {
@@ -596,7 +596,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🔨',
     color: '#b3bac4',
     spawnLocations: [
-      { x: 12, z: 62, locationLabel: 'Bay Street Fallen Pedestal' },
+      { x: 12, z: 58, locationLabel: 'Bay Street Fallen Pedestal' },
       { x: -67, z: -101, locationLabel: 'Casa Loma Armoury Rack', buildingId: 'casa_loma' }
     ]
   },
@@ -654,7 +654,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#e8e5dc',
     spawnLocations: [
       { x: 40, z: -18, locationLabel: 'Yonge Street Tightrope Billboard' },
-      { x: 104, z: -62, locationLabel: 'Bloor & Parliament Viaduct Rail' }
+      { x: 97, z: -68, locationLabel: 'Bloor & Parliament Viaduct Rail' }
     ]
   },
   {
@@ -691,7 +691,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🪙',
     color: '#8f96a3',
     spawnLocations: [
-      { x: -20, z: 76, locationLabel: 'University & Front Storm Drain' },
+      { x: -16, z: 71, locationLabel: 'University & Front Storm Drain' },
       { x: 40, z: 50, locationLabel: 'Yonge & King Midnight Crossing' }
     ]
   },
@@ -710,7 +710,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     iconSymbol: '🏮',
     color: '#e0a94f',
     spawnLocations: [
-      { x: -38, z: -34, locationLabel: 'College Street by U of T Gate' },
+      { x: -41, z: -34, locationLabel: 'College Street by U of T Gate' },
       { x: -45, z: -47, locationLabel: "Philosopher's Cloister Gatepost", buildingId: 'philosopher_cloister' }
     ]
   },
@@ -734,7 +734,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#3b354a',
     spawnLocations: [
       { x: -67, z: 41, locationLabel: 'Sweatshop Thread-Rack', buildingId: 'sweatshop' },
-      { x: -56, z: 36, locationLabel: 'Spadina Garment Loading Dock' }
+      { x: -34, z: 31, locationLabel: 'Spadina Garment Loading Dock' }
     ]
   },
   {
@@ -829,7 +829,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#6e737b',
     spawnLocations: [
       { x: -65, z: 40, locationLabel: 'Sweatshop Treadle Machine #7', buildingId: 'sweatshop' },
-      { x: -34, z: 50, locationLabel: 'King Street Sewer Grate' }
+      { x: -33, z: 46, locationLabel: 'King Street Sewer Grate' }
     ]
   },
   {
@@ -848,7 +848,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#c7a977',
     spawnLocations: [
       { x: -68, z: 42, locationLabel: 'Sweatshop Pattern Hook', buildingId: 'sweatshop' },
-      { x: -78, z: 42, locationLabel: 'Spadina West Garment Alley' }
+      { x: -77, z: 43, locationLabel: 'Spadina West Garment Alley' }
     ]
   },
 
@@ -893,7 +893,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     chickenPrice: 1,
     spawnLocations: [
       { x: -43, z: -15, locationLabel: 'Kensington Wax-Foundry Bin', buildingId: 'wax_foundry' },
-      { x: -50, z: -3, locationLabel: 'Dundas & Augusta Chalk Curb' }
+      { x: -56, z: 13, locationLabel: 'Dundas & Augusta Chalk Curb' }
     ]
   },
   {
@@ -935,7 +935,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     chickenPrice: 2,
     spawnLocations: [
       { x: -45, z: -13, locationLabel: 'Kensington Wax-Foundry Tray', buildingId: 'wax_foundry' },
-      { x: 48, z: -2, locationLabel: 'Yonge-Dundas Geomancer Crate' }
+      { x: 55, z: 6, locationLabel: 'Yonge-Dundas Geomancer Crate' }
     ]
   },
   {
@@ -1016,7 +1016,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#cfd8e3',
     spawnLocations: [
       { x: -33, z: 83, locationLabel: 'The Citadel Reading Stand', buildingId: 'citadel' },
-      { x: -20, z: -38, locationLabel: "Queen's Park Sephirotic Curb" }
+      { x: -7, z: -47, locationLabel: "Queen's Park Sephirotic Curb" }
     ]
   },
 
@@ -1159,7 +1159,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     color: '#6ec47e',
     spawnLocations: [
       { x: 95, z: 61, locationLabel: 'Distillery Crucible Alembic Hearth', buildingId: 'distillery_crucible' },
-      { x: 96, z: 76, locationLabel: 'Front & Parliament Kiln Yard' }
+      { x: 95, z: 78, locationLabel: 'Front & Parliament Kiln Yard' }
     ]
   }
 ];

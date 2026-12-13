@@ -792,20 +792,20 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
   const accentMat = getCachedLambert(spec.accentHex);
 
   const bodyVisual = new THREE.Group();
+  // Compact 1-mesh silhouette placeholder until the real CC0 GLB attaches (cuts ~178 draw calls across 89 wanderers!)
   const robe = new THREE.Mesh(sharedWandererRobeGeo, robeMat);
   robe.position.y = 0.96;
-  const shoulderTrim = new THREE.Mesh(sharedWandererShoulderGeo, accentMat);
-  shoulderTrim.position.y = 1.62;
-  const head = new THREE.Mesh(sharedWandererHeadGeo, sharedWandererFaceMat);
-  head.position.y = 1.96;
-  const hat = new THREE.Mesh(sharedWandererHatGeo, accentMat);
-  hat.position.y = 2.26;
-  bodyVisual.add(robe, shoulderTrim, head, hat);
-  batchStaticSubtreeByMaterial(bodyVisual);
+  bodyVisual.add(robe);
 
   // Distribute diverse, gender-accurate low-poly occult/wizard/philosopher/magician/monk/scholar variants
   // across ALL Extra & Expanded Wanderers (npc_countess excluded; feminine models ONLY for female wanderers!).
   const explicitWandererSlotMap: Record<string, ModelSlotId> = {
+    // Warped Toronno Musician NPCs (dedicated distinct CC0 GLB models!)
+    wanderer_neil_old: 'musician_neil_old',
+    wanderer_hurry: 'musician_hurry',
+    wanderer_glenn_ghoul: 'musician_glenn_ghoul',
+    wanderer_the_workds: 'musician_workds',
+    wanderer_non_fisherman: 'npc_non_fisherman',
     // Female wanderers (strictly feminine GLBs: 9, 10, 15)
     wanderer_melanie_cline_line: 'npc_variant_15', // Gothic Lady / Psychoanalyst
     wanderer_hypatia_high_path: 'npc_variant_10', // Female Sorceress / Philosopher
@@ -890,6 +890,12 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
       'npc_variant_1',  // Hooded Necromancer
       'acolyte_wizard',
       'npc_gothic_3',
+    ],
+    musician: [
+      'musician_neil_old',
+      'musician_hurry',
+      'musician_glenn_ghoul',
+      'musician_workds',
     ],
   };
 

@@ -64,6 +64,11 @@ import { DILLON_BOOKSTORE_BLUEPRINTS, GEMATRIA_EQUATIONS } from '../data/crowley
 import { UNIFIED_SYSTEM_MANIFESTO, UNIFIED_SYSTEM_NODES } from '../data/unifiedSystem';
 import { DILLON_NPC_EXCHANGES, DILLON_THELEMA_PREACHING } from '../data/dillonDialogues';
 import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import {
+  NON_FISHERMAN_NODES,
+  NON_FISHERMAN_START_NODE,
+  NON_FISHERMAN_WANDERER_ID
+} from '../data/nonFishermanDialog';
 import { THELEMA_OVERTALK_VARIANTS } from '../data/thelemaVariants';
 import {
   IMMACULATE_LADY_BENCH_POS,
@@ -191,6 +196,8 @@ type ActiveModal =
       daytimeCycle?: number;
       daytimeTopicIdx?: number | null;
       whisperStep?: 0 | 1 | 2;
+      nonFishermanNodeId?: string;
+      nonFishermanLeadIn?: string | null;
     }
   | {
       kind: 'secret_entity';
@@ -205,7 +212,7 @@ type ActiveModal =
     }
   | { kind: 'saves'; fromTitle?: boolean; feedback?: string | null }
   | { kind: 'tutorial'; page: number; tipStep?: number }
-  | { kind: 'quest_log'; tab: 'main' | 'side' | 'secret' | 'activities'; sideFilter: 'ready' | 'active' | 'done'; hintStep?: number }
+  | { kind: 'quest_log'; tab: 'main' | 'side' | 'secret' | 'activities' | 'musings'; sideFilter: 'ready' | 'active' | 'done'; hintStep?: number }
   | { kind: 'altar'; buildingId: BuildingId; feedback: string | null; noteStep?: number; shopExpanded?: boolean }
   | {
       kind: 'bookstore';
@@ -346,8 +353,14 @@ export class GameUI {
   private introCaptionRevealTimer: number | null = null;
   private introBlackHoldTimer: number | null = null;
   private preloadLoaded = 0;
-  private preloadTotal = 46;
+  private preloadTotal = 64;
   private preloadDone = false;
+  private preloadTrackingActive = false;
+  private typewriterTimer: number | null = null;
+  private lastSpokenSignature = '';
+  private lastRenderedPhoneKey = '';
+  private lastRenderedModalKind = '';
+  private wasPhoneOpen = false;
   private dialogZoomOn = false;
   private ridingStreetcarLabel: string | null = null;
   private currentWeatherMode: ToronnoWeatherMode = 'clear';
@@ -623,6 +636,8 @@ export class GameUI {
 
   private closeCurrentModal(): void {
     this.stopThelemaLiveTimer();
+    this.stopNpcTypewriter();
+    this.lastSpokenSignature = '';
     this.dialogZoomOn = false;
     this.scene.setDialogZoom?.(false);
     this.sound.playUiClose?.();
@@ -685,12 +700,322 @@ export class GameUI {
 
   private cancelPendingTimers(): void {
     this.stopThelemaLiveTimer();
+    this.stopNpcTypewriter();
+    this.lastSpokenSignature = '';
     if (this.coalbucketDelayTimer !== null) {
       window.clearTimeout(this.coalbucketDelayTimer);
       this.coalbucketDelayTimer = null;
       this.coalbucketTyping = false;
     }
     this.pendingMilestones = [];
+  }
+
+  private isHeadlessTestEnv(): boolean {
+    return typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+  }
+
+  private stopNpcTypewriter(): void {
+    if (this.typewriterTimer !== null) {
+      window.clearInterval(this.typewriterTimer);
+      this.typewriterTimer = null;
+    }
+    this.sound.stopNpcGibberish?.();
+  }
+
+  private formatCompassBearing(fromX: number, fromZ: number, toX: number, toZ: number): string {
+    const dx = toX - fromX;
+    const dz = toZ - fromZ;
+    const dist = Math.round(Math.hypot(dx, dz));
+    if (dist < 3) return 'right here';
+    const deg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+    const dirs = [
+      { arrow: '↑', name: 'N' },
+      { arrow: '↗', name: 'NE' },
+      { arrow: '→', name: 'E' },
+      { arrow: '↘', name: 'SE' },
+      { arrow: '↓', name: 'S' },
+      { arrow: '↙', name: 'SW' },
+      { arrow: '←', name: 'W' },
+      { arrow: '↖', name: 'NW' }
+    ];
+    const d = dirs[Math.round(deg / 45) % 8];
+    return `${d.arrow} ${d.name} · ${dist}m`;
+  }
+
+  private startNpcTypewriterIfNeeded(): void {
+    if (!this.modal) {
+      this.stopNpcTypewriter();
+      this.lastSpokenSignature = '';
+      return;
+    }
+
+    // 1. SPOKEN NPC / WANDERER / SECRET ENTITY / PAYPHONE DIALOG -> brisk char-by-char + voice gibberish
+    const isSpokenModal =
+      this.modal.kind === 'npc' ||
+      this.modal.kind === 'wanderer' ||
+      this.modal.kind === 'secret_entity' ||
+      (this.modal.kind === 'payphone' && this.modal.step === 1);
+
+    if (isSpokenModal) {
+      const speakerId =
+        this.modal.kind === 'npc'
+          ? this.modal.npcId
+          : this.modal.kind === 'wanderer'
+            ? this.modal.wandererId
+            : this.modal.kind === 'secret_entity'
+              ? this.modal.entityId
+              : this.modal.kind === 'payphone'
+                ? `payphone_${this.modal.spotId}`
+                : 'narrator';
+
+      const dialogCards = Array.from(
+        this.root.querySelectorAll<HTMLElement>('.dialog-bottom-box .rpg-dialog-card, .modal-box .rpg-dialog-card')
+      );
+      let lineEl: HTMLElement | null = null;
+      for (const card of dialogCards) {
+        const speakerLabel = (card.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
+        if (/^dillon\b/i.test(speakerLabel)) continue;
+        const candidate = card.querySelector<HTMLElement>('.rpg-dialog-line:not(.quiet)');
+        if (candidate && (candidate.textContent ?? '').trim().length > 2) {
+          lineEl = candidate;
+          break;
+        }
+      }
+      if (!lineEl) {
+        this.stopNpcTypewriter();
+        this.lastSpokenSignature = '';
+        return;
+      }
+
+      const fullText = (lineEl.textContent ?? '').trim();
+      const sig = `spoken|${this.modal.kind}|${speakerId}|${fullText}`;
+      if (sig === this.lastSpokenSignature) return;
+      this.lastSpokenSignature = sig;
+      this.stopNpcTypewriter();
+
+      // Brisk natural game speech cadence (~10-11ms/char, capped ~1.4s)
+      const durSec = Math.min(1.45, Math.max(0.36, fullText.length * 0.0115));
+      this.sound.playNpcGibberish?.(speakerId, durSec);
+
+      if (this.isHeadlessTestEnv() || fullText.length <= 4) return;
+
+      const targetEl = lineEl;
+      let idx = 0;
+      const stepChars = fullText.length > 140 ? 4 : fullText.length > 80 ? 3 : 2;
+      const tickMs = Math.max(10, Math.round((durSec * 1000) / Math.max(1, fullText.length / stepChars)));
+      targetEl.textContent = '';
+      targetEl.classList.add('is-typing');
+
+      const finishNow = () => {
+        if (this.typewriterTimer !== null) {
+          window.clearInterval(this.typewriterTimer);
+          this.typewriterTimer = null;
+        }
+        if (targetEl.isConnected) {
+          targetEl.textContent = fullText;
+          targetEl.classList.remove('is-typing');
+        }
+        this.sound.stopNpcGibberish?.();
+      };
+
+      targetEl.closest<HTMLElement>('.rpg-dialog-card')?.addEventListener('click', finishNow, { once: true });
+
+      this.typewriterTimer = window.setInterval(() => {
+        if (!targetEl.isConnected) {
+          this.stopNpcTypewriter();
+          return;
+        }
+        idx = Math.min(fullText.length, idx + stepChars);
+        targetEl.textContent = fullText.slice(0, idx);
+        if (idx >= fullText.length) {
+          finishNow();
+        }
+      }, tickMs);
+      return;
+    }
+
+    // 2. NON-SPOKEN READING / INSCRIPTION MODALS (chalk marginalia, signposts, altar stones, reflections, milestones)
+    // Exclude menus (settings, map, saves, debug, quest_log, grimoire, tutorial, bookstore, produce, thelema)
+    const readableTickStyle: Partial<
+      Record<NonNullable<ActiveModal>['kind'], 'chalk' | 'parchment' | 'brass' | 'candle' | 'stone'>
+    > = {
+      marginalia: 'chalk',
+      signpost: 'brass',
+      altar: 'stone',
+      immaculate_lady: 'candle',
+      cat_spot: 'parchment',
+      dillon_bookstore: 'parchment',
+      card_reveal: 'parchment',
+      tree_milestone: 'stone',
+      ending_milestone: 'stone',
+      citadel_sealed: 'stone'
+    };
+    const tickStyle = readableTickStyle[this.modal.kind];
+    if (!tickStyle) {
+      this.stopNpcTypewriter();
+      this.lastSpokenSignature = '';
+      return;
+    }
+
+    const lineEl =
+      this.root.querySelector<HTMLElement>('.dialog-bottom-box .rpg-dialog-line') ??
+      this.root.querySelector<HTMLElement>('.modal-box .rpg-dialog-line') ??
+      this.root.querySelector<HTMLElement>('.modal-box .modal-body p');
+    if (!lineEl) {
+      this.stopNpcTypewriter();
+      this.lastSpokenSignature = '';
+      return;
+    }
+
+    // Only animate plain-text elements (preserve rich inline HTML if any child elements exist)
+    if (lineEl.children.length > 0) return;
+
+    const fullText = (lineEl.textContent ?? '').trim();
+    if (fullText.length <= 6) return;
+    const sig = `read|${this.modal.kind}|${fullText}`;
+    if (sig === this.lastSpokenSignature) return;
+    this.lastSpokenSignature = sig;
+    this.stopNpcTypewriter();
+
+    if (this.isHeadlessTestEnv()) return;
+
+    const words = fullText.split(/\s+/);
+    if (words.length <= 2) return;
+
+    const targetEl = lineEl;
+    let wordIdx = 0;
+    let pauseTicks = 0;
+    targetEl.textContent = '';
+    targetEl.classList.add('is-typing');
+
+    const finishRead = () => {
+      if (this.typewriterTimer !== null) {
+        window.clearInterval(this.typewriterTimer);
+        this.typewriterTimer = null;
+      }
+      if (targetEl.isConnected) {
+        targetEl.textContent = fullText;
+        targetEl.classList.remove('is-typing');
+      }
+    };
+
+    (targetEl.closest<HTMLElement>('.rpg-dialog-card') ?? targetEl).addEventListener('click', finishRead, {
+      once: true
+    });
+
+    // Reveal word-by-word with subtle tactile sound + short breath at sentence/line breaks
+    const stepMs = Math.max(26, Math.min(46, Math.round(1450 / Math.max(8, words.length))));
+    this.typewriterTimer = window.setInterval(() => {
+      if (!targetEl.isConnected) {
+        this.stopNpcTypewriter();
+        return;
+      }
+      if (pauseTicks > 0) {
+        pauseTicks--;
+        return;
+      }
+      wordIdx++;
+      const revealed = words.slice(0, wordIdx).join(' ');
+      targetEl.textContent = revealed;
+      // Play very subtle word tick
+      const w = words[wordIdx - 1] ?? '';
+      if (wordIdx === 1 || wordIdx % 2 === 1 || /[.!?:;]$/.test(w)) {
+        this.sound.playTextRevealTick?.(tickStyle);
+      }
+      if (/[.!?]["”’]?$/.test(w) && wordIdx < words.length) {
+        pauseTicks = 2;
+      }
+      if (wordIdx >= words.length) {
+        finishRead();
+      }
+    }, stepMs);
+  }
+
+  private playClickForAction(action: string): void {
+    // Skip actions that already play dedicated open/close/special cues
+    if (
+      action === 'close-modal' ||
+      action === 'close-phone' ||
+      action === 'open-grimoire' ||
+      action === 'open-relics' ||
+      action === 'open-map' ||
+      action === 'open-quest-log' ||
+      action === 'open-settings' ||
+      action === 'open-debug' ||
+      action === 'toggle-phone'
+    ) {
+      return;
+    }
+    if (
+      action.includes('tab') ||
+      action.includes('filter') ||
+      action === 'disbar-view' ||
+      action === 'fg-tab' ||
+      action === 'map-list-tab'
+    ) {
+      this.sound.playActionClick?.('tab');
+    } else if (
+      action.startsWith('phone-') ||
+      action.startsWith('cb-') ||
+      action.startsWith('fg-') ||
+      action.startsWith('y-') ||
+      action.startsWith('rabbit-') ||
+      action.startsWith('uber-') ||
+      action.startsWith('tarot-pull')
+    ) {
+      this.sound.playActionClick?.('phone');
+    } else if (
+      action.includes('buy') ||
+      action.includes('sell') ||
+      action.includes('basket') ||
+      action.includes('checkout') ||
+      action.includes('poultry') ||
+      action.includes('staple')
+    ) {
+      this.sound.playActionClick?.('shop');
+    } else if (
+      action.includes('ritual') ||
+      action.includes('secret-') ||
+      action.includes('miracle') ||
+      action.includes('candle')
+    ) {
+      this.sound.playActionClick?.('ritual');
+    } else if (
+      action.includes('track') ||
+      action.includes('travel') ||
+      action.includes('guide-') ||
+      action.includes('walk-secret') ||
+      action.includes('teleport') ||
+      action.includes('pin-building') ||
+      action.endsWith('-next')
+    ) {
+      this.sound.playActionClick?.('nav');
+    } else if (action.endsWith('-back') || action.includes('clear') || action.includes('reset') || action.includes('dismiss')) {
+      this.sound.playActionClick?.('back');
+    } else if (
+      action.includes('toggle') ||
+      action.includes('quality') ||
+      action.includes('engine') ||
+      action.includes('mute') ||
+      action.includes('mood') ||
+      action.includes('weather') ||
+      action.includes('save-slot') ||
+      action.includes('load-slot')
+    ) {
+      this.sound.playActionClick?.('toggle');
+    } else if (
+      action.includes('book') ||
+      action.includes('thelemapedia') ||
+      action.includes('lore') ||
+      action.includes('stash') ||
+      action.includes('card')
+    ) {
+      this.sound.playActionClick?.('book');
+    } else if (action.startsWith('npc-') || action.startsWith('wanderer-') || action.startsWith('thelema-')) {
+      this.sound.playActionClick?.('dialog');
+    } else {
+      this.sound.playActionClick?.('default');
+    }
   }
 
   public setNearbyPrompt(prompt: string | null): void {
@@ -1318,17 +1643,26 @@ export class GameUI {
   }
 
   public setPreloadProgress(loaded: number, total: number, done = false): void {
+    this.preloadTrackingActive = true;
     this.preloadLoaded = loaded;
     this.preloadTotal = Math.max(1, total);
     this.preloadDone = done || loaded >= this.preloadTotal;
     const pct = Math.max(0, Math.min(100, Math.round((this.preloadLoaded / this.preloadTotal) * 100)));
+    const readyToStart = this.preloadDone || pct >= 85;
     const bar = this.root.querySelector<HTMLElement>('#title-preload-bar');
     const txt = this.root.querySelector<HTMLElement>('#title-preload-text');
+    const startBtn = this.root.querySelector<HTMLButtonElement>('#btn-start-game');
     if (bar) bar.style.width = `${pct}%`;
     if (txt) {
       txt.textContent = this.preloadDone
         ? '100% preloaded · Toronno is warmed & ready'
-        : `Preloading Toronno assets (${pct}%) · The game runs smoother the more is preloaded`;
+        : readyToStart
+          ? `Preloading Toronno assets (${pct}%) · Ready to enter Toronno`
+          : `Preloading Toronno streets & buildings (${pct}%) · Waiting until 85% so your first steps stay smooth`;
+    }
+    if (startBtn) {
+      startBtn.disabled = !readyToStart;
+      startBtn.textContent = readyToStart ? 'Start' : `Loading (${pct}%)…`;
     }
   }
 
@@ -1462,12 +1796,22 @@ export class GameUI {
   }
 
   public showInnerThought(text: string): void {
+    const cleanText = applyTofuText(text, Boolean(this.store.state.settings.removeChickenReferences));
+    const districtName = this.store.state.currentBuildingId
+      ? getBuildingById(this.store.state.currentBuildingId)?.name ?? 'Indoors'
+      : getDistrictAt(this.store.state.playerX, this.store.state.playerZ).name;
+    this.store.recordMusing(cleanText, districtName);
+    // Update the subtle HUD musings counter badge in place without forcing a full DOM rebuild
+    const musingCountEl = this.root.querySelector<HTMLElement>('#hud-musing-count');
+    if (musingCountEl) {
+      musingCountEl.textContent = String((this.store.state.musingLog ?? []).length);
+    }
     // Never overlap an open dialog modal or Phone screen with an ambient inner-thought popup!
     if (this.modal || this.phoneOpen) return;
     this.clearIntroWelcomeImmediate();
     if (this.thoughtFadeTimer !== null) window.clearTimeout(this.thoughtFadeTimer);
     if (this.thoughtClearTimer !== null) window.clearTimeout(this.thoughtClearTimer);
-    this.thoughtHost.innerHTML = `<div class="inner-thought-caption">${esc(applyTofuText(text, Boolean(this.store.state.settings.removeChickenReferences)))}</div>`;
+    this.thoughtHost.innerHTML = `<div class="inner-thought-caption">${esc(cleanText)}</div>`;
     const caption = this.thoughtHost.querySelector<HTMLElement>('.inner-thought-caption');
     this.thoughtFadeTimer = window.setTimeout(() => {
       caption?.classList.add('fading');
@@ -1480,8 +1824,8 @@ export class GameUI {
   public notifyThelemaGathering(spotName: string, _x: number, _z: number): void {
     this.sound.playBeerClink();
     this.pushToast(
-      '🍺 Toronno Thelema Gathering Nearby',
-      `Dark-robed acolytes have gathered near ${spotName} with clinking bottles. Use the HUD banner to walk over.`,
+      '🕯️ Unmarked Lantern-Lit Door',
+      `A low hum drifts from a lit doorway near ${spotName}. Use Point Way on the HUD to follow the golden arrow.`,
       'info'
     );
   }
@@ -1649,13 +1993,11 @@ export class GameUI {
     const activeThelema = this.scene.getActiveThelemaSpot();
     let distText = '';
     if (activeCard && !s.currentBuildingId) {
-      const d = Math.round(Math.hypot(activeCard.quest.x - s.playerX, activeCard.quest.z - s.playerZ));
-      distText = `${d}m`;
+      distText = this.formatCompassBearing(s.playerX, s.playerZ, activeCard.quest.x, activeCard.quest.z);
     }
     let thelemaDist = '';
     if (activeThelema && !s.currentBuildingId) {
-      const td = Math.round(Math.hypot(activeThelema.x - s.playerX, activeThelema.z - s.playerZ));
-      thelemaDist = `${td}m`;
+      thelemaDist = this.formatCompassBearing(s.playerX, s.playerZ, activeThelema.x, activeThelema.z);
     }
 
     const compactChips: string[] = [];
@@ -1671,6 +2013,10 @@ export class GameUI {
     if (hasExploreTools && !curBuilding) {
       compactChips.push(`<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="open-map" title="Open Toronno Cartography">🗺️ <strong>${exploredPct}%</strong></button>`);
     }
+    const musingCount = (s.musingLog ?? []).length;
+    compactChips.push(
+      `<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="open-musings" title="Read Dillon's Past Musings &amp; Whispers">💭 <strong id="hud-musing-count">${musingCount}</strong></button>`
+    );
 
     const renderedHtml = `
       <div class="hud-top-left pointer-auto">
@@ -1714,7 +2060,7 @@ export class GameUI {
             </div>
             <div style="color:#fff4dc;font-size:0.86rem;line-height:1.38;margin-top:4px">${req.ready ? '★' : '▸'} ${esc(nextStepText)}</div>
             <div class="quest-banner-actions" style="margin-top:7px">
-              <button class="btn-secondary" style="font-size:0.72rem;padding:4px 10px" data-action="fast-travel-active">🧭 Walk Here</button>
+              <button class="btn-secondary" style="font-size:0.8rem;padding:5px 11px" data-action="fast-travel-active">🧭 Point Way</button>
             </div>
           </div>
         `;
@@ -1740,7 +2086,7 @@ export class GameUI {
             !(s.metSecretEntityIds ?? []).includes(activeSecret.worldEntity!.id);
           const targetPos = needsEntity && activeSecret.worldEntity ? activeSecret.worldEntity.pos : activeSecret.giverPos;
           const sDist = !s.currentBuildingId
-            ? `${Math.round(Math.hypot(targetPos.x - s.playerX, targetPos.z - s.playerZ))}m away`
+            ? this.formatCompassBearing(s.playerX, s.playerZ, targetPos.x, targetPos.z)
             : '';
           return `
             <div id="hud-secret-tracker" class="hud-card quest-banner" style="border-left-color:${esc(activeSecret.accentColor)}">
@@ -1750,28 +2096,28 @@ export class GameUI {
               </div>
               <div class="quest-banner-meta">
                 <div style="color:#fff4dc;font-weight:600;font-size:0.93rem;line-height:1.42;margin-bottom:3px">▸ ${esc(stepSpec.objective)}</div>
-                <div style="font-size:0.8rem;color:var(--text-muted)">${esc(stepSpec.hint)}</div>
+                <div style="font-size:0.82rem;color:var(--text-muted)">${esc(stepSpec.hint)}</div>
               </div>
               <div class="quest-banner-actions">
-                <button class="btn-secondary" data-action="walk-secret-active" data-secret="${esc(activeSecret.id)}">🧭 Walk Here</button>
+                <button class="btn-secondary" data-action="walk-secret-active" data-secret="${esc(activeSecret.id)}">🧭 Point Way</button>
                 <button class="btn-secondary" data-action="open-secret-log">🔮 Secret Log</button>
               </div>
             </div>
           `;
         })()}
         ${
-          activeThelema && s.phase !== 'modern_toronto'
+          activeThelema && !curBuilding && s.phase !== 'modern_toronto'
             ? `
           <div class="hud-card quest-banner" style="border-left-color:#f5c542">
             <div class="quest-banner-title">
-              <span>🍺 Toronno Thelema Gathering</span>
-              <span style="font-size:0.74rem;color:var(--gold-soft)">${esc(thelemaDist)}</span>
+              <span>🕯️ Unmarked Lantern-Lit Door</span>
+              <span style="font-size:0.8rem;color:var(--gold-soft)">${esc(thelemaDist)}</span>
             </div>
             <div class="quest-banner-meta">
-              Robed acolytes gathered with clinking bottles near <strong>${esc(activeThelema.name)}</strong>.
+              A low hum drifts from a lantern-lit doorway near <strong>${esc(activeThelema.name)}</strong>.
             </div>
             <div class="quest-banner-actions">
-              <button class="btn-secondary" data-action="guide-thelema">🧭 Guide Me to the Gathering</button>
+              <button class="btn-secondary" data-action="guide-thelema">🧭 Point Way to Door</button>
             </div>
           </div>
         `
@@ -1799,6 +2145,16 @@ export class GameUI {
       <div id="nearby-prompt-slot">
         ${this.nearbyPrompt ? `<div class="nearby-prompt">${esc(this.nearbyPrompt)}</div>` : ''}
       </div>
+
+      ${
+        curBuilding?.id === 'thelema_lodge' && !this.modal
+          ? `<div class="thelema-inworld-bar pointer-auto">
+               <span style="font-size:0.84rem;color:var(--gold-soft)">Click any acolyte in the room to listen or nudge them.</span>
+               <button class="btn-primary" style="font-size:0.84rem;padding:6px 14px" data-action="thelema-inworld-interject">🗣️ Say Something About Crowley</button>
+               <button class="btn-secondary" style="font-size:0.84rem;padding:6px 12px" data-action="thelema-inworld-beer">🍺 Have a Beer (${s.thelemaBeersDrunk ?? 0})</button>
+             </div>`
+          : ''
+      }
 
       <div class="hud-dock pointer-auto">
         ${
@@ -1865,6 +2221,21 @@ export class GameUI {
     this.root.innerHTML = applyTofuHtml(renderedHtml, Boolean(s.settings.removeChickenReferences));
 
     this.bindInteractiveEvents();
+    this.startNpcTypewriterIfNeeded();
+
+    // Smoothly animate newly opened menus, dialogs, and phone (never abrupt, never re-animating on tab clicks!)
+    const curModalKind = this.modal?.kind ?? '';
+    if (!this.isHeadlessTestEnv()) {
+      if (curModalKind && curModalKind !== this.lastRenderedModalKind) {
+        const backdrop = this.root.querySelector<HTMLElement>('.modal-backdrop, .dialog-bottom-backdrop');
+        backdrop?.classList.add('is-entering');
+      }
+      if (this.phoneOpen && !this.wasPhoneOpen) {
+        this.root.querySelector<HTMLElement>('.phone-shell')?.classList.add('is-entering');
+      }
+    }
+    this.lastRenderedModalKind = curModalKind;
+    this.wasPhoneOpen = this.phoneOpen;
 
     // Immediately paint the live minimap SVG so it is visible from frame 0
     const radarSlot = this.root.querySelector<HTMLElement>('#mini-radar-slot');
@@ -1876,9 +2247,12 @@ export class GameUI {
   private renderTitleScreen(): string {
     const hasSave = this.store.hasSavedGame();
     const pct = Math.max(0, Math.min(100, Math.round((this.preloadLoaded / Math.max(1, this.preloadTotal)) * 100)));
+    const startLocked = this.preloadTrackingActive && !this.preloadDone && pct < 85;
     const preloadMsg = this.preloadDone
       ? '100% preloaded · Toronno is warmed & ready'
-      : `Preloading Toronno assets (${pct}%) · The game runs smoother the more is preloaded`;
+      : startLocked
+        ? `Preloading Toronno streets & buildings (${pct}%) · Waiting until 85% so your first steps stay smooth`
+        : `Preloading Toronno assets (${pct}%) · Ready to enter Toronno`;
     return `
       <div class="title-overlay pointer-auto">
         <div class="title-bg-nebula" aria-hidden="true"></div>
@@ -1900,7 +2274,7 @@ export class GameUI {
           <h1 class="title-heading" style="font-weight:300;letter-spacing:0.26em;font-size:clamp(2.3rem,5.2vw,4.2rem);margin:6px 0">Toronno Trumping</h1>
           <div style="width:230px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
           <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:24px">
-            <button class="btn-primary" id="btn-start-game" style="min-width:168px">Start</button>
+            <button class="btn-primary" id="btn-start-game" style="min-width:168px" ${startLocked ? 'disabled' : ''}>${startLocked ? `Loading (${pct}%)…` : 'Start'}</button>
             ${hasSave ? `<button class="btn-secondary" id="btn-load-game" style="min-width:168px;font-size:1rem;padding:0.82rem 1.8rem;letter-spacing:0.1em;text-transform:uppercase">Load Game</button>` : ''}
             <button class="btn-secondary" id="btn-manage-saves" style="min-width:152px;font-size:0.9rem;padding:0.82rem 1.4rem;letter-spacing:0.08em;text-transform:uppercase">Save Slots</button>
           </div>
@@ -2259,7 +2633,16 @@ export class GameUI {
         `
             : ''
         }
-        <div class="phone-screen" style="${this.phoneApp === 'home' ? 'background:radial-gradient(circle at 50% 25%, #241938 0%, #0f0d1a 80%)' : ''}">${screenHtml}</div>
+        <div class="phone-screen${(() => {
+          const pk = `${this.phoneApp}:${this.disbarView}:${this.phoneState.finstergramTab}:${this.phoneState.phoneCallView}:${this.phoneState.rabbitBanIdx}`;
+          const shouldStagger = this.phoneApp !== 'home' && !this.isHeadlessTestEnv() && pk !== this.lastRenderedPhoneKey;
+          this.lastRenderedPhoneKey = pk;
+          return shouldStagger ? ' phone-app-stagger' : '';
+        })()}" style="${this.phoneApp === 'home' ? 'background:radial-gradient(circle at 50% 25%, #241938 0%, #0f0d1a 80%)' : ''}">${
+          this.phoneApp !== 'home' && !this.isHeadlessTestEnv()
+            ? `<div class="phone-loading-pulse"><span class="typing-dots"><span></span><span></span><span></span></span> Syncing ${esc(currentAppMeta?.label ?? 'feed')}…</div>`
+            : ''
+        }${screenHtml}</div>
         <div class="phone-home-bar-wrap">
           <button class="phone-home-bar" data-action="phone-home" title="Phone Home Screen"></button>
         </div>
@@ -2396,7 +2779,7 @@ export class GameUI {
                           ? `<div style="color:#e67e22;font-size:0.8rem;margin-top:6px">🔒 Main Path ascends XXI → 0. First claim ${esc(req.nextMajorTitle ?? '')}.</div>`
                           : `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
                               <button class="btn-primary" style="font-size:0.8rem;padding:6px 14px" data-action="track-card" data-card="${esc(card.id)}">Track & Unlock Coalbucket Hint</button>
-                              <button class="btn-secondary" data-action="teleport-card" data-card="${esc(card.id)}">🧭 Astral Walk to Quest</button>
+                              <button class="btn-secondary" data-action="teleport-card" data-card="${esc(card.id)}">🧭 Point Way to Quest</button>
                             </div>`
                       }
                     </div>`
@@ -2708,20 +3091,31 @@ export class GameUI {
       `;
     } else if (m.tab === 'stash') {
       const ownedBooksCount = this.store.state.ownedBookIds.length;
-      const unlockedQuoteCount = Math.min(DILLON_BOOK_STASH_QUOTATIONS.length, Math.max(12, 12 + ownedBooksCount * 4));
+      const collectedCount = this.store.state.collectedCardIds.length;
+      const readChalkCount = (this.store.state.readMarginaliaIds ?? []).length;
+      // Progressive one-by-one unlock: never dump a giant wall of footnotes at the start of the game!
+      const unlockedQuoteCount = Math.min(
+        DILLON_BOOK_STASH_QUOTATIONS.length,
+        1 + ownedBooksCount * 2 + Math.floor(collectedCount / 2)
+      );
+      const unlockedFootnoteCount = Math.min(
+        CROWLEY_SCHOLARLY_FOOTNOTES.length,
+        1 + ownedBooksCount + Math.floor((readChalkCount + collectedCount) / 2)
+      );
       const archiveById = new Map(CROWLEY_PRIMARY_ARCHIVES.map((a) => [a.id, a]));
       const unlockedSecretBooks = SECRET_QUESTS.filter((sq) =>
         (this.store.state.unlockedSecretBookIds ?? []).includes(sq.rewardBook.id)
       ).map((sq) => sq.rewardBook);
       bodyHtml = `
         <p style="font-size:0.9rem;color:var(--text-muted);margin-top:0;line-height:1.5">
-          Dillon's growing book stash holds primary quotations and verified footnotes across his collected Crowley &amp; Thelema volumes.
+          Dillon's book stash fills one passage and footnote at a time as he buys books, reads alley chalk, and binds Arcana.
           Books owned: <strong style="color:var(--gold)">${ownedBooksCount}</strong>${
             unlockedSecretBooks.length > 0
               ? ` | Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
               : ''
           } |
-          Stash quotations unlocked: <strong style="color:var(--gold)">${unlockedQuoteCount}/${DILLON_BOOK_STASH_QUOTATIONS.length}</strong>.
+          Passages unlocked: <strong style="color:var(--gold)">${unlockedQuoteCount}/${DILLON_BOOK_STASH_QUOTATIONS.length}</strong> |
+          Footnotes: <strong style="color:var(--gold)">${unlockedFootnoteCount}/${CROWLEY_SCHOLARLY_FOOTNOTES.length}</strong>.
         </p>
         ${
           unlockedSecretBooks.length > 0
@@ -2789,21 +3183,28 @@ export class GameUI {
             .join('')}
         </div>
         <details class="lore-disclosure">
-          <summary>📑 Scholarly Footnotes &amp; Cross-References (${CROWLEY_SCHOLARLY_FOOTNOTES.length})</summary>
+          <summary>📑 Scholarly Footnotes &amp; Cross-References (${unlockedFootnoteCount}/${CROWLEY_SCHOLARLY_FOOTNOTES.length} unlocked)</summary>
           <div class="item-grid" style="margin-top:8px">
-            ${CROWLEY_SCHOLARLY_FOOTNOTES.map(
-              (fn) => `
+            ${CROWLEY_SCHOLARLY_FOOTNOTES.slice(0, unlockedFootnoteCount)
+              .map(
+                (fn) => `
               <div class="item-card">
                 <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
-                  <strong style="color:var(--gold);font-size:0.82rem">${esc(fn.title)}</strong>
-                  <span class="hud-pill" style="font-size:0.66rem">${esc(fn.category)}</span>
+                  <strong style="color:var(--gold);font-size:0.86rem">${esc(fn.title)}</strong>
+                  <span class="hud-pill" style="font-size:0.74rem">${esc(fn.category)}</span>
                 </div>
-                <div style="font-size:0.72rem;color:var(--gold-soft);margin-top:2px">${esc(fn.primarySource)}</div>
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;line-height:1.45">${esc(fn.note)}</div>
+                <div style="font-size:0.8rem;color:var(--gold-soft);margin-top:2px">${esc(fn.primarySource)}</div>
+                <div style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;line-height:1.48">${esc(fn.note)}</div>
               </div>
             `
-            ).join('')}
+              )
+              .join('')}
           </div>
+          ${
+            unlockedFootnoteCount < CROWLEY_SCHOLARLY_FOOTNOTES.length
+              ? `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:8px;font-style:italic">Buy books, read chalk marginalia, and bind Arcana to uncover the remaining ${CROWLEY_SCHOLARLY_FOOTNOTES.length - unlockedFootnoteCount} footnotes one by one.</div>`
+              : ''
+          }
         </details>
       `;
     } else {
@@ -3268,9 +3669,10 @@ export class GameUI {
       stageHtml = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
           <button class="btn-secondary" style="font-size:0.76rem" data-action="npc-stage" data-stage="cards">← Back to Cards</button>
-          <div style="display:flex;gap:6px">
-            <button class="tab-btn ${ritualTab === 'riddle' ? 'active' : ''}" style="font-size:0.74rem;padding:4px 10px" data-action="npc-ritual-tab" data-tab="riddle">🧩 Riddle &amp; Choice</button>
-            <button class="tab-btn ${ritualTab === 'clues' ? 'active' : ''}" style="font-size:0.74rem;padding:4px 10px" data-action="npc-ritual-tab" data-tab="clues">📖 Notes &amp; Hint</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="tab-btn ${ritualTab === 'riddle' ? 'active' : ''}" style="font-size:0.8rem;padding:5px 11px" data-action="npc-ritual-tab" data-tab="riddle">🧩 Crowley Lore Check</button>
+            <button class="tab-btn ${ritualTab === 'clues' ? 'active' : ''}" style="font-size:0.8rem;padding:5px 11px" data-action="npc-ritual-tab" data-tab="clues">📖 Notes &amp; Hint</button>
+            <button class="btn-secondary" style="font-size:0.8rem;padding:5px 11px;border-color:rgba(232,189,104,0.55);color:#ffe4a8" data-action="open-thelemapedia">📚 Look up in Thelemapedia</button>
           </div>
         </div>
         <div class="ritual-box" style="margin-top:0">
@@ -4139,15 +4541,65 @@ export class GameUI {
       );
     }
     const accent = `#${w.accentHex.toString(16).padStart(6, '0')}`;
+    if (w.id === NON_FISHERMAN_WANDERER_ID) {
+      const nodeId = m.nonFishermanNodeId && NON_FISHERMAN_NODES[m.nonFishermanNodeId]
+        ? m.nonFishermanNodeId
+        : NON_FISHERMAN_START_NODE;
+      const node = NON_FISHERMAN_NODES[nodeId];
+      return `
+        <div class="dialog-bottom-backdrop pointer-auto">
+          <div class="dialog-bottom-box" style="border-color:${accent}">
+            <div class="modal-header">
+              <div>
+                <div class="modal-title" style="color:${accent}">🎣 ${esc(w.name)}</div>
+                <div style="font-size:0.86rem;color:var(--text-muted)">${esc(w.title)} | ${esc(node.heading)}</div>
+              </div>
+              <button class="modal-close" data-action="close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+              ${
+                m.nonFishermanLeadIn
+                  ? `<div class="rpg-dialog-card" style="border-left-color:var(--gold);margin-bottom:8px">
+                       <div class="rpg-speaker-name"><span>Dillon</span></div>
+                       <div class="rpg-dialog-line quiet">“${esc(m.nonFishermanLeadIn)}”</div>
+                     </div>`
+                  : ''
+              }
+              <div class="rpg-dialog-card" style="border-left-color:${accent}">
+                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)}</span></div>
+                <div class="rpg-dialog-line">“${esc(node.speech)}”</div>
+              </div>
+              <div class="rpg-dialog-card" style="border-left-color:#8a7f9e;margin-top:8px">
+                <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (quietly)</span></div>
+                <div class="rpg-dialog-line quiet">${esc(node.dillonAside)}</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px">
+                ${node.choices
+                  .map(
+                    (ch, idx) =>
+                      `<button class="riddle-choice" style="margin-top:0;border-color:${accent}88" data-action="non-fisherman-choice" data-node="${esc(ch.nextNodeId)}" data-cidx="${idx}">💬 ${esc(ch.label)}</button>`
+                  )
+                  .join('')}
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-top:10px">
+                <button class="btn-secondary" data-action="close-modal">Step Quietly Off the Pier</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
     const secretQuest = getSecretQuestByGiverNpcId(w.id);
     const secretStatus = secretQuest ? this.store.getSecretQuestStatus(secretQuest.id) : null;
     const whisper = getOccasionalCrowleyWhisper(w.id, this.crowleyWhisperEncounters);
     const discLabel =
-      w.discipline === 'hypnotist'
-        ? 'Nocturnal Hypnotist & Magnetist'
-        : w.discipline === 'psychologist'
-          ? 'Street-Corner Psychologist'
-          : 'Wandering Philosopher';
+      w.discipline === 'musician'
+        ? 'Nocturnal Toronno Musician'
+        : w.discipline === 'hypnotist'
+          ? 'Nocturnal Hypnotist & Magnetist'
+          : w.discipline === 'psychologist'
+            ? 'Street-Corner Psychologist'
+            : 'Wandering Philosopher';
     const dStep = m.dialogStep ?? 0;
 
     let bodyHtml = '';
@@ -4215,7 +4667,7 @@ export class GameUI {
               <button class="btn-primary" style="border-color:${esc(secretQuest.accentColor)}" data-action="secret-complete" data-secret="${esc(secretQuest.id)}">✦ ${esc(secretQuest.completionButtonLabel)}</button>
               ${
                 secretQuest.worldEntity && !(this.store.state.metSecretEntityIds ?? []).includes(secretQuest.worldEntity.id)
-                  ? `<button class="btn-secondary" data-action="walk-secret-active" data-secret="${esc(secretQuest.id)}">🧭 Walk to ${esc(secretQuest.worldEntity.name)}</button>`
+                  ? `<button class="btn-secondary" data-action="walk-secret-active" data-secret="${esc(secretQuest.id)}">🧭 Point Way to ${esc(secretQuest.worldEntity.name)}</button>`
                   : ''
               }
               <button class="btn-secondary" data-action="wanderer-stage" data-stage="greeting">← Back</button>
@@ -5134,7 +5586,7 @@ export class GameUI {
                   ? `<button class="btn-secondary" data-action="pin-building-on-map" data-building="${esc(nextMajor.quest.locationId)}">📍 Show Building on Map</button>`
                   : ''
               }
-              <button class="btn-secondary" data-action="fast-travel-active">⚡ Walk Directly Here</button>
+              <button class="btn-secondary" data-action="fast-travel-active">🧭 Point Way</button>
             </div>
           </div>
         `
@@ -5248,7 +5700,7 @@ export class GameUI {
                     ${
                       st === 'active'
                         ? `<button class="${isTracked ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.76rem;padding:4px 10px" data-action="track-secret-quest" data-secret="${esc(sq.id)}">${isTracked ? '★ Tracking' : '🧭 Track'}</button>
-                           <button class="btn-secondary" style="font-size:0.76rem;padding:4px 10px" data-action="walk-secret-active" data-secret="${esc(sq.id)}">⚡ Walk</button>`
+                           <button class="btn-secondary" style="font-size:0.8rem;padding:4px 10px" data-action="walk-secret-active" data-secret="${esc(sq.id)}">🧭 Point Way</button>`
                         : `<span style="color:#7be396;font-size:0.82rem">📖 ${esc(sq.rewardBook.title)}</span>`
                     }
                   </div>
@@ -5268,6 +5720,29 @@ export class GameUI {
             .join('')}
         </div>
       `;
+    } else if (m.tab === 'musings') {
+      const musings = [...(s.musingLog ?? [])].reverse();
+      tabBody =
+        musings.length === 0
+          ? `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">No walking musings recorded yet. Wander the streets of Toronno or click crows, cats, and mice to hear Dillon's passing thoughts.</div>`
+          : `
+            <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:8px">Every passing thought, crow whisper, bookstore sigh, and late-night observation is saved here (${musings.length} recorded).</div>
+            <div style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;padding-right:4px">
+              ${musings
+                .map(
+                  (entry) => `
+                    <div class="item-card" style="border-left:3px solid rgba(232,189,104,0.62)">
+                      <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.8rem;color:var(--gold-soft);margin-bottom:4px">
+                        <span>📍 ${esc(entry.district)}</span>
+                        <span>${esc(entry.at)}</span>
+                      </div>
+                      <div style="font-family:var(--font-serif);font-style:italic;font-size:0.98rem;line-height:1.52;color:#f8e8c8">${esc(entry.text)}</div>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          `;
     } else {
       const remainingMiracles = BUILDINGS.filter((b) => !s.miraclesPerformed.includes(b.id));
       tabBody = `
@@ -5322,6 +5797,7 @@ export class GameUI {
               <button class="tab-btn ${m.tab === 'side' ? 'active' : ''}" data-action="quest-log-tab" data-tab="side">◈ Side Quests (${minorCount}/56)</button>
               <button class="tab-btn ${m.tab === 'secret' ? 'active' : ''}" data-action="quest-log-tab" data-tab="secret">🔮 Whispers${(s.startedSecretQuestIds ?? []).length > 0 ? ` (${(s.startedSecretQuestIds ?? []).length})` : ''}</button>
               <button class="tab-btn ${m.tab === 'activities' ? 'active' : ''}" data-action="quest-log-tab" data-tab="activities">🍗 Errands &amp; Sanctuaries</button>
+              <button class="tab-btn ${m.tab === 'musings' ? 'active' : ''}" data-action="quest-log-tab" data-tab="musings">💭 Musings (${(s.musingLog ?? []).length})</button>
             </div>
             ${tabBody}
           </div>
@@ -6313,6 +6789,7 @@ export class GameUI {
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         const act = el.dataset.action!;
+        this.playClickForAction(act);
         this.handleAction(act, el);
       });
     });
@@ -6493,8 +6970,25 @@ export class GameUI {
       }
       this.modal = opening ? { kind: 'quest_log', tab: 'main', sideFilter: 'ready', hintStep: 0 } : null;
       this.render();
+    } else if (action === 'open-musings') {
+      this.stopThelemaLiveTimer();
+      this.sound.playUiOpen?.('quests');
+      this.modal = { kind: 'quest_log', tab: 'musings', sideFilter: 'ready', hintStep: 0 };
+      this.render();
+    } else if (action === 'non-fisherman-choice' && this.modal?.kind === 'wanderer') {
+      const curNodeId =
+        this.modal.nonFishermanNodeId && NON_FISHERMAN_NODES[this.modal.nonFishermanNodeId]
+          ? this.modal.nonFishermanNodeId
+          : NON_FISHERMAN_START_NODE;
+      const curNode = NON_FISHERMAN_NODES[curNodeId];
+      const cidx = Number(el.dataset.cidx ?? '0');
+      const choice = curNode?.choices[cidx];
+      const nextId = el.dataset.node || choice?.nextNodeId || NON_FISHERMAN_START_NODE;
+      this.modal.nonFishermanNodeId = NON_FISHERMAN_NODES[nextId] ? nextId : NON_FISHERMAN_START_NODE;
+      this.modal.nonFishermanLeadIn = choice?.dillonLeadIn ?? null;
+      this.render();
     } else if (action === 'quest-log-tab' && this.modal?.kind === 'quest_log') {
-      this.modal.tab = (el.dataset.tab as 'main' | 'side' | 'secret' | 'activities') ?? 'main';
+      this.modal.tab = (el.dataset.tab as 'main' | 'side' | 'secret' | 'activities' | 'musings') ?? 'main';
       this.modal.hintStep = 0;
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.72 });
       this.render();
@@ -7771,11 +8265,40 @@ export class GameUI {
       this.sound.playBeerClink();
       this.modal.beerMsg = res.message;
       this.render();
+    } else if (action === 'open-thelemapedia') {
+      this.openThelemapedia();
+    } else if (action === 'thelema-inworld-interject') {
+      const preach = DILLON_THELEMA_PREACHING[this.dillonThelemaCursor % DILLON_THELEMA_PREACHING.length];
+      this.dillonThelemaCursor++;
+      const sim = this.getThelemaSim();
+      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : Date.now() * 0.001;
+      sim.triggerDillonInterjection(preach.dillonPreach, nowSec);
+      this.sound.playBeerClink();
+      this.pushToast('🗣️ Dillon Speaks Up', preach.dillonSigh, 'info');
+      this.render();
+    } else if (action === 'thelema-inworld-beer') {
+      const res = this.store.drinkThelemaBeer();
+      this.sound.playBeerClink();
+      this.pushToast('🍺 Toronno Lager', res.message, 'gold');
+      this.render();
     } else if (action === 'guide-thelema') {
       const spot = this.scene.getActiveThelemaSpot();
       if (spot) {
-        this.scene.teleportExterior(spot.x, spot.z + 5);
-        this.openThelemaGathering();
+        this.modal = null;
+        this.phoneOpen = false;
+        this.scene.pointWayTo?.(spot.x, spot.z, 'Lantern-Lit Door', 0xf5c542);
+        const bearing = this.formatCompassBearing(
+          this.store.state.playerX,
+          this.store.state.playerZ,
+          spot.x,
+          spot.z
+        );
+        this.pushToast(
+          '🧭 Wayfinder Set: Lantern-Lit Door',
+          `Follow the golden arrow ${bearing} toward ${spot.name} and step inside.`,
+          'gold'
+        );
+        this.render();
       }
     } else if (action === 'spawn-thelema-now') {
       const spot = this.scene.triggerThelemaGatheringNow();
@@ -7999,11 +8522,24 @@ export class GameUI {
           ? (this.store.state.metSecretEntityIds ?? []).includes(sq.worldEntity.id)
           : true;
         this.modal = null;
-        if (sq.worldEntity && !interacted) {
-          this.scene.teleportExterior(sq.worldEntity.pos.x, sq.worldEntity.pos.z + 3.2);
-        } else {
-          this.scene.teleportExterior(sq.giverPos.x, sq.giverPos.z + 2.8);
-        }
+        this.phoneOpen = false;
+        const target = sq.worldEntity && !interacted ? sq.worldEntity.pos : sq.giverPos;
+        const label = sq.worldEntity && !interacted ? sq.worldEntity.name : sq.shortTitle;
+        const hex = Number.parseInt(sq.accentColor.replace('#', ''), 16) || 0xf4cc70;
+        this.scene.pointWayTo?.(target.x, target.z, label, hex);
+        const bearing = this.formatCompassBearing(
+          this.store.state.playerX,
+          this.store.state.playerZ,
+          target.x,
+          target.z
+        );
+        this.pushToast(
+          `🧭 Wayfinder Set: ${label}`,
+          this.store.state.currentBuildingId
+            ? `Step back onto the streets and follow the golden arrow (${bearing}).`
+            : `Follow the golden arrow at Dillon's feet (${bearing}).`,
+          'gold'
+        );
         this.render();
       }
     } else if (action === 'open-secret-log') {
@@ -8246,17 +8782,28 @@ export class GameUI {
 
   private travelToCardLocation(card: TarotCard): void {
     this.sound.playRitualHum();
+    this.store.discoverQuest(card.id);
+    let tx = card.quest.x;
+    let tz = card.quest.z;
+    let targetName = getDistrictAt(tx, tz).name;
     if (card.quest.locationType === 'building') {
       const b = getBuildingById(card.quest.locationId);
       if (b) {
         const door = getBuildingDoorPosition(b);
-        this.scene.teleportExterior(door.x, door.z);
-        this.scene.enterBuildingScene(b.id);
-        return;
+        tx = door.x;
+        tz = door.z;
+        targetName = b.name;
       }
     }
-    this.scene.teleportExterior(card.quest.x, card.quest.z + 3);
-    this.scene.playSpaceZoomIntro?.(210, 2.4);
+    this.scene.pointWayTo?.(tx, tz, targetName, 0xf4cc70);
+    const bearing = this.formatCompassBearing(this.store.state.playerX, this.store.state.playerZ, tx, tz);
+    this.pushToast(
+      `🧭 Wayfinder Set: ${targetName}`,
+      this.store.state.currentBuildingId
+        ? `Step outside and follow the golden arrow at Dillon's feet (${bearing}).`
+        : `Follow the golden arrow at Dillon's feet (${bearing}).`,
+      'gold'
+    );
   }
 }
 

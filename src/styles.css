@@ -20,6 +20,11 @@
   --font-display: 'Cinzel Decorative', 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
   --font-serif: 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
   --font-sans: 'Josefin Sans', 'Gill Sans', 'Trebuchet MS', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --text-xs: 0.82rem;
+  --text-sm: 0.88rem;
+  --text-md: 0.96rem;
+  --text-base: 1.04rem;
+  --text-lg: 1.16rem;
 }
 
 * {
@@ -535,9 +540,10 @@ body,
   transform: translateX(-50%);
   z-index: 24;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   max-width: calc(100vw - 24px);
   background: var(--bg-velvet);
   border: 1px solid var(--border-gold);
@@ -721,13 +727,24 @@ body,
 /* ===== DILLON'S SLOW-FADING INNER THOUGHTS ===== */
 .inner-thought-wrap {
   position: fixed;
-  bottom: 122px;
+  top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(640px, 88vw);
-  z-index: 24;
+  max-width: min(560px, calc(100vw - 560px));
+  min-width: min(300px, 84vw);
+  z-index: 26;
   pointer-events: none;
   text-align: center;
+}
+
+@media (max-width: 1120px) {
+  .inner-thought-wrap {
+    top: 10px;
+    left: auto;
+    right: 16px;
+    transform: none;
+    max-width: min(440px, 54vw);
+  }
 }
 
 /* Never allow ambient inner thoughts or bottom-left pickup banners to overlap open dialogs or the Phone! */
@@ -866,13 +883,44 @@ body.modal-overlay-open .pickup-stack {
 }
 
 .modal-body {
-  padding: 16px 18px;
+  padding: 16px 18px 22px;
   overflow-y: auto;
   scrollbar-gutter: stable;
   flex: 1;
   font-family: var(--font-serif);
-  font-size: 1.02rem;
+  font-size: var(--text-base);
   line-height: 1.64;
+}
+
+.dialogue-bubble {
+  background: linear-gradient(160deg, rgba(28, 20, 42, 0.92) 0%, rgba(15, 11, 24, 0.95) 100%);
+  border: 1px solid rgba(232, 189, 104, 0.28);
+  border-left: 3px solid var(--gold);
+  border-radius: 6px;
+  padding: 12px 15px;
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--text-main);
+}
+
+.thelema-inworld-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(760px, 94vw);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(16, 11, 24, 0.95);
+  border: 1px solid rgba(245, 197, 66, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
 }
 
 .modal-body p {
@@ -891,10 +939,11 @@ body.modal-overlay-open .pickup-stack {
 
 .tab-btn {
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
   padding: 7px 12px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(232, 189, 104, 0.28);
@@ -1637,8 +1686,8 @@ body.modal-overlay-open .pickup-stack {
 }
 
 .dialog-bottom-box {
-  width: min(760px, 95vw);
-  max-height: 44vh;
+  width: min(800px, 95vw);
+  max-height: min(56vh, 520px);
   display: flex;
   flex-direction: column;
   background: linear-gradient(165deg, rgba(20, 14, 30, 0.96) 0%, rgba(11, 8, 18, 0.98) 100%);
@@ -1649,11 +1698,11 @@ body.modal-overlay-open .pickup-stack {
 }
 
 .dialog-bottom-box .modal-header {
-  padding: 10px 16px;
+  padding: 12px 18px;
 }
 
 .dialog-bottom-box .modal-body {
-  padding: 12px 16px 14px;
+  padding: 14px 18px 22px;
   overflow-y: auto;
 }
 
@@ -2304,4 +2353,132 @@ body.modal-overlay-open .pickup-stack {
   gap: 5px;
   margin-top: 6px;
   padding-bottom: 3px;
+}
+
+/* Preload-gated Start button */
+.btn-primary:disabled {
+  opacity: 0.56;
+  cursor: wait;
+  filter: saturate(0.65);
+}
+
+/* NPC speech typewriter caret */
+.rpg-dialog-line.is-typing::after {
+  content: '▍';
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--gold);
+  opacity: 0.85;
+  animation: dialogCaretBlink 0.55s steps(2, start) infinite;
+}
+
+@keyframes dialogCaretBlink {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.15; }
+}
+
+/* Phone app realistic ~0.4s-0.5s staggered section reveal */
+.phone-loading-pulse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  background: rgba(232, 189, 104, 0.09);
+  border: 1px solid rgba(232, 189, 104, 0.22);
+  color: var(--gold-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  animation: phonePulseFadeOut 0.48s ease-out forwards;
+  overflow: hidden;
+}
+
+@keyframes phonePulseFadeOut {
+  0% { opacity: 0.95; max-height: 36px; margin-bottom: 6px; padding-top: 5px; padding-bottom: 5px; }
+  68% { opacity: 0.85; max-height: 36px; margin-bottom: 6px; padding-top: 5px; padding-bottom: 5px; }
+  100% { opacity: 0; max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
+}
+
+.phone-app-stagger > *:not(.phone-loading-pulse) {
+  opacity: 0;
+  transform: translateY(5px);
+  animation: phoneSectionReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(2) { animation-delay: 0.26s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(3) { animation-delay: 0.44s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(4) { animation-delay: 0.62s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(5) { animation-delay: 0.78s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(6) { animation-delay: 0.92s; }
+.phone-app-stagger > *:not(.phone-loading-pulse):nth-child(n+7) { animation-delay: 1.04s; }
+
+@keyframes phoneSectionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Smooth, organic, quick entrance animations for menus, dialogs, and phone (never abrupt!) */
+.modal-backdrop.is-entering {
+  animation: modalBackdropFadeIn 0.2s ease-out both;
+}
+
+.modal-backdrop.is-entering > .modal-box {
+  animation: modalPanelGlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dialog-bottom-backdrop.is-entering {
+  animation: modalBackdropFadeIn 0.18s ease-out both;
+}
+
+.dialog-bottom-backdrop.is-entering > .dialog-bottom-box {
+  animation: dialogCardRiseIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.phone-shell.is-entering {
+  animation: phoneLiftIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalBackdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPanelGlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dialogCardRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes phoneLiftIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }

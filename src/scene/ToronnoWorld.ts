@@ -4789,6 +4789,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.08;
+    ring.name = 'secret_aura_ring';
     seGroup.add(ring);
 
     let puckMesh: THREE.Mesh | undefined;
@@ -5889,7 +5890,29 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     setVisibleSecretEntities(visibleIds: Set<string>) {
       for (let i = 0; i < secretEntityNodes.length; i++) {
         const node = secretEntityNodes[i];
-        node.mesh.visible = visibleIds.has(node.spec.id);
+        const ring = node.mesh.getObjectByName('secret_aura_ring');
+        if (node.spec.id === 'secret_drake') {
+          const questActive = visibleIds.has(node.spec.id);
+          node.mesh.visible = true;
+          if (questActive) {
+            node.mesh.userData.perchedOnRim = false;
+            node.mesh.position.set(node.spec.pos.x, 0, node.spec.pos.z);
+            node.mesh.scale.setScalar(1.0);
+            node.mesh.rotation.y = 0;
+            if (ring) ring.visible = true;
+          } else {
+            // Perched atop The Citadel observation pod rim (homage to Views), looking over downtown Toronno!
+            node.mesh.userData.perchedOnRim = true;
+            node.mesh.position.set(citadelX, 51.65, citadelZ - 5.55);
+            node.mesh.scale.setScalar(1.5);
+            node.mesh.rotation.y = Math.PI;
+            if (ring) ring.visible = false;
+          }
+        } else {
+          node.mesh.userData.perchedOnRim = false;
+          node.mesh.visible = visibleIds.has(node.spec.id);
+          if (ring) ring.visible = node.mesh.visible;
+        }
       }
     },
     setThelemaGathering(x: number, z: number, visible: boolean, doorSide: BuildingSpec['doorSide'] = 'south') {
