@@ -121,6 +121,7 @@ export interface ToronnoWorldHandle {
     active: boolean
   ) => void;
   triggerFootstepRipple: (x: number, z: number) => void;
+  warmupArea: (x: number, z: number, radius?: number) => void;
   update: (dt: number, time: number, playerX: number, playerZ: number, camZoom?: number) => void;
 }
 
@@ -6091,6 +6092,110 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       (liquidMaterial.uniforms.uRipplePos.value as THREE.Vector2).set(x, z);
       rippleAge = 0;
     },
+    warmupArea(cx: number, cz: number, radius = 165) {
+      const rSq = radius * radius;
+      const decorSq = Math.min(rSq, Math.max(perfDecorCullDist, 125) ** 2);
+      for (let i = 0; i < heroDecorNodes.length; i++) {
+        const node = heroDecorNodes[i];
+        const dx = node.x - cx;
+        const dz = node.z - cz;
+        node.group.visible = dx * dx + dz * dz <= decorSq;
+      }
+      for (let i = 0; i < lazyDecorNodes.length; i++) {
+        const node = lazyDecorNodes[i];
+        const dx = node.x - cx;
+        const dz = node.z - cz;
+        const dSq = dx * dx + dz * dz;
+        const inSight = dSq <= decorSq;
+        node.group.visible = inSight;
+        if (!node.loaded && inSight) {
+          node.loaded = true;
+          void tryAttachGlbModel(node.slot, node.group, {
+            targetHeight: node.targetHeight,
+            maxExtent: node.maxExtent,
+            hideFallbackChildren: true
+          }).then(() => {
+            node.group.updateMatrixWorld(true);
+          });
+        }
+      }
+      for (let i = 0; i < extraHouseNodes.length; i++) {
+        const node = extraHouseNodes[i];
+        const dx = node.x - cx;
+        const dz = node.z - cz;
+        const dSq = dx * dx + dz * dz;
+        const inSight = !perfCullExtraHouses || dSq <= rSq;
+        node.group.visible = inSight;
+        node.portal.visible = dSq <= rSq;
+        if (!node.loaded && dSq <= rSq) {
+          node.loaded = true;
+          void tryAttachGlbModel(node.slot, node.shell, {
+            targetHeight: node.targetHeight,
+            maxExtent: node.maxExtent,
+            hideFallbackChildren: true
+          }).then((attached) => {
+            if (!attached) {
+              const fallback = new THREE.Mesh(sharedHouseFallbackGeo, heritageBrickMat);
+              fallback.scale.set(node.width * 0.72, node.height * 0.72, node.depth * 0.72);
+              fallback.position.y = node.height * 0.36;
+              node.shell.add(fallback);
+            }
+            node.group.updateMatrixWorld(true);
+          });
+        }
+      }
+      for (let i = 0; i < lazyShopNodes.length; i++) {
+        const node = lazyShopNodes[i];
+        if (node.loaded) continue;
+        const dx = node.x - cx;
+        const dz = node.z - cz;
+        if (dx * dx + dz * dz <= rSq) {
+          node.loaded = true;
+          attachShopGlb(
+            node.root,
+            node.visual,
+            node.slot,
+            node.targetHeight,
+            node.maxExtent,
+            node.collider,
+            node.maxHalfW,
+            node.maxHalfD
+          );
+        }
+      }
+      for (let i = 0; i < outerDistrictGlbNodes.length; i++) {
+        const node = outerDistrictGlbNodes[i];
+        const dx = node.x - cx;
+        const dz = node.z - cz;
+        const dSq = dx * dx + dz * dz;
+        const inSight = dSq <= rSq;
+        node.group.visible = inSight;
+        if (!node.loaded && inSight) {
+          node.loaded = true;
+          void tryAttachGlbModel(node.slot, node.group, {
+            targetHeight: node.targetHeight,
+            maxExtent: node.maxExtent,
+            hideFallbackChildren: true
+          }).then((attached) => {
+            if (!attached) return;
+            node.group.updateMatrixWorld(true);
+            const glbChild = node.group.children.find((c) => c.userData.__isGlbModel);
+            if (!glbChild) return;
+            const realBox = new THREE.Box3().setFromObject(glbChild);
+            if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
+            const bx = (realBox.min.x + realBox.max.x) * 0.5;
+            const bz = (realBox.min.z + realBox.max.z) * 0.5;
+            const halfW = Math.min(5.2, (realBox.max.x - realBox.min.x) * 0.46);
+            const halfD = Math.min(5.2, (realBox.max.z - realBox.min.z) * 0.46);
+            node.collider.minX = bx - halfW;
+            node.collider.maxX = bx + halfW;
+            node.collider.minZ = bz - halfD;
+            node.collider.maxZ = bz + halfD;
+          });
+        }
+      }
+      lastDecorCullX = Number.NaN;
+    },
     update(dt: number, time: number, playerX: number, playerZ: number, camZoom = 35) {
       // Smoothly animate translucent ghost-fade opacity on any blocking instanced buildings
       let restoredAnyInst = false;
@@ -6241,10 +6346,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           }
 
           // Stream & distance-cull outer-district custom GLB buildings beyond `perfHouseCullDist`
-          // Pace streaming to max 2 new GLB loads per cull tick so walking into a new block never hitches!
+          // Pace streaming cleanly (up to 6/tick) and re-poll automatically until all in-range buildings are attached!
           const outerVisCullSq = houseVisCullSq;
           const outerLoadSq = houseLoadSq;
           let outerLoadsThisTick = 0;
+          let hasMoreOuterLoads = false;
           for (let i = 0; i < outerDistrictGlbNodes.length; i++) {
             const node = outerDistrictGlbNodes[i];
             const dx = node.x - playerX;
@@ -6252,7 +6358,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             const distSq = dx * dx + dz * dz;
             const inSight = distSq <= outerVisCullSq;
             node.group.visible = inSight;
-            if (!node.loaded && distSq <= outerLoadSq && outerLoadsThisTick < 2) {
+            if (!node.loaded && distSq <= outerLoadSq) {
+              if (outerLoadsThisTick >= 6) {
+                hasMoreOuterLoads = true;
+                continue;
+              }
               node.loaded = true;
               outerLoadsThisTick++;
               void tryAttachGlbModel(node.slot, node.group, {
@@ -6276,6 +6386,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
                 node.collider.maxZ = cz + halfD;
               });
             }
+          }
+          if (hasMoreOuterLoads) {
+            lastDecorCullX = Number.NaN;
           }
         }
       }

@@ -164,6 +164,7 @@ function bootstrap(): void {
       ui?.setPreloadProgress(loaded, total, loaded >= total);
     }, 24000).then(({ loaded, total }) => {
       ui?.setPreloadProgress(loaded, total, true);
+      scene.warmupStartingArea?.();
     });
 
     (

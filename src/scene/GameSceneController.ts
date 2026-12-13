@@ -716,6 +716,8 @@ export class GameSceneController {
     // Snap camera immediately on frame 0 so it NEVER sweeps or jumps on startup!
     this.snapCameraToPlayer();
     this.refreshCanvasRect();
+    // Eagerly attach & warm up ALL starter-area houses, shops, landmarks & props (zero pop-in on start!)
+    this.world.warmupArea(PLAYER_START_POS.x, PLAYER_START_POS.z, 165);
 
     // Asynchronously precompile active WebGL shaders to eliminate mid-walk compilation stutter
     const asyncCompiler = (
@@ -781,6 +783,10 @@ export class GameSceneController {
     if (dp) return { x: dp.doorX, z: dp.doorZ };
     const b = getBuildingById(buildingId);
     return b ? getBuildingDoorPosition(b) : null;
+  }
+
+  public warmupStartingArea(): void {
+    this.world.warmupArea(PLAYER_START_POS.x, PLAYER_START_POS.z, 165);
   }
 
   public getFps(): number {
@@ -2616,6 +2622,7 @@ export class GameSceneController {
     if (!this.currentInterior) {
       const sightlineActive = !this.spaceZoomActive && !this.idleOrbitActive && this.camZoom < 62;
       const slMoved =
+        Number.isNaN(this.lastSightlineX) ||
         sightlineActive !== this.lastSightlineActive ||
         Math.abs(px - this.lastSightlineX) > 0.03 ||
         Math.abs(pz - this.lastSightlineZ) > 0.03 ||
@@ -2637,13 +2644,18 @@ export class GameSceneController {
         );
       }
       this.occluderCheckAccum += dt;
-      const occInterval = this.lowPerfMode ? 0.14 : 0.08;
+      const occInterval = this.lowPerfMode ? 0.12 : 0.06;
       if (this.occluderCheckAccum >= occInterval) {
         const dpX = px - this.lastOccPlayerX;
         const dpZ = pz - this.lastOccPlayerZ;
         const dcX = this.camera.position.x - this.lastOccCamX;
         const dcZ = this.camera.position.z - this.lastOccCamZ;
-        if (dpX * dpX + dpZ * dpZ > 0.01 || dcX * dcX + dcZ * dcZ > 0.01) {
+        if (
+          Number.isNaN(this.lastOccPlayerX) ||
+          Number.isNaN(this.lastOccCamX) ||
+          dpX * dpX + dpZ * dpZ > 0.005 ||
+          dcX * dcX + dcZ * dcZ > 0.005
+        ) {
           this.occluderCheckAccum = 0;
           this.updateBuildingOccluders(px, pz);
         } else {
@@ -2733,7 +2745,11 @@ export class GameSceneController {
     if (this.nearbyPromptAccum >= 0.1) {
       const dxP = px - this.lastPromptX;
       const dzP = pz - this.lastPromptZ;
-      if (dxP * dxP + dzP * dzP > 0.0625 || this.nearbyPromptAccum >= 0.35) {
+      if (
+        Number.isNaN(this.lastPromptX) ||
+        dxP * dxP + dzP * dzP > 0.0625 ||
+        this.nearbyPromptAccum >= 0.35
+      ) {
         this.nearbyPromptAccum = 0;
         this.updateNearbyPrompt(px, pz);
       }
@@ -2752,6 +2768,7 @@ export class GameSceneController {
       const playerMoveSq =
         (px - this.lastOverlayPlayerX) ** 2 + (pz - this.lastOverlayPlayerZ) ** 2;
       const isSceneActive =
+        Number.isNaN(this.lastOverlayCamX) ||
         isMoving ||
         this.spaceZoomActive ||
         this.idleOrbitActive ||
