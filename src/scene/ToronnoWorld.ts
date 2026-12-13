@@ -162,8 +162,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const doorPortals: { building: BuildingSpec; mesh: THREE.Group; doorX: number; doorZ: number }[] = [];
   let activeBeaconBuildingId: string | null = null;
 
-  // Zero-discard instanced building sightline cutaway registry (100% hardware Early-Z safe on Chrome/Firefox/Safari!)
-  const cutawayInstances: {
+  // Zero-discard instanced building translucent ghost-fade pool (100% hardware Early-Z safe on Chrome/Firefox/Safari!)
+  // When an instanced city block or monolith skyscraper blocks Dillon, its opaque instance swaps cleanly into
+  // a pooled translucent ghost mesh that smoothly fades to opacity 0.24 instead of vanishing or collapsing!
+  interface CutawayInstanceRec {
     inst: THREE.InstancedMesh;
     index: number;
     x: number;
@@ -172,7 +174,34 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     h: number;
     d: number;
     cut: boolean;
+    ghostSlot: number;
+  }
+  const cutawayInstances: CutawayInstanceRec[] = [];
+  const GHOST_POOL_SIZE = 8;
+  const ghostUnitGeo = new THREE.BoxGeometry(1, 1, 1);
+  const ghostPool: {
+    mesh: THREE.Mesh;
+    mat: THREE.MeshLambertMaterial;
+    owner: CutawayInstanceRec | null;
+    targetOpacity: number;
+    currentOpacity: number;
   }[] = [];
+  for (let i = 0; i < GHOST_POOL_SIZE; i++) {
+    const mat = new THREE.MeshLambertMaterial({
+      color: 0x262234,
+      transparent: true,
+      opacity: 1,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+    const mesh = new THREE.Mesh(ghostUnitGeo, mat);
+    mesh.visible = false;
+    mesh.renderOrder = 2;
+    mesh.userData.noBatch = true;
+    group.add(mesh);
+    ghostPool.push({ mesh, mat, owner: null, targetOpacity: 1, currentOpacity: 1 });
+  }
+  const ghostColorTmp = new THREE.Color();
   const cutawayDummy = new THREE.Object3D();
   const cutawayRay = new THREE.Ray();
   const cutawayBox = new THREE.Box3();
@@ -1376,7 +1405,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       w: lm.width,
       h: lm.height,
       d: lm.depth,
-      cut: false
+      cut: false,
+      ghostSlot: -1
     });
 
     const crownH = lm.style === 'stepped_spire' ? 11 : lm.style === 'diamond_tower' ? 8.5 : 7;
@@ -3020,7 +3050,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
       inst.setColorAt(i, blockTintColor.setHex(b.colorHex));
-      cutawayInstances.push({ inst, index: i, x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, cut: false });
+      cutawayInstances.push({ inst, index: i, x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, cut: false, ghostSlot: -1 });
     });
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
@@ -5619,7 +5649,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ...doorPortals.map((d) => d.mesh),
     ...bookstoreNodes.map((b) => b.mesh),
     ...produceNodes.map((p) => p.mesh),
-    ...signpostNodes.map((s) => s.mesh)
+    ...signpostNodes.map((s) => s.mesh),
+    ...ghostPool.map((g) => g.mesh)
   ]);
   if (citadelSpireMesh) protectedDynamicObjects.add(citadelSpireMesh);
   if (citadelPodMesh) protectedDynamicObjects.add(citadelPodMesh);
@@ -6001,13 +6032,55 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
         if (shouldCut !== c.cut) {
           c.cut = shouldCut;
-          const curH = shouldCut ? Math.min(1.35, c.h) : c.h;
-          cutawayDummy.position.set(c.x, curH * 0.5, c.z);
-          cutawayDummy.rotation.set(0, 0, 0);
-          cutawayDummy.scale.set(c.w, curH, c.d);
-          cutawayDummy.updateMatrix();
-          c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
-          dirtyCutawayInsts.add(c.inst);
+          if (shouldCut) {
+            // Acquire a pooled translucent ghost mesh matching this building's exact footprint, texture & color
+            let slotIdx = c.ghostSlot;
+            if (slotIdx < 0) {
+              slotIdx = ghostPool.findIndex((g) => g.owner === null);
+            }
+            if (slotIdx >= 0) {
+              const slot = ghostPool[slotIdx];
+              const srcMat = (Array.isArray(c.inst.material) ? c.inst.material[0] : c.inst.material) as
+                | THREE.MeshStandardMaterial
+                | THREE.MeshLambertMaterial;
+              slot.mat.map = srcMat?.map ?? null;
+              slot.mat.emissiveMap = srcMat?.emissiveMap ?? null;
+              if (srcMat?.emissive) slot.mat.emissive.copy(srcMat.emissive);
+              else slot.mat.emissive.setHex(0x000000);
+              slot.mat.emissiveIntensity = srcMat?.emissiveIntensity ?? 1;
+              if (c.inst.instanceColor) {
+                c.inst.getColorAt(c.index, ghostColorTmp);
+                slot.mat.color.copy(ghostColorTmp);
+                if (srcMat?.color) slot.mat.color.multiply(srcMat.color);
+              } else if (srcMat?.color) {
+                slot.mat.color.copy(srcMat.color);
+              } else {
+                slot.mat.color.setHex(0x282438);
+              }
+              slot.mat.needsUpdate = true;
+              slot.mesh.position.set(c.x, c.h * 0.5, c.z);
+              slot.mesh.scale.set(c.w, c.h, c.d);
+              slot.mesh.visible = true;
+              if (slot.owner !== c) {
+                slot.currentOpacity = 0.92;
+                slot.mat.opacity = 0.92;
+              }
+              slot.targetOpacity = 0.24;
+              slot.owner = c;
+              c.ghostSlot = slotIdx;
+
+              // Hide ONLY the opaque instance while the translucent ghost mesh stands in its place!
+              cutawayDummy.position.set(c.x, -50, c.z);
+              cutawayDummy.rotation.set(0, 0, 0);
+              cutawayDummy.scale.set(0.0001, 0.0001, 0.0001);
+              cutawayDummy.updateMatrix();
+              c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
+              dirtyCutawayInsts.add(c.inst);
+            }
+          } else if (c.ghostSlot >= 0) {
+            // Smoothly fade the translucent ghost back up to opaque 1.0 before handing back to the InstancedMesh!
+            ghostPool[c.ghostSlot].targetOpacity = 1.0;
+          }
         }
       }
       dirtyCutawayInsts.forEach((im) => {
@@ -6019,6 +6092,34 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       rippleAge = 0;
     },
     update(dt: number, time: number, playerX: number, playerZ: number, camZoom = 35) {
+      // Smoothly animate translucent ghost-fade opacity on any blocking instanced buildings
+      let restoredAnyInst = false;
+      for (let i = 0; i < ghostPool.length; i++) {
+        const slot = ghostPool[i];
+        if (!slot.owner) continue;
+        const ease = 1 - Math.exp(-dt * 12);
+        slot.currentOpacity = THREE.MathUtils.lerp(slot.currentOpacity, slot.targetOpacity, ease);
+        slot.mat.opacity = slot.currentOpacity;
+        if (slot.targetOpacity >= 0.99 && slot.currentOpacity >= 0.96) {
+          const c = slot.owner;
+          cutawayDummy.position.set(c.x, c.h * 0.5, c.z);
+          cutawayDummy.rotation.set(0, 0, 0);
+          cutawayDummy.scale.set(c.w, c.h, c.d);
+          cutawayDummy.updateMatrix();
+          c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
+          dirtyCutawayInsts.add(c.inst);
+          restoredAnyInst = true;
+          c.ghostSlot = -1;
+          slot.owner = null;
+          slot.mesh.visible = false;
+        }
+      }
+      if (restoredAnyInst) {
+        dirtyCutawayInsts.forEach((im) => {
+          im.instanceMatrix.needsUpdate = true;
+        });
+        dirtyCutawayInsts.clear();
+      }
       liquidMaterial.uniforms.uTime.value = time;
       (liquidMaterial.uniforms.uPlayerPos.value as THREE.Vector2).set(playerX, playerZ);
       rippleAge = Math.min(10, rippleAge + dt);
