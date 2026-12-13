@@ -1814,7 +1814,6 @@ export class GameUI {
       { id: 'finstergram', label: 'FinsterGram', icon: '🐈‍⬛', bg: 'linear-gradient(135deg,#2a1236,#9c2758)', badge: (s.spottedCats ?? []).length > 0 ? `${(s.spottedCats ?? []).length}` : undefined },
       { id: 'y_app', label: 'Y', icon: '𝐘', bg: 'linear-gradient(135deg,#191922,#050508)' },
       { id: 'tarot_pull', label: '3-Card Pull', icon: '🃏', bg: 'linear-gradient(135deg,#8f5b1e,#42260c)' },
-      { id: 'am_radio', label: 'AM 930', icon: '📻', bg: s.pirateRadioOn ? 'linear-gradient(135deg,#2d7a58,#143d2b)' : 'linear-gradient(135deg,#383a47,#1a1b24)' },
       { id: 'geomancer', label: 'GeoMancer', icon: '⁘', bg: 'linear-gradient(135deg,#d69b3a,#7d4e16)' },
       { id: 'astralu', label: 'AstralUber', icon: '☿', bg: 'linear-gradient(135deg,#2e75b5,#183f6b)' },
       { id: 'mesmer', label: 'MesmerMeter', icon: '🧲', bg: 'linear-gradient(135deg,#cc3b4d,#731926)' },

@@ -32,7 +32,7 @@ Open `http://localhost:5173/` in Chrome, Firefox, or Safari.
 - **Phone (`📱`)**:
   - **Phone (`📞`)**: Two contacts only: **Professor Mark S. Com-Pleted** (gives clear next-step hints with synthesized academic gibberish audio) and **The Immaculate Lady ❤️** (Dillon hesitates with rotating excuses).
   - **Disbar (`💬`)**: Live simulated typing chat with `@coalbucket`, lore debates, and city channels.
-  - **Rabbit, FinsterGram, Y, 3-Card Pull, AM 930, GeoMancer, AstralUber, MesmerMeter, SweatShift, Liber Notes, Thelemapedia**.
+  - **Rabbit, FinsterGram, Y, 3-Card Pull, GeoMancer, AstralUber, MesmerMeter, SweatShift, Liber Notes, Thelemapedia**.
 - **Grimoire (`🃏`)**: Progressive Tarot deck & Liber 777 Tree of Qabalah viewer.
 - **Settings (`⚙️`)**: Audio levels, Low Performance Mode, Texture/Detail tiers, Three.js Browser Engine Profile (`Auto`, `Chrome`, `Firefox`, `Safari`, `Electron`), and **Remove chicken references** (replaces chicken/poultry references with tofu across all UI text).
 - **Debug (`🛠️ DEBUG`)**: Live performance stats, audio/media player, quest & secret-quest jump tools, dialog viewer, weather controls, and ending triggers.

@@ -330,7 +330,7 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(root.querySelector('[data-action="step-off-streetcar"]')).toBeNull();
   });
 
-  it('exercises Midnight 3-Card Tarot Pull and Pirate AM 930 Radio phone apps', () => {
+  it('exercises Midnight 3-Card Tarot Pull and 2-contact Phone Hint app (with clean 12-icon grid)', () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
 
@@ -339,8 +339,12 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     store.state.totalStepsInBlood = 36;
     new GameUI(root, store, createMockScene(), createMockSound());
 
-    // Open Phone -> Midnight 3-Card Pull
+    // Open Phone -> Verify exact 12-icon grid (no AM 930 radio icon)
     root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')!.click();
+    expect(root.querySelectorAll('.phone-app-icon-btn').length).toBe(12);
+    expect(root.querySelector('[data-action="phone-app"][data-app="am_radio"]')).toBeNull();
+
+    // Midnight 3-Card Pull
     root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="tarot_pull"]')!.click();
 
     const beforePullText = root.querySelector('.phone-screen')!.textContent!;
@@ -353,21 +357,24 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     const afterPullText = root.querySelector('.phone-screen')!.textContent!;
     expect(afterPullText).not.toBe(beforePullText);
 
-    // Home -> Pirate AM 930 Radio
+    // Home -> Phone Call Hint App (exactly 2 contacts: Professor Mark S. Com-Pleted & The Immaculate Lady)
     root.querySelector<HTMLButtonElement>('[data-action="phone-home"]')!.click();
-    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="am_radio"]')!.click();
-    expect(store.state.pirateRadioOn).toBe(false);
-    expect(root.querySelector('.phone-screen')!.textContent).toContain('930 kHz AM');
-    expect(root.querySelector('.phone-screen')!.textContent).toContain('Tune In to AM 930');
-    expect(root.querySelector('.phone-screen')!.textContent).toContain(PIRATE_RADIO_BULLETINS[0].text);
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="phone_call"]')!.click();
+    const contactsText = root.querySelector('.phone-screen')!.textContent!;
+    expect(contactsText).toContain('Professor Mark S. Com-Pleted');
+    expect(contactsText).toContain('The Immaculate Lady');
 
-    // Tune in & cycle bulletin
-    root.querySelector<HTMLButtonElement>('[data-action="toggle-pirate-radio"]')!.click();
-    expect(store.state.pirateRadioOn).toBe(true);
-    expect(root.querySelector('.phone-screen')!.textContent).toContain('Mute AM 930');
+    // Call Professor for clear next-step hint
+    root.querySelector<HTMLButtonElement>('[data-action="call-professor"]')!.click();
+    expect(root.querySelector('.phone-screen')!.textContent).toContain('Next Main Step');
 
-    root.querySelector<HTMLButtonElement>('[data-action="next-pirate-bulletin"]')!.click();
-    expect(root.querySelector('.phone-screen')!.textContent).toContain(PIRATE_RADIO_BULLETINS[1].text);
+    // Back to Contacts -> Try calling The Immaculate Lady (Dillon hesitates without dialing)
+    root.querySelector<HTMLButtonElement>('[data-action="phone-call-back"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="call-immaculate-lady"]')!.click();
+    const firstExcuse = root.querySelector('.phone-screen')!.textContent!;
+    expect(firstExcuse).toContain('Dillon hesitates');
+    root.querySelector<HTMLButtonElement>('[data-action="call-immaculate-lady"]')!.click();
+    expect(root.querySelector('.phone-screen')!.textContent).not.toBe(firstExcuse);
   });
 
   it('exercises DEBUG modal tabs (Thelema lodge, Dillon bookstore, weather cycling, hungry mood) and verifies organicNourishment walk speed & produce restoration', () => {
