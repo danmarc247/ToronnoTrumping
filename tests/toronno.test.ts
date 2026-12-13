@@ -253,7 +253,7 @@ describe('Full End-to-End 78-Card Game Progression & Milestones', () => {
     const sellRes = store.sellPoultryForCash(1);
     expect(sellRes.ok).toBe(true);
     expect(sellRes.earned).toBe(14);
-    expect(store.state.dollars).toBe(14);
+    expect(store.state.dollars).toBe(56);
     expect(store.state.chickenCount).toBe(2);
 
     // Give Dillon additional chicken offerings via sweatshop laments and barter at an altar shop

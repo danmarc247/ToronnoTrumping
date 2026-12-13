@@ -241,11 +241,14 @@ describe('CrowleyFloorSigils — 12 Authentic Crowley & Hermetic Floor Diagrams'
     expect(rubyJoined).toContain('ΒΑΒΑΛΟΝ');
     expect(rubyJoined).toContain('ΑΠΟ·ΠΑΝΤΟΣ·ΚΑΚΟΔΑΙΜΟΝΟΣ');
 
-    // 6. Triangle of Art (Goetia / 10th Aethyr ZAX)
+    // 6. Triangle of Art (Goetia / 10th Aethyr ZAX): TETRAGRAMMATON / ANAPHAXETON / PRIMEUMATON + MI-CHA-EL vertex circles
     const triTexts = captureTexts('triangle_of_art');
-    expect(triTexts.some((t) => t.replace(/\s+/g, '') === 'MIKAEL')).toBe(true);
+    expect(triTexts.some((t) => t.replace(/\s+/g, '') === 'TETRAGRAMMATON')).toBe(true);
     expect(triTexts.some((t) => t.replace(/\s+/g, '') === 'ANAPHAXETON')).toBe(true);
     expect(triTexts.some((t) => t.replace(/\s+/g, '') === 'PRIMEUMATON')).toBe(true);
+    expect(triTexts).toContain('MI');
+    expect(triTexts).toContain('CHA');
+    expect(triTexts).toContain('EL');
     expect(triTexts).toContain('ZAX');
     expect(triTexts).toContain('333');
 
@@ -291,7 +294,7 @@ describe('CrowleyFloorSigils — 12 Authentic Crowley & Hermetic Floor Diagrams'
       expect(enochianTexts).toContain(angel);
     }
     expect(enochianTexts).toContain('✝');
-    for (const ch of ['E', 'L', 'I', 'N', 'A']) {
+    for (const ch of ['El', 'lx', 'al', 'ac', 'to']) {
       expect(enochianTexts).toContain(ch);
     }
   });

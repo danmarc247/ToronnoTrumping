@@ -522,7 +522,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     quote: {
       text: 'I was not content to believe in a personal devil and serve him, in the ordinary sense of the word. I wanted to get hold of him personally and become his chief of staff.',
       author: 'Aleister Crowley',
-      source: 'The Confessions of Aleister Crowley, Ch. 8'
+      source: 'The Confessions of Aleister Crowley, Ch. 5'
     },
     aspects: { will: 1, fascination: 1 }
   },

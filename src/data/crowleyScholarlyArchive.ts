@@ -228,7 +228,7 @@ export const CROWLEY_SCHOLARLY_FOOTNOTES: CrowleyScholarlyFootnote[] = [
     primarySource: 'Liber AL vel Legis III:37-38',
     archiveId: 'hermetic_library',
     archiveUrl: 'https://hermetic.com/crowley/',
-    note: 'Crowley based III:37-38 on the hieroglyphic translation prepared by Egyptologist Battiscombe Gunn from the Stele of Ankh-af-na-khonsu. "Unity uttermost showed!" opens III:37, while "Appear on the throne of Ra!" begins III:38.',
+    note: 'In April 1904 Crowley paraphrased III:37-38 from the preliminary French translation obtained via Cairo Museum curator Emile Brugsch\'s staff from the Stele of Ankh-af-na-khonsu; Egyptologists Alan Gardiner and Battiscombe Gunn prepared the canonical English translation published in The Equinox Vol. I No. 7 (1912). "Unity uttermost showed!" opens III:37, while "Appear on the throne of Ra!" begins III:38.',
     tags: ['major_19', 'stele_of_revealing', 'liber_al']
   },
   {
@@ -244,17 +244,17 @@ export const CROWLEY_SCHOLARLY_FOOTNOTES: CrowleyScholarlyFootnote[] = [
   {
     id: 'fn_05',
     category: 'liber_al',
-    title: 'First Printing of Liber AL in Theta and The Equinox',
-    primarySource: 'Theta (1909); The Equinox Vol. I No. 7 (1912) and No. 10 (1913)',
+    title: 'First Printing of Liber AL in ΘΕΛΗΜΑ (Thelema) and The Equinox',
+    primarySource: 'ΘΕΛΗΜΑ (1909); The Equinox Vol. I No. 7 (1912)',
     archiveId: 'hundredth_monkey',
     archiveUrl: 'https://www.100thmonkeypress.com/',
-    note: 'The first published text appeared in the collection Theta (1909) after Crowley rediscovered the Cairo manuscript in Boleskine House attic. A facsimile of the original holograph accompanied the text in The Equinox Vol. I No. 7 (March 1912).',
+    note: 'The first published text appeared in the three-volume Class A collection ΘΕΛΗΜΑ (Thelema, 1909) after Crowley rediscovered the Cairo manuscript in Boleskine House attic. A facsimile of the original holograph accompanied the text in The Equinox Vol. I No. 7 (March 1912).',
     tags: ['liber_al', 'equinox', 'bibliography']
   },
   {
     id: 'fn_06',
     category: 'liber_al',
-    title: 'The Tunic of Tunis Comment and Class A Policy',
+    title: 'The Tunis Comment and Class A Policy',
     primarySource: 'The Comment (Tunis, 1925), appended to Liber AL vel Legis',
     archiveId: 'oto_usgl',
     archiveUrl: 'https://lib.oto-usa.org/digital/index.html',
@@ -390,7 +390,7 @@ export const CROWLEY_SCHOLARLY_FOOTNOTES: CrowleyScholarlyFootnote[] = [
     primarySource: '777 vel Prolegomena Symbolica ad Systemam Sceptico-Mysticae Viae Explicandae (1909; Revised 1955)',
     archiveId: 'keep_silence',
     archiveUrl: 'https://keepsilence.org/the-equinox/',
-    note: 'Originally published privately by Walter Scott Publishing Co. in 1909 in an edition of 500 copies, Liber 777 systematized Golden Dawn correspondence tables into 32 rows (Paths 1 to 32 plus 0 and 31-bis/32-bis) across nearly 200 columns. The 1955 Neptune Press edition merged 777 with Sepher Sephiroth and Gematria.',
+    note: 'Originally published privately by Walter Scott Publishing Co. in 1909 in an edition of 500 copies, Liber 777 systematized Golden Dawn correspondence tables into 32 rows (Paths 1 to 32 plus 0 and 31-bis/32-bis) across nearly 200 columns. The 1955 Neptune Press edition (777 Revised) expanded 777 from Crowley\'s annotations, and the 1973 Samuel Weiser compilation (ed. Israel Regardie) merged 777 Revised with Sepher Sephiroth and Gematria.',
     tags: ['liber_777', 'qabalah', 'bibliography']
   },
   {
@@ -730,7 +730,7 @@ export const CROWLEY_SCHOLARLY_FOOTNOTES: CrowleyScholarlyFootnote[] = [
     id: 'fn_53',
     category: 'aa_oto',
     title: 'Liber VII (Liber Liberi vel Lapidis Lazuli): Class A Book of the Adept',
-    primarySource: 'Liber Liberi vel Lapidis Lazuli (sub figura VII), written 1907, published in Theta (1909)',
+    primarySource: 'Liber Liberi vel Lapidis Lazuli (sub figura VII), written 1907, published in ΘΕΛΗΜΑ (1909)',
     archiveId: 'sacred_texts_oto',
     archiveUrl: 'https://sacred-texts.com/oto/index.htm',
     note: 'Written in seven chapters corresponding to the seven planets and metals, Liber VII is a Class A holy book received by Crowley in autumn 1907 and dedicated to the voluntary birth of a Master of the Temple.',
@@ -1464,12 +1464,12 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
   },
   {
     id: 'dq_65',
-    quote: 'The Trance of Sorrow and the Vision of the Machinery of the Universe are technical aspects of apprehending the Law of Change.',
+    quote: "'A LITTLE MORE than kin, and less than kind' are the Trance of Sorrow, and the Vision of the Machinery of the Universe; this latter being the technical aspect of the Apprehension of the Law of Change, which is also a Trance of the same order as that of Sorrow.",
     workTitle: 'Little Essays Toward Truth',
-    citation: 'Essay IV: Wonder (1938)',
+    citation: 'Essay III: Sorrow (1938)',
     archiveId: 'hundredth_monkey',
     bookTheme: 'alchemy_paradox',
-    footnote: 'Draws on Crowley\'s meditation on Buddhist Anicca (impermanence) and Dukkha (sorrow) as gateways to cosmic wonder.',
+    footnote: 'Draws on Crowley\'s meditation on Buddhist Anicca (impermanence) and Dukkha (sorrow) as disciplined trances of change.',
     dillonMarginNote: 'Zarathustra in Philosopher\'s Walk keeps this essay open to the Three of Swords.',
     relatedCards: ['swords_3', 'major_10']
   },
@@ -1500,7 +1500,7 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
     id: 'dq_68',
     quote: 'I am HE. Speak not, o my God! let the work be accomplished in silence.',
     workTitle: 'Liber Liberi vel Lapidis Lazuli (sub figura VII)',
-    citation: 'Chapter I, verse 7 (written 1907; published in Theta, 1909)',
+    citation: 'Chapter I, verse 7 (written 1907; published in ΘΕΛΗΜΑ, 1909)',
     archiveId: 'keep_silence',
     bookTheme: 'ceremonial_magick',
     footnote: 'From the first of seven planetary chapters in Crowley\'s Class A holy book of the voluntary birth of a Master of the Temple.',
@@ -1545,7 +1545,7 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
     id: 'dq_72',
     quote: 'The joy of life consists in the exercise of one\'s energies, continual growth, constant change, the enjoyment of every new experience. To stop means simply to die. The eternal mistake of mankind is to set up an attainable ideal.',
     workTitle: 'The Confessions of Aleister Crowley: An Autohagiography',
-    citation: 'Part I / Chapter 15 (1929/1969)',
+    citation: 'Chapter 65 (1929/1969)',
     archiveId: 'hundredth_monkey',
     bookTheme: 'autobiography_craft',
     footnote: 'Crowley\'s mature reflection on mountaineering, exploration, and spiritual ascent as perpetual movement rather than static comfort.',

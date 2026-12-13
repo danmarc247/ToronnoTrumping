@@ -1052,7 +1052,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
     quote: {
       text: 'This is the harmony of the Universe, that Love unites the Will to create with the Understanding of that Creation: understand thou thine own Will.',
       author: 'Aleister Crowley',
-      source: 'The Book of Thoth (Atu XIV: Art)'
+      source: 'The Book of Thoth (Atu III: The Empress)'
     },
     aspects: { fascination: 2, fluid: 2 },
     iconSymbol: '⏣',

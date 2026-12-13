@@ -130,7 +130,7 @@ describe('Toronno Trumping — Startup, Spoiler-Free Title, Save/Load & 2D Fallb
     // Clean reset verification
     expect(store.state.phase).toBe('exploring_night');
     expect(store.state.chickenCount).toBe(0);
-    expect(store.state.dollars).toBe(0);
+    expect(store.state.dollars).toBe(42);
     expect(store.state.collectedCardIds).toHaveLength(0);
     expect(store.state.ownedBookIds).toHaveLength(0);
     expect(store.state.ownedProduceIds).toHaveLength(0);

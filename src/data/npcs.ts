@@ -317,9 +317,9 @@ export const NPCS: NpcSpec[] = [
         reply:
           'Samekh, Sagittarius, the Cauldron of Transformation! Amateurs call it "Temperance" as if alchemy were about sipping weak tea. Art is violent, precise reconciliation: pouring flame into water until both sing!',
         quote: {
-          text: 'This is the harmony of the Universe, that Love unites the Will to create with the Understanding of that Creation: understand thou thine own Will. Love and let love.',
+          text: 'This is the harmony of the Universe, that Love unites the Will to create with the Understanding of that Creation: understand thou thine own Will.',
           author: 'Aleister Crowley',
-          source: 'The Book of Thoth (Atu XIV: Art)'
+          source: 'The Book of Thoth (Atu III: The Empress)'
         }
       },
       {

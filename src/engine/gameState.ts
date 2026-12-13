@@ -18,6 +18,7 @@ import {
   type SecretWorldEntityId
 } from '../data/secretQuests';
 import { BUILDINGS, PLAYER_START_POS, WORLD_BOUNDS, getBuildingById, getDistrictAt } from '../data/worldMap';
+import { computeEconomyProgress, getDynamicBookPrice, getDynamicProducePrice } from '../data/economyPricing';
 import type {
   BrowserEngineMode,
   BuildingId,
@@ -127,12 +128,18 @@ function sanitizeNumberRecord(value: unknown, fallback: Record<string, number>, 
 
 export function normalizeSaveState(parsed: unknown): SaveState | null {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const rawObj = parsed as Record<string, unknown>;
   const p = parsed as Partial<SaveState>;
-  if (p.version !== 1) return null;
+  // Forward & backward compatible: accept version >= 1, or legacy saves lacking version that carry phase/collectedCardIds
+  const hasValidVersion = typeof p.version === 'number' && Number.isFinite(p.version) && p.version >= 1;
+  const looksLikeLegacySave = p.version === undefined && (typeof p.phase === 'string' || Array.isArray(p.collectedCardIds));
+  if (!hasValidVersion && !looksLikeLegacySave) return null;
   const defaults = createInitialSaveState();
-  const rawSettings = (
-    p.settings && typeof p.settings === 'object' && !Array.isArray(p.settings) ? p.settings : {}
-  ) as Partial<SaveState['settings']>;
+  const rawSettingsObj =
+    p.settings && typeof p.settings === 'object' && !Array.isArray(p.settings)
+      ? (p.settings as Record<string, unknown>)
+      : {};
+  const rawSettings = rawSettingsObj as Partial<SaveState['settings']>;
   const lowPerf =
     typeof rawSettings.lowPerformanceMode === 'boolean'
       ? rawSettings.lowPerformanceMode
@@ -179,8 +186,10 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
   const completedSecretQuestIds = sanitizeUniqueStrings(p.completedSecretQuestIds, []);
   const completedSecretSet = new Set(completedSecretQuestIds);
 
-  return {
-    version: 1,
+  // Preserve unknown future fields (and future settings keys) so forward/backward schema evolution never breaks saves.
+  const normalizedBase = {
+    ...rawObj,
+    version: 1 as const,
     phase: isGamePhase(p.phase) ? p.phase : defaults.phase,
     playerX,
     playerZ,
@@ -247,6 +256,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     treeAwakenedSeen: typeof p.treeAwakenedSeen === 'boolean' ? p.treeAwakenedSeen : defaults.treeAwakenedSeen,
     endingSeen: typeof p.endingSeen === 'boolean' ? p.endingSeen : defaults.endingSeen,
     settings: {
+      ...rawSettingsObj,
       musicVolume: clampUnitFloat(rawSettings.musicVolume, defaults.settings.musicVolume),
       sfxVolume: clampUnitFloat(rawSettings.sfxVolume, defaults.settings.sfxVolume),
       muted: typeof rawSettings.muted === 'boolean' ? rawSettings.muted : defaults.settings.muted,
@@ -260,6 +270,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
           : false
     }
   };
+  return normalizedBase as SaveState;
 }
 
 export type GameEvent =
@@ -289,7 +300,7 @@ export function createInitialSaveState(): SaveState {
     collectedWorldSpawnKeys: [],
     inventory: {},
     chickenCount: 0, // Nothing prefilled — Dillon gathers everything organically!
-    dollars: 0,
+    dollars: 42, // Starting pocket money so Dillon can buy greens or a paperback right away without selling poultry first!
     totalStepsInBlood: 0,
     unlockedCoalbucketIds: [],
     readCoalbucketIds: [],
@@ -1081,26 +1092,46 @@ export class GameStore {
     };
   }
 
-  public buyEdgyBook(bookId: string): { ok: boolean; message: string; sigh?: string } {
+  public buyEdgyBook(
+    bookId: string,
+    paymentMode: 'auto' | 'cash' | 'barter' = 'auto'
+  ): { ok: boolean; message: string; sigh?: string } {
     const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
     const allSighs = [...BOOK_PURCHASE_SIGHS, ...EXTRA_BOOK_PURCHASE_SIGHS];
     const book = allBooks.find((b) => b.id === bookId);
     if (!book) return { ok: false, message: 'Book out of print.' };
     if (this.state.ownedBookIds.includes(bookId)) return { ok: false, message: 'Already in Dillon’s stack.' };
-    const parsedDollar = parseFloat(book.dollarDisplay.replace(/[^0-9.]/g, ''));
-    const dollarCost = Math.max(1, Math.round(Number.isFinite(parsedDollar) && parsedDollar > 0 ? parsedDollar : 20));
-    const chickenCost = Math.max(1, Math.floor(book.chickenPrice || 1));
+    const econProgress = computeEconomyProgress(this.state);
+    const dyn = getDynamicBookPrice(book.dollarDisplay, book.chickenPrice, econProgress);
+    const dollarCost = dyn.dollarCost;
+    const chickenCost = dyn.chickenCost;
     const curDollars = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
     const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
 
-    if (curDollars >= dollarCost) {
+    if (paymentMode === 'barter') {
+      if (curChicken < chickenCost) {
+        return {
+          ok: false,
+          message: `Barter requires 🍗 ${chickenCost} poultry. You currently have 🍗 ${curChicken}.`
+        };
+      }
+      this.state.chickenCount = curChicken - chickenCost;
+    } else if (paymentMode === 'cash') {
+      if (curDollars < dollarCost) {
+        return {
+          ok: false,
+          message: `Costs ${dyn.dollarDisplay} under ${dyn.tierLabel}. You currently have $${curDollars}.`
+        };
+      }
+      this.state.dollars = curDollars - dollarCost;
+    } else if (curDollars >= dollarCost) {
       this.state.dollars = curDollars - dollarCost;
     } else if (curChicken >= chickenCost) {
       this.state.chickenCount = curChicken - chickenCost;
     } else {
       return {
         ok: false,
-        message: `Costs ${book.dollarDisplay} (or 🍗 ${chickenCost} poultry). You have $${curDollars} and 🍗 ${curChicken}. Try a Midnight Poultry Errand or sell poultry!`
+        message: `Costs ${dyn.dollarDisplay} (or 🍗 ${chickenCost} poultry) under ${dyn.tierLabel}. You have $${curDollars} and 🍗 ${curChicken}. Try a Midnight Poultry Errand or sell poultry.`
       };
     }
     this.state.ownedBookIds.push(bookId);
@@ -1132,25 +1163,45 @@ export class GameStore {
     return { ok: true, reward, message: ch.outcome };
   }
 
-  public buyOrganicProduce(produceId: string): { ok: boolean; message: string } {
+  public buyOrganicProduce(
+    produceId: string,
+    paymentMode: 'auto' | 'cash' | 'barter' = 'auto'
+  ): { ok: boolean; message: string; isTomato?: boolean } {
     const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
     const prod = allProduce.find((p) => p.id === produceId);
     if (!prod) return { ok: false, message: 'Sold out of biodynamic stock.' };
     if (this.state.ownedProduceIds.includes(produceId)) return { ok: false, message: 'Already in Dillon’s tote bag.' };
-    const parsedDollar = parseFloat(prod.priceTag.replace(/[^0-9.]/g, ''));
-    const dollarCost = Math.max(1, Math.round(Number.isFinite(parsedDollar) && parsedDollar > 0 ? parsedDollar : 22));
-    const chickenCost = Math.max(1, Math.floor(prod.chickenPrice || 1));
+    const econProgress = computeEconomyProgress(this.state);
+    const dyn = getDynamicProducePrice(prod.priceTag, prod.chickenPrice, econProgress);
+    const dollarCost = dyn.dollarCost;
+    const chickenCost = dyn.chickenCost;
     const curDollars = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
     const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
 
-    if (curDollars >= dollarCost) {
+    if (paymentMode === 'barter') {
+      if (curChicken < chickenCost) {
+        return {
+          ok: false,
+          message: `Barter requires 🍗 ${chickenCost} poultry. You currently have 🍗 ${curChicken}.`
+        };
+      }
+      this.state.chickenCount = curChicken - chickenCost;
+    } else if (paymentMode === 'cash') {
+      if (curDollars < dollarCost) {
+        return {
+          ok: false,
+          message: `Costs ${dyn.dollarDisplay} under ${dyn.tierLabel}. You currently have $${curDollars}.`
+        };
+      }
+      this.state.dollars = curDollars - dollarCost;
+    } else if (curDollars >= dollarCost) {
       this.state.dollars = curDollars - dollarCost;
     } else if (curChicken >= chickenCost) {
       this.state.chickenCount = curChicken - chickenCost;
     } else {
       return {
         ok: false,
-        message: `Costs ${prod.priceTag} (or 🍗 ${chickenCost} poultry). You have $${curDollars} and 🍗 ${curChicken}.`
+        message: `Costs ${dyn.dollarDisplay} (or 🍗 ${chickenCost} poultry) under ${dyn.tierLabel}. You have $${curDollars} and 🍗 ${curChicken}.`
       };
     }
     this.state.ownedProduceIds.push(produceId);
@@ -1166,7 +1217,7 @@ export class GameStore {
         tone: 'crimson'
       });
       this.emit({ type: 'state_changed' });
-      return { ok: true, message: msg };
+      return { ok: true, message: msg, isTomato: true };
     }
     this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 38);
     const feelBetterNotes = [
@@ -1185,7 +1236,50 @@ export class GameStore {
       tone: 'gold'
     });
     this.emit({ type: 'state_changed' });
-    return { ok: true, message: `${feelBetter} ${prod.dillonOutrage}` };
+    return { ok: true, message: `${feelBetter} ${prod.dillonOutrage}`, isTomato: false };
+  }
+
+  /** Repeatable humble green recovery meal so Dillon can never be trapped in Tomato Misery or low nourishment. */
+  public buyStapleGreens(
+    paymentMode: 'auto' | 'cash' | 'barter' = 'auto'
+  ): { ok: boolean; message: string } {
+    const dollarCost = 14;
+    const chickenCost = 1;
+    const curDollars = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+    if (paymentMode === 'barter') {
+      if (curChicken < chickenCost) return { ok: false, message: `Need 🍗 1 poultry (you have 🍗 ${curChicken}).` };
+      this.state.chickenCount = curChicken - chickenCost;
+    } else if (paymentMode === 'cash') {
+      if (curDollars < dollarCost) return { ok: false, message: `Costs $14 (you have $${curDollars}).` };
+      this.state.dollars = curDollars - dollarCost;
+    } else if (curDollars >= dollarCost) {
+      this.state.dollars = curDollars - dollarCost;
+    } else if (curChicken >= chickenCost) {
+      this.state.chickenCount = curChicken - chickenCost;
+    } else {
+      return { ok: false, message: `Costs $14 or 🍗 1 poultry. You have $${curDollars} and 🍗 ${curChicken}.` };
+    }
+    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 38);
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: '🌿 Crisp Staple Greens',
+      body: 'Plain steamed greens, celery, and warm broth. Zero tomatoes, immediate relief.',
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message: 'Plain steamed greens, crisp celery, and warm broth. Energy restored and palate cleansed.'
+    };
+  }
+
+  public getWholesomeProduceCount(): number {
+    const tomatoIds = new Set(
+      [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].filter((p) => p.isTomato).map((p) => p.id)
+    );
+    return this.state.ownedProduceIds.filter((id) => !tomatoIds.has(id)).length;
   }
 
   public drinkThelemaBeer(): { message: string } {
@@ -1323,13 +1417,18 @@ export class GameStore {
     missingAspects: { aspect: OccultAspect; have: number; need: number }[];
     missingChicken: number;
     blockedByMajorOrder: boolean;
+    blockedByCitadelSeal?: boolean;
     nextMajorTitle?: string;
   } {
     const card = this.cardMap.get(cardId);
     if (!card) {
-      return { ready: false, missingAspects: [], missingChicken: 0, blockedByMajorOrder: false };
+      return { ready: false, missingAspects: [], missingChicken: 0, blockedByMajorOrder: false, blockedByCitadelSeal: false };
     }
     const blockedByMajorOrder = card.kind === 'major' && !this.isMajorUnlockedForQuest(card);
+    const blockedByCitadelSeal =
+      card.quest.locationType === 'building' &&
+      card.quest.locationId === 'citadel' &&
+      !this.isCitadelUnlocked();
     const nextMajor = this.getNextMajorArcana();
 
     const aspects = this.getPlayerAspects();
@@ -1347,6 +1446,7 @@ export class GameStore {
       missingAspects,
       missingChicken,
       blockedByMajorOrder,
+      blockedByCitadelSeal,
       nextMajorTitle: nextMajor ? `${nextMajor.romanOrRank} ${nextMajor.title}` : undefined
     };
   }
@@ -1601,10 +1701,10 @@ export class GameStore {
         message: `You need ${entity.poultryCost} unfeathered poultry first (currently carrying ${this.state.chickenCount}).`
       };
     }
-    if (entity.produceCost && this.state.ownedProduceIds.length < entity.produceCost) {
+    if (entity.produceCost && this.getWholesomeProduceCount() < entity.produceCost) {
       return {
         ok: false,
-        message: `Pick up at least ${entity.produceCost} organic produce item from any Toronno produce shop first.`
+        message: `Pick up at least ${entity.produceCost} green (non-tomato) organic produce item from any Toronno produce shop first.`
       };
     }
     if (entity.poultryCost) {
@@ -1643,10 +1743,10 @@ export class GameStore {
         missingReason: `Buy at least ${err.minOwnedBooks} book from any Toronno bookstore (currently own ${this.state.ownedBookIds.length}).`
       };
     }
-    if (err.produceCost && !err.requiresWorldEntity && this.state.ownedProduceIds.length < err.produceCost) {
+    if (err.produceCost && !err.requiresWorldEntity && this.getWholesomeProduceCount() < err.produceCost) {
       return {
         ready: false,
-        missingReason: `Buy at least ${err.produceCost} organic produce item from a Toronno produce shop first.`
+        missingReason: `Buy at least ${err.produceCost} green (non-tomato) organic produce item from a Toronno produce shop first.`
       };
     }
     if (err.poultryCost && !err.requiresWorldEntity && this.state.chickenCount < err.poultryCost) {

@@ -488,7 +488,7 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       expect(Array.isArray(loaded!.discoveredQuestCardIds)).toBe(true);
       expect(Array.isArray(loaded!.collectedWorldSpawnKeys)).toBe(true);
       expect(Array.isArray(loaded!.ownedProduceIds)).toBe(true);
-      expect(loaded!.dollars).toBe(0);
+      expect(loaded!.dollars).toBe(42);
       expect(loaded!.chickenCount).toBe(0);
       expect(loaded!.candlesLitForImmaculateLady).toBe(0);
     });

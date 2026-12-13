@@ -368,7 +368,7 @@ export const GEOMANTIC_FIGURES: GeomanticFigure[] = [
   { name: 'Puer', latinMeaning: 'The Boy', rows: [1, 1, 2, 1], planet: 'Mars', element: 'Fire', toronnoAppReading: 'Rash Martian impulse! Ideal for arguing with dragons in the Distillery.' },
   { name: 'Albus', latinMeaning: 'White', rows: [2, 2, 1, 2], planet: 'Mercury', element: 'Water', toronnoAppReading: 'Quiet clarity. Someone in Philosopher’s Walk has a subtle footnote for you.' },
   { name: 'Rubeus', latinMeaning: 'Red', rows: [2, 1, 2, 2], planet: 'Mars', element: 'Fire', toronnoAppReading: 'Everything in this city is already ankle-deep in red liquid. Rubeus says: lean into it.' },
-  { name: 'Laetitia', latinMeaning: 'Joy', rows: [1, 2, 2, 2], planet: 'Jupiter', element: 'Air', toronnoAppReading: 'A rare bearded smile cracks the night. Nietzsche approves of this dance.' },
+  { name: 'Laetitia', latinMeaning: 'Joy', rows: [1, 2, 2, 2], planet: 'Jupiter', element: 'Fire', toronnoAppReading: 'A rare bearded smile cracks the night. Nietzsche approves of this dance.' },
   { name: 'Tristitia', latinMeaning: 'Sorrow', rows: [2, 2, 2, 1], planet: 'Saturn', element: 'Earth', toronnoAppReading: 'Saturnian weight. Twelve hours sewing wizard sleeves will do that; check Union Crypt.' },
   { name: 'Carcer', latinMeaning: 'Prison', rows: [1, 2, 2, 1], planet: 'Saturn', element: 'Earth', toronnoAppReading: 'Bound by habit — or locked inside a sweatshop quota. Break the circle by stepping indoors.' },
   { name: 'Conjunctio', latinMeaning: 'Conjunction', rows: [2, 1, 1, 2], planet: 'Mercury', element: 'Air', toronnoAppReading: 'Opposites meet in Allan Gardens or the Citadel. Combine two contrary aspects.' },

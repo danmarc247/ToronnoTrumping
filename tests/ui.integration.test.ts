@@ -209,7 +209,7 @@ describe('Toronno Trumping — Full DOM UI Integration Walkthrough', () => {
     const sellBtn = root.querySelector<HTMLButtonElement>('[data-action="sell-poultry"]');
     expect(sellBtn).not.toBeNull();
     sellBtn!.click();
-    expect(store.state.dollars).toBe(14);
+    expect(store.state.dollars).toBe(56);
     expect(sound.playRegisterChime).toHaveBeenCalled();
 
     root.querySelector<HTMLElement>('[data-action="bookstore-tab"][data-tab="books"]')!.click();

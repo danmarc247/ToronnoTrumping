@@ -366,7 +366,7 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(root.querySelector('[data-action="sell-poultry"]')).not.toBeNull();
     root.querySelector<HTMLButtonElement>('[data-action="sell-poultry"]')!.click();
 
-    expect(store.state.dollars).toBe(14);
+    expect(store.state.dollars).toBe(56);
     expect(store.state.chickenCount).toBe(mission.choices[0].rewardChicken - 1);
     expect(sound.playRegisterChime).toHaveBeenCalledTimes(1);
 

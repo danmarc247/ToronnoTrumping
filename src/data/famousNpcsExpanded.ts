@@ -906,7 +906,7 @@ export const FAMOUS_NPCS_EXPANDED: ExtraWanderer[] = [
     greeting:
       'Hold! Step clear of that yellow TTC detour sign, tailor! I laid my black Aztec obsidian mirror right beside the orange arrow, and three Enochian angels just spelled out a bus reroute via Queen East!',
     ramblingTheory:
-      'Everyone forgets that Aleister Crowley scryed my thirty Enochian Aethyrs from 30 TEX all the way up to 1 LIL at Biskra in 1909! And where does every angelic call begin? In Path 11, Aleph, value 1, Air, Atu 0 The Fool, pure zero stepping off the edge into 0 = 2! Edward Kelley swore the spirits hated rain, yet here in Leslieville they cheerfully annotate every construction detour in crisp Enochian.',
+      'Everyone forgets that Aleister Crowley scryed my thirty Enochian Aethyrs, starting with 30 TEX and 29 RII in Mexico in 1900, and completing 28 BAG all the way up to 1 LIL across Algeria to Biskra in 1909! And where does every angelic call begin? In Path 11, Aleph, value 1, Air, Atu 0 The Fool, pure zero stepping off the edge into 0 = 2! Edward Kelley swore the spirits hated rain, yet here in Leslieville they cheerfully annotate every construction detour in crisp Enochian.',
     questNudge:
       'Walk west to Queen’s Park and stand beside the Silent Busker (Hoor-paar-kraat) for Atu 0, The Fool, the final innocent leap once XXI through I wake the Tree.',
     dillonAttempt:

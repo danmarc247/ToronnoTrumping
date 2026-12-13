@@ -2107,7 +2107,8 @@ export class GameSceneController {
         z = 138.1;
       }
     }
-    const r = 0.85;
+    const r = 0.42;
+    const cornerSlideMargin = 1.35;
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
       if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) {
@@ -2116,10 +2117,24 @@ export class GameSceneController {
         const dt = Math.abs(z + r - c.minZ);
         const db = Math.abs(c.maxZ - (z - r));
         const m = Math.min(dl, dr, dt, db);
-        if (m === dl) x = c.minX - r;
-        else if (m === dr) x = c.maxX + r;
-        else if (m === dt) z = c.minZ - r;
-        else z = c.maxZ + r;
+        if (m === dl) {
+          x = c.minX - r;
+          // Gentle corner glide so Dillon slides cleanly past wall corners instead of catching
+          if (Math.abs(z - c.minZ) < cornerSlideMargin) z -= Math.min(0.16, cornerSlideMargin - Math.abs(z - c.minZ));
+          else if (Math.abs(c.maxZ - z) < cornerSlideMargin) z += Math.min(0.16, cornerSlideMargin - Math.abs(c.maxZ - z));
+        } else if (m === dr) {
+          x = c.maxX + r;
+          if (Math.abs(z - c.minZ) < cornerSlideMargin) z -= Math.min(0.16, cornerSlideMargin - Math.abs(z - c.minZ));
+          else if (Math.abs(c.maxZ - z) < cornerSlideMargin) z += Math.min(0.16, cornerSlideMargin - Math.abs(c.maxZ - z));
+        } else if (m === dt) {
+          z = c.minZ - r;
+          if (Math.abs(x - c.minX) < cornerSlideMargin) x -= Math.min(0.16, cornerSlideMargin - Math.abs(x - c.minX));
+          else if (Math.abs(c.maxX - x) < cornerSlideMargin) x += Math.min(0.16, cornerSlideMargin - Math.abs(c.maxX - x));
+        } else {
+          z = c.maxZ + r;
+          if (Math.abs(x - c.minX) < cornerSlideMargin) x -= Math.min(0.16, cornerSlideMargin - Math.abs(x - c.minX));
+          else if (Math.abs(c.maxX - x) < cornerSlideMargin) x += Math.min(0.16, cornerSlideMargin - Math.abs(c.maxX - x));
+        }
       }
     }
     this.collisionOut.x = x;
@@ -3430,11 +3445,11 @@ export class GameSceneController {
                 origOpacity: m.opacity,
                 origTransparent: m.transparent,
                 origDepthWrite: m.depthWrite,
-                targetOpacity: 0.22
+                targetOpacity: 0.32
               };
               this.fadedMaterials.set(m, rec);
             }
-            rec.targetOpacity = 0.22;
+            rec.targetOpacity = 0.32;
           }
         });
       }
@@ -3452,10 +3467,11 @@ export class GameSceneController {
     const ease = 1 - Math.exp(-dt * 12);
     this.fadedMaterials.forEach((rec, m) => {
       if (rec.targetOpacity < rec.origOpacity) {
-        if (!m.transparent || m.depthWrite) {
+        if (!m.transparent) {
           m.transparent = true;
-          m.depthWrite = false;
-          m.needsUpdate = true;
+          // Keep depthWrite = true so multi-mesh gothic buildings preserve crisp exterior textures & windows
+          // instead of collapsing into murky untextured double-blended silhouettes.
+          m.depthWrite = true;
         }
       }
       m.opacity = THREE.MathUtils.lerp(m.opacity, rec.targetOpacity, ease);
@@ -3464,7 +3480,6 @@ export class GameSceneController {
         if (m.transparent !== rec.origTransparent || m.depthWrite !== rec.origDepthWrite) {
           m.transparent = rec.origTransparent;
           m.depthWrite = rec.origDepthWrite;
-          m.needsUpdate = true;
         }
         this.fadedMaterials.delete(m);
       }

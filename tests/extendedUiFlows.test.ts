@@ -424,12 +424,14 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(store.getWalkSpeedMultiplier()).toBeLessThan(1.0);
     expect(store.getWalkSpeedMultiplier()).toBe(0.78);
 
-    // 5. Buying organic produce restores organicNourishment (+38 -> 54%) and restores walk speed to 1.0!
+    // 5. Buying organic produce via Basket & Checkout restores organicNourishment (+38 -> 54%) and walk speed to 1.0!
     root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
     ui.openProduceShop(PRODUCE_SHOPS[0].id);
-    const buyProduceBtn = root.querySelector<HTMLButtonElement>('[data-action="buy-produce"]:not([disabled])');
-    expect(buyProduceBtn).not.toBeNull();
-    buyProduceBtn!.click();
+    const addProduceBtn = root.querySelector<HTMLButtonElement>('[data-action="produce-toggle-basket"]');
+    expect(addProduceBtn).not.toBeNull();
+    addProduceBtn!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="produce-tab"][data-tab="basket"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="produce-checkout"][data-mode="cash"]')!.click();
 
     expect(store.getOrganicNourishment()).toBe(54);
     expect(store.isHungryForProduce()).toBe(false);

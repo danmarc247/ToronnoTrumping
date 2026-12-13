@@ -216,7 +216,15 @@ type ActiveModal =
       feedback: string | null;
       sighLine: string;
     }
-  | { kind: 'produce'; produceId: string; feedback: string | null; tomatoSpecialId: string | null }
+  | {
+      kind: 'produce';
+      produceId: string;
+      tab: 'browse' | 'basket' | 'trade';
+      basketIds: string[];
+      checkoutSummary: { items: string[]; note: string; hadTomato: boolean } | null;
+      feedback: string | null;
+      tomatoSpecialId: string | null;
+    }
   | { kind: 'payphone'; spotId: string; callIdx: number; step: 0 | 1 | 2 }
   | { kind: 'marginalia'; marginaliaId: string; step: 0 | 1 }
   | { kind: 'cat_spot'; catId: string; name: string; locationLabel: string; whisperText: string; feedback: string | null }
@@ -388,7 +396,7 @@ export class GameUI {
   private thelemaLiveTimer: number | null = null;
   private dillonThelemaCursor = 0;
   private fallbackThelemaSim = new ThelemaGatheringSim();
-  private pendingMilestone: 'tree_milestone' | 'ending_milestone' | null = null;
+  private pendingMilestones: ('tree_milestone' | 'ending_milestone')[] = [];
   private coalbucketChat: {
     id: string;
     author: 'dillon' | 'coalbucket';
@@ -464,14 +472,18 @@ export class GameUI {
         this.sound.playTreeErupt();
         this.scene.syncProgressVisuals();
         // Queue the milestone so the player can read Atu 0 before Tree Awakening opens.
-        if (this.modal?.kind === 'card_reveal') {
-          this.pendingMilestone = 'tree_milestone';
+        if (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'ending_milestone') {
+          if (!this.pendingMilestones.includes('tree_milestone')) {
+            this.pendingMilestones.push('tree_milestone');
+          }
         } else {
           this.modal = { kind: 'tree_milestone', step: 0 };
         }
       } else if (ev.type === 'full_deck_finale') {
-        if (this.modal?.kind === 'card_reveal') {
-          this.pendingMilestone = 'ending_milestone';
+        if (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') {
+          if (!this.pendingMilestones.includes('ending_milestone')) {
+            this.pendingMilestones.push('ending_milestone');
+          }
         } else {
           this.modal = { kind: 'ending_milestone', step: 0 };
         }
@@ -502,6 +514,13 @@ export class GameUI {
             this.render();
           }
         }
+        return;
+      }
+      // Prevent hotkeys (P/G/I/M) from overwriting card_reveal or tree_milestone while milestones are queued
+      if (
+        (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') &&
+        k !== 'escape'
+      ) {
         return;
       }
       if (k === 'escape') {
@@ -607,9 +626,11 @@ export class GameUI {
     this.dialogZoomOn = false;
     this.scene.setDialogZoom?.(false);
     this.sound.playUiClose?.();
-    if (this.modal?.kind === 'card_reveal' && this.pendingMilestone) {
-      const next = this.pendingMilestone;
-      this.pendingMilestone = null;
+    if (
+      (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') &&
+      this.pendingMilestones.length > 0
+    ) {
+      const next = this.pendingMilestones.shift()!;
       this.modal = { kind: next, step: 0 };
     } else {
       this.modal = null;
@@ -657,6 +678,7 @@ export class GameUI {
     this.payphoneCallSeq = 0;
     this.lastRadarKey = '';
     this.lastRadarMarkup = '';
+    this.pendingMilestones = [];
     this.debugButtonVisible = false;
     this.debugKeyPresses = [];
   }
@@ -668,7 +690,7 @@ export class GameUI {
       this.coalbucketDelayTimer = null;
       this.coalbucketTyping = false;
     }
-    this.pendingMilestone = null;
+    this.pendingMilestones = [];
   }
 
   public setNearbyPrompt(prompt: string | null): void {
@@ -935,15 +957,35 @@ export class GameUI {
     for (let i = 0; i < shopSeedKey.length; i++) {
       hash = Math.imul(hash ^ shopSeedKey.charCodeAt(i), 16777619);
     }
+    const fnvMix = (seed: number, id: string): number => {
+      let h = seed ^ 0x811c9dc5;
+      for (let i = 0; i < id.length; i++) {
+        h ^= id.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    };
     const ordered = [...pool].sort((a, b) => {
       const aOwned = ownedIds.has(a.id) ? 1 : 0;
       const bOwned = ownedIds.has(b.id) ? 1 : 0;
       if (aOwned !== bOwned) return aOwned - bOwned;
-      const ha = Math.imul(hash ^ a.id.charCodeAt(a.id.length - 1), 2654435761) >>> 0;
-      const hb = Math.imul(hash ^ b.id.charCodeAt(b.id.length - 1), 2654435761) >>> 0;
-      return ha - hb;
+      return fnvMix(hash, a.id) - fnvMix(hash, b.id);
     });
-    return { shown: ordered.slice(0, limit), totalCount: items.length, unownedCount: pool.length };
+    const shown = ordered.slice(0, limit);
+    // Ensure early shops always include at least one starter-friendly affordable pick (<= $24 base) when unowned
+    if (progress < 4 && shown.length > 0) {
+      const getBasePrice = (x: T): number => {
+        const rec = x as unknown as { dollarDisplay?: string; priceTag?: string };
+        return parseBaseDollar(rec.dollarDisplay ?? rec.priceTag ?? '$99', 99);
+      };
+      if (!shown.some((item) => getBasePrice(item) <= 24)) {
+        const affordable = ordered.find((item) => !ownedIds.has(item.id) && getBasePrice(item) <= 24);
+        if (affordable && !shown.includes(affordable)) {
+          shown[shown.length - 1] = affordable;
+        }
+      }
+    }
+    return { shown, totalCount: items.length, unownedCount: pool.length };
   }
 
   public openAltar(buildingId: BuildingId): void {
@@ -992,7 +1034,15 @@ export class GameUI {
     const tomatoSpecialId = showTomatoSpecial
       ? unownedTomatoes[(this.produceVisitCounter + shopHash) % unownedTomatoes.length].id
       : null;
-    this.modal = { kind: 'produce', produceId, feedback: null, tomatoSpecialId };
+    this.modal = {
+      kind: 'produce',
+      produceId,
+      tab: 'browse',
+      basketIds: [],
+      checkoutSummary: null,
+      feedback: null,
+      tomatoSpecialId
+    };
     this.render();
   }
 
@@ -3624,7 +3674,7 @@ export class GameUI {
     const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
     const regularProduce = allProduce.filter((p) => !p.isTomato);
     const owned = new Set(this.store.state.ownedProduceIds);
-    const { shown, totalCount } = this.pickProgressiveStock(regularProduce, ps.id, owned);
+    const { shown, totalCount, unownedCount } = this.pickProgressiveStock(regularProduce, ps.id, owned, true);
     const econProgress = this.getEconomyProgress();
     const econTier = getEconomyTier(econProgress);
     const econTierLabel = getEconomyTierLabel(econProgress);
@@ -3632,6 +3682,221 @@ export class GameUI {
     const tomatoSpecial = m.tomatoSpecialId
       ? allProduce.find((p) => p.id === m.tomatoSpecialId && p.isTomato && !owned.has(p.id)) ?? null
       : null;
+    const basketIds = (m.basketIds ?? []).filter((id) => id === '__staple_greens__' || !owned.has(id));
+    const curDollars = this.store.state.dollars ?? 0;
+    const curChicken = this.store.state.chickenCount;
+    const activeTab = m.tab ?? 'browse';
+
+    let basketCashTotal = 0;
+    let basketPoultryTotal = 0;
+    const basketEntries = basketIds
+      .map((id) => {
+        if (id === '__staple_greens__') {
+          basketCashTotal += 14;
+          basketPoultryTotal += 1;
+          return {
+            id,
+            name: 'Spadina Staple Greens & Broth',
+            dollarCost: 14,
+            dollarDisplay: '$14.00',
+            chickenCost: 1,
+            isTomato: false
+          };
+        }
+        const item = allProduce.find((p) => p.id === id);
+        if (!item) return null;
+        const pr = getDynamicProducePrice(item.priceTag, item.chickenPrice, econProgress);
+        basketCashTotal += pr.dollarCost;
+        basketPoultryTotal += pr.chickenCost;
+        return {
+          id: item.id,
+          name: item.name,
+          dollarCost: pr.dollarCost,
+          dollarDisplay: pr.dollarDisplay,
+          chickenCost: pr.chickenCost,
+          isTomato: Boolean(item.isTomato)
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    let tabBody = '';
+    if (activeTab === 'browse') {
+      const showStapleCard =
+        unownedCount === 0 || this.tomatoMiseryActive || this.store.isHungryForProduce();
+      const stapleInBasket = basketIds.includes('__staple_greens__');
+      tabBody = `
+        ${
+          this.tomatoMiseryActive
+            ? `<div class="item-card" style="border:1.5px solid #e04858;background:rgba(140,18,30,0.28);padding:8px 12px;margin-bottom:10px;color:#ffd0d4;font-size:0.86rem">
+                <strong>🍅 Tomato Misery Active:</strong> Add any green produce below (or Staple Greens) and check out to recover.
+              </div>`
+            : ''
+        }
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <span style="font-size:0.84rem;color:#8ee8a6">Step 1: Pick items for your basket (${shown.length} fresh crates out of ${totalCount})</span>
+          <span style="font-size:0.8rem;color:${esc(econTier.accentColor)}">🏷️ ${esc(econTierLabel)} (${multiplierTag})</span>
+        </div>
+        ${
+          shown.length === 0
+            ? `<div class="item-card" style="padding:12px;margin-bottom:10px;color:#d6f5df;font-size:0.88rem">✓ Dillon has tasted all ${totalCount} specialty crates across Toronno! You can always grab fresh Staple Greens below.</div>`
+            : `<div class="item-grid">
+                ${shown
+                  .map((p) => {
+                    const price = getDynamicProducePrice(p.priceTag, p.chickenPrice, econProgress);
+                    const inBasket = basketIds.includes(p.id);
+                    return `
+                    <div class="item-card" style="display:flex;flex-direction:column;justify-content:space-between;${inBasket ? 'border-color:#7be396;background:rgba(28,64,42,0.42)' : ''}">
+                      <div>
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+                          <strong style="color:#8ee8a6;font-family:var(--font-serif);font-size:1rem">${esc(p.name)}</strong>
+                          <span class="hud-pill" style="border-color:${esc(econTier.accentColor)};color:${esc(econTier.accentColor)};white-space:nowrap">${esc(price.dollarDisplay)}</span>
+                        </div>
+                        <div style="font-size:0.84rem;color:var(--text-muted);margin:6px 0 10px;line-height:1.45">${esc(p.description)}</div>
+                      </div>
+                      <div style="display:flex;gap:6px">
+                        <button class="${inBasket ? 'btn-secondary' : 'btn-primary'}" style="flex:1;font-size:0.82rem;padding:7px 10px" data-action="produce-toggle-basket" data-produce="${esc(p.id)}">
+                          ${inBasket ? '✓ In Basket (Remove)' : `+ Add to Basket (${esc(price.dollarDisplay)} / 🍗 ${price.chickenCost})`}
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                  })
+                  .join('')}
+              </div>`
+        }
+        ${
+          showStapleCard
+            ? `<div class="item-card" style="margin-top:10px;border-color:rgba(123,227,150,0.55);background:rgba(20,52,34,0.34)">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div>
+                    <strong style="color:#a8f5be;font-family:var(--font-serif);font-size:0.98rem">🌿 Spadina Staple Greens &amp; Broth</strong>
+                    <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px">Always in stock. Restores +38% energy and clears Tomato Misery.</div>
+                  </div>
+                  <button class="${stapleInBasket ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.82rem;padding:7px 12px" data-action="produce-toggle-basket" data-produce="__staple_greens__">
+                    ${stapleInBasket ? '✓ In Basket' : '+ Add ($14 / 🍗 1)'}
+                  </button>
+                </div>
+              </div>`
+            : ''
+        }
+        ${
+          tomatoSpecial
+            ? (() => {
+                const tPrice = getDynamicProducePrice(tomatoSpecial.priceTag, tomatoSpecial.chickenPrice, econProgress);
+                const tInBasket = basketIds.includes(tomatoSpecial.id);
+                return `
+              <div class="item-card tomato-special-card" style="margin-top:12px;border:2px solid #d93848;background:linear-gradient(135deg, rgba(128,16,28,0.42), rgba(34,6,12,0.72));box-shadow:0 0 18px rgba(217,56,72,0.28);padding:12px 14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <span style="font-size:0.8rem;letter-spacing:0.05em;font-weight:700;color:#ff808e">🔴 RED-LEVEL TOMATO SPECIAL</span>
+                  <span class="hud-pill" style="border-color:#ff5468;color:#ffb4bc">${esc(tPrice.dollarDisplay)}</span>
+                </div>
+                <strong style="color:#ffd2d6;font-family:var(--font-serif);font-size:1.02rem">${esc(tomatoSpecial.name)}</strong>
+                <div style="font-size:0.84rem;color:#f0c2c8;margin:6px 0">${esc(tomatoSpecial.description)}</div>
+                <div style="font-size:0.8rem;color:#ff9ba6;margin-bottom:8px;font-style:italic">Rare glowing counter temptation. Dillon genuinely despises watery, seedy tomatoes.</div>
+                <button class="btn-secondary" style="width:100%;border-color:#e04858;background:rgba(165,24,38,0.34);color:#ffd8dc" data-action="produce-toggle-basket" data-produce="${esc(tomatoSpecial.id)}">
+                  ${tInBasket ? '✓ Tomato In Basket (Remove)' : `🍅 Risk Adding Red-Level Tomato (${esc(tPrice.dollarDisplay)} / 🍗 ${tPrice.chickenCost})`}
+                </button>
+              </div>
+            `;
+              })()
+            : ''
+        }
+        ${
+          basketEntries.length > 0
+            ? `<div style="margin-top:12px;display:flex;justify-content:flex-end">
+                <button class="btn-primary" style="padding:9px 18px;font-size:0.88rem" data-action="produce-tab" data-tab="basket">
+                  Step 2: Review Basket &amp; Checkout (${basketEntries.length}) →
+                </button>
+              </div>`
+            : ''
+        }
+      `;
+    } else if (activeTab === 'basket') {
+      if (m.checkoutSummary) {
+        tabBody = `
+          <div class="item-card" style="border-color:${m.checkoutSummary.hadTomato ? '#e04858' : '#7be396'};padding:14px">
+            <div style="font-family:var(--font-serif);font-size:1.08rem;color:${m.checkoutSummary.hadTomato ? '#ffb4bc' : '#a8f5be'};margin-bottom:6px">
+              ${m.checkoutSummary.hadTomato ? '🍅 Checkout Complete (Regrettable)' : '✓ Checkout Complete'}
+            </div>
+            <div style="font-size:0.88rem;color:var(--text-main);margin-bottom:8px">
+              Picked up: <strong>${esc(m.checkoutSummary.items.join(', '))}</strong>
+            </div>
+            <div style="font-size:0.88rem;line-height:1.5;color:#e8dfce;margin-bottom:12px">${esc(m.checkoutSummary.note)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-primary" data-action="produce-tab" data-tab="browse">🛒 Browse More Crates</button>
+              <button class="btn-secondary" data-action="close-modal">Leave Shop</button>
+            </div>
+          </div>
+        `;
+      } else if (basketEntries.length === 0) {
+        tabBody = `
+          <div class="item-card" style="padding:18px;text-align:center;color:var(--text-muted)">
+            <div style="font-size:0.94rem;margin-bottom:10px">Your produce basket is empty.</div>
+            <button class="btn-primary" data-action="produce-tab" data-tab="browse">← Browse Crates</button>
+          </div>
+        `;
+      } else {
+        const canCash = curDollars >= basketCashTotal;
+        const canBarter = curChicken >= basketPoultryTotal;
+        tabBody = `
+          <div style="font-size:0.86rem;color:#8ee8a6;margin-bottom:8px">Step 2: Review your basket and choose how to pay</div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+            ${basketEntries
+              .map(
+                (it) => `
+              <div class="item-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px">
+                <div>
+                  <strong style="color:${it.isTomato ? '#ff9ba6' : '#d6f5df'};font-size:0.92rem">${it.isTomato ? '🍅 ' : '🥬 '}${esc(it.name)}</strong>
+                  <div style="font-size:0.8rem;color:var(--text-muted)">${esc(it.dollarDisplay)} or 🍗 ${it.chickenCost}</div>
+                </div>
+                <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px" data-action="produce-toggle-basket" data-produce="${esc(it.id)}">Remove</button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+          <div class="item-card" style="border-color:rgba(123,227,150,0.45);padding:12px;margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <span style="font-size:0.9rem;color:#d6f5df">Basket Total:</span>
+              <span style="font-size:0.96rem;color:#fff4dc"><strong>$${basketCashTotal} CAD</strong> <span style="color:var(--text-muted)">or</span> <strong>🍗 ${basketPoultryTotal} Poultry</strong></span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="${canCash ? 'btn-primary' : 'btn-secondary'}" style="flex:1;padding:9px 12px" data-action="produce-checkout" data-mode="cash" ${canCash ? '' : 'disabled'}>
+                💵 Pay $${basketCashTotal} Cash${canCash ? '' : ` (Have $${curDollars})`}
+              </button>
+              <button class="${canBarter ? 'btn-primary' : 'btn-secondary'}" style="flex:1;padding:9px 12px" data-action="produce-checkout" data-mode="barter" ${canBarter ? '' : 'disabled'}>
+                🍗 Barter ${basketPoultryTotal} Poultry${canBarter ? '' : ` (Have ${curChicken})`}
+              </button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <button class="btn-secondary" data-action="produce-tab" data-tab="browse">← Back to Crates</button>
+            ${!canCash && !canBarter ? `<button class="btn-secondary" data-action="produce-tab" data-tab="trade">💱 Sell Poultry / Earn More →</button>` : ''}
+          </div>
+        `;
+      }
+    } else {
+      tabBody = `
+        <div class="quote-block" style="border-left-color:#7be396;margin-top:0">
+          “${esc(econTier.dillonReaction)} Still, the greens look honest.”
+          <span class="quote-attr">— Dillon</span>
+        </div>
+        <div class="item-card" style="border-color:${esc(econTier.accentColor)};padding:10px 12px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong style="color:${esc(econTier.accentColor)};font-size:0.88rem">🏷️ ${esc(econTierLabel)} (${multiplierTag})</strong>
+            <span style="font-size:0.82rem;color:var(--text-muted)">${esc(econTier.description)}</span>
+          </div>
+        </div>
+        <div class="item-card" style="padding:12px;margin-bottom:10px">
+          <div style="font-size:0.88rem;color:#d6f5df;margin-bottom:8px">Need pocket money? Sell collected poultry for <strong>+$14 CAD</strong> each or take a quick midnight errand.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${curChicken > 0 ? `<button class="btn-primary" style="font-size:0.84rem;padding:8px 14px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
+            <button class="btn-secondary" style="font-size:0.84rem;padding:8px 14px" data-action="open-poultry-mission">🍗 Midnight Poultry Errand</button>
+          </div>
+        </div>
+        ${renderNightStampCardHtml(this.store.state.ownedBookIds.length + this.store.state.ownedProduceIds.length, true)}
+      `;
+    }
 
     return `
       <div class="modal-backdrop pointer-auto">
@@ -3639,101 +3904,23 @@ export class GameUI {
           <div class="modal-header">
             <div>
               <div class="modal-title">🥬 ${esc(ps.name)}</div>
-              <div style="font-size:0.84rem;color:var(--text-muted)">${esc(ps.streetLabel)}: Vegetarian Organic Produce</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">${esc(ps.streetLabel)} | Vegetarian Organic Produce</div>
             </div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
-            <!-- Always-visible Wallet & Nourishment Bar -->
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(123,227,150,0.48);background:linear-gradient(135deg,rgba(18,42,28,0.78),rgba(12,18,16,0.92))">
-              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-                <span style="font-size:0.98rem;color:#b8f7c8">💵 Cash: <strong style="font-size:1.1rem;color:#e6ffec">$${this.store.state.dollars ?? 0}</strong></span>
-                <span style="font-size:0.92rem;color:#ffd8a6">🍗 Poultry: <strong style="color:#fff0d4">${this.store.state.chickenCount}</strong></span>
-                <span style="font-size:0.86rem;color:#9de8bc">🌿 Energy: <strong>${Math.round(this.store.state.organicNourishment ?? 100)}%</strong> (${this.store.getWalkSpeedMultiplier().toFixed(2)}× walk)</span>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                ${this.store.state.chickenCount > 0 ? `<button class="btn-secondary" style="font-size:0.78rem;padding:5px 10px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
-                <button class="btn-secondary" style="font-size:0.78rem;padding:5px 10px" data-action="open-poultry-mission">🍗 Poultry Errand</button>
-              </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(123,227,150,0.42);background:linear-gradient(135deg,rgba(18,42,28,0.74),rgba(12,18,16,0.9))">
+              <span style="font-size:0.94rem;color:#b8f7c8">💵 Cash: <strong style="color:#e6ffec">$${curDollars}</strong></span>
+              <span style="font-size:0.9rem;color:#ffd8a6">🍗 Poultry: <strong style="color:#fff0d4">${curChicken}</strong></span>
+              <span style="font-size:0.88rem;color:#9de8bc">🌿 Energy: <strong>${Math.round(this.store.state.organicNourishment ?? 100)}%</strong> (${this.store.getWalkSpeedMultiplier().toFixed(2)}×)</span>
             </div>
-            <div style="padding:8px 12px;margin-bottom:10px;border-radius:6px;background:rgba(123,227,150,0.08);border:1px solid rgba(123,227,150,0.22);font-size:0.82rem;color:#d6f5df;line-height:1.45">
-              <strong>How this market works:</strong> Buy green produce with <strong>Cash ($)</strong> or barter <strong>Poultry (🍗)</strong> to refill Dillon's energy &amp; walking speed (and clear Tomato Misery). Short on cash? Sell poultry for <strong>+$14</strong> each or take an errand above.
+            <div class="tabs-row" style="margin-bottom:12px">
+              <button class="tab-btn ${activeTab === 'browse' ? 'active' : ''}" data-action="produce-tab" data-tab="browse">🛒 Browse Crates</button>
+              <button class="tab-btn ${activeTab === 'basket' ? 'active' : ''}" data-action="produce-tab" data-tab="basket">🧺 Basket &amp; Checkout${basketEntries.length > 0 ? ` (${basketEntries.length})` : ''}</button>
+              <button class="tab-btn ${activeTab === 'trade' ? 'active' : ''}" data-action="produce-tab" data-tab="trade">💱 Trade &amp; Card</button>
             </div>
-            <div class="quote-block" style="border-left-color:#7be396">
-              “${esc(econTier.dillonReaction)} Still, the greens look honest.”
-              <span class="quote-attr">— Dillon</span>
-            </div>
-            <div class="item-card" style="border-color:${esc(econTier.accentColor)};padding:8px 12px;margin-bottom:8px;background:rgba(20,24,22,0.55)">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <strong style="color:${esc(econTier.accentColor)};font-size:0.84rem">🏷️ ${esc(econTierLabel)} (${multiplierTag})</strong>
-                <span style="font-size:0.78rem;color:var(--text-muted)">${esc(econTier.description)}</span>
-              </div>
-            </div>
-            ${
-              this.tomatoMiseryActive
-                ? `<div class="item-card" style="border:1.5px solid #e04858;background:rgba(140,18,30,0.28);padding:8px 12px;margin-bottom:8px;color:#ffd0d4;font-size:0.84rem">
-                    <strong>🍅 Tomato Misery Active:</strong> Dillon is still reeling from watery, seedy nightshade acid. Eat any green non-tomato vegetable below to recover.
-                  </div>`
-                : ''
-            }
-            ${m.feedback ? `<div class="disbar-msg coalbucket"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
-            ${renderNightStampCardHtml(this.store.state.ownedBookIds.length + this.store.state.ownedProduceIds.length, true)}
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0">
-              <span style="font-size:0.8rem;color:#8ee8a6">Tonight’s Crate (${shown.length}/${totalCount} | Cash: <strong>$${this.store.state.dollars ?? 0}</strong> | Poultry: <strong>🍗 ${this.store.state.chickenCount}</strong>)</span>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                ${this.store.state.chickenCount > 0 ? `<button class="btn-secondary" style="font-size:0.74rem" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
-                <button class="btn-secondary" style="font-size:0.74rem" data-action="open-poultry-mission">🍗 Midnight Poultry Errand</button>
-              </div>
-            </div>
-            <div class="item-grid" style="margin-top:6px">
-              ${shown
-                .map((p) => {
-                  const isOwned = owned.has(p.id);
-                  const price = getDynamicProducePrice(p.priceTag, p.chickenPrice, econProgress);
-                  const cashVal = parseBaseDollar(price.dollarDisplay);
-                  const canAffordCash = (this.store.state.dollars ?? 0) >= cashVal;
-                  const canAffordPoultry = this.store.state.chickenCount >= price.chickenCost;
-                  const payLabel = canAffordCash
-                    ? `Buy with Cash (${price.dollarDisplay})`
-                    : canAffordPoultry
-                      ? `Barter (${price.chickenCost} 🍗)`
-                      : `Need ${price.dollarDisplay} or ${price.chickenCost} 🍗`;
-                  return `
-                  <div class="item-card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                      <strong style="color:#8ee8a6;font-family:var(--font-serif);font-size:0.98rem">${esc(p.name)}</strong>
-                      <span class="hud-pill" style="border-color:${esc(econTier.accentColor)};color:${esc(econTier.accentColor)}">${esc(price.dollarDisplay)}</span>
-                    </div>
-                    <div style="font-size:0.8rem;color:var(--text-muted);margin:5px 0 8px;line-height:1.42">${esc(p.description)}</div>
-                    <button class="${canAffordCash || canAffordPoultry ? 'btn-primary' : 'btn-secondary'}" style="width:100%;margin-top:2px;font-size:0.8rem;padding:7px 10px" data-action="buy-produce" data-produce="${esc(p.id)}" ${isOwned ? 'disabled' : ''}>
-                      ${isOwned ? '✓ Bought &amp; Eaten' : esc(payLabel)}
-                    </button>
-                  </div>
-                `;
-                })
-                .join('')}
-            </div>
-            ${
-              tomatoSpecial
-                ? (() => {
-                    const tPrice = getDynamicProducePrice(tomatoSpecial.priceTag, tomatoSpecial.chickenPrice, econProgress);
-                    return `
-                  <div class="item-card tomato-special-card" style="margin-top:12px;border:2px solid #d93848;background:linear-gradient(135deg, rgba(128,16,28,0.42), rgba(34,6,12,0.72));box-shadow:0 0 18px rgba(217,56,72,0.28);padding:12px 14px">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                      <span style="font-size:0.76rem;letter-spacing:0.06em;font-weight:700;color:#ff808e">🔴 RED-LEVEL TOMATO SPECIAL</span>
-                      <span class="hud-pill" style="border-color:#ff5468;color:#ffb4bc">${esc(tPrice.dollarDisplay)}</span>
-                    </div>
-                    <strong style="color:#ffd2d6;font-family:var(--font-serif);font-size:1.02rem">${esc(tomatoSpecial.name)}</strong>
-                    <div style="font-size:0.8rem;color:#f0c2c8;margin:6px 0">${esc(tomatoSpecial.description)}</div>
-                    <div style="font-size:0.76rem;color:#ff9ba6;margin-bottom:8px;font-style:italic">Rare counter temptation. Dillon genuinely despises watery, seedy tomatoes.</div>
-                    <button class="btn-secondary" style="width:100%;border-color:#e04858;background:rgba(165,24,38,0.34);color:#ffd8dc" data-action="buy-produce" data-produce="${esc(tomatoSpecial.id)}">
-                      🍅 Risk Buying Red-Level Tomato (${esc(tPrice.dollarDisplay)} / 🍗 ${tPrice.chickenCost})
-                    </button>
-                  </div>
-                `;
-                  })()
-                : ''
-            }
+            ${m.feedback ? `<div class="disbar-msg coalbucket" style="margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
+            ${tabBody}
             ${this.renderPlaceMicroDetailsSection(ps.id)}
           </div>
         </div>
@@ -3940,8 +4127,9 @@ export class GameUI {
     const m = this.modal as Extract<ActiveModal, { kind: 'wanderer' }>;
     const w = EXTRA_WANDERERS.find((x) => x.id === m.wandererId);
     if (!w) return '';
-    // After the Hard Ending (daytime modern Toronno), ALL wanderers switch to menial everyday talk!
-    if (this.store.state.phase === 'modern_toronto') {
+    // After the Hard Ending (daytime modern Toronno), wanderers switch to everyday talk
+    // EXCEPT if the player explicitly entered an unfinished Secret Quest thread!
+    if (this.store.state.phase === 'modern_toronto' && m.stage !== 'secret') {
       return this.renderDaytimeMundaneDialog(
         w.id,
         w.name,
@@ -5974,7 +6162,7 @@ export class GameUI {
                   <div style="font-size:0.79rem;color:var(--text-muted)">${esc(card.magnetismPrinciple)}</div>
                 </details>
                 <button class="btn-primary" style="margin-top:14px;font-size:0.86rem;padding:8px 20px" data-action="close-modal">
-                  ${this.pendingMilestone === 'tree_milestone' ? '🌳 Behold the Awakening Tree →' : this.pendingMilestone === 'ending_milestone' ? '🔥 Face the Final Admonition →' : 'Return to Toronno'}
+                  ${this.pendingMilestones[0] === 'tree_milestone' ? '🌳 Behold the Awakening Tree →' : this.pendingMilestones[0] === 'ending_milestone' ? '🔥 Face the Final Admonition →' : 'Return to Toronno'}
                 </button>
               </div>
             </div>
@@ -7422,87 +7610,101 @@ export class GameUI {
       this.render();
     } else if (action === 'buy-book' && this.modal?.kind === 'bookstore') {
       const bid = el.dataset.book!;
-      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
-      const book = allBooks.find((b) => b.id === bid);
-      if (!book) {
-        this.modal.feedback = 'Book out of print.';
-        this.render();
-        return;
-      }
-      if (this.store.state.ownedBookIds.includes(bid)) {
-        this.modal.feedback = 'Already in Dillon’s stack.';
-        this.render();
-        return;
-      }
-      const econProgress = this.getEconomyProgress();
-      const price = getDynamicBookPrice(book.dollarDisplay, book.chickenPrice, econProgress);
-      const curDollars = Number.isFinite(this.store.state.dollars) ? Math.max(0, Math.floor(this.store.state.dollars)) : 0;
-      const curChicken = Number.isFinite(this.store.state.chickenCount) ? Math.max(0, Math.floor(this.store.state.chickenCount)) : 0;
-      if (curDollars < price.dollarCost && curChicken < price.chickenCost) {
-        this.modal.feedback = `Costs ${price.dollarDisplay} (or 🍗 ${price.chickenCost} poultry) under ${price.tierLabel}. You have $${curDollars} and 🍗 ${curChicken}. Try a Midnight Poultry Errand or sell poultry.`;
-        this.render();
-        return;
-      }
-      const targetDollars = curDollars >= price.dollarCost ? curDollars - price.dollarCost : curDollars;
-      const targetChicken = curDollars >= price.dollarCost ? curChicken : curChicken - price.chickenCost;
-      const staticDollar = Math.max(1, Math.round(parseBaseDollar(book.dollarDisplay, 20)));
-      const staticChicken = Math.max(1, Math.floor(book.chickenPrice || 1));
-      if (this.store.state.dollars < staticDollar && this.store.state.chickenCount < staticChicken) {
-        this.store.state.dollars = staticDollar;
-      }
-      const res = this.store.buyEdgyBook(bid);
+      const mode = (el.dataset.mode as 'auto' | 'cash' | 'barter' | undefined) ?? 'auto';
+      const res = this.store.buyEdgyBook(bid, mode);
       if (res.ok) {
-        this.store.state.dollars = targetDollars;
-        this.store.state.chickenCount = targetChicken;
-        this.store.saveToStorage();
         this.sound.playRegisterChime();
         if (res.sigh) this.showInnerThought(res.sigh);
         this.checkNightStampRewardToast();
-      } else {
-        this.store.state.dollars = curDollars;
-        this.store.state.chickenCount = curChicken;
       }
       this.modal.feedback = res.message;
       this.render();
-    } else if (action === 'buy-produce' && this.modal?.kind === 'produce') {
+    } else if (action === 'produce-tab' && this.modal?.kind === 'produce') {
+      const nextTab = (el.dataset.tab as 'browse' | 'basket' | 'trade') ?? 'browse';
+      this.modal.tab = nextTab;
+      if (nextTab === 'browse') this.modal.checkoutSummary = null;
+      this.modal.feedback = null;
+      this.render();
+    } else if (action === 'produce-toggle-basket' && this.modal?.kind === 'produce') {
       const pid = el.dataset.produce!;
+      const idx = this.modal.basketIds.indexOf(pid);
+      if (idx >= 0) {
+        this.modal.basketIds.splice(idx, 1);
+      } else {
+        this.modal.basketIds.push(pid);
+      }
+      this.modal.checkoutSummary = null;
+      this.modal.feedback = null;
+      this.render();
+    } else if (action === 'produce-checkout' && this.modal?.kind === 'produce') {
+      const mode = (el.dataset.mode as 'cash' | 'barter') ?? 'cash';
+      const items = [...this.modal.basketIds];
+      if (items.length === 0) return;
+      const boughtNames: string[] = [];
+      const notes: string[] = [];
+      let hadTomato = false;
       const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
-      const prod = allProduce.find((p) => p.id === pid);
-      if (!prod) {
-        this.modal.feedback = 'Sold out of biodynamic stock.';
-        this.render();
-        return;
+      for (const pid of items) {
+        if (pid === '__staple_greens__') {
+          const res = this.store.buyStapleGreens(mode);
+          if (!res.ok) {
+            this.modal.feedback = res.message;
+            break;
+          }
+          boughtNames.push('Spadina Staple Greens & Broth');
+          if (this.tomatoMiseryActive) {
+            this.tomatoMiseryActive = false;
+            this.pendingTomatoThought = null;
+            notes.push('🌿 Tomato Misery cleared!');
+          }
+          notes.push(res.message);
+          continue;
+        }
+        const prod = allProduce.find((p) => p.id === pid);
+        const res = this.store.buyOrganicProduce(pid, mode);
+        if (!res.ok) {
+          this.modal.feedback = res.message;
+          break;
+        }
+        boughtNames.push(prod?.name ?? pid);
+        if (res.isTomato) {
+          hadTomato = true;
+          this.tomatoMiseryActive = true;
+          const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
+          this.tomatoMiseryCursor++;
+          this.pendingTomatoThought = `🍅 ${lament}`;
+          this.modal.tomatoSpecialId = null;
+          notes.push(`${res.message} ${lament}`);
+        } else if (this.tomatoMiseryActive) {
+          this.tomatoMiseryActive = false;
+          this.pendingTomatoThought = null;
+          notes.push(`🌿 Tomato Misery cleared! ${res.message}`);
+        } else {
+          notes.push(res.message);
+        }
       }
-      if (this.store.state.ownedProduceIds.includes(pid)) {
-        this.modal.feedback = 'Already in Dillon’s tote bag.';
-        this.render();
-        return;
-      }
-      const econProgress = this.getEconomyProgress();
-      const price = getDynamicProducePrice(prod.priceTag, prod.chickenPrice, econProgress);
-      const curDollars = Number.isFinite(this.store.state.dollars) ? Math.max(0, Math.floor(this.store.state.dollars)) : 0;
-      const curChicken = Number.isFinite(this.store.state.chickenCount) ? Math.max(0, Math.floor(this.store.state.chickenCount)) : 0;
-      if (curDollars < price.dollarCost && curChicken < price.chickenCost) {
-        this.modal.feedback = `Costs ${price.dollarDisplay} (or 🍗 ${price.chickenCost} poultry) under ${price.tierLabel}. You have $${curDollars} and 🍗 ${curChicken}.`;
-        this.render();
-        return;
-      }
-      const targetDollars = curDollars >= price.dollarCost ? curDollars - price.dollarCost : curDollars;
-      const targetChicken = curDollars >= price.dollarCost ? curChicken : curChicken - price.chickenCost;
-
-      const staticDollar = Math.max(1, Math.round(parseBaseDollar(prod.priceTag, 22)));
-      const staticChicken = Math.max(1, Math.floor(prod.chickenPrice || 1));
-      if (this.store.state.dollars < staticDollar && this.store.state.chickenCount < staticChicken) {
-        this.store.state.dollars = staticDollar;
-      }
-      const res = this.store.buyOrganicProduce(pid);
-      if (res.ok) {
-        this.store.state.dollars = targetDollars;
-        this.store.state.chickenCount = targetChicken;
-        this.store.saveToStorage();
+      if (boughtNames.length > 0) {
         this.sound.playRegisterChime();
         this.checkNightStampRewardToast();
-        if (prod.isTomato) {
+        this.modal.basketIds = [];
+        this.modal.checkoutSummary = {
+          items: boughtNames,
+          note: notes.join(' '),
+          hadTomato
+        };
+        this.modal.feedback = null;
+      }
+      this.render();
+    } else if (action === 'buy-produce' && this.modal?.kind === 'produce') {
+      const pid = el.dataset.produce!;
+      const mode = (el.dataset.mode as 'auto' | 'cash' | 'barter' | undefined) ?? 'auto';
+      const res = pid === '__staple_greens__'
+        ? this.store.buyStapleGreens(mode)
+        : this.store.buyOrganicProduce(pid, mode);
+      if (res.ok) {
+        this.sound.playRegisterChime();
+        this.checkNightStampRewardToast();
+        if ('isTomato' in res && res.isTomato) {
           this.tomatoMiseryActive = true;
           const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
           this.tomatoMiseryCursor++;
@@ -7517,8 +7719,6 @@ export class GameUI {
           this.modal.feedback = res.message;
         }
       } else {
-        this.store.state.dollars = curDollars;
-        this.store.state.chickenCount = curChicken;
         this.modal.feedback = res.message;
       }
       this.render();

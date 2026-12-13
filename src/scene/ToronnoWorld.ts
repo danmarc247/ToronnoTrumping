@@ -182,17 +182,18 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const ghostUnitGeo = new THREE.BoxGeometry(1, 1, 1);
   const ghostPool: {
     mesh: THREE.Mesh;
-    mat: THREE.MeshLambertMaterial;
+    mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
+    srcMatRef: THREE.Material | null;
     owner: CutawayInstanceRec | null;
     targetOpacity: number;
     currentOpacity: number;
   }[] = [];
   for (let i = 0; i < GHOST_POOL_SIZE; i++) {
     const mat = new THREE.MeshLambertMaterial({
-      color: 0x262234,
+      color: 0xffffff,
       transparent: true,
       opacity: 1,
-      depthWrite: false,
+      depthWrite: true,
       side: THREE.FrontSide
     });
     const mesh = new THREE.Mesh(ghostUnitGeo, mat);
@@ -200,7 +201,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     mesh.renderOrder = 2;
     mesh.userData.noBatch = true;
     group.add(mesh);
-    ghostPool.push({ mesh, mat, owner: null, targetOpacity: 1, currentOpacity: 1 });
+    ghostPool.push({ mesh, mat, srcMatRef: null, owner: null, targetOpacity: 1, currentOpacity: 1 });
   }
   const ghostColorTmp = new THREE.Color();
   const cutawayDummy = new THREE.Object3D();
@@ -6044,29 +6045,34 @@ export function createToronnoWorld(): ToronnoWorldHandle {
               const srcMat = (Array.isArray(c.inst.material) ? c.inst.material[0] : c.inst.material) as
                 | THREE.MeshStandardMaterial
                 | THREE.MeshLambertMaterial;
-              slot.mat.map = srcMat?.map ?? null;
-              slot.mat.emissiveMap = srcMat?.emissiveMap ?? null;
-              if (srcMat?.emissive) slot.mat.emissive.copy(srcMat.emissive);
-              else slot.mat.emissive.setHex(0x000000);
-              slot.mat.emissiveIntensity = srcMat?.emissiveIntensity ?? 1;
+              // Clone the EXACT textured source material (preserving facade maps, glowing window emissiveMap, normalMap, roughness)
+              // with depthWrite: true so faded buildings stay crisp & textured rather than untextured ghosts!
+              if (srcMat && slot.srcMatRef !== srcMat) {
+                slot.mat.dispose();
+                const cloned = srcMat.clone() as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
+                cloned.transparent = true;
+                cloned.depthWrite = true;
+                cloned.side = THREE.FrontSide;
+                cloned.opacity = slot.currentOpacity;
+                slot.mat = cloned;
+                slot.srcMatRef = srcMat;
+                slot.mesh.material = cloned;
+              }
               if (c.inst.instanceColor) {
                 c.inst.getColorAt(c.index, ghostColorTmp);
                 slot.mat.color.copy(ghostColorTmp);
                 if (srcMat?.color) slot.mat.color.multiply(srcMat.color);
               } else if (srcMat?.color) {
                 slot.mat.color.copy(srcMat.color);
-              } else {
-                slot.mat.color.setHex(0x282438);
               }
-              slot.mat.needsUpdate = true;
               slot.mesh.position.set(c.x, c.h * 0.5, c.z);
               slot.mesh.scale.set(c.w, c.h, c.d);
               slot.mesh.visible = true;
               if (slot.owner !== c) {
-                slot.currentOpacity = 0.92;
-                slot.mat.opacity = 0.92;
+                slot.currentOpacity = 0.94;
+                slot.mat.opacity = 0.94;
               }
-              slot.targetOpacity = 0.24;
+              slot.targetOpacity = 0.34;
               slot.owner = c;
               c.ghostSlot = slotIdx;
 

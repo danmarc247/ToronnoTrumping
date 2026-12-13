@@ -579,12 +579,13 @@ function drawUnicursalHexagram(ctx: CanvasRenderingContext2D, color: string): vo
   };
 
   // Indexed so exact path 0 -> 2 -> 4 -> 1 -> 5 -> 3 -> 0 yields Crowley's symmetric Unicursal Hexagram
+  // Liber O / 777 Sephirotic planetary corners: Top=Saturn, UR=Jupiter, LR=Venus, Bottom=Luna, LL=Mercury, UL=Mars
   const vertices: [number, number][] = [
     deg(-90),  // 0: Top (Saturn)
     deg(90),   // 1: Bottom (Luna)
-    deg(30),   // 2: Lower-Right (Mars)
-    deg(150),  // 3: Lower-Left (Venus)
-    deg(-150), // 4: Upper-Left (Mercury)
+    deg(30),   // 2: Lower-Right (Venus)
+    deg(150),  // 3: Lower-Left (Mercury)
+    deg(-150), // 4: Upper-Left (Mars)
     deg(-30)   // 5: Upper-Right (Jupiter)
   ];
   const pathOrder = [0, 2, 4, 1, 5, 3, 0];
@@ -630,14 +631,14 @@ function drawUnicursalHexagram(ctx: CanvasRenderingContext2D, color: string): vo
   }
   ctx.stroke();
 
-  // Subtle vertex pips & planetary attributions around the outer annulus
+  // Subtle vertex pips & Liber O / 777 planetary attributions around the outer annulus
   const planetaryGlyphs: [number, string][] = [
     [-90, '♄'],
     [-30, '♃'],
-    [30, '♂'],
+    [30, '♀'],
     [90, '☽'],
-    [150, '♀'],
-    [-150, '☿']
+    [150, '☿'],
+    [-150, '♂']
   ];
   ctx.save();
   ctx.font = 'bold 16px Georgia, serif';
@@ -965,10 +966,13 @@ function drawRoseCrossLamen(ctx: CanvasRenderingContext2D, color: string): void 
   ctx.shadowBlur = 2;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('△', CX, CY - 134);
-  ctx.fillText('▽', CX, CY + 134);
-  ctx.fillText('☿', CX - 134, CY);
-  ctx.fillText('🜍', CX + 134, CY);
+  ctx.fillText('🜁', CX, CY - 134);
+  ctx.fillText('🜃', CX, CY + 134);
+  ctx.fillText('🜂', CX - 134, CY);
+  ctx.fillText('🜄', CX + 134, CY);
+  ctx.font = 'bold 9.5px Georgia, serif';
+  ctx.fillText('☿ · 🜍 · 🜔', CX, CY - 156);
+  ctx.fillText('☿ · 🜍 · 🜔', CX, CY + 156);
   ctx.restore();
 
   // Concentric 22-Petal Hebrew Rose centered over the Cross
@@ -1185,8 +1189,8 @@ function drawTriangleOfArt(ctx: CanvasRenderingContext2D, color: string): void {
   traceClosedPoints(ctx, midTri);
   ctx.stroke();
 
-  // Three authentic Goetic vertex circles (TE / TRA / GRAM — Tetragrammaton)
-  const vertexSyllables = ['TE', 'TRA', 'GRAM'];
+  // Three authentic Goetic corner circles (MI · CHA · EL — Archangel Michael)
+  const vertexSyllables = ['MI', 'CHA', 'EL'];
   for (let i = 0; i < 3; i++) {
     const [vx, vy] = outerTri[i];
     ctx.save();
@@ -1213,16 +1217,16 @@ function drawTriangleOfArt(ctx: CanvasRenderingContext2D, color: string): void {
 
   // Three Authentic Solomonic Names along the 3 borders:
   // Top=outerTri[0], Bottom-Right=outerTri[1], Bottom-Left=outerTri[2]
-  // Left border (Bottom-Left -> Top): MIKAEL
+  // Left border (Bottom-Left -> Top): TETRAGRAMMATON
   drawTextAlongSegment(
     ctx,
-    'M I K A E L',
+    'T E T R A G R A M M A T O N',
     midTri[2][0],
     midTri[2][1],
     midTri[0][0],
     midTri[0][1],
     0,
-    'bold 14px Georgia, serif',
+    'bold 11.2px Georgia, serif',
     color,
     false
   );
@@ -1512,7 +1516,7 @@ function drawSaturnKamea(ctx: CanvasRenderingContext2D, color: string): void {
   }
   ctx.restore();
 
-  // Subtle Seal of Saturn planetary lattice (Agrippa: 4-5-6, 2-5-8, 3-9-7, 4-9-2, 8-1-6)
+  // Subtle Seal of Saturn planetary lattice (Agrippa: 4-5-6, 2-5-8, 3-5-7, 4-9-2, 8-1-6, 9-5-1)
   const pt = (n: number): [number, number] => centerOf.get(n)!;
   setInkStyle(ctx, color, 1.15, 2, 0.42);
   safeSetLineDash(ctx, [4, 4]);
@@ -1521,18 +1525,21 @@ function drawSaturnKamea(ctx: CanvasRenderingContext2D, color: string): void {
   ctx.lineTo(...pt(6));
   ctx.moveTo(...pt(2));
   ctx.lineTo(...pt(8));
+  ctx.moveTo(...pt(3));
+  ctx.lineTo(...pt(7));
+  ctx.moveTo(...pt(4));
+  ctx.lineTo(...pt(2));
+  ctx.moveTo(...pt(8));
+  ctx.lineTo(...pt(6));
   ctx.moveTo(...pt(9));
   ctx.lineTo(...pt(1));
   ctx.stroke();
   safeSetLineDash(ctx, []);
 
-  // Authentic Sigil of Zazel (ז-א-ז-ל = 7 -> 1 -> 7 -> 3) & Agiel (א-ג-י-א-ל = 1 -> 3 -> 5 -> 9)
-  // Primary luminous Kamea sigil trace: Zazel (7 -> 1 -> 3) with traditional start-ring & end-crossbar
+  // Authentic Sigil of Zazel (ז-א-ז-ל = 7 -> 1 -> 7 -> 3) & Agiel (א-ג-י-א-ל = 1 -> 3 -> 1 -> 1 -> 3 via Aiq Beker)
   const p7 = pt(7);
   const p1 = pt(1);
   const p3 = pt(3);
-  const p9 = pt(9);
-  const p5 = pt(5);
 
   setInkStyle(ctx, color, 3.0, 8, 1.0);
   ctx.beginPath();
@@ -1541,15 +1548,11 @@ function drawSaturnKamea(ctx: CanvasRenderingContext2D, color: string): void {
   ctx.lineTo(p3[0], p3[1]);
   ctx.stroke();
 
-  // Agiel upper intelligence trace (1 -> 5 -> 3 -> 9 -> 7) in crisp bright secondary vector
+  // Agiel intelligence trace (1 -> 3 -> 1 -> 1 -> 3) offset cleanly as an engraved parallel double-ray between 1 and 3
   setInkStyle(ctx, color, 2.1, 6, 0.9);
   ctx.beginPath();
-  ctx.moveTo(p1[0], p1[1]);
-  ctx.lineTo(p5[0], p5[1]);
-  ctx.lineTo(p9[0], p9[1]);
-  ctx.lineTo(p3[0], p3[1]);
-  ctx.moveTo(p9[0], p9[1]);
-  ctx.lineTo(p7[0], p7[1]);
+  ctx.moveTo(p1[0] + 6, p1[1] - 6);
+  ctx.lineTo(p3[0] + 6, p3[1] - 6);
   ctx.stroke();
 
   // Ceremonial start circle at 7 (Zayin) & Agiel start ring at 1 (Aleph)
@@ -1557,12 +1560,10 @@ function drawSaturnKamea(ctx: CanvasRenderingContext2D, color: string): void {
   strokeCircle(ctx, p7[0], p7[1], 9);
   strokeCircle(ctx, p1[0], p1[1], 8);
 
-  // Ceremonial end crossbar at 3 (Lamed) & Saturn crown bar at 9
+  // Ceremonial end crossbar at 3 (Lamed)
   ctx.beginPath();
   ctx.moveTo(p3[0] - 10, p3[1] - 10);
   ctx.lineTo(p3[0] + 10, p3[1] + 10);
-  ctx.moveTo(p9[0] - 11, p9[1]);
-  ctx.lineTo(p9[0] + 11, p9[1]);
   ctx.stroke();
 }
 
@@ -1612,8 +1613,8 @@ function drawSolKameaHexagram(ctx: CanvasRenderingContext2D, color: string): voi
   traceClosedPoints(ctx, getPolygonVertices(CX, CY, R - 12, 3, Math.PI / 2));
   ctx.stroke();
 
-  // Six planetary attribution dots & glyphs at the six vertices
-  const glyphs = ['♄', '♃', '♂', '☽', '♀', '☿'];
+  // Six Liber O / 777 planetary attribution dots & glyphs at the six vertices
+  const glyphs = ['♄', '♃', '♀', '☽', '☿', '♂'];
   ctx.save();
   ctx.font = 'bold 15px Georgia, serif';
   ctx.fillStyle = color;
@@ -2098,9 +2099,8 @@ function drawEnochianSigillumDei(ctx: CanvasRenderingContext2D, color: string): 
   setInkStyle(ctx, color, 1.0, 2, 0.62);
   drawRadialTicks(ctx, CX, CY, rRingIn, rOuter, cellCount, startAngle - cellStep / 2);
 
-  // Authentic 40-character Enochian circumference derived from the 7 Great Names of the Seal
-  // (THAAOTH · GALAAS · GETHOG · HORLON · INNON · AAOTH · GALET)
-  const outer40 = Array.from('✝HAAOTHGALAASGETHOGHORLONINNONAAOTHGALET');
+  // Sloane MS 3188 / Equinox I:7 40-cell circumference of the Sigillum Dei Aemeth
+  const outer40 = Array.from('✝Thalgaoslngeihotrmaaonhlweonitnaotghetgl');
   drawRingCharacters(
     ctx,
     outer40,
@@ -2179,21 +2179,21 @@ function drawEnochianSigillumDei(ctx: CanvasRenderingContext2D, color: string): 
   setInkStyle(ctx, color, 1.5, 3, 0.84);
   strokeCircle(ctx, CX, CY, 82);
 
-  // Central Upright Pentagram ({5/2}) of Dee's Sigillum Dei Aemeth
+  // Central Point-Down (Inverted) Pentagram ({5/2}) of Dee's Sigillum Dei Aemeth (Sloane MS 3188 / Equinox I:7)
   setInkStyle(ctx, color, 2.6, 7, 1.0);
-  const corePent = drawStarPolygon(ctx, CX, CY, 76, 5, 2, -Math.PI / 2);
+  const corePent = drawStarPolygon(ctx, CX, CY, 76, 5, 2, Math.PI / 2);
 
-  // Five-fold Divine Name letters (E · L · I · N · A) at the pentagram lobes & central cross
-  const pentLetters = ['E', 'L', 'I', 'N', 'A'];
+  // Historical Sloane MS 3188 pentagram lobe inscriptions (El · lx · al · ac · to) & central Tau
+  const pentLetters = ['El', 'lx', 'al', 'ac', 'to'];
   ctx.save();
-  ctx.font = 'bold 12px Georgia, serif';
+  ctx.font = 'bold 11.5px Georgia, serif';
   ctx.fillStyle = color;
   ctx.shadowColor = color;
   ctx.shadowBlur = 2.5;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let i = 0; i < 5; i++) {
-    const a = -Math.PI / 2 + Math.PI / 5 + (i * TAU) / 5;
+    const a = Math.PI / 2 + Math.PI / 5 + (i * TAU) / 5;
     ctx.fillText(pentLetters[i], CX + Math.cos(a) * 56, CY + Math.sin(a) * 56);
     fillCircle(ctx, corePent[i][0], corePent[i][1], 2.5);
   }

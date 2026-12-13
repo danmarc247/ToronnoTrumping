@@ -259,7 +259,7 @@ export const CROWLEY_SALON_NPCS: SalonNpcSpec[] = [
     name: 'Dr. Henry Mudsley',
     historicalName: 'Henry Maudsley',
     crowleyEncounter:
-      'Met Crowley on February 22, 1904 in London to discuss the brain physiology of dhyana.',
+      'Met Crowley aboard a steamship returning from Ceylon toward Suez/Egypt in early 1904 to discuss the brain physiology of dhyana.',
     title: 'Victorian Alienist of Skull Bumps & Warm Broth',
     archetype: 'psychologist',
     locationType: 'building',
@@ -286,7 +286,7 @@ export const CROWLEY_SALON_NPCS: SalonNpcSpec[] = [
         id: 'maudsley_dhyana_1904',
         label: 'Ask about his February 1904 talk with Crowley on dhyana',
         reply:
-          'On February 22, 1904, young Crowley marched into my study asking about the brain physiology of dhyana. I told him an empty stomach and a damp cranium will make any gentleman see golden suns. Dillon: "Did he take your prescription for warm broth?" Dr. Mudsley: "Not a spoonful! The fellow went straight off to Cairo instead of eating a sensible chop."'
+          'Aboard the steamship heading toward Suez in early 1904, young Crowley cornered me on deck asking about the brain physiology of dhyana. I told him an empty stomach and a damp cranium will make any gentleman see golden suns. Dillon: "Did he take your prescription for warm broth?" Dr. Mudsley: "Not a spoonful! The fellow marched straight into Cairo instead of eating a sensible chop."'
       },
       {
         id: 'maudsley_materialism',
@@ -508,7 +508,7 @@ export const CROWLEY_SALON_NPCS: SalonNpcSpec[] = [
     name: 'G.I. Gurgle-Jeff',
     historicalName: 'G.I. Gurdjieff',
     crowleyEncounter:
-      'Hosted Crowley on a tour of the Prieure at Fontainebleau on February 10, 1924, and met him again later through C.S. Nott.',
+      'Crowley toured Gurdjieff\'s Prieure at Fontainebleau on February 10, 1924 while Gurdjieff was lecturing in New York, and later sought an introduction via C.S. Nott in Paris.',
     title: 'Taskmaster of Ditch-Digging, Armagnac & Mechanical Sleep',
     archetype: 'philosopher',
     locationType: 'building',
@@ -535,7 +535,7 @@ export const CROWLEY_SALON_NPCS: SalonNpcSpec[] = [
         id: 'gurdjieff_prieure_1924',
         label: 'Ask about Crowley touring the Prieure in February 1924',
         reply:
-          'On February 10, 1924, Aleister strolled around my Prieure at Fontainebleau while my pupils sawed logs and practiced sacred stops. Later C.S. Nott brought us together again, and we traded enormous stares over coffee. Dillon: "Did you make Crowley dig a ditch?" Gurgle-Jeff: "I handed him a shovel and he asked if it was a ceremonial wand. Clearly a very stubborn machine, so I poured him Armagnac instead."'
+          'On February 10, 1924, Aleister strolled around my Prieure at Fontainebleau while I was away lecturing in New York and my pupils sawed logs! Later he even asked C.S. Nott in Paris for an introduction, though Nott politely turned him down. Dillon: "Would you have made Crowley dig a ditch if you had been home?" Gurgle-Jeff: "I would have handed him a shovel and he would have asked if it was a ceremonial wand. Clearly a very stubborn machine, so I would have poured him Armagnac instead."'
       },
       {
         id: 'gurdjieff_ditches_armagnac',

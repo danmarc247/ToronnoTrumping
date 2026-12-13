@@ -862,7 +862,7 @@ export const GEMATRIA_EQUATIONS: GematriaEquationEntry[] = [
     transliteration: 'El Chai',
     meaning: 'Living God (1+30 + 8+10 = 49); 7 squared, Netzach Kamea & 49 Petals',
     crowleyNote:
-      'El Chai ("Living God", part of Yesod’s Divine Name Shaddai El Chai, 31 + 18 = 49) equals 7 x 7, the 49 squares of the Venus Kamea, the 49 petals of Babalon’s Rose (Book of Lies Ch. 49), and the 49 Calls of Enochian.',
+      'El Chai ("Living God", part of Yesod’s Divine Name Shaddai El Chai, 31 + 18 = 49) equals 7 x 7, the 49 squares of the Venus Kamea, the 49 petals of Babalon’s Rose (Book of Lies Ch. 49), and the 49 Good Angels of the 7x7 Enochian Tables (opening the 48 Calls).',
     dillonSpark:
       'Seven times seven turns into "Living God" and a forty-nine-petalled rose. Even multiplication tables bloom when Venus runs them.',
     coalbucketDeadpan:

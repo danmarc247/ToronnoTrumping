@@ -1861,24 +1861,26 @@ export class SoundEngine {
     if (!this.canPlayVoice(true)) return;
     const now = this.ctx.currentTime;
     this.stepToggle = !this.stepToggle;
-    // 8 distinct subtle wading-in-water variants (depth, boot lift timing, splash timbre, bubble count)
-    const variant = Math.floor(Math.random() * 8);
-    const pitchJitter = 0.84 + (variant * 0.04) + Math.random() * 0.12;
-    const depthFactor = 0.85 + (variant % 4) * 0.12;
+    // 12 distinct lively wading-in-water variants (wider pitch, stride weight, splash timbre, and crisp volume swing)
+    const variant = Math.floor(Math.random() * 12);
+    const leftRightTilt = this.stepToggle ? 0.91 : 1.09;
+    const pitchJitter = (0.76 + (variant * 0.032) + Math.random() * 0.16) * leftRightTilt;
+    const volumeSwing = 0.78 + Math.random() * 0.44;
+    const depthFactor = (0.58 + (variant % 4) * 0.08) * volumeSwing;
 
-    // 1. Entry plunge into ankle-deep water (soft low-mid liquid swoosh)
+    // 1. Subtle entry plunge into ankle-deep crimson water (hushed, varied liquid swoosh + slosh)
     const entrySrc = this.ctx.createBufferSource();
     entrySrc.buffer = this.noiseBuffer;
     const entryBp = this.ctx.createBiquadFilter();
     entryBp.type = 'bandpass';
-    entryBp.frequency.setValueAtTime((this.stepToggle ? 420 : 520) * pitchJitter, now);
-    entryBp.frequency.exponentialRampToValueAtTime((1080 + variant * 70) * pitchJitter, now + 0.085);
-    entryBp.frequency.exponentialRampToValueAtTime(300 + (variant % 3) * 45, now + 0.29);
-    entryBp.Q.value = 1.05 + (variant % 3) * 0.2;
+    entryBp.frequency.setValueAtTime((this.stepToggle ? 370 : 540) * pitchJitter, now);
+    entryBp.frequency.exponentialRampToValueAtTime((960 + variant * 85) * pitchJitter, now + 0.075 + (variant % 3) * 0.015);
+    entryBp.frequency.exponentialRampToValueAtTime((260 + (variant % 4) * 55) * pitchJitter, now + 0.27);
+    entryBp.Q.value = 0.9 + (variant % 4) * 0.28;
 
     const entryGain = this.ctx.createGain();
     entryGain.gain.setValueAtTime(0.001, now);
-    entryGain.gain.linearRampToValueAtTime(0.125 * depthFactor, now + 0.055);
+    entryGain.gain.linearRampToValueAtTime(0.095 * depthFactor, now + 0.045);
     entryGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
 
     entrySrc.connect(entryBp);
@@ -1893,19 +1895,19 @@ export class SoundEngine {
 
     // 2. Trailing water wake / swirling slosh as Dillon's boot lifts through the liquid
     if (this.canPlayVoice(true)) {
-      const wakeDelay = 0.07 + (variant % 3) * 0.025;
+      const wakeDelay = 0.062 + (variant % 4) * 0.022;
       const wakeSrc = this.ctx.createBufferSource();
       wakeSrc.buffer = this.noiseBuffer;
       const wakeBp = this.ctx.createBiquadFilter();
       wakeBp.type = 'bandpass';
-      wakeBp.frequency.setValueAtTime((1480 + variant * 65) * pitchJitter, now + wakeDelay);
-      wakeBp.frequency.exponentialRampToValueAtTime(560 * pitchJitter, now + wakeDelay + 0.27);
-      wakeBp.Q.value = 1.45 + (variant % 2) * 0.35;
+      wakeBp.frequency.setValueAtTime((1320 + variant * 82) * pitchJitter, now + wakeDelay);
+      wakeBp.frequency.exponentialRampToValueAtTime((480 + (variant % 3) * 70) * pitchJitter, now + wakeDelay + 0.26);
+      wakeBp.Q.value = 1.25 + (variant % 3) * 0.38;
 
       const wakeGain = this.ctx.createGain();
       wakeGain.gain.setValueAtTime(0.001, now + wakeDelay);
-      wakeGain.gain.linearRampToValueAtTime(0.065 * depthFactor, now + wakeDelay + 0.08);
-      wakeGain.gain.exponentialRampToValueAtTime(0.001, now + wakeDelay + 0.31);
+      wakeGain.gain.linearRampToValueAtTime(0.052 * depthFactor, now + wakeDelay + 0.07);
+      wakeGain.gain.exponentialRampToValueAtTime(0.001, now + wakeDelay + 0.3);
 
       wakeSrc.connect(wakeBp);
       wakeBp.connect(wakeGain);
@@ -1918,19 +1920,19 @@ export class SoundEngine {
       }
     }
 
-    // 3. Soft variable liquid bubble glugs (1-3 gentle droplets depending on step variant)
+    // 3. Soft variable liquid bubble glugs (1-3 subtle droplets with pitch variation)
     const bubCount = 1 + (variant % 3);
     for (let i = 0; i < bubCount; i++) {
       if (!this.canPlayVoice(true)) break;
-      const t0 = now + 0.045 + i * (0.068 + Math.random() * 0.03);
+      const t0 = now + 0.04 + i * (0.06 + Math.random() * 0.036);
       const bub = this.ctx.createOscillator();
       const bubGain = this.ctx.createGain();
-      const fStart = (260 + i * 115 + variant * 18 + Math.random() * 65) * pitchJitter;
+      const fStart = (230 + i * 125 + variant * 22 + Math.random() * 90) * pitchJitter;
       bub.type = 'sine';
       bub.frequency.setValueAtTime(fStart, t0);
-      bub.frequency.exponentialRampToValueAtTime(fStart * 1.72, t0 + 0.055);
+      bub.frequency.exponentialRampToValueAtTime(fStart * (1.58 + Math.random() * 0.34), t0 + 0.055);
       bubGain.gain.setValueAtTime(0.001, t0);
-      bubGain.gain.linearRampToValueAtTime(0.017 * depthFactor, t0 + 0.014);
+      bubGain.gain.linearRampToValueAtTime(0.014 * depthFactor, t0 + 0.012);
       bubGain.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.068);
       bub.connect(bubGain);
       bubGain.connect(this.sfxGain);

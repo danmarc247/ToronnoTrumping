@@ -36,6 +36,7 @@ import {
   IMMACULATE_LADY_BENCH_POS,
   IMMACULATE_LADY_DEVOTIONS
 } from '../src/data/immaculateLady';
+import { computeEconomyProgress, getDynamicBookPrice, getDynamicProducePrice } from '../src/data/economyPricing';
 import { GameStore, createInitialSaveState } from '../src/engine/gameState';
 import type { OccultAspect } from '../src/types/game';
 
@@ -290,14 +291,14 @@ describe('Comprehensive Side Quests & Optional Activities Audit', () => {
     const sellOne = store.sellPoultryForCash(1);
     expect(sellOne.ok).toBe(true);
     expect(sellOne.earned).toBe(14);
-    expect(store.state.dollars).toBe(14);
+    expect(store.state.dollars).toBe(56);
 
     const remaining = store.state.chickenCount;
     const sellRest = store.sellPoultryForCash(remaining);
     expect(sellRest.ok).toBe(true);
     expect(sellRest.earned).toBe(remaining * 14);
     expect(store.state.chickenCount).toBe(0);
-    expect(store.state.dollars).toBe(earnedChicken * 14);
+    expect(store.state.dollars).toBe(42 + earnedChicken * 14);
 
     const chickenItem = COLLECTIBLES.find((i) => i.category === 'chicken')!;
     const pickupStore = new GameStore(createInitialSaveState());
@@ -305,7 +306,7 @@ describe('Comprehensive Side Quests & Optional Activities Audit', () => {
     const sellPicked = pickupStore.sellPoultryForCash(1);
     expect(sellPicked.ok).toBe(true);
     expect(sellPicked.earned).toBe(14);
-    expect(pickupStore.state.dollars).toBe(14);
+    expect(pickupStore.state.dollars).toBe(56);
 
     expect(issues).toEqual([]);
   });
@@ -408,15 +409,15 @@ describe('Comprehensive Side Quests & Optional Activities Audit', () => {
       }
       totalBookCostCad += parsed;
     }
-    const chickensNeededForBooks = Math.ceil(totalBookCostCad / 14);
+    const chickensNeededForBooks = Math.ceil((totalBookCostCad * 1.8) / 14);
     while (bookStore.state.chickenCount < chickensNeededForBooks) {
       bookStore.completePoultryMission(POULTRY_SIDE_MISSIONS[0].id, 0);
     }
     expect(bookStore.sellPoultryForCash(bookStore.state.chickenCount).ok).toBe(true);
     for (const book of allBooks) {
       const beforeCash = bookStore.state.dollars;
-      const expectedCost = Math.round(parseFloat(book.dollarDisplay.replace(/[^0-9.]/g, '')) || 20);
-      const res = bookStore.buyEdgyBook(book.id);
+      const expectedCost = getDynamicBookPrice(book.dollarDisplay, book.chickenPrice, computeEconomyProgress(bookStore.state)).dollarCost;
+      const res = bookStore.buyEdgyBook(book.id, 'cash');
       if (!res.ok) issues.push(`Book ${book.id} purchase failed: ${res.message}`);
       if (bookStore.state.dollars !== beforeCash - expectedCost) {
         issues.push(`Book ${book.id} wrong CAD deducted`);
@@ -456,15 +457,15 @@ describe('Comprehensive Side Quests & Optional Activities Audit', () => {
       if (m) issues.push(`Produce ${prod.id} (${prod.name}) non-vegetarian item/ingredient "${m[0]}"`);
     }
 
-    const chickensNeededForProd = Math.ceil(totalProduceCostCad / 14);
+    const chickensNeededForProd = Math.ceil((totalProduceCostCad * 1.8) / 14);
     while (prodStore.state.chickenCount < chickensNeededForProd) {
       prodStore.completePoultryMission(POULTRY_SIDE_MISSIONS[0].id, 0);
     }
     expect(prodStore.sellPoultryForCash(prodStore.state.chickenCount).ok).toBe(true);
     for (const prod of allProduce) {
       const beforeCash = prodStore.state.dollars;
-      const expectedCost = Math.round(parseFloat(prod.priceTag.replace(/[^0-9.]/g, '')) || 22);
-      const res = prodStore.buyOrganicProduce(prod.id);
+      const expectedCost = getDynamicProducePrice(prod.priceTag, prod.chickenPrice, computeEconomyProgress(prodStore.state)).dollarCost;
+      const res = prodStore.buyOrganicProduce(prod.id, 'cash');
       if (!res.ok) issues.push(`Produce ${prod.id} purchase failed: ${res.message}`);
       if (prodStore.state.dollars !== beforeCash - expectedCost) {
         issues.push(`Produce ${prod.id} wrong CAD deducted`);

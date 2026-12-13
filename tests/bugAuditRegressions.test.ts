@@ -418,14 +418,19 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     }
     expect(root.querySelector('.controls-hint')).toBeNull();
     const tomato = ORGANIC_PRODUCE.find((p) => p.isTomato)!;
-    (ui as unknown as { modal: { kind: 'produce'; produceId: string; feedback: null; tomatoSpecialId: string | null } }).modal = {
+    (ui as unknown as { modal: { kind: 'produce'; produceId: string; tab: 'browse' | 'basket' | 'trade'; basketIds: string[]; checkoutSummary: null; feedback: null; tomatoSpecialId: string | null } }).modal = {
       kind: 'produce',
       produceId: PRODUCE_SHOPS[0].id,
+      tab: 'browse',
+      basketIds: [],
+      checkoutSummary: null,
       feedback: null,
       tomatoSpecialId: tomato.id
     };
     ui.render();
-    root.querySelector<HTMLButtonElement>(`[data-action="buy-produce"][data-produce="${tomato.id}"]`)!.click();
+    root.querySelector<HTMLButtonElement>(`[data-action="produce-toggle-basket"][data-produce="${tomato.id}"]`)!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="produce-tab"][data-tab="basket"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="produce-checkout"][data-mode="cash"]')!.click();
     expect(root.textContent).toContain('Tomato Misery');
     root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
     root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')!.click();
@@ -550,25 +555,34 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     const nonTomato = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].filter((p) => !p.isTomato);
     expect(store.buyEdgyBook(EDGY_BOOKS[0].id).ok).toBe(true); // 2nd stamp
     ui.openProduceShop(PRODUCE_SHOPS[0].id);
-    // Open produce modal with second tomato special by toggling tomatoSpecialId through modal interaction
-    (ui as unknown as { modal: { kind: 'produce'; produceId: string; feedback: null; tomatoSpecialId: string | null } }).modal = {
+    // Open produce modal with second tomato special and check out via the new Basket & Checkout flow
+    (ui as unknown as { modal: { kind: 'produce'; produceId: string; tab: 'browse' | 'basket' | 'trade'; basketIds: string[]; checkoutSummary: null; feedback: null; tomatoSpecialId: string | null } }).modal = {
       kind: 'produce',
       produceId: PRODUCE_SHOPS[0].id,
+      tab: 'browse',
+      basketIds: [],
+      checkoutSummary: null,
       feedback: null,
       tomatoSpecialId: tomatoes[1].id
     };
     ui.render();
 
-    const tomatoBtn = root.querySelector<HTMLButtonElement>(`[data-action="buy-produce"][data-produce="${tomatoes[1].id}"]`);
+    const tomatoBtn = root.querySelector<HTMLButtonElement>(`[data-action="produce-toggle-basket"][data-produce="${tomatoes[1].id}"]`);
     expect(tomatoBtn).not.toBeNull();
-    tomatoBtn!.click(); // 3rd total item -> stamps === 3!
+    tomatoBtn!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="produce-tab"][data-tab="basket"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="produce-checkout"][data-mode="cash"]')!.click(); // 3rd total item -> stamps === 3!
     expect(store.getOrganicNourishment()).toBe(32);
     expect(document.body.textContent).toContain('Night Stamp Card');
 
-    // Buying normal green produce clears Tomato Misery
-    const greenBtn = root.querySelector<HTMLButtonElement>(`[data-action="buy-produce"][data-produce="${nonTomato[0].id}"]`);
+    // Buying normal green produce via basket clears Tomato Misery
+    root.querySelector<HTMLButtonElement>('[data-action="produce-tab"][data-tab="browse"]')!.click();
+    const greenBtn = root.querySelector<HTMLButtonElement>(`[data-action="produce-toggle-basket"][data-produce="${nonTomato[0].id}"]`) ??
+      root.querySelector<HTMLButtonElement>('[data-action="produce-toggle-basket"][data-produce="__staple_greens__"]');
     if (greenBtn) {
       greenBtn.click();
+      root.querySelector<HTMLButtonElement>('[data-action="produce-tab"][data-tab="basket"]')!.click();
+      root.querySelector<HTMLButtonElement>('[data-action="produce-checkout"][data-mode="cash"]')!.click();
       expect(store.getOrganicNourishment()).toBe(70);
       expect(root.textContent).toContain('Tomato Misery cleared');
     }

@@ -11,7 +11,7 @@ describe('Toronno Trumping — Natural 0 → 22 → 78 Finishability Audit (ZERO
   it('completes all 22 Major Arcana (XXI → 0) and all 56 Minor Arcana naturally without buying a single shop item', () => {
     const store = new GameStore(createInitialSaveState());
     expect(store.state.chickenCount).toBe(0);
-    expect(store.state.dollars).toBe(0);
+    expect(store.state.dollars).toBe(42);
     expect(store.state.collectedCardIds).toHaveLength(0);
     expect(store.state.ownedBookIds).toHaveLength(0);
     expect(store.state.ownedProduceIds).toHaveLength(0);
