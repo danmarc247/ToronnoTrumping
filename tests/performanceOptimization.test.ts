@@ -1,0 +1,443 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+// @ts-expect-error Node built-in module used in Vitest environment without @types/node
+import fs from 'node:fs';
+// @ts-expect-error Node built-in module used in Vitest environment without @types/node
+import path from 'node:path';
+import * as THREE from 'three';
+import { createToronnoWorld } from '../src/scene/ToronnoWorld';
+import {
+  createAmbientCritters,
+  createAmbientCrows,
+  createDillonAvatar,
+  createNpcMesh,
+  createWandererMesh
+} from '../src/scene/Characters';
+import {
+  countModelTriangles,
+  DEFERRED_INTERIOR_SLOTS,
+  ESSENTIAL_PRELOAD_SLOTS,
+  MODEL_SLOT_PATHS,
+  optimizeLoadedModel
+} from '../src/scene/ModelRegistry';
+import { createRedLiquidMaterial } from '../src/scene/RedLiquidShader';
+import { EERIE_SFX_CATALOG } from '../src/audio/EerieSfxBank';
+import { GUITAR_SAMPLE_TRACKS } from '../src/audio/GuitarSampleDeck';
+import { INDOOR_BALLADS, STREET_SONGS, flattenSongBars } from '../src/audio/ToronnoSongbook';
+import { NPCS } from '../src/data/npcs';
+import { EXTRA_WANDERERS } from '../src/data/extraWanderers';
+import { GameStore } from '../src/engine/gameState';
+import { GameUI } from '../src/ui/GameUI';
+import type { GameSceneController } from '../src/scene/GameSceneController';
+import type { SoundEngine } from '../src/audio/SoundEngine';
+
+function stubCanvas2D(): void {
+  const noop = () => {};
+  const grad = { addColorStop: noop };
+  const fakeCtx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'top',
+    shadowColor: '',
+    shadowBlur: 0,
+    fillRect: noop,
+    strokeRect: noop,
+    clearRect: noop,
+    beginPath: noop,
+    closePath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    quadraticCurveTo: noop,
+    bezierCurveTo: noop,
+    arc: noop,
+    ellipse: noop,
+    rect: noop,
+    fill: noop,
+    stroke: noop,
+    clip: noop,
+    save: noop,
+    restore: noop,
+    translate: noop,
+    rotate: noop,
+    scale: noop,
+    setLineDash: noop,
+    fillText: noop,
+    strokeText: noop,
+    drawImage: noop,
+    createLinearGradient: () => grad,
+    createRadialGradient: () => grad,
+    getImageData: (_x: number, _y: number, w: number, h: number) => ({
+      data: new Uint8ClampedArray(Math.max(4, w * h * 4)),
+      width: w,
+      height: h
+    }),
+    putImageData: noop,
+    createImageData: (w: number, h: number) => ({
+      data: new Uint8ClampedArray(Math.max(4, w * h * 4)),
+      width: w,
+      height: h
+    })
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeCtx as unknown as never);
+}
+
+describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song & UX Regression Suite', () => {
+  it('enforces strict draw-call, geometry, and material budgets across the full nocturnal world', () => {
+    stubCanvas2D();
+    const t0 = performance.now();
+    const world = createToronnoWorld();
+    const critters = createAmbientCritters(12, 16);
+    const crows = createAmbientCrows(10, 8);
+    const dillon = createDillonAvatar(world.glowTexture);
+    const npcs = NPCS.map((n) => createNpcMesh(n, world.glowTexture));
+    const wanderers = EXTRA_WANDERERS.map((w) => createWandererMesh(w, world.glowTexture));
+    const t1 = performance.now();
+
+    let regularMeshes = 0;
+    let instancedMeshes = 0;
+    let instancedInstances = 0;
+    let lights = 0;
+    let totalTriangles = 0;
+    let worldRegularMeshes = 0;
+    let characterRegularMeshes = 0;
+    const geos = new Set<THREE.BufferGeometry>();
+    const mats = new Set<THREE.Material>();
+
+    const countSubtree = (obj: THREE.Object3D, isWorld: boolean) => {
+      obj.traverse((o) => {
+        const anyO = o as unknown as {
+          isInstancedMesh?: boolean;
+          isMesh?: boolean;
+          isLight?: boolean;
+          count?: number;
+          geometry?: THREE.BufferGeometry;
+          material?: THREE.Material | THREE.Material[];
+        };
+        if (anyO.isInstancedMesh && anyO.geometry) {
+          instancedMeshes++;
+          instancedInstances += anyO.count ?? 0;
+          geos.add(anyO.geometry);
+          if (Array.isArray(anyO.material)) anyO.material.forEach((m) => mats.add(m));
+          else if (anyO.material) mats.add(anyO.material);
+          const idx = anyO.geometry.index
+            ? anyO.geometry.index.count / 3
+            : (anyO.geometry.attributes.position?.count ?? 0) / 3;
+          totalTriangles += idx * (anyO.count ?? 0);
+        } else if (anyO.isMesh && anyO.geometry) {
+          regularMeshes++;
+          if (isWorld) worldRegularMeshes++;
+          else characterRegularMeshes++;
+          geos.add(anyO.geometry);
+          if (Array.isArray(anyO.material)) anyO.material.forEach((m) => mats.add(m));
+          else if (anyO.material) mats.add(anyO.material);
+          const idx = anyO.geometry.index
+            ? anyO.geometry.index.count / 3
+            : (anyO.geometry.attributes.position?.count ?? 0) / 3;
+          totalTriangles += idx;
+        } else if (anyO.isLight) {
+          lights++;
+        }
+      });
+    };
+
+    countSubtree(world.group, true);
+    countSubtree(dillon.group, false);
+    critters.forEach((c) => countSubtree(c.group, false));
+    crows.forEach((c) => countSubtree(c.group, false));
+    npcs.forEach((n) => countSubtree(n.group, false));
+    wanderers.forEach((w) => countSubtree(w.group, false));
+
+    const stats = {
+      buildMs: Math.round(t1 - t0),
+      worldRegularMeshes,
+      characterRegularMeshes,
+      regularMeshes,
+      instancedMeshes,
+      instancedInstances,
+      estimatedDrawCalls: regularMeshes + instancedMeshes,
+      uniqueGeometries: geos.size,
+      uniqueMaterials: mats.size,
+      lights,
+      totalTriangles: Math.round(totalTriangles)
+    };
+    console.log('[3D PERF PROFILE]', JSON.stringify(stats));
+
+    // Hard optimization regression gates (down from 2116 draw calls, 1422 geos, 463 mats!)
+    expect(worldRegularMeshes).toBeLessThanOrEqual(520);
+    expect(stats.estimatedDrawCalls).toBeLessThanOrEqual(1050);
+    expect(stats.uniqueGeometries).toBeLessThanOrEqual(700);
+    expect(stats.uniqueMaterials).toBeLessThanOrEqual(320);
+    expect(stats.lights).toBeLessThanOrEqual(3);
+  });
+
+  it('reduces ONLY high-poly models while leaving already low-poly imports untouched, and tints acolyte_wizard obsidian-black', () => {
+    // 1. All user-requested Fab.com slots exist
+    expect(MODEL_SLOT_PATHS.dillon).toBe('/models/dillon.glb');
+    expect(MODEL_SLOT_PATHS.acolyte_wizard).toBe('/models/acolyte_wizard.glb');
+    expect(MODEL_SLOT_PATHS.crow).toBe('/models/crow.glb');
+    expect(MODEL_SLOT_PATHS.mouse).toBe('/models/mouse.glb');
+    expect(MODEL_SLOT_PATHS.cat).toBe('/models/cat.glb');
+    expect(MODEL_SLOT_PATHS.npc_countess).toBe('/models/npc_countess.glb');
+    expect(MODEL_SLOT_PATHS.citadel_tower).toBe('/models/citadel_tower.glb');
+
+    // 2. Low-poly model (128 tris <= 1800 budget) MUST NOT be decimated!
+    const lowPolyRoot = new THREE.Group();
+    const lowGeo = new THREE.SphereGeometry(1, 8, 8);
+    const lowMesh = new THREE.Mesh(lowGeo, new THREE.MeshStandardMaterial({ color: 0x8899aa }));
+    lowPolyRoot.add(lowMesh);
+    const lowBefore = countModelTriangles(lowPolyRoot);
+    optimizeLoadedModel(lowPolyRoot, { maxTriangles: 1800, maxTextureSize: 256 });
+    expect(countModelTriangles(lowPolyRoot)).toBe(lowBefore);
+
+    // 3. High-poly model (~3000 tris > 800 budget) MUST be decimated & black-acolyte tinted!
+    const highPolyRoot = new THREE.Group();
+    const highGeo = new THREE.SphereGeometry(1, 40, 40);
+    const brightWizardMat = new THREE.MeshStandardMaterial({ color: 0x3377ff, roughness: 0.3 });
+    const highMesh = new THREE.Mesh(highGeo, brightWizardMat);
+    highPolyRoot.add(highMesh);
+    const highBefore = countModelTriangles(highPolyRoot);
+    expect(highBefore).toBeGreaterThan(2500);
+
+    optimizeLoadedModel(highPolyRoot, {
+      maxTriangles: 800,
+      maxTextureSize: 512,
+      tintMode: 'black_acolyte'
+    });
+    const highAfter = countModelTriangles(highPolyRoot);
+    expect(highAfter).toBeLessThan(highBefore);
+    expect(highAfter).toBeLessThanOrEqual(1100);
+
+    // Verify obsidian-black acolyte tint applied
+    const shadedMat = highMesh.material as THREE.MeshStandardMaterial;
+    expect(shadedMat.color.r).toBeLessThan(0.15);
+    expect(shadedMat.color.g).toBeLessThan(0.15);
+    expect(shadedMat.color.b).toBeLessThan(0.18);
+    expect(shadedMat.roughness).toBeGreaterThanOrEqual(0.72);
+  });
+
+  it('ships 32 distinct full-length 32-bar guitar songs and 6 indoor ballads with zero forbidden terms', () => {
+    expect(STREET_SONGS.length).toBeGreaterThanOrEqual(32);
+    expect(INDOOR_BALLADS.length).toBeGreaterThanOrEqual(6);
+    const ids = new Set(STREET_SONGS.map((s) => s.id));
+    expect(ids.size).toBe(STREET_SONGS.length);
+    for (const song of STREET_SONGS) {
+      expect(flattenSongBars(song.sections).length).toBe(32);
+      expect(song.name).not.toMatch(/Toronto|OpenStreetMap|\bSy\b/i);
+      expect(song.subtitle).not.toMatch(/Toronto|OpenStreetMap|\bSy\b/i);
+    }
+  });
+
+  it('routes poultry pickups to dedicated bottom-left .pickup-stack (NOT top-right .toast-stack), provides 5-chapter tutorial, and tabs NPC ritual view', () => {
+    document.body.innerHTML = '<div id="ui-root"></div>';
+    const root = document.querySelector<HTMLElement>('#ui-root')!;
+    const store = new GameStore();
+    store.resetGame();
+    store.state.phase = 'exploring_night';
+    store.state.totalStepsInBlood = 2;
+
+    const fakeScene = {
+      setPlayerPosition: vi.fn(),
+      enterBuilding: vi.fn(),
+      exitBuilding: vi.fn(),
+      syncProgressVisuals: vi.fn(),
+      triggerBurningFinale: vi.fn(),
+      cancelBurningFinale: vi.fn(),
+      setLowPerformanceMode: vi.fn(),
+      getFps: () => 60,
+      getActiveThelemaSpot: () => null,
+      walkToWorldPoint: vi.fn()
+    } as unknown as GameSceneController;
+    const fakeSound = {
+      unlock: vi.fn(),
+      setVolumes: vi.fn(),
+      setMode: vi.fn(),
+      playDisbarPing: vi.fn(),
+      playTarotUnlocked: vi.fn(),
+      playTreeErupt: vi.fn(),
+      playBookstoreSigh: vi.fn(),
+      playBeerClink: vi.fn(),
+      playImmaculateLadyCandle: vi.fn(),
+      cycleStreetMood: () => 'Nocturne',
+      prevStreetMood: () => 'Nocturne',
+      getCurrentStreetMood: () => 'Nocturne',
+      getCurrentSongSummary: () => ({
+        title: 'Queen West Crimson Nocturne',
+        subtitle: 'Nylon Guitar & Cello',
+        section: 'Verse',
+        trackIndex: 1,
+        totalTracks: 32
+      })
+    } as unknown as SoundEngine;
+
+    const ui = new GameUI(root, store, fakeScene, fakeSound);
+    ui.render();
+
+    // 1. Poultry pickup appears in .pickup-stack (bottom-left), NOT .toast-stack (top-right events)!
+    store.collectWorldItem('chicken_drumstick_malkuth@0', 'chicken_drumstick_malkuth');
+    const pickupStack = document.querySelector('.pickup-stack')!;
+    const toastStack = document.querySelector('.toast-stack')!;
+    expect(pickupStack.textContent).toContain('Unfeathered Poultry');
+    expect(toastStack.textContent).not.toContain('Unfeathered Poultry');
+
+    // 2. Interactive Tutorial Tracker appears after step 1 & Full 3-Chapter Structure Guide opens cleanly
+    expect(root.querySelector('#tutorial-tracker')).not.toBeNull();
+    (root.querySelector('[data-action="open-tutorial"]') as HTMLButtonElement).click();
+    expect(root.textContent).toContain('Toronno Field Guide');
+    expect(root.textContent).toContain('Chapter 1 of 3');
+    (root.querySelector('[data-action="tutorial-page"][data-page="2"]') as HTMLButtonElement).click();
+    expect(root.textContent).toContain('Chapter 3 of 3');
+    (root.querySelector('[data-action="close-modal"]') as HTMLButtonElement).click();
+
+    // 3. Compact Tabbed NPC Ritual View (Riddle & Choice vs Notes & Hint)
+    ui.openNpc(NPCS[0].id);
+    (root.querySelector('[data-action="npc-stage"][data-stage="cards"]') as HTMLButtonElement).click();
+    const firstCardBtn = root.querySelector<HTMLButtonElement>('[data-action="npc-select-quest"]');
+    firstCardBtn?.click();
+    const beginBtn = root.querySelector<HTMLButtonElement>('[data-action="npc-stage"][data-stage="ritual"]');
+    if (beginBtn) {
+      beginBtn.click();
+      expect(root.querySelector('[data-action="npc-ritual-tab"][data-tab="riddle"]')).not.toBeNull();
+      expect(root.querySelector('[data-action="npc-ritual-tab"][data-tab="clues"]')).not.toBeNull();
+      (root.querySelector('[data-action="npc-ritual-tab"][data-tab="clues"]') as HTMLButtonElement).click();
+      expect(root.textContent).toContain('Message Coalbucket for a Hint');
+    }
+  });
+
+  it('verifies all 29 GLB models, 12 gothic/marble textures, 64 subtle eerie SFX, and 16 CC0 guitar stems exist and are valid compacted binaries', () => {
+    const rootDir = path.resolve(new URL('..', import.meta.url).pathname.replace(/^\/@fs/, ''));
+    const publicDir = path.join(rootDir, 'public');
+
+    // 1. All active ModelRegistry GLB assets (excluding optional cat_1/cat_2 aliases) exist & start with binary glTF magic
+    const requiredSlots = Object.entries(MODEL_SLOT_PATHS).filter(
+      ([slot]) => slot !== 'cat_1' && slot !== 'cat_2'
+    );
+    expect(requiredSlots.length).toBeGreaterThanOrEqual(29);
+    for (const [slot, relUrl] of requiredSlots) {
+      const fullPath = path.join(publicDir, relUrl.replace(/^\//, ''));
+      expect(fs.existsSync(fullPath), `Missing GLB for slot "${slot}": ${fullPath}`).toBe(true);
+      const buf = fs.readFileSync(fullPath);
+      expect(buf.byteLength).toBeGreaterThan(2500);
+      expect(buf.subarray(0, 4).toString('ascii')).toBe('glTF');
+    }
+
+    // 2. All 9 ArchiveTextures gothic maps + 3 Black Marble PBR maps exist & are valid JPEGs (0xFFD8)
+    const archDir = path.join(publicDir, 'textures/archivetextures');
+    const archFiles = fs.readdirSync(archDir).filter((f: string) => f.endsWith('.jpg'));
+    expect(archFiles.length).toBeGreaterThanOrEqual(9);
+    for (const f of archFiles) {
+      const buf = fs.readFileSync(path.join(archDir, f));
+      expect(buf[0]).toBe(0xff);
+      expect(buf[1]).toBe(0xd8);
+      expect(buf.byteLength).toBeLessThan(120 * 1024);
+    }
+    const marbleDir = path.join(publicDir, 'textures/user/black_marble_tiles');
+    for (const f of ['color.jpg', 'normal.jpg', 'roughness.jpg']) {
+      const buf = fs.readFileSync(path.join(marbleDir, f));
+      expect(buf[0]).toBe(0xff);
+      expect(buf[1]).toBe(0xd8);
+    }
+
+    // 3. All 64 subtle eerie SFX clips (40 CC0 + 24 Freesound) exist on disk and are compact
+    const allClips = Object.values(EERIE_SFX_CATALOG).flat();
+    expect(allClips.length).toBeGreaterThanOrEqual(64);
+    for (const clip of allClips) {
+      const rel = clip.url ? clip.url.replace(/^\//, '') : `sfx/eerie/${clip.file}`;
+      const fullPath = path.join(publicDir, rel);
+      expect(fs.existsSync(fullPath), `Missing SFX clip: ${fullPath}`).toBe(true);
+      const stat = fs.statSync(fullPath);
+      expect(stat.size).toBeGreaterThan(1500);
+      expect(stat.size).toBeLessThan(95 * 1024);
+    }
+
+    // 4. All 16 CC0 guitar sample stems exist on disk and are compact (< 220 KB each)
+    expect(GUITAR_SAMPLE_TRACKS.length).toBeGreaterThanOrEqual(16);
+    for (const track of GUITAR_SAMPLE_TRACKS) {
+      const fullPath = path.join(publicDir, track.url.replace(/^\//, ''));
+      expect(fs.existsSync(fullPath), `Missing guitar sample: ${fullPath}`).toBe(true);
+      const stat = fs.statSync(fullPath);
+      expect(stat.size).toBeGreaterThan(20000);
+      expect(stat.size).toBeLessThan(220 * 1024);
+    }
+  });
+
+  it('provides wet cobblestone + viscous blood shader uniforms, clean non-technical preloader with deferred interiors, and multi-tier low-end graphics options', () => {
+    // 1. Cobblestone + Wading Blood shader uniforms
+    const liquidMat = createRedLiquidMaterial();
+    expect(liquidMat.uniforms.uCobbleTex).toBeDefined();
+    expect(liquidMat.uniforms.uQuality).toBeDefined();
+    expect(liquidMat.uniforms.uPlayerPos).toBeDefined();
+    expect(liquidMat.uniforms.uRipplePos).toBeDefined();
+    expect(liquidMat.uniforms.uRippleAge).toBeDefined();
+
+    // 2. Clean preloader (strictly excludes deferred interior models and explains no technical internals)
+    for (const deferred of DEFERRED_INTERIOR_SLOTS) {
+      expect(ESSENTIAL_PRELOAD_SLOTS).not.toContain(deferred);
+    }
+    const rootDir = path.resolve(new URL('..', import.meta.url).pathname.replace(/^\/@fs/, ''));
+    const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+    expect(indexHtml).toContain('id="preloader-overlay"');
+    expect(indexHtml).not.toMatch(/deferring|preloading/i);
+
+    // 3. Multi-tier Low-End Graphics Options in Settings modal
+    document.body.innerHTML = '<div id="ui-root"></div>';
+    const root = document.querySelector<HTMLElement>('#ui-root')!;
+    const store = new GameStore();
+    store.resetGame();
+    store.state.phase = 'exploring_night';
+    const applyGraphicsQuality = vi.fn();
+    const fakeScene = {
+      setPlayerPosition: vi.fn(),
+      enterBuilding: vi.fn(),
+      exitBuilding: vi.fn(),
+      syncProgressVisuals: vi.fn(),
+      triggerBurningFinale: vi.fn(),
+      cancelBurningFinale: vi.fn(),
+      setLowPerformanceMode: vi.fn(),
+      applyGraphicsQuality,
+      getFps: () => 60,
+      getActiveThelemaSpot: () => null,
+      walkToWorldPoint: vi.fn()
+    } as unknown as GameSceneController;
+    const fakeSound = {
+      unlock: vi.fn(),
+      setVolumes: vi.fn(),
+      setMode: vi.fn(),
+      playDisbarPing: vi.fn(),
+      playTarotUnlocked: vi.fn(),
+      playTreeErupt: vi.fn(),
+      playBookstoreSigh: vi.fn(),
+      playBeerClink: vi.fn(),
+      playImmaculateLadyCandle: vi.fn(),
+      cycleStreetMood: () => 'Nocturne',
+      prevStreetMood: () => 'Nocturne',
+      getCurrentStreetMood: () => 'Nocturne',
+      getCurrentSongSummary: () => ({
+        title: 'Queen West Crimson Nocturne',
+        subtitle: 'Nylon Guitar & Cello',
+        section: 'Verse',
+        trackIndex: 1,
+        totalTracks: 32
+      })
+    } as unknown as SoundEngine;
+
+    const ui = new GameUI(root, store, fakeScene, fakeSound);
+    ui.render();
+    (root.querySelector('[data-action="open-settings"]') as HTMLButtonElement).click();
+    expect(root.querySelector('[data-action="graphics-preset"][data-preset="low-end"]')).not.toBeNull();
+    expect(root.querySelector('[data-action="set-texture-quality"][data-tier="low"]')).not.toBeNull();
+    expect(root.querySelector('[data-action="set-detail-quality"][data-tier="high"]')).not.toBeNull();
+
+    (root.querySelector('[data-action="graphics-preset"][data-preset="low-end"]') as HTMLButtonElement).click();
+    expect(store.state.settings.textureQuality).toBe('low');
+    expect(store.state.settings.detailQuality).toBe('low');
+    expect(applyGraphicsQuality).toHaveBeenCalledWith('low', 'low');
+
+    (root.querySelector('[data-action="set-texture-quality"][data-tier="high"]') as HTMLButtonElement).click();
+    expect(store.state.settings.textureQuality).toBe('high');
+    expect(applyGraphicsQuality).toHaveBeenCalledWith('high', 'low');
+  });
+});

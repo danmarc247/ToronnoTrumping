@@ -1,0 +1,7802 @@
+import {
+  ASPECT_META,
+  QABALAH_PATHS,
+  QABALISTIC_WORLDS,
+  SEPHIRAH_ORDER_ASCENDING,
+  SEPHIROTH,
+  getQabalahPathByCardId,
+  getQabalahPathsForSephirah
+} from '../data/qabalah';
+import {
+  BUILDINGS,
+  DISTRICTS,
+  PLAYER_START_POS,
+  STREETS,
+  TREE_OF_LIFE_POS,
+  WORLD_BOUNDS,
+  getBuildingById,
+  getBuildingDoorPosition,
+  getDistrictAt
+} from '../data/worldMap';
+import { COLLECTIBLES } from '../data/collectibles';
+import {
+  COALBUCKET_ENTRIES,
+  COALBUCKET_MILESTONE_MESSAGES,
+  DISBAR_CHANNEL_POSTS
+} from '../data/coalbucket';
+import { COALBUCKET_ZEN_BANTER } from '../data/coalbucketZenPool';
+import {
+  BOOKSTORES,
+  BOOKSTORE_SIGHS,
+  CITY_INSCRIPTIONS,
+  DILLON_INNER_MONOLOGUE,
+  DILLON_RARE_PHONE_THOUGHTS,
+  EDGY_BOOKS,
+  INTERRUPTED_EXPLANATIONS,
+  ORGANIC_PRODUCE,
+  POULTRY_SIDE_MISSIONS,
+  PRODUCE_SHOPS,
+  THELEMA_CHORUS_WAVES,
+  TOMATO_MISERY_LAMENTS,
+  type BookstoreSpec
+} from '../data/shopsAndEvents';
+import {
+  computeEconomyProgress,
+  getDynamicBookPrice,
+  getDynamicProducePrice,
+  getEconomyTier,
+  getEconomyTierLabel,
+  parseBaseDollar
+} from '../data/economyPricing';
+import { THELEMA_NIGHT_TOPICS } from '../data/thelemaTopics';
+import { DEEP_DILLON_MONOLOGUE, EXTRA_RARE_PHONE_THOUGHTS, EXTRA_THELEMA_NIGHT_TOPICS } from '../data/thelemaExpanded';
+import { BUILDING_PLAQUES, EXTRA_DILLON_THOUGHTS, EXTRA_POULTRY_MISSIONS } from '../data/toronnoDetails';
+import { getDowntownDetailsForPlace } from '../data/downtownToronnoDetails';
+import { applyTofuHtml, applyTofuText } from '../utils/tofuFilter';
+import { BOOKSTORE_CHARACTERS, EXTRA_BOOKSTORES, EXTRA_EDGY_BOOKS } from '../data/bookstoreExpanded';
+import { EXTRA_DISBAR_POSTS } from '../data/disbarExpanded';
+import { EXTRA_ORGANIC_PRODUCE, STREET_CORNER_VIGNETTES } from '../data/streetVignettesExpanded';
+import { CROWLEY_CORRESPONDENCE_COMPENDIUM, EXTRA_NPC_DIALOGUES_A } from '../data/crowleyLoreExpandedA';
+import { EXTRA_COALBUCKET_ZEN_POOL, EXTRA_NPC_DIALOGUES_B } from '../data/crowleyLoreExpandedB';
+import { BOOK_OF_LIES_CHAPTERS, CROWLEY_THIRTY_AETHYRS, HERMETIC_SEMIOTIC_AXIOMS } from '../data/crowleyAethyrsArchive';
+import { DILLON_BOOKSTORE_BLUEPRINTS, GEMATRIA_EQUATIONS } from '../data/crowleyGematriaVault';
+import { UNIFIED_SYSTEM_MANIFESTO, UNIFIED_SYSTEM_NODES } from '../data/unifiedSystem';
+import { DILLON_NPC_EXCHANGES, DILLON_THELEMA_PREACHING } from '../data/dillonDialogues';
+import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { THELEMA_OVERTALK_VARIANTS } from '../data/thelemaVariants';
+import {
+  IMMACULATE_LADY_BENCH_POS,
+  IMMACULATE_LADY_COALBUCKET_MOMENTS,
+  IMMACULATE_LADY_DEVOTIONS,
+  IMMACULATE_LADY_WALKING_THOUGHTS
+} from '../data/immaculateLady';
+import {
+  DILLON_CROW_LOVE_LINES,
+  EGYPTIAN_CAT_WHISPERS,
+  EGYPTIAN_MOUSE_WHISPERS,
+  EGYPTIAN_MYTH_FRAGMENTS
+} from '../data/egyptianMythology';
+import {
+  SECRET_QUESTS,
+  SECRET_WORLD_ENTITIES,
+  getSecretQuestById,
+  getSecretQuestByGiverNpcId,
+  getSecretWorldEntityById,
+  type SecretQuestId,
+  type SecretWorldEntityId
+} from '../data/secretQuests';
+import { getDaytimeConversationForNpc } from '../data/daytimeMundaneDialogues';
+import {
+  COALBUCKET_CROWLEY_RUMOR_THREADS,
+  getOccasionalCrowleyWhisper
+} from '../data/dillonIsCrowleyHints';
+import { FINSTERGRAM_POSTS, type FinstergramFilterId } from '../data/finstergram';
+import { DILLON_QUOTE_BARK_REPLIES, Y_APP_BARKS, type YTrendingHashtag } from '../data/yAppBarks';
+import {
+  RABBIT_APPEAL_DENIALS,
+  RABBIT_REMOVED_POSTS,
+  pickNextRabbitBanIndex
+} from '../data/rabbitAppBans';
+import {
+  ASTRAL_SURGE_JOKES,
+  ASTRAL_UBER_DRIVERS,
+  FOREMAN_MALACHI_PTO_EXCUSES,
+  MESMER_CALIBRATION_NOTES,
+  createInitialPhoneAppsState,
+  getNightStampCardInfo,
+  renderExtendedPhoneAppScreen,
+  renderNightStampCardHtml,
+  type PhoneApp,
+  type PhoneAppsState
+} from './PhoneAppsRenderer';
+import {
+  mountThelemapediaOverlay,
+  type ThelemapediaOverlayHandle
+} from './ThelemapediaOverlay';
+import { INDOOR_RESIDENTS, getIndoorResidentById } from '../data/indoorResidents';
+import { CROWLEY_SALON_NPCS, PARLOUR_BUILDINGS, getSalonNpcById } from '../data/crowleySalonNpcs';
+import { NEIGHBOURHOOD_HOUSES } from '../data/extraEnterableBuildings';
+import { GUITAR_SAMPLE_TRACKS } from '../audio/GuitarSampleDeck';
+import { GOTHIC_SUBTLE_SFX, type GothicSubtleCue, type SoundEngine } from '../audio/SoundEngine';
+import {
+  CROWLEY_PRIMARY_ARCHIVES,
+  CROWLEY_SCHOLARLY_FOOTNOTES,
+  DILLON_BOOK_STASH_QUOTATIONS
+} from '../data/crowleyScholarlyArchive';
+import { COALBUCKET_BICKERING_EXCHANGES } from '../data/coalbucketBickering';
+import {
+  ALLEY_MARGINALIA,
+  BOOKSTORE_DREAM_NAMES,
+  CAT_FEED_NOTES,
+  CAT_OCCULT_NAMES,
+  HUNGRY_SWEATSHOP_LAMENTS,
+  MARGINALIA_VARIANT_TEXTS,
+  PAYPHONE_CALLS,
+  PAYPHONE_SPOTS,
+  PIRATE_RADIO_BULLETINS,
+  TAROT_PULL_DOMAINS,
+  WEATHER_MUSINGS
+} from '../data/toronnoFeatures';
+import type { ToronnoWeatherMode } from '../scene/ToronnoWorld';
+import { getJokesForSignpost } from '../data/signpostHistoryJokes';
+import { TORONTO_OSM_ROADS, getTorontoOsmTiles, latLonToMapXY } from '../data/torontoOSM';
+import { renderTarotCardSVG, renderTreeOfLifeSVG } from './tarotRenderer';
+import { ThelemaGatheringSim } from '../scene/ThelemaSimulation';
+import type { GameStore, SaveSlotId } from '../engine/gameState';
+import type { FloatingWorldLabel, GameSceneController } from '../scene/GameSceneController';
+import type { BrowserEngineMode, BuildingId, OccultAspect, QualityTier, SephirahId, TarotCard, TarotSuit } from '../types/game';
+
+type ActiveModal =
+  | null
+  | {
+      kind: 'grimoire';
+      tab: 'major' | 'tree' | 'minor' | 'relics' | 'unified' | 'stash';
+      sephirahFilter: SephirahId | 'all' | 'courts';
+      suitFilter: TarotSuit | 'all';
+      selectedCardId: string | null;
+      selectedSephirah?: SephirahId | null;
+      revealFullTree?: boolean;
+      revealAllMajor?: boolean;
+    }
+  | { kind: 'citadel_sealed' }
+  | {
+      kind: 'npc';
+      npcId: string;
+      stage: 'greeting' | 'talk' | 'cards' | 'ritual';
+      ritualTab?: 'riddle' | 'clues';
+      clueStep?: number;
+      beatStep?: number;
+      activeTopicReply: string | null;
+      activeTopicQuote?: { text: string; author: string; source: string };
+      interruptedShown?: boolean;
+      interruptStep?: number;
+      exchangeIdx?: number;
+      selectedQuestCardId: string | null;
+      ritualFeedback: string | null;
+      daytimeCycle?: number;
+      daytimeTopicIdx?: number | null;
+      whisperStep?: 0 | 1 | 2;
+    }
+  | {
+      kind: 'wanderer';
+      wandererId: string;
+      stage: 'greeting' | 'theory' | 'interrupted' | 'secret';
+      hintStep?: number;
+      dialogStep?: number;
+      beatStep?: number;
+      secretFeedback?: string | null;
+      oathFeedback?: string | null;
+      oathPassed?: boolean;
+      daytimeCycle?: number;
+      daytimeTopicIdx?: number | null;
+      whisperStep?: 0 | 1 | 2;
+    }
+  | {
+      kind: 'secret_entity';
+      entityId: SecretWorldEntityId;
+      step: 0 | 1;
+      feedback: string | null;
+    }
+  | {
+      kind: 'immaculate_lady';
+      devotionIdx: number;
+      justLitCandle: boolean;
+    }
+  | { kind: 'saves'; fromTitle?: boolean; feedback?: string | null }
+  | { kind: 'tutorial'; page: number; tipStep?: number }
+  | { kind: 'quest_log'; tab: 'main' | 'side' | 'secret' | 'activities'; sideFilter: 'ready' | 'active' | 'done'; hintStep?: number }
+  | { kind: 'altar'; buildingId: BuildingId; feedback: string | null; noteStep?: number; shopExpanded?: boolean }
+  | {
+      kind: 'bookstore';
+      bookstoreId: string;
+      tab: 'books' | 'shopkeeper' | 'lore' | 'errands';
+      shopStep: number;
+      loreIdx: number;
+      feedback: string | null;
+      sighLine: string;
+    }
+  | { kind: 'produce'; produceId: string; feedback: string | null; tomatoSpecialId: string | null }
+  | { kind: 'payphone'; spotId: string; callIdx: number; step: 0 | 1 | 2 }
+  | { kind: 'marginalia'; marginaliaId: string; step: 0 | 1 }
+  | { kind: 'cat_spot'; catId: string; name: string; locationLabel: string; whisperText: string; feedback: string | null }
+  | { kind: 'dillon_bookstore'; feedback: string | null }
+  | { kind: 'signpost'; streetLabel: string; jokeIdx: number; step: 0 | 1; beatStep?: number }
+  | { kind: 'poultry_mission'; missionIdx: number; resultText: string | null; returnTo?: ActiveModal }
+  | {
+      kind: 'thelema';
+      mode: 'overtalk' | 'topic';
+      variantIndex: number;
+      escalationStep: number;
+      waveIndex: number;
+      topicIndex: number;
+      preachIdx: number | null;
+      interjectShown: boolean;
+      beerMsg: string | null;
+    }
+  | { kind: 'map' }
+  | { kind: 'settings' }
+  | { kind: 'debug'; tab: 'perf' | 'buildings' | 'arcana' | 'quests' | 'stats' | 'events'; feedback: string | null }
+  | { kind: 'card_reveal'; card: TarotCard }
+  | { kind: 'tree_milestone'; step?: number }
+  | { kind: 'ending_milestone'; step?: number };
+
+type DisbarView = 'coalbucket' | 'general-admonition' | 'occult-help-pls' | 'chicken-sightings' | 'sweatshop-venting';
+
+function esc(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Splits any multi-sentence speech into calm 1–2 short sentence beats (~140–175 chars max)
+ * so philosophers, NPCs, and brass signposts never dump a wall of text all at once.
+ */
+function splitIntoCalmBeats(text: string, maxChars = 165): string[] {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return [''];
+  if (clean.length <= maxChars) return [clean];
+
+  const abbrPattern = /\b(Dr|Mr|Mrs|Ms|St|Prof|Prop|Vol|No|Ch|Rev|Fig|vs|etc|[A-Z])\./g;
+  const protectedText = clean
+    .replace(/V\.I\.T\.R\.I\.O\.L\./g, (m) => m.replace(/\./g, '\u0001'))
+    .replace(/\b([ap])\.m\./gi, (m) => m.replace(/\./g, '\u0001'))
+    .replace(abbrPattern, '$1\u0001');
+
+  const rawSentences = protectedText
+    .split(/(?<=[.!?]["”’)\]]?)\s+/)
+    .map((s) => s.replace(/\u0001/g, '.').trim())
+    .filter(Boolean);
+
+  const pieces: string[] = [];
+  for (const s of rawSentences) {
+    if (s.length <= maxChars + 35) {
+      pieces.push(s);
+    } else {
+      const subParts = s
+        .split(/(?<=;|—)\s*/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (subParts.length > 1) {
+        let cur = '';
+        for (const p of subParts) {
+          const joined = cur ? `${cur} ${p}` : p;
+          if (cur && joined.length > maxChars + 20) {
+            pieces.push(cur);
+            cur = p;
+          } else {
+            cur = joined;
+          }
+        }
+        if (cur) pieces.push(cur);
+      } else {
+        pieces.push(s);
+      }
+    }
+  }
+
+  const beats: string[] = [];
+  let current = '';
+  let sentenceCount = 0;
+  for (const p of pieces) {
+    if (!current) {
+      current = p;
+      sentenceCount = 1;
+    } else if (sentenceCount < 2 && current.length + 1 + p.length <= maxChars) {
+      current = `${current} ${p}`;
+      sentenceCount += 1;
+    } else {
+      beats.push(current);
+      current = p;
+      sentenceCount = 1;
+    }
+  }
+  if (current) beats.push(current);
+  return beats.length > 0 ? beats : [clean];
+}
+
+function hashStreetLabel(label: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < label.length; i++) {
+    h ^= label.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export class GameUI {
+  private root: HTMLElement;
+  private store: GameStore;
+  private scene: GameSceneController;
+  private sound: SoundEngine;
+
+  private modal: ActiveModal = null;
+  private introZoomActive = false;
+  private introCaptionRevealTimer: number | null = null;
+  private introBlackHoldTimer: number | null = null;
+  private preloadLoaded = 0;
+  private preloadTotal = 46;
+  private preloadDone = false;
+  private dialogZoomOn = false;
+  private ridingStreetcarLabel: string | null = null;
+  private currentWeatherMode: ToronnoWeatherMode = 'clear';
+  private payphoneCallSeq = 0;
+  private lastPhoneBuzzReason: string | null = null;
+  private phoneOpen = false;
+  private phoneApp: PhoneApp = 'home';
+  private disbarView: DisbarView = 'coalbucket';
+  private phoneState: PhoneAppsState = createInitialPhoneAppsState();
+  private thelemapediaHost: HTMLDivElement | null = null;
+  private thelemapediaHandle: ThelemapediaOverlayHandle | null = null;
+  private gameStartedAtMs = 0;
+  private showPerfHud = false;
+  private worldClickCount = 0;
+  private mapListTab: 'houses' | 'books' | 'produce' | 'special' = 'houses';
+  private showQuestMapPins = true;
+  private pinnedMapBuildingId: string | null = null;
+  private zenBanterCursor = 0;
+  private coalbucketBickerCursor = 0;
+  private activeBickerId: string | null = null;
+  private coalbucketRumorCursor = 0;
+  private activeRumorId: string | null = null;
+  private crowLoveCursor = 0;
+  private crowleyWhisperEncounters = 0;
+  private immaculateLadyCoalbucketCursor = 0;
+  private immaculateLadyThoughtCursor = 0;
+  private catWhisperCursor = 0;
+  private mouseWhisperCursor = 0;
+  private tramBumpCursor = 0;
+  private sighCounter = 0;
+  private poultryMissionCursor = 0;
+  private innerThoughtCursor = 0;
+  private produceVisitCounter = 0;
+  private tomatoMiseryActive = false;
+  private tomatoMiseryCursor = 0;
+  private pendingTomatoThought: string | null = null;
+  private lastRadarX = 9999;
+  private lastRadarZ = 9999;
+  private phoneIntroShown = false;
+  private tutorialDismissed = false;
+  private tutorialOpenedPhone = false;
+  private tutorialSpokeToNpc = false;
+  private tutorialVisitedSecretOrShop = false;
+  private coalbucketTyping = false;
+  private coalbucketDelayTimer: number | null = null;
+  private thelemaLiveTimer: number | null = null;
+  private dillonThelemaCursor = 0;
+  private fallbackThelemaSim = new ThelemaGatheringSim();
+  private pendingMilestone: 'tree_milestone' | 'ending_milestone' | null = null;
+  private coalbucketChat: {
+    id: string;
+    author: 'dillon' | 'coalbucket';
+    text: string;
+    explanation?: string;
+    hintId?: string;
+    replies?: { label: string; idx: number; explanation?: string }[];
+  }[] = [];
+  private nearbyPrompt: string | null = null;
+  private cachedLabelsSlot: HTMLElement | null = null;
+  private cachedRadarSlot: HTMLElement | null = null;
+  private cachedNearbySlot: HTMLElement | null = null;
+  private activeLabelPills = new Map<string, HTMLButtonElement>();
+  private nextLabelIdsScratch = new Set<string>();
+  private toastHost: HTMLDivElement;
+  private pickupHost: HTMLDivElement;
+  private thoughtHost: HTMLDivElement;
+  private introWelcomeHost: HTMLDivElement;
+  private thoughtFadeTimer: number | null = null;
+  private thoughtClearTimer: number | null = null;
+  private introWelcomeFallbackTimer: number | null = null;
+  private introWelcomeClearTimer: number | null = null;
+
+  constructor(root: HTMLElement, store: GameStore, scene: GameSceneController, sound: SoundEngine) {
+    this.root = root;
+    this.store = store;
+    this.scene = scene;
+    this.sound = sound;
+
+    // Persistent message, pickup, welcome, and inner-thought layers survive UI re-renders.
+    this.toastHost = document.createElement('div');
+    this.toastHost.className = 'toast-stack';
+    this.pickupHost = document.createElement('div');
+    this.pickupHost.className = 'pickup-stack';
+    this.thoughtHost = document.createElement('div');
+    this.thoughtHost.className = 'inner-thought-wrap';
+    this.introWelcomeHost = document.createElement('div');
+    this.introWelcomeHost.className = 'intro-welcome-wrap';
+    document.body.appendChild(this.toastHost);
+    document.body.appendChild(this.pickupHost);
+    document.body.appendChild(this.thoughtHost);
+    document.body.appendChild(this.introWelcomeHost);
+
+    this.store.subscribe((ev) => {
+      if (ev.type === 'item_collected') {
+        // Route poultry and relic pickup notices to the bottom-left feed.
+        if (ev.item.category === 'chicken') {
+          this.pushPickupNotice(
+            `🍗 +1 Unfeathered Poultry (Total: ${this.store.state.chickenCount})`,
+            `“${ev.item.quote.text}” (${ev.item.quote.author})`,
+            'poultry'
+          );
+        } else {
+          this.pushPickupNotice(
+            `🕯️ Relic Claimed: ${ev.item.name}`,
+            `“${ev.item.quote.text}” (${ev.item.quote.author})`,
+            'relic'
+          );
+        }
+      } else if (ev.type === 'disbar_new_message') {
+        this.sound.playDisbarPing();
+        this.lastPhoneBuzzReason = `New Disbar message from coalbucket: ${ev.entry.zenParadoxTitle}`;
+        this.pushToast('Phone Rang: New Disbar Message', `coalbucket wrote: "${ev.entry.zenParadoxTitle}"`, 'info');
+      } else if (ev.type === 'card_unlocked') {
+        this.sound.playTarotUnlocked(ev.card.kind === 'major');
+        this.scene.syncProgressVisuals();
+        this.modal = { kind: 'card_reveal', card: ev.card };
+      } else if (ev.type === 'tree_awakened') {
+        this.sound.playTreeErupt();
+        this.scene.syncProgressVisuals();
+        // Queue the milestone so the player can read Atu 0 before Tree Awakening opens.
+        if (this.modal?.kind === 'card_reveal') {
+          this.pendingMilestone = 'tree_milestone';
+        } else {
+          this.modal = { kind: 'tree_milestone', step: 0 };
+        }
+      } else if (ev.type === 'full_deck_finale') {
+        if (this.modal?.kind === 'card_reveal') {
+          this.pendingMilestone = 'ending_milestone';
+        } else {
+          this.modal = { kind: 'ending_milestone', step: 0 };
+        }
+      } else if (ev.type === 'toast') {
+        this.pushToast(ev.title, ev.body, ev.tone ?? 'gold');
+      } else if (ev.type === 'state_changed') {
+        this.scene.syncProgressVisuals();
+      }
+      this.render();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (this.store.state.phase === 'title') return;
+      // Block hotkeys during the 78-card ending modal.
+      if (this.modal?.kind === 'ending_milestone') return;
+      const k = e.key.toLowerCase();
+      if (k === 'escape') {
+        if (this.modal) {
+          this.closeCurrentModal();
+        } else if (this.phoneOpen) {
+          this.phoneOpen = false;
+          this.render();
+        }
+      } else if (k === 'p') {
+        this.phoneOpen = !this.phoneOpen;
+        this.render();
+      } else if (k === 'g') {
+        this.toggleGrimoire('major');
+      } else if (k === 'i') {
+        this.toggleGrimoire('relics');
+      } else if (k === 'm') {
+        this.modal = this.modal?.kind === 'map' ? null : { kind: 'map' };
+        this.render();
+      }
+    });
+
+    // Hide the street movement hint automatically once the player has clicked the street 3 times
+    window.addEventListener('pointerdown', (e) => {
+      if (this.worldClickCount >= 3 || this.store.state.phase === 'title') return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.tagName === 'CANVAS') {
+        this.worldClickCount += 1;
+        if (this.worldClickCount >= 3) {
+          this.render();
+        }
+      }
+    });
+
+    this.render();
+  }
+
+  public openThelemapedia(): void {
+    this.sound.playUiOpen?.('grimoire');
+    if (this.thelemapediaHandle) {
+      this.thelemapediaHandle.destroy();
+      this.thelemapediaHandle = null;
+    }
+    if (!this.thelemapediaHost) {
+      this.thelemapediaHost = document.createElement('div');
+      this.thelemapediaHost.id = 'thelemapedia-overlay-host';
+      document.body.appendChild(this.thelemapediaHost);
+    }
+    this.thelemapediaHandle = mountThelemapediaOverlay(this.thelemapediaHost, {
+      onClose: () => {
+        this.thelemapediaHandle?.destroy();
+        this.thelemapediaHandle = null;
+      }
+    });
+  }
+
+  public isBlockingWorldClicks(): boolean {
+    return Boolean(this.modal || this.phoneOpen || this.thelemapediaHandle);
+  }
+
+  private getThelemaSim(): ThelemaGatheringSim {
+    return this.scene.getThelemaSim?.() ?? this.fallbackThelemaSim;
+  }
+
+  private startThelemaLiveTimer(): void {
+    this.stopThelemaLiveTimer();
+    this.thelemaLiveTimer = window.setInterval(() => {
+      if (this.modal?.kind !== 'thelema') {
+        this.stopThelemaLiveTimer();
+        return;
+      }
+      this.getThelemaSim().stepLiveChatter();
+      this.render();
+      const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }, 2400);
+  }
+
+  private stopThelemaLiveTimer(): void {
+    if (this.thelemaLiveTimer !== null) {
+      window.clearInterval(this.thelemaLiveTimer);
+      this.thelemaLiveTimer = null;
+    }
+  }
+
+  private syncDialogZoom(): void {
+    const wantZoom = this.modal?.kind === 'npc' || this.modal?.kind === 'wanderer';
+    if (wantZoom !== this.dialogZoomOn) {
+      this.dialogZoomOn = wantZoom;
+      this.scene.setDialogZoom?.(wantZoom);
+    }
+  }
+
+  private closeCurrentModal(): void {
+    this.stopThelemaLiveTimer();
+    this.dialogZoomOn = false;
+    this.scene.setDialogZoom?.(false);
+    this.sound.playUiClose?.();
+    if (this.modal?.kind === 'card_reveal' && this.pendingMilestone) {
+      const next = this.pendingMilestone;
+      this.pendingMilestone = null;
+      this.modal = { kind: next, step: 0 };
+    } else {
+      this.modal = null;
+    }
+    this.render();
+    if (!this.modal && this.pendingTomatoThought) {
+      const thought = this.pendingTomatoThought;
+      this.pendingTomatoThought = null;
+      this.showInnerThought(thought);
+    }
+  }
+
+  private cancelPendingTimers(): void {
+    this.stopThelemaLiveTimer();
+    if (this.coalbucketDelayTimer !== null) {
+      window.clearTimeout(this.coalbucketDelayTimer);
+      this.coalbucketDelayTimer = null;
+      this.coalbucketTyping = false;
+    }
+    this.pendingMilestone = null;
+  }
+
+  public setNearbyPrompt(prompt: string | null): void {
+    if (this.nearbyPrompt === prompt) return;
+    this.nearbyPrompt = prompt;
+    if (!this.cachedNearbySlot || !this.cachedNearbySlot.isConnected) {
+      this.cachedNearbySlot = this.root.querySelector<HTMLElement>('#nearby-prompt-slot');
+    }
+    if (this.cachedNearbySlot) {
+      this.cachedNearbySlot.innerHTML = prompt ? `<div class="nearby-prompt">${esc(prompt)}</div>` : '';
+    }
+  }
+
+  public updateOverlay(labels: FloatingWorldLabel[], playerX: number, playerZ: number): void {
+    if (this.store.state.phase === 'title') return;
+
+    if (!this.cachedLabelsSlot || !this.cachedLabelsSlot.isConnected) {
+      this.cachedLabelsSlot = this.root.querySelector<HTMLElement>('#world-labels-slot');
+      this.activeLabelPills.clear();
+    }
+    const labelsSlot = this.cachedLabelsSlot;
+    if (labelsSlot) {
+      if (this.modal) {
+        if (labelsSlot.childElementCount > 0) {
+          labelsSlot.innerHTML = '';
+          this.activeLabelPills.clear();
+        }
+      } else {
+        // Reconcile floating world labels in place via O(1) Map lookup -> ZERO querySelector & ZERO GC!
+        const nextIds = this.nextLabelIdsScratch;
+        nextIds.clear();
+        for (let i = 0; i < labels.length; i++) {
+          nextIds.add(labels[i].id);
+        }
+        for (const [lid, pill] of this.activeLabelPills) {
+          if (!nextIds.has(lid)) {
+            pill.remove();
+            this.activeLabelPills.delete(lid);
+          }
+        }
+
+        for (let i = 0; i < labels.length; i++) {
+          const l = labels[i];
+          let btn = this.activeLabelPills.get(l.id);
+          const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
+          const dispText = applyTofuText(l.text, tofuOn);
+          const dispSub = l.sub ? applyTofuText(l.sub, tofuOn) : '';
+          const contentKey = `${dispText}|${dispSub}|${l.accent}`;
+          if (!btn) {
+            btn = document.createElement('button');
+            btn.className = `world-label-pill kind-${l.kind}`;
+            btn.dataset.lid = l.id;
+            btn.dataset.wkind = l.kind;
+            btn.dataset.wtarget = l.targetId;
+            btn.style.borderColor = `${l.accent}99`;
+            btn.dataset.contentKey = contentKey;
+            btn.innerHTML = `
+              <div class="world-label-title" style="color:${esc(l.accent)}">${esc(dispText)}</div>
+              ${dispSub ? `<div class="world-label-sub">${esc(dispSub)}</div>` : ''}
+            `;
+            const kind = l.kind;
+            const targetId = l.targetId;
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.scene.interactByLabel(kind, targetId);
+            });
+            labelsSlot.appendChild(btn);
+            this.activeLabelPills.set(l.id, btn);
+          } else if (btn.dataset.contentKey !== contentKey) {
+            btn.dataset.contentKey = contentKey;
+            btn.style.borderColor = `${l.accent}99`;
+            btn.innerHTML = `
+              <div class="world-label-title" style="color:${esc(l.accent)}">${esc(dispText)}</div>
+              ${dispSub ? `<div class="world-label-sub">${esc(dispSub)}</div>` : ''}
+            `;
+          }
+          const tf = `translate3d(${l.screenX.toFixed(1)}px, ${l.screenY.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          if (btn.dataset.lastTf !== tf) {
+            btn.dataset.lastTf = tf;
+            btn.style.transform = tf;
+          }
+          const op = (l.opacity ?? 1).toFixed(2);
+          if (btn.dataset.lastOp !== op) {
+            btn.dataset.lastOp = op;
+            btn.style.opacity = op;
+          }
+        }
+      }
+    }
+
+    if (!this.cachedRadarSlot || !this.cachedRadarSlot.isConnected) {
+      this.cachedRadarSlot = this.root.querySelector<HTMLElement>('#mini-radar-slot');
+    }
+    const radarSlot = this.cachedRadarSlot;
+    if (
+      radarSlot &&
+      !this.store.state.currentBuildingId &&
+      ((playerX - this.lastRadarX) ** 2 + (playerZ - this.lastRadarZ) ** 2 > 1.56 ||
+        radarSlot.childElementCount === 0)
+    ) {
+      this.renderMiniRadar(radarSlot, playerX, playerZ);
+    }
+  }
+
+  private renderMiniRadar(radarSlot: HTMLElement, playerX: number, playerZ: number): void {
+    this.lastRadarX = playerX;
+    this.lastRadarZ = playerZ;
+    const scale = 1.15;
+    const toRX = (x: number) => 71 + (x - playerX) * scale;
+    const toRY = (z: number) => 71 + (z - playerZ) * scale;
+    const activeId = this.store.state.activeQuestCardId;
+    const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
+    let questDot = '';
+    if (activeCard) {
+      const dx = activeCard.quest.x - playerX;
+      const dz = activeCard.quest.z - playerZ;
+      const d = Math.hypot(dx, dz);
+      const clamped = Math.min(58, d * scale);
+      const qx = d > 0.1 ? 71 + (dx / d) * clamped : 71;
+      const qy = d > 0.1 ? 71 + (dz / d) * clamped : 71;
+      questDot = `<circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="4.8" fill="#ffd25a" stroke="#d94352" stroke-width="1.5" />`;
+    }
+    const lakeY = toRY(WORLD_BOUNDS.lakeStartZ);
+    const nearbyWandererDots = EXTRA_WANDERERS.filter(
+      (w) => Math.abs(w.pos.x - playerX) <= 68 && Math.abs(w.pos.z - playerZ) <= 68
+    )
+      .map(
+        (w) =>
+          `<circle cx="${toRX(w.pos.x).toFixed(1)}" cy="${toRY(w.pos.z).toFixed(1)}" r="2.1" fill="#c8a8ff" opacity="0.88" />`
+      )
+      .join('');
+    radarSlot.innerHTML = `
+      <svg viewBox="0 0 142 142" width="142" height="142">
+        ${lakeY < 142 ? `<rect x="0" y="${Math.max(0, lakeY).toFixed(1)}" width="142" height="${Math.max(0, 142 - lakeY).toFixed(1)}" fill="rgba(22,42,74,0.65)" />` : ''}
+        ${STREETS.map((st) =>
+          st.axis === 'ew'
+            ? `<line x1="${toRX(st.start).toFixed(1)}" y1="${toRY(st.coord).toFixed(1)}" x2="${toRX(st.end).toFixed(1)}" y2="${toRY(st.coord).toFixed(1)}" stroke="#6e1726" stroke-width="3" />`
+            : `<line x1="${toRX(st.coord).toFixed(1)}" y1="${toRY(st.start).toFixed(1)}" x2="${toRX(st.coord).toFixed(1)}" y2="${toRY(st.end).toFixed(1)}" stroke="#6e1726" stroke-width="3" />`
+        ).join('')}
+        <circle cx="${toRX(TREE_OF_LIFE_POS.x).toFixed(1)}" cy="${toRY(TREE_OF_LIFE_POS.z).toFixed(1)}" r="8" fill="rgba(232,189,104,0.22)" stroke="#e8bd68" stroke-width="1" />
+        ${nearbyWandererDots}
+        ${BUILDINGS.map((b) => `<circle cx="${toRX(b.x).toFixed(1)}" cy="${toRY(b.z).toFixed(1)}" r="3" fill="${esc(b.accentColor)}" />`).join('')}
+        ${questDot}
+        <circle cx="71" cy="71" r="4" fill="#fff2d6" stroke="#d94352" stroke-width="1.8" />
+        <text x="71" y="13" fill="#c9a35d" font-size="10" text-anchor="middle" font-family="Georgia">N</text>
+      </svg>
+    `;
+  }
+
+  private getNpcExchanges(npcId: string) {
+    return [
+      ...(DILLON_NPC_EXCHANGES[npcId] ?? []),
+      ...(EXTRA_NPC_DIALOGUES_A[npcId] ?? []),
+      ...(EXTRA_NPC_DIALOGUES_B[npcId] ?? [])
+    ];
+  }
+
+  public openNpc(npcId: string): void {
+    this.tutorialSpokeToNpc = true;
+    this.crowleyWhisperEncounters += 1;
+    this.stopThelemaLiveTimer();
+    this.dialogZoomOn = true;
+    this.scene.setDialogZoom?.(true);
+    this.sound.playUiOpen?.('dialog');
+    this.modal = {
+      kind: 'npc',
+      npcId,
+      stage: 'greeting',
+      clueStep: 0,
+      beatStep: 0,
+      activeTopicReply: null,
+      interruptedShown: false,
+      exchangeIdx: 0,
+      selectedQuestCardId: null,
+      ritualFeedback: null
+    };
+    this.render();
+  }
+
+  private getEconomyProgress(): number {
+    return computeEconomyProgress(this.store.state);
+  }
+
+  private pickProgressiveStock<T extends { id: string }>(
+    items: T[],
+    shopSeedKey: string,
+    ownedIds: Set<string>,
+    hideOwned = false
+  ): { shown: T[]; totalCount: number; unownedCount: number } {
+    const s = this.store.state;
+    const progress = s.collectedCardIds.length + s.ownedBookIds.length + s.ownedProduceIds.length;
+    const pool = hideOwned ? items.filter((item) => !ownedIds.has(item.id)) : items;
+    const limit = Math.min(pool.length, 2 + Math.floor(progress / 2));
+
+    let hash = 2166136261;
+    for (let i = 0; i < shopSeedKey.length; i++) {
+      hash = Math.imul(hash ^ shopSeedKey.charCodeAt(i), 16777619);
+    }
+    const ordered = [...pool].sort((a, b) => {
+      const aOwned = ownedIds.has(a.id) ? 1 : 0;
+      const bOwned = ownedIds.has(b.id) ? 1 : 0;
+      if (aOwned !== bOwned) return aOwned - bOwned;
+      const ha = Math.imul(hash ^ a.id.charCodeAt(a.id.length - 1), 2654435761) >>> 0;
+      const hb = Math.imul(hash ^ b.id.charCodeAt(b.id.length - 1), 2654435761) >>> 0;
+      return ha - hb;
+    });
+    return { shown: ordered.slice(0, limit), totalCount: items.length, unownedCount: pool.length };
+  }
+
+  public openAltar(buildingId: BuildingId): void {
+    this.stopThelemaLiveTimer();
+    this.sound.playUiOpen?.('dialog');
+    this.sound.playGothicCue?.('candle_whoosh', { volumeScale: 0.85 });
+    this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.72, delaySec: 0.25 });
+    this.modal = { kind: 'altar', buildingId, feedback: null, noteStep: 0 };
+    this.render();
+  }
+
+  public openBookstore(bookstoreId: string): void {
+    this.tutorialVisitedSecretOrShop = true;
+    this.stopThelemaLiveTimer();
+    this.sound.playUiOpen?.('shop');
+    const charMeta = BOOKSTORE_CHARACTERS[bookstoreId];
+    const pool = charMeta?.uniqueSighs?.length ? charMeta.uniqueSighs : BOOKSTORE_SIGHS;
+    const sighLine = pool[this.sighCounter % pool.length];
+    this.sighCounter++;
+    this.sound.playBookstoreSigh();
+    this.modal = {
+      kind: 'bookstore',
+      bookstoreId,
+      tab: 'books',
+      shopStep: 0,
+      loreIdx: 0,
+      feedback: null,
+      sighLine
+    };
+    this.render();
+  }
+
+  public openProduceShop(produceId: string): void {
+    this.tutorialVisitedSecretOrShop = true;
+    this.stopThelemaLiveTimer();
+    this.sound.playUiOpen?.('shop');
+    this.produceVisitCounter += 1;
+    const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
+    const owned = new Set(this.store.state.ownedProduceIds);
+    const unownedTomatoes = allProduce.filter((p) => p.isTomato && !owned.has(p.id));
+    let shopHash = 0;
+    for (let i = 0; i < produceId.length; i++) {
+      shopHash = (shopHash * 31 + produceId.charCodeAt(i)) >>> 0;
+    }
+    const showTomatoSpecial = unownedTomatoes.length > 0 && (this.produceVisitCounter + shopHash) % 4 === 0;
+    const tomatoSpecialId = showTomatoSpecial
+      ? unownedTomatoes[(this.produceVisitCounter + shopHash) % unownedTomatoes.length].id
+      : null;
+    this.modal = { kind: 'produce', produceId, feedback: null, tomatoSpecialId };
+    this.render();
+  }
+
+  public openSignpost(streetLabel: string): void {
+    this.tutorialVisitedSecretOrShop = true;
+    this.stopThelemaLiveTimer();
+    this.sound.playUiOpen?.('dialog');
+    const jokes = getJokesForSignpost(streetLabel);
+    // Pick ONE deterministic story per signpost streetLabel
+    const startIdx = jokes.length > 0 ? hashStreetLabel(streetLabel) % jokes.length : 0;
+    this.sound.playGothicCue?.('page_turn', { volumeScale: 0.76 });
+    this.sound.playGothicCue?.('iron_chime', { volumeScale: 0.62, delaySec: 0.08, minCooldownMs: 6000 });
+    this.modal = { kind: 'signpost', streetLabel, jokeIdx: startIdx, step: 0, beatStep: 0 };
+    this.render();
+  }
+
+  public openWanderer(wandererId: string): void {
+    const w = EXTRA_WANDERERS.find((x) => x.id === wandererId);
+    if (!w) return;
+    this.crowleyWhisperEncounters += 1;
+    this.stopThelemaLiveTimer();
+    this.dialogZoomOn = true;
+    this.scene.setDialogZoom?.(true);
+    this.sound.playUiOpen?.('dialog');
+    this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.62 });
+    this.modal = { kind: 'wanderer', wandererId, stage: 'greeting', hintStep: 0, dialogStep: 0, beatStep: 0 };
+    this.render();
+  }
+
+  public openImmaculateLadyBench(): void {
+    this.tutorialVisitedSecretOrShop = true;
+    this.sound.playImmaculateLadyCandle?.();
+    this.modal = {
+      kind: 'immaculate_lady',
+      devotionIdx: (this.store.state.immaculateLadyDevotionIdx ?? 0) % IMMACULATE_LADY_DEVOTIONS.length,
+      justLitCandle: false
+    };
+    this.render();
+  }
+
+  public triggerCritterEasterEgg(kind: 'cat' | 'rat', index?: number): void {
+    if (this.store.state.phase === 'title') return;
+    this.tutorialVisitedSecretOrShop = true;
+    if (kind === 'cat') {
+      const idx =
+        typeof index === 'number'
+          ? (index + this.catWhisperCursor) % EGYPTIAN_CAT_WHISPERS.length
+          : this.catWhisperCursor % EGYPTIAN_CAT_WHISPERS.length;
+      this.catWhisperCursor++;
+      const w = EGYPTIAN_CAT_WHISPERS[idx];
+      const catId = `street_cat_${typeof index === 'number' ? index : idx}`;
+      const existing = (this.store.state.spottedCats ?? []).find((c) => c.catId === catId);
+      const suggestedName = existing?.name ?? CAT_OCCULT_NAMES[(typeof index === 'number' ? index : idx) % CAT_OCCULT_NAMES.length];
+      const district = getDistrictAt(this.store.state.playerX, this.store.state.playerZ);
+      this.sound.playUiOpen?.('dialog');
+      this.modal = {
+        kind: 'cat_spot',
+        catId,
+        name: suggestedName,
+        locationLabel: district.name,
+        whisperText: `"${w.line}" (${w.deityOrMyth})`,
+        feedback: null
+      };
+      this.render();
+    } else {
+      const idx =
+        typeof index === 'number'
+          ? (index + this.mouseWhisperCursor) % EGYPTIAN_MOUSE_WHISPERS.length
+          : this.mouseWhisperCursor % EGYPTIAN_MOUSE_WHISPERS.length;
+      this.mouseWhisperCursor++;
+      const w = EGYPTIAN_MOUSE_WHISPERS[idx];
+      this.showInnerThought(`🐭 A rain-soaked street mouse pauses on its hind paws: “${w.line}” (${w.deityOrMyth}, ${w.sourceNote})`);
+    }
+  }
+
+  public openPayphone(spotId: string): void {
+    const idx = this.payphoneCallSeq % PAYPHONE_CALLS.length;
+    this.payphoneCallSeq += 1;
+    this.store.markPayphoneAnswered(spotId);
+    this.sound.playUiOpen?.('dialog');
+    this.modal = { kind: 'payphone', spotId, callIdx: idx, step: 0 };
+    this.render();
+  }
+
+  public openMarginalia(marginaliaId: string): void {
+    this.store.markMarginaliaRead(marginaliaId);
+    this.sound.playUiOpen?.('dialog');
+    this.modal = { kind: 'marginalia', marginaliaId, step: 0 };
+    this.render();
+  }
+
+  public openDillonBookstoreWindow(): void {
+    this.sound.playUiOpen?.('shop');
+    this.modal = { kind: 'dillon_bookstore', feedback: null };
+    this.render();
+  }
+
+  public openSecretEntity(entityId: SecretWorldEntityId): void {
+    this.stopThelemaLiveTimer();
+    this.sound.playUiOpen?.('dialog');
+    this.modal = { kind: 'secret_entity', entityId, step: 0, feedback: null };
+    this.render();
+  }
+
+  public triggerCrowEasterEgg(nearestCatHint: string): void {
+    if (this.store.state.phase === 'title') return;
+    this.tutorialVisitedSecretOrShop = true;
+    const pool = DILLON_CROW_LOVE_LINES.length > 0
+      ? DILLON_CROW_LOVE_LINES
+      : ['I really love the crows in Toronno. Smartest residents in the whole city.'];
+    const loveLine = pool[this.crowLoveCursor % pool.length];
+    this.crowLoveCursor += 1;
+    this.showInnerThought(`🐦‍⬛ ${loveLine} The crow caws softly and tilts its beak toward a black cat ${nearestCatHint}`);
+  }
+
+  public setRidingStreetcar(routeLabel: string | null): void {
+    const wasRiding = this.ridingStreetcarLabel !== null;
+    this.ridingStreetcarLabel = routeLabel;
+    if (routeLabel) {
+      if (!wasRiding) this.phoneState.streetcarRidesTaken += 1;
+      this.pushToast(`Riding ${routeLabel}`, 'Click any street to step off at the curb.', 'info');
+    }
+    this.render();
+  }
+
+  public notifyStreetcarOverheard(routeLabel: string, line: string): void {
+    if (this.modal) return;
+    this.showInnerThought(`🚃 (${routeLabel}) ${line}`);
+  }
+
+  public notifyWeatherChange(mode: ToronnoWeatherMode): void {
+    this.currentWeatherMode = mode;
+    if (this.store.state.phase === 'title' || this.store.state.phase === 'modern_toronto') return;
+    if (this.store.state.totalStepsInBlood < 20) return;
+    const pool = WEATHER_MUSINGS[mode];
+    if (pool && pool.length > 0 && !this.modal) {
+      this.showInnerThought(pool[Math.floor(Math.random() * pool.length)]);
+    }
+  }
+
+  public triggerTramBump(tramName: string): void {
+    if (this.store.state.phase === 'title') return;
+    const quips = [
+      `Whoa, the ${tramName} nearly flattened my dark shroud into two dimensions. Good thing I stepped onto the curb.`,
+      `Easy there, ${tramName}. I am already twelve hours behind on wizard robes and do not want to become a red sidewalk decal.`,
+      `Clang, clang. The ${tramName} nudged me politely off the iron rails. That was more direct perception than Coalbucket gave me all week.`,
+      `Nearly traded my Astral Body for a bumper print on the ${tramName}. Steel tracks outrank Qabalistic right of way.`
+    ];
+    const line = quips[this.tramBumpCursor % quips.length];
+    this.tramBumpCursor++;
+    this.showInnerThought(line);
+  }
+
+  public openThelemaGathering(): void {
+    this.sound.playBeerClink();
+    this.sound.playUiOpen?.('dialog');
+    const allTopics = [...THELEMA_NIGHT_TOPICS, ...EXTRA_THELEMA_NIGHT_TOPICS];
+    this.getThelemaSim().stepLiveChatter();
+    this.modal = {
+      kind: 'thelema',
+      mode: 'overtalk',
+      variantIndex: Math.floor(Math.random() * THELEMA_OVERTALK_VARIANTS.length),
+      escalationStep: 2,
+      waveIndex: Math.floor(Math.random() * THELEMA_CHORUS_WAVES.length),
+      topicIndex: Math.floor(Math.random() * allTopics.length),
+      preachIdx: null,
+      interjectShown: false,
+      beerMsg: null
+    };
+    this.startThelemaLiveTimer();
+    this.render();
+    const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  }
+
+  public triggerAmbientThought(): void {
+    if (this.modal || this.store.state.phase === 'title') return;
+    if (this.tomatoMiseryActive) {
+      const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
+      this.tomatoMiseryCursor++;
+      this.showInnerThought(`🍅 ${lament}`);
+      return;
+    }
+    const step = this.innerThoughtCursor;
+    this.innerThoughtCursor++;
+
+    // When hungry for organic vegetarian produce, Dillon laments his imaginary sewing sweatshop even more!
+    if (this.store.isHungryForProduce() && step % 2 === 0) {
+      this.showInnerThought(HUNGRY_SWEATSHOP_LAMENTS[step % HUNGRY_SWEATSHOP_LAMENTS.length]);
+      return;
+    }
+
+    // If Pirate AM 930 radio is tuned on, slip in a deadpan late-night broadcast occasionally
+    if (this.store.state.pirateRadioOn && step % 3 === 2) {
+      const b = PIRATE_RADIO_BULLETINS[this.phoneState.pirateRadioCursor % PIRATE_RADIO_BULLETINS.length];
+      this.phoneState.pirateRadioCursor += 1;
+      this.showInnerThought(`📻 AM 930 (${b.timeTag}): ${b.text}`);
+      return;
+    }
+
+    // Every 4th walking thought, Dillon revisits whether Crowley was a hypnotist without concluding.
+    if (step % 4 === 1) {
+      this.showInnerThought(this.store.getNextHypnotistDoubtThought());
+      return;
+    }
+
+    // Quiet, completely sincere thought of the immaculate Lady (zero irony, zero cynicism!)
+    if (step > 2 && step % 9 === 0) {
+      const ladyLine =
+        IMMACULATE_LADY_WALKING_THOUGHTS[this.immaculateLadyThoughtCursor % IMMACULATE_LADY_WALKING_THOUGHTS.length];
+      this.immaculateLadyThoughtCursor++;
+      this.showInnerThought(ladyLine);
+      return;
+    }
+
+    // Egyptian mythology street contemplation
+    if (step > 1 && step % 7 === 0) {
+      const frag = EGYPTIAN_MYTH_FRAGMENTS[this.phoneState.egyptianMythCursor % EGYPTIAN_MYTH_FRAGMENTS.length];
+      this.phoneState.egyptianMythCursor++;
+      this.showInnerThought(`☥ ${frag.title} (${frag.deity}): ${frag.reflection}`);
+      return;
+    }
+
+    // Rarely (approx 1 in 12 thoughts), Dillon wishes he had a better phone!
+    const allPhoneThoughts = [...DILLON_RARE_PHONE_THOUGHTS, ...EXTRA_RARE_PHONE_THOUGHTS];
+    if (step > 3 && step % 12 === 0) {
+      const p = allPhoneThoughts[Math.floor(step / 12) % allPhoneThoughts.length];
+      this.showInnerThought(p);
+      return;
+    }
+
+    // Dillon's recurring internal lamentations: billionaires & arcane books, theoretical commute, Toronno weather, and lazy cats!
+    const DILLON_LAMENT_THOUGHTS = [
+      'Honestly, billionaires should not even exist. Imagine hoarding all that wealth instead of spending every penny on rare arcane books and tiny cedar-shelved bookshops.',
+      'If billionaires did not exist and all that hoarded cash went into printing annotated Hermetic editions instead, half of Toronno would have dry boots and decent tea.',
+      'Why does anyone own three private jets when they could fund a public lending library of first-edition Equinox volumes? Billionaires are a complete waste of good ink.',
+      'My commute is honestly brutal, even though I dwell in an endless night. Well, theoretically. If I were actually clocking in for a shift, the commute would definitely be long. Probably. Maybe.',
+      'Standing here in endless 3:33 AM drizzle makes me think about how awful my commute is. Technically time is stopped and I am not even at work, yet hypothetically it would take forever. Probably.',
+      'Even in eternal night I somehow feel worn out by the commute. I mean, if morning ever came back and I had to take two streetcars to sew velvet collars, it would be exhausting. Maybe.',
+      'The weather in Toronno is unbelievable: always too cold or too warm, never once comfortable, and ALWAYS too moist. And you know what, even my paperbacks are curling at the corners.',
+      'How can a city be freezing at your ankles, muggy around your collar, and perpetually moist all at once? Toronno weather has zero restraint, and you know what, I am tired of pretending it builds character.',
+      'Too cold in the wind, too warm in a coat, and ALWAYS too moist off Lake Aleister. Honestly, and you know what, Toronno weather feels like someone left a damp wool blanket over the entire lakefront.',
+      'Look at the cats in Toronno these days. Dozens of mice are literally running laps across the red bricks and not one cat even stands up. Did Aleister Crowley even know how lazy cats are?',
+      'Cats these days refuse to move an inch. In Liber 777 Crowley associates the cat with Bast and solar fire, yet every cat on Spadina just sits there blinking while street mice run a marathon around its paws.',
+      'I genuinely wonder if Crowley ever met an actual modern cat. Zero hunting, zero astral dignity, just sitting on a damp curb pretending the mice do not exist.'
+    ];
+    if (step > 1 && step % 6 === 3) {
+      this.showInnerThought(DILLON_LAMENT_THOUGHTS[Math.floor(step / 6) % DILLON_LAMENT_THOUGHTS.length]);
+      return;
+    }
+
+    const allThoughts = [
+      ...DILLON_LAMENT_THOUGHTS,
+      ...DILLON_INNER_MONOLOGUE,
+      ...EXTRA_DILLON_THOUGHTS,
+      ...DEEP_DILLON_MONOLOGUE,
+      ...STREET_CORNER_VIGNETTES.map((v) => `${v.vignette} (${v.inscription})`)
+    ];
+    const line = allThoughts[step % allThoughts.length];
+    this.showInnerThought(line);
+  }
+
+  public triggerBookstoreSigh(bookstore: BookstoreSpec): void {
+    const charMeta = BOOKSTORE_CHARACTERS[bookstore.id];
+    const pool = charMeta?.uniqueSighs?.length ? charMeta.uniqueSighs : BOOKSTORE_SIGHS;
+    const sighLine = pool[this.sighCounter % pool.length];
+    this.sighCounter++;
+    if (!this.store.state.bookstoresSighedAt.includes(bookstore.id)) {
+      this.store.state.bookstoresSighedAt.push(bookstore.id);
+      this.store.saveToStorage();
+    }
+    this.showInnerThought(`Passing ${bookstore.name}… Dillon pauses, sighs softly: “${sighLine}”`);
+  }
+
+  public setPreloadProgress(loaded: number, total: number, done = false): void {
+    this.preloadLoaded = loaded;
+    this.preloadTotal = Math.max(1, total);
+    this.preloadDone = done || loaded >= this.preloadTotal;
+    const pct = Math.max(0, Math.min(100, Math.round((this.preloadLoaded / this.preloadTotal) * 100)));
+    const bar = this.root.querySelector<HTMLElement>('#title-preload-bar');
+    const txt = this.root.querySelector<HTMLElement>('#title-preload-text');
+    if (bar) bar.style.width = `${pct}%`;
+    if (txt) {
+      txt.textContent = this.preloadDone
+        ? '100% preloaded · Toronno is warmed & ready'
+        : `Preloading Toronno assets (${pct}%) · The game runs smoother the more is preloaded`;
+    }
+  }
+
+  public showIntroWelcome(fallbackMs = 11800, holdBlackMs = 3750): void {
+    this.clearIntroWelcomeImmediate();
+    this.introZoomActive = true;
+    this.root.classList.add('intro-zoom-hidden');
+    // 5-beat cinematic opening:
+    // 1. Fade out start screen into pure black (0.85s) while title nocturne fades out
+    // 2. Brief pure black pause (~0.5s)
+    // 3. Welcome plate softly fades in on black (~1.35s) and stays legible (~3.1s)
+    // 4. Black curtain smoothly fades into high aerial view (~4.5s) while Citadel descent begins
+    // 5. On landing, welcome plate fades out and HUD + world nameplates softly appear
+    this.introWelcomeHost.innerHTML = `
+      <div class="intro-black-curtain"></div>
+      <div class="intro-title-echo" aria-hidden="true">
+        <div class="title-bg-nebula"></div>
+        <div class="title-content-stack">
+          <div class="title-crest">✦ 93 ✦</div>
+          <div style="width:168px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
+          <h1 class="title-heading" style="font-weight:300;letter-spacing:0.26em;font-size:clamp(2.3rem,5.2vw,4.2rem);margin:6px 0">Toronno Trumping</h1>
+          <div style="width:230px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
+        </div>
+      </div>
+      <div class="inner-thought-caption intro-welcome-caption pending-reveal">You are Dillon. This is your hometown, Toronno. But what does it all mean?</div>
+    `;
+
+    // Kick off smooth title-screen fade-out on next paint frame
+    const echoEl = this.introWelcomeHost.querySelector<HTMLElement>('.intro-title-echo');
+    if (echoEl) {
+      window.setTimeout(() => echoEl.classList.add('fading-out'), 24);
+    }
+
+    // Beat 3: reveal welcome plate softly on pure black ONLY after title screen has completely faded out (~1.0s) + dark beat
+    this.introCaptionRevealTimer = window.setTimeout(() => {
+      this.introCaptionRevealTimer = null;
+      echoEl?.remove();
+      this.introWelcomeHost
+        .querySelector<HTMLElement>('.intro-welcome-caption')
+        ?.classList.remove('pending-reveal');
+    }, 1550);
+
+    // Position camera immediately at high aerial altitude (holding behind the black curtain until Beat 4!)
+    const delaySec = holdBlackMs > 0 ? holdBlackMs / 1000 : 0;
+    this.scene.playSpaceZoomIntro?.(760, 6.8, delaySec);
+
+    // Beat 4: fade from black into the high aerial view as the Citadel approach zoom begins + street guitar swells
+    if (holdBlackMs > 0) {
+      this.introBlackHoldTimer = window.setTimeout(() => {
+        this.introBlackHoldTimer = null;
+        this.sound.setMode('streets');
+        const curtain = this.introWelcomeHost.querySelector<HTMLElement>('.intro-black-curtain');
+        curtain?.classList.add('revealing');
+      }, holdBlackMs);
+    } else {
+      this.sound.setMode('streets');
+      this.introWelcomeHost.querySelector<HTMLElement>('.intro-black-curtain')?.classList.add('revealing');
+    }
+    this.introWelcomeFallbackTimer = window.setTimeout(() => {
+      this.introWelcomeFallbackTimer = null;
+      this.dismissIntroWelcome();
+    }, fallbackMs);
+  }
+
+  public dismissIntroWelcome(): void {
+    if (this.introCaptionRevealTimer !== null) {
+      window.clearTimeout(this.introCaptionRevealTimer);
+      this.introCaptionRevealTimer = null;
+    }
+    if (this.introBlackHoldTimer !== null) {
+      window.clearTimeout(this.introBlackHoldTimer);
+      this.introBlackHoldTimer = null;
+    }
+    if (this.introWelcomeFallbackTimer !== null) {
+      window.clearTimeout(this.introWelcomeFallbackTimer);
+      this.introWelcomeFallbackTimer = null;
+    }
+    const wasZooming = this.introZoomActive;
+    this.introZoomActive = false;
+    this.root.classList.remove('intro-zoom-hidden');
+    this.introWelcomeHost.querySelector<HTMLElement>('.intro-title-echo')?.remove();
+    const curtain = this.introWelcomeHost.querySelector<HTMLElement>('.intro-black-curtain');
+    curtain?.classList.add('revealing');
+    const caption = this.introWelcomeHost.querySelector<HTMLElement>('.intro-welcome-caption');
+    if (!caption) {
+      this.introWelcomeHost.innerHTML = '';
+      if (wasZooming) this.render();
+      return;
+    }
+    caption.classList.add('fading');
+    if (this.introWelcomeClearTimer !== null) window.clearTimeout(this.introWelcomeClearTimer);
+    this.introWelcomeClearTimer = window.setTimeout(() => {
+      this.introWelcomeClearTimer = null;
+      this.introWelcomeHost.innerHTML = '';
+    }, 680);
+  }
+
+  private clearIntroWelcomeImmediate(): void {
+    if (this.introCaptionRevealTimer !== null) {
+      window.clearTimeout(this.introCaptionRevealTimer);
+      this.introCaptionRevealTimer = null;
+    }
+    if (this.introBlackHoldTimer !== null) {
+      window.clearTimeout(this.introBlackHoldTimer);
+      this.introBlackHoldTimer = null;
+    }
+    if (this.introWelcomeFallbackTimer !== null) {
+      window.clearTimeout(this.introWelcomeFallbackTimer);
+      this.introWelcomeFallbackTimer = null;
+    }
+    if (this.introWelcomeClearTimer !== null) {
+      window.clearTimeout(this.introWelcomeClearTimer);
+      this.introWelcomeClearTimer = null;
+    }
+    this.introZoomActive = false;
+    this.root.classList.remove('intro-zoom-hidden');
+    this.introWelcomeHost.innerHTML = '';
+  }
+
+  public clearInnerThoughtImmediate(): void {
+    if (this.thoughtFadeTimer !== null) {
+      window.clearTimeout(this.thoughtFadeTimer);
+      this.thoughtFadeTimer = null;
+    }
+    if (this.thoughtClearTimer !== null) {
+      window.clearTimeout(this.thoughtClearTimer);
+      this.thoughtClearTimer = null;
+    }
+    this.thoughtHost.innerHTML = '';
+  }
+
+  public showInnerThought(text: string): void {
+    // Never overlap an open dialog modal or Phone screen with an ambient inner-thought popup!
+    if (this.modal || this.phoneOpen) return;
+    this.clearIntroWelcomeImmediate();
+    if (this.thoughtFadeTimer !== null) window.clearTimeout(this.thoughtFadeTimer);
+    if (this.thoughtClearTimer !== null) window.clearTimeout(this.thoughtClearTimer);
+    this.thoughtHost.innerHTML = `<div class="inner-thought-caption">${esc(applyTofuText(text, Boolean(this.store.state.settings.removeChickenReferences)))}</div>`;
+    const caption = this.thoughtHost.querySelector<HTMLElement>('.inner-thought-caption');
+    this.thoughtFadeTimer = window.setTimeout(() => {
+      caption?.classList.add('fading');
+    }, 11500);
+    this.thoughtClearTimer = window.setTimeout(() => {
+      this.thoughtHost.innerHTML = '';
+    }, 14200);
+  }
+
+  public notifyThelemaGathering(spotName: string, _x: number, _z: number): void {
+    this.sound.playBeerClink();
+    this.pushToast(
+      '🍺 Toronno Thelema Gathering Nearby',
+      `Dark-robed acolytes have gathered near ${spotName} with clinking bottles. Use the HUD banner to walk over.`,
+      'info'
+    );
+  }
+
+  public openCitadelSealedNotice(): void {
+    this.stopThelemaLiveTimer();
+    this.sound.playUiOpen?.('dialog');
+    this.sound.playGothicCue?.('iron_gate', { volumeScale: 0.72 });
+    this.modal = { kind: 'citadel_sealed' };
+    this.render();
+  }
+
+  private toggleGrimoire(tab: 'major' | 'tree' | 'minor' | 'relics' | 'unified' | 'stash'): void {
+    if (this.modal?.kind === 'grimoire' && this.modal.tab === tab) {
+      this.sound.playUiClose?.();
+      this.modal = null;
+    } else {
+      this.stopThelemaLiveTimer();
+      this.sound.playUiOpen?.('grimoire');
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.84 });
+      this.modal = {
+        kind: 'grimoire',
+        tab,
+        sephirahFilter: 'all',
+        suitFilter: 'all',
+        selectedCardId: null,
+        selectedSephirah: 10
+      };
+    }
+    this.render();
+  }
+
+  public pushPickupNotice(title: string, subtitle: string, kind: 'poultry' | 'relic'): void {
+    const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
+    const el = document.createElement('div');
+    el.className = `pickup-pill ${kind}`;
+    el.innerHTML = `
+      <div style="font-weight:600;color:${kind === 'poultry' ? '#ffb3b9' : 'var(--gold)'}">${esc(applyTofuText(title, tofuOn))}</div>
+      <details class="lore-disclosure" style="margin-top:4px;padding:2px 6px">
+        <summary style="font-size:0.69rem">✦ Read note</summary>
+        <div style="font-size:0.71rem;color:var(--text-muted);font-style:italic">${esc(applyTofuText(subtitle, tofuOn))}</div>
+      </details>
+    `;
+    let fadeT = 0;
+    let removeT = 0;
+    const schedule = (ms: number) => {
+      fadeT = window.setTimeout(() => el.classList.add('fading'), ms);
+      removeT = window.setTimeout(() => el.remove(), ms + 900);
+    };
+    el.addEventListener('mouseenter', () => {
+      window.clearTimeout(fadeT);
+      window.clearTimeout(removeT);
+      el.classList.remove('fading');
+    });
+    el.addEventListener('mouseleave', () => schedule(3800));
+    this.pickupHost.appendChild(el);
+    while (this.pickupHost.children.length > 2) {
+      this.pickupHost.firstElementChild?.remove();
+    }
+    schedule(5200);
+  }
+
+  public pushToast(title: string, body: string, tone: 'gold' | 'crimson' | 'info' = 'gold'): void {
+    const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
+    const el = document.createElement('div');
+    el.className = `toast-item ${tone}`;
+    el.innerHTML = `
+      <button class="toast-close-btn" title="Dismiss">✕</button>
+      <div class="toast-title" style="padding-right:16px">${esc(applyTofuText(title, tofuOn))}</div>
+      <div class="toast-body">${esc(applyTofuText(body, tofuOn))}</div>
+    `;
+    let fadeT = 0;
+    let removeT = 0;
+    const scheduleFade = () => {
+      window.clearTimeout(fadeT);
+      window.clearTimeout(removeT);
+      el.classList.remove('fading');
+      fadeT = window.setTimeout(() => el.classList.add('fading'), 12500);
+      removeT = window.setTimeout(() => el.remove(), 15000);
+    };
+    el.addEventListener('mouseenter', () => {
+      window.clearTimeout(fadeT);
+      window.clearTimeout(removeT);
+      el.classList.remove('fading');
+    });
+    el.addEventListener('mouseleave', scheduleFade);
+    el.querySelector('.toast-close-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.clearTimeout(fadeT);
+      window.clearTimeout(removeT);
+      el.remove();
+    });
+    this.toastHost.appendChild(el);
+    while (this.toastHost.children.length > 2) {
+      this.toastHost.firstElementChild?.remove();
+    }
+    scheduleFade();
+  }
+
+  public render(): void {
+    this.syncDialogZoom();
+    this.cachedLabelsSlot = null;
+    this.cachedRadarSlot = null;
+    this.cachedNearbySlot = null;
+    this.activeLabelPills.clear();
+    const s = this.store.state;
+    const hasPhone =
+      s.totalStepsInBlood >= 14 ||
+      s.collectedCardIds.length > 0 ||
+      Object.keys(s.inventory).length >= 3 ||
+      s.currentBuildingId !== null ||
+      this.phoneOpen;
+    const elapsedSinceStartMs = this.gameStartedAtMs > 0 ? Date.now() - this.gameStartedAtMs : 0;
+    if (
+      hasPhone &&
+      !this.phoneIntroShown &&
+      s.phase !== 'title' &&
+      s.totalStepsInBlood >= 36 &&
+      elapsedSinceStartMs >= 60000 &&
+      s.collectedCardIds.length === 0
+    ) {
+      this.phoneIntroShown = true;
+      this.lastPhoneBuzzReason = 'Phone unlocked in the bottom bar (Disbar, Rabbit r/zen, FinsterGram, Y, and tools).';
+      this.showInnerThought('My phone buzzed quietly in my pocket. Check the bottom bar whenever you want.');
+    }
+    const hasExploreTools =
+      s.totalStepsInBlood >= 14 ||
+      Object.keys(s.inventory).length >= 2 ||
+      s.collectedCardIds.length > 0 ||
+      s.currentBuildingId !== null;
+    // Smart progressive reveal: keep the Tarot Deck & Tree of Qabalah hidden until Dillon binds his 1st card!
+    const hasGrimoire = this.store.isGrimoireRevealed();
+
+    if (s.phase === 'title') {
+      this.introZoomActive = false;
+      this.root.classList.remove('intro-zoom-hidden');
+      document.body.classList.toggle('modal-overlay-open', Boolean(this.modal));
+      this.root.innerHTML = this.renderTitleScreen() + (this.modal?.kind === 'saves' ? this.renderSavesModal() : '');
+      this.bindTitleEvents();
+      if (this.modal?.kind === 'saves') {
+        this.bindInteractiveEvents();
+      }
+      return;
+    }
+    const overlayActive = Boolean(this.modal || this.phoneOpen);
+    document.body.classList.toggle('modal-overlay-open', overlayActive);
+    if (overlayActive && this.thoughtHost.childElementCount > 0) {
+      this.clearInnerThoughtImmediate();
+    }
+    this.root.classList.toggle('intro-zoom-hidden', this.introZoomActive);
+
+    const majorCount = this.store.getMajorCollectedCount();
+    const minorCount = this.store.getMinorCollectedCount();
+    const totalCards = majorCount + minorCount;
+    const unreadDisbar = this.store.getUnreadCoalbucketCount();
+    const exploredPct = this.store.getExploredPercent();
+    const hasQuestTracker =
+      s.discoveredQuestCardIds.length > 0 ||
+      s.collectedCardIds.length > 0 ||
+      s.activeQuestCardId !== null;
+    const curBuilding = s.currentBuildingId ? getBuildingById(s.currentBuildingId) : null;
+    const district = getDistrictAt(s.playerX, s.playerZ);
+    const activeCard = s.activeQuestCardId ? this.store.cardMap.get(s.activeQuestCardId) ?? null : null;
+
+    const activeThelema = this.scene.getActiveThelemaSpot();
+    let distText = '';
+    if (activeCard && !s.currentBuildingId) {
+      const d = Math.round(Math.hypot(activeCard.quest.x - s.playerX, activeCard.quest.z - s.playerZ));
+      distText = `${d}m`;
+    }
+    let thelemaDist = '';
+    if (activeThelema && !s.currentBuildingId) {
+      const td = Math.round(Math.hypot(activeThelema.x - s.playerX, activeThelema.z - s.playerZ));
+      thelemaDist = `${td}m`;
+    }
+
+    const compactChips: string[] = [];
+    if (hasGrimoire) {
+      compactChips.push(`<span class="hud-compact-chip" title="Bound Arcana (open Grimoire for full deck & Qabalah)">🃏 <strong>${totalCards}</strong></span>`);
+    }
+    if (s.chickenCount > 0) {
+      compactChips.push(`<span class="hud-compact-chip" title="Unfeathered poultry">🍗 <strong>${s.chickenCount}</strong></span>`);
+    }
+    if ((s.dollars ?? 0) > 0) {
+      compactChips.push(`<span class="hud-compact-chip" title="Cash on hand">💵 <strong>$${s.dollars}</strong></span>`);
+    }
+    if (hasExploreTools && !curBuilding) {
+      compactChips.push(`<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="open-map" title="Open Toronno Cartography">🗺️ <strong>${exploredPct}%</strong></button>`);
+    }
+
+    const renderedHtml = `
+      <div class="hud-top-left pointer-auto">
+        <div class="hud-card hud-compact-card">
+          <div class="hud-location-name" style="font-size:0.98rem">
+            ${s.phase === 'modern_toronto' ? '☀️ Daytime Toronno' : curBuilding ? `🕯️ ${esc(curBuilding.name)}` : `🌙 ${esc(district.name)}`}
+          </div>
+          ${compactChips.length > 0 ? `<div class="hud-compact-row">${compactChips.join('')}</div>` : ''}
+        </div>
+
+        ${
+          hasQuestTracker && activeCard && s.phase !== 'modern_toronto'
+            ? (() => {
+                const req = this.store.checkRitualRequirements(activeCard.id);
+                const giver = this.store.npcMap.get(activeCard.quest.giverNpcId);
+                const targetBld =
+                  activeCard.quest.locationType === 'building'
+                    ? getBuildingById(activeCard.quest.locationId)
+                    : null;
+                const whereLabel = targetBld
+                  ? targetBld.name
+                  : getDistrictAt(activeCard.quest.x, activeCard.quest.z).name;
+                const missingItemIds = (activeCard.quest.requiredItemIds ?? []).filter(
+                  (id) => !(s.inventory[id] > 0)
+                );
+                let nextStepText = `See ${giver?.name ?? 'the guardian'} (${whereLabel})`;
+                if (missingItemIds.length > 0) {
+                  const firstMissing = this.store.itemMap.get(missingItemIds[0]);
+                  nextStepText = `Find ${firstMissing?.name ?? missingItemIds[0]}`;
+                } else if (req.missingChicken > 0) {
+                  nextStepText = `Need ${req.missingChicken} more poultry`;
+                } else if (req.missingAspects.length > 0) {
+                  const a = req.missingAspects[0];
+                  nextStepText = `Raise ${ASPECT_META[a.aspect].name.split(' ')[0]} ${a.have}/${a.need}`;
+                }
+                return `
+          <div id="hud-quest-tracker" class="hud-card hud-compact-card quest-banner" style="padding:8px 12px !important">
+            <div class="quest-banner-title" style="font-size:0.86rem">
+              <span>${activeCard.kind === 'major' ? `✦ Main Path` : `◈ Side Thread`}</span>
+              ${distText ? `<span style="font-size:0.78rem;color:var(--gold-soft)">${esc(distText)}</span>` : ''}
+            </div>
+            <div style="color:#fff4dc;font-size:0.86rem;line-height:1.38;margin-top:4px">${req.ready ? '★' : '▸'} ${esc(nextStepText)}</div>
+            <div class="quest-banner-actions" style="margin-top:7px">
+              <button class="btn-secondary" style="font-size:0.72rem;padding:4px 10px" data-action="fast-travel-active">🧭 Walk Here</button>
+            </div>
+          </div>
+        `;
+              })()
+            : s.phase === 'modern_toronto'
+              ? `
+          <div class="hud-card quest-banner" style="border-left-color:#5bb8f5">
+            <div class="quest-banner-title"><span>☀️ All 78 Arcana Exhausted</span></div>
+            <div class="quest-banner-meta">The long night has burned into an ordinary Tuesday afternoon in Toronno. Roam freely, or reset to descend once more.</div>
+          </div>
+        `
+              : ''
+        }
+        ${(() => {
+          const activeSecret = s.activeSecretQuestId ? getSecretQuestById(s.activeSecretQuestId) : null;
+          if (!activeSecret || this.store.getSecretQuestStatus(activeSecret.id) === 'completed' || s.phase === 'modern_toronto') {
+            return '';
+          }
+          const stepNum = this.store.getActiveSecretQuestStep(activeSecret.id);
+          const stepSpec = activeSecret.steps[stepNum - 1];
+          const needsEntity =
+            Boolean(activeSecret.worldEntity) &&
+            !(s.metSecretEntityIds ?? []).includes(activeSecret.worldEntity!.id);
+          const targetPos = needsEntity && activeSecret.worldEntity ? activeSecret.worldEntity.pos : activeSecret.giverPos;
+          const sDist = !s.currentBuildingId
+            ? `${Math.round(Math.hypot(targetPos.x - s.playerX, targetPos.z - s.playerZ))}m away`
+            : '';
+          return `
+            <div id="hud-secret-tracker" class="hud-card quest-banner" style="border-left-color:${esc(activeSecret.accentColor)}">
+              <div class="quest-banner-title">
+                <span style="color:${esc(activeSecret.accentColor)}">✦ Secret Quest: ${esc(activeSecret.shortTitle)} (Step ${stepNum}/3)</span>
+                <span style="font-size:0.82rem;color:var(--gold-soft)">${esc(sDist)}</span>
+              </div>
+              <div class="quest-banner-meta">
+                <div style="color:#fff4dc;font-weight:600;font-size:0.93rem;line-height:1.42;margin-bottom:3px">▸ ${esc(stepSpec.objective)}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted)">${esc(stepSpec.hint)}</div>
+              </div>
+              <div class="quest-banner-actions">
+                <button class="btn-secondary" data-action="walk-secret-active" data-secret="${esc(activeSecret.id)}">🧭 Walk Here</button>
+                <button class="btn-secondary" data-action="open-secret-log">🔮 Secret Log</button>
+              </div>
+            </div>
+          `;
+        })()}
+        ${
+          activeThelema && s.phase !== 'modern_toronto'
+            ? `
+          <div class="hud-card quest-banner" style="border-left-color:#f5c542">
+            <div class="quest-banner-title">
+              <span>🍺 Toronno Thelema Gathering</span>
+              <span style="font-size:0.74rem;color:var(--gold-soft)">${esc(thelemaDist)}</span>
+            </div>
+            <div class="quest-banner-meta">
+              Robed acolytes gathered with clinking bottles near <strong>${esc(activeThelema.name)}</strong>.
+            </div>
+            <div class="quest-banner-actions">
+              <button class="btn-secondary" data-action="guide-thelema">🧭 Guide Me to the Gathering</button>
+            </div>
+          </div>
+        `
+            : ''
+        }
+        ${this.renderTutorialTracker()}
+      </div>
+
+      ${
+        this.worldClickCount < 3 && s.totalStepsInBlood < 5
+          ? `<div class="controls-hint pointer-auto">
+              <div><strong>Click or hold</strong> on the street to walk &nbsp;&bull;&nbsp; <strong>Click</strong> people, doors, bookstores &amp; relics to interact</div>
+            </div>`
+          : ''
+      }
+
+      <div id="world-labels-slot" class="world-labels-layer"></div>
+
+      ${
+        !curBuilding
+          ? `<button type="button" id="mini-radar-slot" class="mini-radar pointer-auto" data-action="open-map" aria-label="Open Full Toronno Map" title="Click to Open Full Toronno Map (M)"></button>`
+          : ''
+      }
+
+      <div id="nearby-prompt-slot">
+        ${this.nearbyPrompt ? `<div class="nearby-prompt">${esc(this.nearbyPrompt)}</div>` : ''}
+      </div>
+
+      <div class="hud-dock pointer-auto">
+        ${
+          this.ridingStreetcarLabel && !curBuilding
+            ? `<button class="dock-btn active" data-action="step-off-streetcar">🚃 Step Off ${esc(this.ridingStreetcarLabel)}</button>`
+            : ''
+        }
+        ${
+          curBuilding
+            ? `<button class="dock-btn exit-btn" data-action="exit-building">🚪 Exit to Streets</button>`
+            : ''
+        }
+        ${
+          hasPhone
+            ? `<button class="dock-btn ${this.phoneOpen ? 'active' : ''}" data-action="toggle-phone" title="${esc(this.lastPhoneBuzzReason || 'Open Phone (P)')}">
+                📱 Phone
+                ${unreadDisbar > 0 ? `<span class="badge-count">${unreadDisbar} NEW</span>` : ''}
+              </button>`
+            : ''
+        }
+        ${
+          hasQuestTracker
+            ? `<button class="dock-btn ${this.modal?.kind === 'quest_log' ? 'active' : ''}" data-action="open-quest-log">
+                📋 Quests
+              </button>`
+            : ''
+        }
+        ${
+          hasGrimoire
+            ? `<button class="dock-btn ${this.modal?.kind === 'grimoire' && this.modal.tab !== 'relics' ? 'active' : ''}" data-action="open-grimoire">
+                🃏 Grimoire
+              </button>`
+            : ''
+        }
+        ${
+          hasExploreTools
+            ? `<button class="dock-btn ${this.modal?.kind === 'grimoire' && this.modal.tab === 'relics' ? 'active' : ''}" data-action="open-relics">
+                🕯️ Relics
+              </button>
+              <button class="dock-btn ${this.modal?.kind === 'map' ? 'active' : ''}" data-action="open-map">
+                🗺️ Map
+              </button>`
+            : ''
+        }
+        <button class="dock-btn ${this.modal?.kind === 'tutorial' ? 'active' : ''}" data-action="open-tutorial">
+          📖 Guide
+        </button>
+        <button class="dock-btn ${this.modal?.kind === 'settings' ? 'active' : ''}" data-action="open-settings">
+          ⚙️ Menu
+        </button>
+        <button class="dock-btn debug-btn ${this.modal?.kind === 'debug' ? 'active' : ''}" data-action="open-debug" title="Open Debug Menu (Events, Buildings, Arcana, Ending, Perf)">
+          🛠️ DEBUG
+        </button>
+      </div>
+
+      ${this.showPerfHud ? this.renderPerfHudPill() : ''}
+      ${this.phoneOpen ? this.renderPhone() : ''}
+      ${this.modal ? this.renderModal() : ''}
+    `;
+    this.root.innerHTML = applyTofuHtml(renderedHtml, Boolean(s.settings.removeChickenReferences));
+
+    this.bindInteractiveEvents();
+
+    // Immediately paint the live minimap SVG so it is visible from frame 0
+    const radarSlot = this.root.querySelector<HTMLElement>('#mini-radar-slot');
+    if (radarSlot && !this.store.state.currentBuildingId) {
+      this.renderMiniRadar(radarSlot, s.playerX, s.playerZ);
+    }
+  }
+
+  private renderTitleScreen(): string {
+    const hasSave = this.store.hasSavedGame();
+    const pct = Math.max(0, Math.min(100, Math.round((this.preloadLoaded / Math.max(1, this.preloadTotal)) * 100)));
+    const preloadMsg = this.preloadDone
+      ? '100% preloaded · Toronno is warmed & ready'
+      : `Preloading Toronno assets (${pct}%) · The game runs smoother the more is preloaded`;
+    return `
+      <div class="title-overlay pointer-auto">
+        <div class="title-bg-nebula" aria-hidden="true"></div>
+        <div class="title-bg-sigil" aria-hidden="true">
+          <svg viewBox="0 0 240 240" width="460" height="460" fill="none">
+            <circle cx="120" cy="120" r="108" stroke="rgba(232,189,104,0.2)" stroke-width="1" stroke-dasharray="4 6"/>
+            <circle cx="120" cy="120" r="92" stroke="rgba(217,67,82,0.22)" stroke-width="1"/>
+            <polygon points="120,24 198,162 42,162" stroke="rgba(232,189,104,0.22)" stroke-width="1.2"/>
+            <polygon points="120,216 42,78 198,78" stroke="rgba(217,67,82,0.2)" stroke-width="1.2"/>
+            <circle cx="120" cy="120" r="24" stroke="rgba(232,189,104,0.26)" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="title-embers" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="title-content-stack">
+          <div class="title-crest">✦ 93 ✦</div>
+          <div style="width:168px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
+          <h1 class="title-heading" style="font-weight:300;letter-spacing:0.26em;font-size:clamp(2.3rem,5.2vw,4.2rem);margin:6px 0">Toronno Trumping</h1>
+          <div style="width:230px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:24px">
+            <button class="btn-primary" id="btn-start-game" style="min-width:168px">Start</button>
+            ${hasSave ? `<button class="btn-secondary" id="btn-load-game" style="min-width:168px;font-size:1rem;padding:0.82rem 1.8rem;letter-spacing:0.1em;text-transform:uppercase">Load Game</button>` : ''}
+            <button class="btn-secondary" id="btn-manage-saves" style="min-width:152px;font-size:0.9rem;padding:0.82rem 1.4rem;letter-spacing:0.08em;text-transform:uppercase">Save Slots</button>
+          </div>
+          <div class="title-preload-box">
+            <div class="title-preload-track">
+              <div class="title-preload-fill" id="title-preload-bar" style="width:${pct}%"></div>
+            </div>
+            <div class="title-preload-label" id="title-preload-text">${esc(preloadMsg)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private bindTitleEvents(): void {
+    // Gently unlock & play the dedicated Home Screen Nocturne (MIDI-style nocturne) on title entry or first gesture
+    const titleEl = this.root.querySelector<HTMLElement>('.title-overlay');
+    const startTitleMusic = () => {
+      if (this.store.state.phase === 'title') {
+        this.sound.unlock();
+        this.sound.setMode('title_nocturne');
+      }
+    };
+    try {
+      startTitleMusic();
+    } catch {
+      // Autoplay will resume on first user interaction
+    }
+    titleEl?.addEventListener('pointerdown', startTitleMusic, { once: true });
+    titleEl?.addEventListener('pointermove', startTitleMusic, { once: true });
+
+    this.root.querySelector('#btn-start-game')?.addEventListener('click', () => {
+      this.sound.unlock();
+      // Fade out title nocturne smoothly before cutting to the black opening screen
+      this.sound.setMode('silent');
+      this.cancelPendingTimers();
+      this.scene.cancelBurningFinale?.();
+      this.store.resetGame();
+      this.coalbucketChat = [];
+      this.phoneState = createInitialPhoneAppsState();
+      this.gameStartedAtMs = Date.now();
+      this.phoneIntroShown = false;
+      this.phoneOpen = false;
+      this.phoneApp = 'home';
+      this.modal = null;
+      this.scene.teleportExterior(PLAYER_START_POS.x, PLAYER_START_POS.z);
+      this.scene.syncProgressVisuals();
+      this.render();
+      // 5-beat cinematic opening: complete title fade -> pure black -> welcome plate -> fade into aerial view -> Citadel descent!
+      this.showIntroWelcome(11800, 3750);
+    });
+    this.root.querySelector('#btn-load-game')?.addEventListener('click', () => {
+      this.sound.unlock();
+      this.cancelPendingTimers();
+      if (this.store.loadSavedGame()) {
+        this.applyLoadedStateToSceneAndAudio();
+      } else {
+        this.pushToast('No Save Found', 'Start a new journey or pick a save slot.', 'crimson');
+        this.render();
+      }
+    });
+    this.root.querySelector('#btn-manage-saves')?.addEventListener('click', () => {
+      this.sound.unlock();
+      this.modal = { kind: 'saves', fromTitle: true, feedback: null };
+      this.render();
+    });
+  }
+
+  private applyLoadedStateToSceneAndAudio(): void {
+    if (typeof this.scene.syncLoadedSavePosition === 'function') {
+      this.scene.syncLoadedSavePosition();
+    } else {
+      this.scene.teleportExterior(this.store.state.playerX, this.store.state.playerZ);
+    }
+    this.scene.syncProgressVisuals();
+    const loadedBuilding = this.store.state.currentBuildingId
+      ? getBuildingById(this.store.state.currentBuildingId)
+      : null;
+    this.sound.setMode(
+      this.store.state.phase === 'modern_toronto'
+        ? 'daytime_toronto'
+        : loadedBuilding
+          ? loadedBuilding.musicMode === 'citadel'
+            ? 'citadel'
+            : 'indoor_traditional'
+          : 'streets'
+    );
+    this.modal = null;
+    this.render();
+  }
+
+  // ===== DILLON'S SMARTPHONE (Phone Home Screen with App Icons -> Apps) =====
+  private renderPhone(): string {
+    const s = this.store.state;
+    const unreadDisbar = this.store.getUnreadCoalbucketCount();
+    const apps: { id: Exclude<PhoneApp, 'home'>; label: string; icon: string; bg: string; badge?: number | string }[] = [
+      { id: 'phone_call', label: 'Phone', icon: '📞', bg: 'linear-gradient(135deg,#259956,#125c30)', badge: 'HINT' },
+      { id: 'disbar', label: 'Disbar', icon: '💬', bg: 'linear-gradient(135deg,#6f61f2,#463ab8)', badge: unreadDisbar > 0 ? `${unreadDisbar}` : undefined },
+      { id: 'rabbit', label: 'Rabbit', icon: '🐇', bg: 'linear-gradient(135deg,#e04b1a,#8c1d0f)', badge: this.phoneState.rabbitActiveBan ? 'BAN' : this.phoneState.rabbitBansCollected > 0 ? `${this.phoneState.rabbitBansCollected}` : undefined },
+      { id: 'finstergram', label: 'FinsterGram', icon: '🐈‍⬛', bg: 'linear-gradient(135deg,#2a1236,#9c2758)', badge: (s.spottedCats ?? []).length > 0 ? `${(s.spottedCats ?? []).length}` : undefined },
+      { id: 'y_app', label: 'Y', icon: '𝐘', bg: 'linear-gradient(135deg,#191922,#050508)' },
+      { id: 'tarot_pull', label: '3-Card Pull', icon: '🃏', bg: 'linear-gradient(135deg,#8f5b1e,#42260c)' },
+      { id: 'am_radio', label: 'AM 930', icon: '📻', bg: s.pirateRadioOn ? 'linear-gradient(135deg,#2d7a58,#143d2b)' : 'linear-gradient(135deg,#383a47,#1a1b24)' },
+      { id: 'geomancer', label: 'GeoMancer', icon: '⁘', bg: 'linear-gradient(135deg,#d69b3a,#7d4e16)' },
+      { id: 'astralu', label: 'AstralUber', icon: '☿', bg: 'linear-gradient(135deg,#2e75b5,#183f6b)' },
+      { id: 'mesmer', label: 'MesmerMeter', icon: '🧲', bg: 'linear-gradient(135deg,#cc3b4d,#731926)' },
+      { id: 'sweatshift', label: 'SweatShift', icon: '🧵', bg: 'linear-gradient(135deg,#4f4c63,#232130)' },
+      { id: 'notes', label: 'Liber Notes', icon: '📜', bg: 'linear-gradient(135deg,#4e9c6b,#225436)' }
+    ];
+    const extraApps = [
+      { id: 'thelemapedia', label: 'Thelemapedia', icon: '☀️', bg: 'linear-gradient(135deg,#99661e,#4a2c0a)', badge: '93' }
+    ];
+
+    let screenHtml = '';
+    if (this.phoneApp === 'home') {
+      const buzzNote =
+        unreadDisbar > 0
+          ? `🔔 ${unreadDisbar} new Disbar message${unreadDisbar > 1 ? 's' : ''} from coalbucket${this.lastPhoneBuzzReason ? `: ${this.lastPhoneBuzzReason}` : ''}`
+          : this.lastPhoneBuzzReason;
+      screenHtml = `
+        <div style="text-align:center;padding-top:10px">
+          <div style="font-size:2.05rem;font-weight:200;letter-spacing:0.06em;color:#f5ebd8">03:33</div>
+          <div style="font-size:0.73rem;color:#a9a2bf;margin-top:2px">Toronno, ON | ${esc(this.store.getMoodLabel())}</div>
+          ${
+            buzzNote
+              ? `<div style="margin:7px auto 0;padding:5px 8px;border-radius:6px;background:rgba(111,97,242,0.22);border:1px solid rgba(155,140,255,0.45);font-size:0.72rem;color:#e4e0ff;line-height:1.38">
+                   ${esc(buzzNote)}
+                 </div>`
+              : ''
+          }
+        </div>
+        <div class="phone-home-grid">
+          ${[...apps, ...extraApps]
+            .map(
+              (a) => `
+            <button class="phone-app-icon-btn" data-action="phone-app" data-app="${a.id}">
+              <div class="phone-app-tile" style="background:${a.bg}">
+                <span>${a.icon}</span>
+                ${a.badge ? `<span class="badge-count">${esc(String(a.badge))}</span>` : ''}
+              </div>
+              <span class="phone-app-label">${esc(a.label)}</span>
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+    } else if (this.phoneApp === 'disbar') {
+      const channels: { id: DisbarView; label: string }[] = [
+        { id: 'coalbucket', label: '@coalbucket' },
+        { id: 'general-admonition', label: '#admonition' },
+        { id: 'occult-help-pls', label: '#occult-help' },
+        { id: 'chicken-sightings', label: '#chickens' },
+        { id: 'sweatshop-venting', label: '#sweatshop' }
+      ];
+
+      let feedHtml = '';
+      if (this.disbarView === 'coalbucket') {
+        const activeCard = s.activeQuestCardId ? this.store.cardMap.get(s.activeQuestCardId) : this.store.getNextMajorArcana();
+        feedHtml = `
+          <div style="font-size:0.73rem;color:#a9a3c2;margin-bottom:8px;display:flex;align-items:center;gap:6px">
+            <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#5cd68d"></span>
+            <span><strong>coalbucket</strong> (online)</span>
+          </div>
+          ${
+            this.coalbucketChat.length === 0
+              ? `
+            <div style="padding:18px 10px;text-align:center;color:#9f98b8;font-size:0.8rem;line-height:1.5">
+              Direct message with <strong>coalbucket</strong>.<br/>
+              <span style="opacity:0.75">Say hello or ask about what you’re looking for.</span>
+            </div>
+          `
+              : this.coalbucketChat
+                  .map((msg) => {
+                    const explainText =
+                      msg.explanation ??
+                      (msg.author === 'coalbucket'
+                        ? this.buildCoalbucketExplanation(msg)
+                        : '');
+                    return `
+                <div class="disbar-msg ${msg.author === 'coalbucket' ? 'coalbucket' : ''}">
+                  <div class="disbar-author"><span>${msg.author === 'coalbucket' ? 'coalbucket' : 'Dillon'}</span></div>
+                  <div class="disbar-text">${esc(msg.text)}</div>
+                  ${
+                    msg.author === 'coalbucket' && explainText
+                      ? `<details class="lore-disclosure disbar-explain-box" style="margin-top:6px">
+                           <summary>💡 Answer &amp; Reply Explanation</summary>
+                           <div style="font-size:0.84rem;line-height:1.5;color:#e6dec8;margin-top:4px">${esc(explainText)}</div>
+                         </details>`
+                      : ''
+                  }
+                  ${
+                    msg.replies && msg.hintId
+                      ? `<div class="disbar-reply-group">
+                          ${msg.replies
+                            .map(
+                              (r) => `
+                              <button class="disbar-reply-btn" data-action="cb-reply" data-hint="${esc(msg.hintId!)}" data-idx="${r.idx}" data-msgid="${esc(msg.id)}">
+                                <div>↳ ${esc(r.label)}</div>
+                                ${r.explanation ? `<div class="disbar-reply-hint">${esc(r.explanation)}</div>` : ''}
+                              </button>
+                            `
+                            )
+                            .join('')}
+                        </div>`
+                      : ''
+                  }
+                </div>
+              `;
+                  })
+                  .join('')
+          }
+          ${
+            this.coalbucketTyping
+              ? `<div class="disbar-typing-bar"><span class="typing-dots"><span></span><span></span><span></span></span><span><strong>coalbucket</strong> is typing…</span></div>`
+              : ''
+          }
+          ${(() => {
+            const lastMsg = this.coalbucketChat[this.coalbucketChat.length - 1];
+            const awaitingInlineReply = Boolean(lastMsg && lastMsg.replies && lastMsg.replies.length > 0 && lastMsg.hintId);
+            const activeB = this.activeBickerId
+              ? COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === this.activeBickerId)
+              : null;
+            const activeR = this.activeRumorId
+              ? COALBUCKET_CROWLEY_RUMOR_THREADS.find((r) => r.id === this.activeRumorId)
+              : null;
+            const b1 = COALBUCKET_BICKERING_EXCHANGES[this.coalbucketBickerCursor % COALBUCKET_BICKERING_EXCHANGES.length];
+            const b2 = COALBUCKET_BICKERING_EXCHANGES[(this.coalbucketBickerCursor + 1) % COALBUCKET_BICKERING_EXCHANGES.length];
+            const nextR =
+              COALBUCKET_CROWLEY_RUMOR_THREADS[
+                this.coalbucketRumorCursor % COALBUCKET_CROWLEY_RUMOR_THREADS.length
+              ];
+
+            if (this.coalbucketTyping) {
+              return `<div style="margin-top:8px;padding:7px 10px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.82rem;color:#9f98b8;text-align:center">Waiting for coalbucket’s reply…</div>`;
+            }
+
+            if (activeR) {
+              return `
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08)">
+                  <button class="disbar-reply-btn" style="border-color:rgba(217,67,82,0.65);background:rgba(217,67,82,0.16);color:#ffd6da" data-action="cb-rumor-probe" data-rumor="${esc(activeR.id)}">
+                    👁️ ${esc(activeR.dillonInvestigateLabel)}
+                  </button>
+                  <button class="disbar-reply-btn" style="opacity:0.8" data-action="pester-coalbucket">
+                    💬 Change subject${activeCard ? ` (${esc(activeCard.title)})` : ''}
+                  </button>
+                </div>
+              `;
+            }
+
+            if (activeB) {
+              return `
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08)">
+                  <button class="disbar-reply-btn" style="border-color:rgba(232,189,104,0.65);background:rgba(232,189,104,0.16);color:#ffeab8" data-action="cb-bicker-continue" data-bicker="${esc(activeB.id)}">
+                    🔮 Push back on Zen (${esc(activeB.topic)}) →
+                  </button>
+                  <button class="disbar-reply-btn" style="opacity:0.8" data-action="pester-coalbucket">
+                    💬 Change subject${activeCard ? ` (${esc(activeCard.title)})` : ''}
+                  </button>
+                </div>
+              `;
+            }
+
+            return `
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08)">
+                ${
+                  awaitingInlineReply
+                    ? `<div style="font-size:0.8rem;color:#c9c0e8;text-align:center;margin-bottom:2px">Choose a reply above, or start another topic below.</div>`
+                    : `
+                  <button class="disbar-reply-btn" data-action="pester-coalbucket">
+                    💬 Message coalbucket${activeCard ? ` about ${esc(activeCard.title)}` : ''}
+                  </button>
+                  <button class="disbar-reply-btn" style="border-color:rgba(230,126,34,0.45);background:rgba(230,126,34,0.12)" data-action="zen-scold">
+                    🍵 Ask coalbucket what he sees right now
+                  </button>
+                `
+                }
+                <details class="disbar-composer-more">
+                  <summary>More topics to bring up…</summary>
+                  <div class="disbar-composer-more-list">
+                    ${
+                      awaitingInlineReply
+                        ? `<button class="disbar-reply-btn" data-action="pester-coalbucket">💬 Message coalbucket${activeCard ? ` about ${esc(activeCard.title)}` : ''}</button>
+                           <button class="disbar-reply-btn" style="border-color:rgba(230,126,34,0.45);background:rgba(230,126,34,0.12)" data-action="zen-scold">🍵 Ask coalbucket what he sees right now</button>`
+                        : ''
+                    }
+                    <button class="disbar-reply-btn" style="border-color:rgba(155,134,245,0.45);background:rgba(155,134,245,0.10);color:#dcd4ff" data-action="cb-bicker-start" data-bicker="${esc(b1.id)}">
+                      ✦ ${esc(b1.triggerLabel)}
+                    </button>
+                    <button class="disbar-reply-btn" style="border-color:rgba(155,134,245,0.35);background:rgba(155,134,245,0.08);color:#d0c6f7" data-action="cb-bicker-start" data-bicker="${esc(b2.id)}">
+                      ✦ ${esc(b2.triggerLabel)}
+                    </button>
+                    ${
+                      this.tomatoMiseryActive
+                        ? `<button class="disbar-reply-btn" style="border-color:rgba(217,56,72,0.65);background:rgba(217,56,72,0.16);color:#ffd2d6" data-action="cb-bicker-start" data-bicker="bicker_tomato_misery">
+                      🍅 Vent about accidentally eating a red-level tomato
+                    </button>`
+                        : ''
+                    }
+                    <button class="disbar-reply-btn" style="border-color:rgba(242,167,184,0.45);background:rgba(242,167,184,0.10);color:#ffdce5" data-action="coalbucket-immaculate-lady">
+                      🌹 Mention the immaculate Lady quietly
+                    </button>
+                    <button class="disbar-reply-btn" style="border-color:rgba(232,189,104,0.36);background:rgba(232,189,104,0.08);color:#f0dec0;font-style:italic" data-action="cb-rumor-start" data-rumor="${esc(nextR.id)}">
+                      … ${esc(nextR.triggerLabel)}
+                    </button>
+                  </div>
+                </details>
+              </div>
+            `;
+          })()}
+        `;
+      } else {
+        const allPosts = [...DISBAR_CHANNEL_POSTS, ...EXTRA_DISBAR_POSTS];
+        const posts = allPosts.filter((p) => p.channel === this.disbarView).slice(0, 18);
+        feedHtml = posts
+          .map(
+            (p) => `
+            <div class="disbar-msg ${p.author === 'coalbucket' ? 'coalbucket' : ''}">
+              <div class="disbar-author"><span>${esc(p.author)} <small style="opacity:0.75">[${esc(p.badge)}]</small></span><span>${esc(p.timestamp)}</span></div>
+              <div class="disbar-text">${esc(p.content)}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      screenHtml = `
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+          ${channels
+            .map(
+              (ch) =>
+                `<button class="phone-app-tab ${this.disbarView === ch.id ? 'active' : ''}" data-action="disbar-channel" data-ch="${ch.id}">${esc(ch.label)}</button>`
+            )
+            .join('')}
+        </div>
+        ${feedHtml}
+      `;
+    } else {
+      screenHtml = renderExtendedPhoneAppScreen(this.phoneApp, this.store, this.phoneState);
+    }
+
+    const currentAppMeta = apps.find((a) => a.id === this.phoneApp);
+    return `
+      <div class="phone-shell pointer-auto">
+        <div class="phone-notch-wrap">
+          <div class="phone-notch"><span class="phone-camera-dot"></span></div>
+        </div>
+        <div class="phone-status-bar">
+          <span>ToronnoCell 5G</span>
+          <span>03:33 | 🔋13%</span>
+          <button class="modal-close" style="width:22px;height:22px;font-size:0.74rem;border-radius:999px" data-action="close-phone" title="Put Phone Away">✕</button>
+        </div>
+        ${
+          this.phoneApp !== 'home' && currentAppMeta
+            ? `
+          <div class="phone-app-topbar">
+            <button class="btn-secondary" style="font-size:0.72rem;padding:3px 8px" data-action="phone-home">← Apps</button>
+            <span>${currentAppMeta.id === 'y_app' ? '𝐘' : `${currentAppMeta.icon} ${esc(currentAppMeta.label)}`}</span>
+            <span style="width:44px"></span>
+          </div>
+        `
+            : ''
+        }
+        <div class="phone-screen" style="${this.phoneApp === 'home' ? 'background:radial-gradient(circle at 50% 25%, #241938 0%, #0f0d1a 80%)' : ''}">${screenHtml}</div>
+        <div class="phone-home-bar-wrap">
+          <button class="phone-home-bar" data-action="phone-home" title="Phone Home Screen"></button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== MODALS =====
+  private renderModal(): string {
+    if (!this.modal) return '';
+
+    if (this.modal.kind === 'grimoire') return this.renderGrimoireModal();
+    if (this.modal.kind === 'citadel_sealed') return this.renderCitadelSealedModal();
+    if (this.modal.kind === 'npc') return this.renderNpcModal();
+    if (this.modal.kind === 'wanderer') return this.renderWandererModal();
+    if (this.modal.kind === 'secret_entity') return this.renderSecretEntityModal();
+    if (this.modal.kind === 'immaculate_lady') return this.renderImmaculateLadyModal();
+    if (this.modal.kind === 'saves') return this.renderSavesModal();
+    if (this.modal.kind === 'tutorial') return this.renderTutorialModal();
+    if (this.modal.kind === 'quest_log') return this.renderQuestLogModal();
+    if (this.modal.kind === 'altar') return this.renderAltarModal();
+    if (this.modal.kind === 'bookstore') return this.renderBookstoreModal();
+    if (this.modal.kind === 'produce') return this.renderProduceModal();
+    if (this.modal.kind === 'payphone') return this.renderPayphoneModal();
+    if (this.modal.kind === 'marginalia') return this.renderMarginaliaModal();
+    if (this.modal.kind === 'cat_spot') return this.renderCatSpotModal();
+    if (this.modal.kind === 'dillon_bookstore') return this.renderDillonBookstoreModal();
+    if (this.modal.kind === 'signpost') return this.renderSignpostModal();
+    if (this.modal.kind === 'poultry_mission') return this.renderPoultryMissionModal();
+    if (this.modal.kind === 'thelema') return this.renderThelemaModal();
+    if (this.modal.kind === 'map') return this.renderMapModal();
+    if (this.modal.kind === 'settings') return this.renderSettingsModal();
+    if (this.modal.kind === 'debug') return this.renderDebugModal();
+    if (this.modal.kind === 'card_reveal') return this.renderCardRevealModal(this.modal.card);
+    if (this.modal.kind === 'tree_milestone') return this.renderTreeMilestoneModal();
+    if (this.modal.kind === 'ending_milestone') return this.renderEndingMilestoneModal();
+    return '';
+  }
+
+  private renderCitadelSealedModal(): string {
+    const dest = this.store.getCurrentMajorStepDestination();
+    const majorDone = this.store.getMajorCollectedCount();
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:560px;border-color:#e8bd68">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">🔒 The Citadel Gates Are Sealed</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">Obsidian Spire · Reserved for Atu I: The Magus</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="rpg-dialog-card" style="border-left-color:#f5c542">
+              <div class="rpg-speaker-name" style="color:#f5c542"><span>Inscribed Above the Bronze Doors</span></div>
+              <div class="rpg-dialog-line">“The obsidian needle opens only to one who has ascended the twenty lower paths from Malkuth. Return when your next step is Atu I: The Magus.”</div>
+            </div>
+            <div class="rpg-dialog-card" style="border-left-color:#c9a35d">
+              <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+              <div class="rpg-dialog-line quiet">
+                ${
+                  dest
+                    ? `“Locked tight. ${majorDone} of 20 lower steps walked so far. Right now I should go find ${esc(dest.keeperName)} at ${esc(dest.locationName)}.”`
+                    : `“Locked tight until the Path climbs all the way to Atu I.”`
+                }
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px">
+              ${
+                dest
+                  ? `<button class="btn-primary" data-action="track-card" data-card="${esc(dest.card.id)}">🧭 Track ${esc(dest.keeperName)}</button>`
+                  : ''
+              }
+              <button class="btn-secondary" data-action="close-modal">Step Back</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderGrimoireModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'grimoire' }>;
+    const collected = this.store.getCollectedSet();
+
+    let bodyHtml = '';
+
+    if (m.selectedCardId) {
+      const card = this.store.cardMap.get(m.selectedCardId);
+      if (card) {
+        const isUnlocked = collected.has(card.id);
+        const npc = this.store.npcMap.get(card.quest.giverNpcId);
+        const req = this.store.checkRitualRequirements(card.id);
+        bodyHtml = `
+          <button class="btn-secondary" style="margin-bottom:12px" data-action="grimoire-back">← Back to Grimoire</button>
+          <div class="card-detail-layout">
+            <div>${renderTarotCardSVG(card, isUnlocked)}</div>
+            <div>
+              <h2 style="font-family:var(--font-serif);color:var(--gold);margin:0">${esc(card.romanOrRank)}: ${esc(card.title)}</h2>
+              <div style="color:var(--text-muted);font-size:0.86rem;margin-top:3px">${esc(card.subtitle)}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;font-size:0.78rem">
+                ${card.hebrewLetter ? `<span class="hud-pill">Hebrew: ${esc(card.hebrewLetter)}</span>` : ''}
+                ${card.pathNumber ? `<span class="hud-pill">Path ${card.pathNumber}</span>` : ''}
+                ${card.sephirah ? `<span class="hud-pill">Sephirah ${card.sephirah}: ${esc(SEPHIROTH[card.sephirah].name)}</span>` : ''}
+                ${card.world ? `<span class="hud-pill">${esc(QABALISTIC_WORLDS[card.world].name)}</span>` : ''}
+                <span class="hud-pill">Astrology: ${esc(card.astrology)}</span>
+              </div>
+              <p style="font-size:0.86rem;line-height:1.55"><strong>Egyptian Correspondence:</strong> ${esc(card.egyptianCorrespondence)}</p>
+              <p style="font-size:0.86rem;line-height:1.55"><strong>Occult Magnetism & Hypnotism:</strong> ${esc(card.magnetismPrinciple)}</p>
+
+              <div class="quote-block">
+                “${esc(card.crowleyQuote.text)}”
+                <span class="quote-attr">— ${esc(card.crowleyQuote.author)}, <em>${esc(card.crowleyQuote.source)}</em></span>
+              </div>
+              <div class="quote-block">
+                “${esc(card.nietzscheQuote.text)}”
+                <span class="quote-attr">— ${esc(card.nietzscheQuote.author)}, <em>${esc(card.nietzscheQuote.source)}</em></span>
+              </div>
+
+              ${
+                isUnlocked
+                  ? `<div class="ritual-box" style="border-color:var(--gold)">
+                      <strong style="color:var(--gold);font-size:1.02rem">✦ Dillon’s Personal Insight</strong>
+                      <p style="font-size:1.04rem;line-height:1.62;margin:8px 0 0">${esc(card.personalInsight)}</p>
+                    </div>`
+                  : `<div class="ritual-box">
+                      <strong style="color:var(--gold)">Quest: ${esc(card.quest.questTitle)}</strong>
+                      <p style="font-size:0.85rem;margin:5px 0">${esc(card.quest.summary)}</p>
+                      <div style="font-size:0.8rem;color:var(--text-muted)">
+                        Keeper: <strong>${esc(npc?.name ?? card.quest.giverNpcId)}</strong> | Location: <strong>${esc(String(card.quest.locationId))}</strong>
+                      </div>
+                      ${
+                        req.blockedByMajorOrder
+                          ? `<div style="color:#e67e22;font-size:0.8rem;margin-top:6px">🔒 Main Path ascends XXI → 0. First claim ${esc(req.nextMajorTitle ?? '')}.</div>`
+                          : `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                              <button class="btn-primary" style="font-size:0.8rem;padding:6px 14px" data-action="track-card" data-card="${esc(card.id)}">Track & Unlock Coalbucket Hint</button>
+                              <button class="btn-secondary" data-action="teleport-card" data-card="${esc(card.id)}">🧭 Astral Walk to Quest</button>
+                            </div>`
+                      }
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+      }
+    } else if (m.tab === 'major') {
+      const nextMajor = this.store.getNextMajorArcana();
+      const majorCollected = this.store.getMajorCollectedCount();
+      const showAllSlots = Boolean(m.revealAllMajor) || majorCollected >= 10;
+      const visibleMajor = showAllSlots
+        ? this.store.majorCards
+        : this.store.majorCards.filter((c) => collected.has(c.id) || (nextMajor !== null && c.id === nextMajor.id));
+      const hiddenCount = this.store.majorCards.length - visibleMajor.length;
+
+      bodyHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <p style="font-size:0.88rem;color:var(--text-muted);margin:0;flex:1;min-width:240px">
+            The Path of Return ascends strictly from <strong>XXI</strong> to <strong>0</strong>. Bound Trumps: <strong style="color:var(--gold)">${majorCollected}</strong>.
+          </p>
+          ${
+            majorCollected >= 4
+              ? `<button class="btn-secondary" style="font-size:0.78rem;padding:5px 11px" data-action="toggle-all-major">${showAllSlots ? 'Hide Veiled Slots' : `Peek Remaining (${hiddenCount})`}</button>`
+              : ''
+          }
+        </div>
+        <div class="tarot-grid">
+          ${visibleMajor
+            .map((c) => {
+              const unlocked = collected.has(c.id);
+              const isNext = this.store.isMajorUnlockedForQuest(c);
+              return `
+                <div class="tarot-thumb ${unlocked ? 'collected' : ''}" data-action="select-card" data-card="${esc(c.id)}">
+                  ${renderTarotCardSVG(c, unlocked, true)}
+                  <div class="tarot-thumb-label">
+                    ${unlocked ? `${esc(c.romanOrRank)} ${esc(c.title)}` : isNext ? `Step #${c.mainOrder}: Current Path` : `Veiled Path #${c.mainOrder}`}
+                    ${isNext ? `<div style="color:var(--crimson);font-size:0.7rem">✦ ACTIVE PATH</div>` : ''}
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+        ${
+          hiddenCount > 0 && !showAllSlots
+            ? `<div style="margin-top:12px;padding:10px 14px;border:1px dashed rgba(232,189,104,0.28);border-radius:6px;font-size:0.86rem;color:var(--text-muted);font-style:italic">
+                ${hiddenCount} higher paths remain veiled in nocturnal mist. Follow the current step to uncover the next card.
+              </div>`
+            : ''
+        }
+      `;
+    } else if (m.tab === 'tree') {
+      const nextMajor = this.store.getNextMajorArcana();
+      const totalCards = this.store.getTotalCollectedCount();
+      const progressiveFog = !m.revealFullTree && totalCards < 10;
+      const activeSeph: SephirahId = (m.selectedSephirah ?? 10) as SephirahId;
+      const sInfo = SEPHIROTH[activeSeph];
+      const connectedPaths = getQabalahPathsForSephirah(activeSeph);
+      const sephMinors = this.store.getMinorCardsBySephirah(activeSeph);
+
+      bodyHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <div style="font-size:0.88rem;color:var(--text-muted)">
+            Hermetic Tree of Qabalah (Liber 777) · Click any illuminated Sephirah or Hebrew Path to inspect its correspondences.
+          </div>
+          ${
+            totalCards >= 5 || this.store.state.treeAwakenedSeen
+              ? `<button class="btn-secondary" style="font-size:0.78rem;padding:5px 11px" data-action="toggle-full-tree">${progressiveFog ? '✦ Reveal Full Blueprint' : '🌙 Progressive Veil'}</button>`
+              : ''
+          }
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:16px;align-items:start">
+          <div style="background:rgba(0,0,0,0.4);border:1px solid var(--border-gold);border-radius:8px;padding:10px">
+            ${renderTreeOfLifeSVG(collected, m.selectedCardId, {
+              progressiveFog,
+              nextMajorCardId: nextMajor?.id ?? null,
+              selectedSephirah: activeSeph,
+              showLightningFlash: !progressiveFog
+            })}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="ritual-box" style="margin-top:0;border-color:${esc(sInfo.color)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <h3 style="font-family:var(--font-serif);color:var(--gold);margin:0;font-size:1.15rem">
+                  Sephirah ${sInfo.id}: ${esc(sInfo.name)} (${esc(sInfo.hebrew)}) — ${esc(sInfo.meaning)}
+                </h3>
+                <span class="hud-pill">${esc(sInfo.world)} · ${esc(sInfo.pillar)} Pillar</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:10px;font-size:0.88rem;line-height:1.48">
+                <div><strong>Divine Name:</strong> ${esc(sInfo.divineName)}</div>
+                <div><strong>Archangel:</strong> ${esc(sInfo.archangel)}</div>
+                <div><strong>Planet / Sphere:</strong> ${esc(sInfo.planet)}</div>
+                <div><strong>Egyptian Deity:</strong> ${esc(sInfo.egyptianDeity)}</div>
+                <div><strong>King Scale:</strong> ${esc(sInfo.kingScale)}</div>
+                <div><strong>Queen Scale:</strong> ${esc(sInfo.queenScale)}</div>
+              </div>
+              <p style="font-size:0.9rem;line-height:1.55;margin:10px 0 4px;color:#f4e6ca"><strong>Magical Image:</strong> ${esc(sInfo.magicalImage)}</p>
+              <p style="font-size:0.88rem;line-height:1.52;margin:4px 0 0;color:var(--text-muted)"><strong>Occult Magnetism:</strong> ${esc(sInfo.magnetismNote)}</p>
+            </div>
+
+            <div class="item-card">
+              <strong style="font-family:var(--font-serif);color:var(--gold);font-size:0.98rem">Connected Major Arcana Paths (${connectedPaths.length})</strong>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+                ${connectedPaths
+                  .map((p) => {
+                    const isDone = collected.has(p.cardId);
+                    const isNext = nextMajor?.id === p.cardId;
+                    const visible = !progressiveFog || isDone || isNext;
+                    if (!visible) {
+                      return `<div style="font-size:0.84rem;color:var(--text-muted);padding:5px 8px;border-left:2px solid #3c3252">Path ${p.pathNumber}: Veiled until climbed</div>`;
+                    }
+                    return `
+                      <button class="btn-secondary" style="text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-left:3px solid ${esc(p.color)}" data-action="select-card" data-card="${esc(p.cardId)}">
+                        <span><strong>Path ${p.pathNumber}</strong> · ${esc(p.hebrew)} ${esc(p.hebrewName)} (${p.gematria}) · ${isDone ? `${esc(p.roman)} ${esc(p.title)}` : 'Active Thread'}</span>
+                        <span style="font-size:0.78rem;color:var(--gold-soft)">${esc(p.attribution)} ${isDone ? '✓' : '✦'}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="item-card">
+              <strong style="font-family:var(--font-serif);color:var(--gold);font-size:0.98rem">Four Worlds Minor Arcana in ${esc(sInfo.name)}</strong>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:8px">
+                ${sephMinors
+                  .map((mc) => {
+                    const done = collected.has(mc.id);
+                    return `
+                      <button class="btn-secondary" style="text-align:left;padding:6px 10px;opacity:${done ? '1' : '0.68'}" data-action="select-card" data-card="${esc(mc.id)}">
+                        <div style="font-weight:600;color:${done ? '#ffe399' : 'var(--text-muted)'}">${done ? '✓' : '◈'} ${done ? esc(mc.title) : `${esc(mc.suit.toUpperCase())} ${mc.number}`}</div>
+                        <div style="font-size:0.76rem;color:var(--text-muted)">${done ? esc(mc.subtitle) : 'Unbound'}</div>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (m.tab === 'minor') {
+      const nextMajor = this.store.getNextMajorArcana();
+      const totalCards = this.store.getTotalCollectedCount();
+      const filtered = this.store.minorCards.filter((c) => {
+        if (m.suitFilter !== 'all' && c.suit !== m.suitFilter) return false;
+        if (m.sephirahFilter === 'courts') return c.number >= 11;
+        if (m.sephirahFilter !== 'all') return c.sephirah === m.sephirahFilter && c.number <= 10;
+        return true;
+      });
+      bodyHtml = `
+        <div style="display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start">
+          <div style="background:rgba(0,0,0,0.35);border:1px solid var(--border-gold);border-radius:6px;padding:8px">
+            <div style="font-family:var(--font-serif);font-size:0.86rem;color:var(--gold);text-align:center;margin-bottom:6px">Qabalistic Tree of Life</div>
+            ${renderTreeOfLifeSVG(collected, m.selectedCardId, {
+              progressiveFog: !m.revealFullTree && totalCards < 10,
+              nextMajorCardId: nextMajor?.id ?? null
+            })}
+            <div style="font-size:0.74rem;color:var(--text-muted);text-align:center;margin-top:6px">Filter Minor Arcana by Sephirah (10 Malkuth → 1 Kether) or Four Worlds Courts.</div>
+          </div>
+          <div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+              <button class="tab-btn ${m.sephirahFilter === 'all' ? 'active' : ''}" data-action="filter-seph" data-val="all">All 56</button>
+              <button class="tab-btn ${m.sephirahFilter === 'courts' ? 'active' : ''}" data-action="filter-seph" data-val="courts">16 Courts</button>
+              ${SEPHIRAH_ORDER_ASCENDING.map(
+                (sid) =>
+                  `<button class="tab-btn ${m.sephirahFilter === sid ? 'active' : ''}" data-action="filter-seph" data-val="${sid}">${sid} ${esc(SEPHIROTH[sid].name)}</button>`
+              ).join('')}
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">
+              ${(['all', 'wands', 'cups', 'swords', 'disks'] as const)
+                .map(
+                  (suit) =>
+                    `<button class="tab-btn ${m.suitFilter === suit ? 'active' : ''}" data-action="filter-suit" data-val="${suit}">${suit === 'all' ? 'All Suits' : suit.toUpperCase()}</button>`
+                )
+                .join('')}
+            </div>
+            <div class="tarot-grid">
+              ${filtered
+                .map((c) => {
+                  const unlocked = collected.has(c.id);
+                  return `
+                    <div class="tarot-thumb ${unlocked ? 'collected' : ''}" data-action="select-card" data-card="${esc(c.id)}">
+                      ${renderTarotCardSVG(c, unlocked, true)}
+                      <div class="tarot-thumb-label">${unlocked ? esc(c.title) : `${esc(c.suit.toUpperCase())} ${esc(c.romanOrRank)}`}</div>
+                      <div style="font-size:0.68rem;color:var(--gold-soft)">${unlocked ? esc(c.subtitle) : 'Veiled'}</div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (m.tab === 'unified') {
+      bodyHtml = `
+        <div class="ritual-box" style="margin-top:0;border-color:var(--gold)">
+          <h3 style="font-family:var(--font-serif);color:var(--gold);margin:0 0 4px">${esc(UNIFIED_SYSTEM_MANIFESTO.title)}</h3>
+          <div style="font-size:0.8rem;color:var(--gold-soft);margin-bottom:8px">${esc(UNIFIED_SYSTEM_MANIFESTO.subtitle)}</div>
+          <p style="font-size:0.84rem;line-height:1.55;margin:6px 0">${esc(UNIFIED_SYSTEM_MANIFESTO.thesis)}</p>
+          <p style="font-size:0.82rem;line-height:1.5;color:#f3e0be;margin:6px 0"><strong>Dillon’s Structural Synthesis:</strong> ${esc(UNIFIED_SYSTEM_MANIFESTO.dillonRealization)}</p>
+          <div class="disbar-msg coalbucket" style="margin-top:8px;margin-bottom:0">
+            <div class="disbar-author"><span>coalbucket#0418 (Marginalia Footnote)</span></div>
+            <div class="disbar-text">${esc(UNIFIED_SYSTEM_MANIFESTO.coalbucketFootnote)}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          ${UNIFIED_SYSTEM_NODES.map(
+            (n) => `
+            <div class="item-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <strong style="font-family:var(--font-serif);color:var(--gold);font-size:0.95rem">${n.sephirahId === 0 ? '0 = 2' : `Sephirah ${n.sephirahId}`}: ${esc(n.label)} (${esc(n.hebrew)})</strong>
+                <span class="hud-pill">${esc(n.tarotAnchor)}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;font-size:0.76rem;line-height:1.45">
+                <div><strong>Crowley / Thelema:</strong> ${esc(n.crowleyThelema)}</div>
+                <div><strong>Egyptian Myth:</strong> ${esc(n.egyptianMyth)}</div>
+                <div><strong>Hellenic God:</strong> ${esc(n.hellenicGod)}</div>
+                <div><strong>Christian Mysticism:</strong> ${esc(n.christianMysticism)}</div>
+                <div><strong>Magnetism / Hypnotism:</strong> ${esc(n.magnetismHypnotism)}</div>
+                <div><strong>Nietzsche:</strong> ${esc(n.nietzscheConcept)}</div>
+                <div><strong>Semiotics:</strong> ${esc(n.semioticMirror)}</div>
+                <div style="color:#ffd88a"><strong>Self-Reference Loop:</strong> ${esc(n.selfReferenceProof)}</div>
+              </div>
+              <div class="quote-block" style="font-size:0.76rem;margin:7px 0 0">
+                “${esc(n.quote.text)}”
+                <span class="quote-attr">— ${esc(n.quote.author)}, <em>${esc(n.quote.source)}</em></span>
+              </div>
+            </div>
+          `
+          ).join('')}
+        </div>
+        <div style="margin-top:16px;font-family:var(--font-serif);color:var(--gold);font-size:0.98rem">
+          ✦ Crowley &amp; Liber 777 Correspondence Compendium (${CROWLEY_CORRESPONDENCE_COMPENDIUM.length} Notes, ${CROWLEY_THIRTY_AETHYRS.length} Aethyrs, ${BOOK_OF_LIES_CHAPTERS.length} Book of Lies Chapters)
+        </div>
+        <div class="item-grid" style="margin-top:8px">
+          ${CROWLEY_CORRESPONDENCE_COMPENDIUM.slice(0, 12)
+            .map(
+              (c) => `
+            <div class="item-card">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
+                <strong style="color:var(--gold);font-family:var(--font-serif);font-size:0.84rem">${esc(c.topic)}</strong>
+                <span class="hud-pill" style="font-size:0.66rem">${esc(c.liberRef)}</span>
+              </div>
+              <div style="font-size:0.76rem;margin:5px 0;line-height:1.45">${esc(c.crowleyTeaching)}</div>
+              <div style="font-size:0.73rem;color:var(--text-muted);font-style:italic">Dillon: ${esc(c.dillonConnection)}</div>
+            </div>
+          `
+            )
+            .join('')}
+          ${CROWLEY_THIRTY_AETHYRS.slice(0, 8)
+            .map(
+              (a) => `
+            <div class="item-card" style="border-color:rgba(194,158,255,0.35)">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
+                <strong style="color:#d4b8ff;font-family:var(--font-serif);font-size:0.84rem">Aethyr ${a.number}: ${esc(a.name)}</strong>
+                <span class="hud-pill" style="font-size:0.66rem">Liber 418</span>
+              </div>
+              <div style="font-size:0.74rem;color:var(--gold-soft);margin-top:2px">${esc(a.title)}</div>
+              <div style="font-size:0.75rem;margin:5px 0;line-height:1.45">${esc(a.crowleyCore)}</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);font-style:italic">${esc(a.dillonReflection)}</div>
+            </div>
+          `
+            )
+            .join('')}
+          ${BOOK_OF_LIES_CHAPTERS.slice(0, 8)
+            .map(
+              (b) => `
+            <div class="item-card" style="border-color:rgba(217,67,82,0.35)">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
+                <strong style="color:#ffae9e;font-family:var(--font-serif);font-size:0.84rem">KEΦAΛH ${esc(b.greekNumeral)}: ${esc(b.title)}</strong>
+                <span class="hud-pill" style="font-size:0.66rem">Liber 333</span>
+              </div>
+              <div style="font-size:0.75rem;margin:5px 0;line-height:1.45">${esc(b.gematriaOrLogic)}</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);font-style:italic">Dillon: ${esc(b.dillonComment)}</div>
+            </div>
+          `
+            )
+            .join('')}
+          ${HERMETIC_SEMIOTIC_AXIOMS.slice(0, 8)
+            .map(
+              (ax) => `
+            <div class="item-card">
+              <strong style="color:var(--gold);font-family:var(--font-serif);font-size:0.82rem">${esc(ax.axiom)}</strong>
+              <div style="font-size:0.72rem;color:var(--gold-soft);margin-top:2px">${esc(ax.tradition)} | ${esc(ax.crowleyLink)}</div>
+              <div style="font-size:0.73rem;color:var(--text-muted);margin-top:4px;font-style:italic">${esc(ax.dillonNote)}</div>
+            </div>
+          `
+            )
+            .join('')}
+          ${GEMATRIA_EQUATIONS.slice(0, 12)
+            .map(
+              (g) => `
+            <div class="item-card" style="border-color:rgba(232,189,104,0.42)">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
+                <strong style="color:var(--gold);font-family:var(--font-serif);font-size:0.86rem">${g.value}: ${esc(g.hebrewOrGreek)} (${esc(g.transliteration)})</strong>
+                <span class="hud-pill" style="font-size:0.66rem">Liber 500</span>
+              </div>
+              <div style="font-size:0.74rem;margin:4px 0">${esc(g.crowleyNote)}</div>
+              <div style="font-size:0.72rem;color:#ffe4a8;font-style:italic">Dillon: ${esc(g.dillonSpark)}</div>
+              <div style="font-size:0.71rem;color:#f3b562;margin-top:3px">coalbucket: ${esc(g.coalbucketDeadpan)}</div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+    } else if (m.tab === 'stash') {
+      const ownedBooksCount = this.store.state.ownedBookIds.length;
+      const unlockedQuoteCount = Math.min(DILLON_BOOK_STASH_QUOTATIONS.length, Math.max(12, 12 + ownedBooksCount * 4));
+      const archiveById = new Map(CROWLEY_PRIMARY_ARCHIVES.map((a) => [a.id, a]));
+      const unlockedSecretBooks = SECRET_QUESTS.filter((sq) =>
+        (this.store.state.unlockedSecretBookIds ?? []).includes(sq.rewardBook.id)
+      ).map((sq) => sq.rewardBook);
+      bodyHtml = `
+        <p style="font-size:0.9rem;color:var(--text-muted);margin-top:0;line-height:1.5">
+          Dillon's growing book stash holds primary quotations and verified footnotes across 9 Crowley &amp; Thelema archives, plus any mystical folios earned from Toronno's secret questlines.
+          Books owned: <strong style="color:var(--gold)">${ownedBooksCount}</strong> |
+          Secret Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}/${SECRET_QUESTS.length}</strong> |
+          Stash quotations unlocked: <strong style="color:var(--gold)">${unlockedQuoteCount}/${DILLON_BOOK_STASH_QUOTATIONS.length}</strong>.
+        </p>
+        ${
+          unlockedSecretBooks.length > 0
+            ? `
+          <div style="font-size:0.94rem;color:#f5b841;margin:8px 0 6px;font-weight:600">✦ Secret Quest Mystical Folios (${unlockedSecretBooks.length}/${SECRET_QUESTS.length})</div>
+          <div class="item-grid" style="margin-bottom:14px">
+            ${unlockedSecretBooks
+              .map(
+                (bk) => `
+              <div class="item-card" style="border-color:${esc(bk.accentHex)}88;border-left:4px solid ${esc(bk.accentHex)}">
+                <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(bk.accentHex)};font-weight:700">${esc(bk.title)}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">${esc(bk.subtitle)} | ${esc(bk.author)}</div>
+                <div style="font-size:0.9rem;line-height:1.5;margin-bottom:8px">${esc(bk.synopsis)}</div>
+                ${bk.crowleyQuotes
+                  .map(
+                    (cq) => `
+                  <div class="quote-block" style="font-size:0.88rem;margin:0 0 6px">
+                    "${esc(cq.text)}"
+                    <span class="quote-attr">${esc(cq.author)}, <em>${esc(cq.source)}</em></span>
+                  </div>
+                `
+                  )
+                  .join('')}
+                <div style="font-size:0.9rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon's margin note: ${esc(bk.dillonMarginNote)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+        <details class="lore-disclosure" style="margin-bottom:10px">
+          <summary>🏛️ 9 Authoritative Primary Source Archives</summary>
+          <div class="item-grid" style="margin-top:8px">
+            ${CROWLEY_PRIMARY_ARCHIVES.map(
+              (a) => `
+              <div class="item-card">
+                <a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);font-weight:600;text-decoration:none">${esc(a.name)} ↗</a>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:3px">${esc(a.scope)}</div>
+              </div>
+            `
+            ).join('')}
+          </div>
+        </details>
+        <div style="font-size:0.82rem;color:var(--gold);margin:10px 0 6px;font-weight:600">📖 Dillon's Book Stash Quotations (${unlockedQuoteCount}/${DILLON_BOOK_STASH_QUOTATIONS.length})</div>
+        <div class="item-grid" style="margin-bottom:14px">
+          ${DILLON_BOOK_STASH_QUOTATIONS.slice(0, unlockedQuoteCount)
+            .map((q) => {
+              const arch = archiveById.get(q.archiveId);
+              return `
+                <div class="item-card" style="border-color:rgba(232,189,104,0.34)">
+                  <div class="quote-block" style="font-size:0.94rem;margin:0 0 8px">
+                    "${esc(q.quote)}"
+                    <span class="quote-attr">${esc(q.workTitle)} (${esc(q.citation)})</span>
+                  </div>
+                  <div style="font-size:0.94rem;color:#f0e4c8;font-style:italic;margin-bottom:6px;line-height:1.54">Dillon's margin note: ${esc(q.dillonMarginNote)}</div>
+                  <details class="lore-disclosure">
+                    <summary>▸ Footnote (${esc(arch?.shortName ?? q.archiveId)})</summary>
+                    <div style="font-size:0.88rem;line-height:1.52;margin-top:4px">${esc(q.footnote)}</div>
+                  </details>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+        <details class="lore-disclosure">
+          <summary>📑 Scholarly Footnotes &amp; Cross-References (${CROWLEY_SCHOLARLY_FOOTNOTES.length})</summary>
+          <div class="item-grid" style="margin-top:8px">
+            ${CROWLEY_SCHOLARLY_FOOTNOTES.map(
+              (fn) => `
+              <div class="item-card">
+                <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
+                  <strong style="color:var(--gold);font-size:0.82rem">${esc(fn.title)}</strong>
+                  <span class="hud-pill" style="font-size:0.66rem">${esc(fn.category)}</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gold-soft);margin-top:2px">${esc(fn.primarySource)}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;line-height:1.45">${esc(fn.note)}</div>
+              </div>
+            `
+            ).join('')}
+          </div>
+        </details>
+      `;
+    } else {
+      // Relics, Books, Overpriced Produce & Quotations inventory
+      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+      const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
+      const owned = COLLECTIBLES.filter((i) => (this.store.state.inventory[i.id] ?? 0) > 0);
+      const ownedBooks = allBooks.filter((b) => this.store.state.ownedBookIds.includes(b.id));
+      const ownedProduce = allProduce.filter((p) => this.store.state.ownedProduceIds.includes(p.id));
+      const aspects = this.store.getPlayerAspects();
+      bodyHtml = `
+        <div class="ritual-box" style="margin-top:0;margin-bottom:12px">
+          <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.96rem;margin-bottom:8px">✦ Dillon’s Occult Aspects &amp; Provisions</div>
+          <div class="aspect-bar" style="margin-bottom:8px">
+            ${(['will', 'fluid', 'fascination', 'matter', 'silence'] as OccultAspect[])
+              .map(
+                (asp) => `
+              <span class="aspect-chip" title="${esc(ASPECT_META[asp].name)}: ${esc(ASPECT_META[asp].description)}" style="border-color:${ASPECT_META[asp].color}88">
+                <span style="color:${ASPECT_META[asp].color}">${ASPECT_META[asp].glyph}</span>
+                <span>${ASPECT_META[asp].name.split(' ')[0]}</span>
+                <strong>${aspects[asp]}</strong>
+              </span>
+            `
+              )
+              .join('')}
+          </div>
+          <div style="font-size:0.84rem;color:var(--text-muted)">
+            Poultry: <strong style="color:var(--gold)">🍗 ${this.store.state.chickenCount}</strong> · Cash: <strong style="color:var(--gold)">$${this.store.state.dollars ?? 0}</strong> · Relics: <strong>${owned.length}/${COLLECTIBLES.length}</strong> · Books: <strong>${ownedBooks.length}/${allBooks.length}</strong> · Produce: <strong>${ownedProduce.length}/${allProduce.length}</strong>
+          </div>
+        </div>
+        <div class="item-grid">
+          ${
+            owned.length === 0 && ownedBooks.length === 0 && ownedProduce.length === 0
+              ? `<div class="item-card">Your dark shroud pockets hold only lint and one damp lunchbox drumstick. Walk across glowing street relics, visit bookstores, or pick up raw chicken pieces!</div>`
+              : [
+                  ...owned.map(
+                    (i) => `
+                <div class="item-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <strong style="color:${esc(i.color)};font-family:var(--font-serif)">${esc(i.iconSymbol)} ${esc(i.name)}</strong>
+                    <span class="hud-pill">×${this.store.state.inventory[i.id]}</span>
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);margin:5px 0">${esc(i.description)}</div>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0">
+                    ${(Object.entries(i.aspects) as [OccultAspect, number][])
+                      .map(
+                        ([asp, val]) =>
+                          `<span class="aspect-chip">${ASPECT_META[asp].glyph} +${val} ${ASPECT_META[asp].name.split(' ')[0]}</span>`
+                      )
+                      .join('')}
+                  </div>
+                  <div class="quote-block" style="font-size:0.78rem;margin:6px 0 0">
+                    “${esc(i.quote.text)}”
+                    <span class="quote-attr">— ${esc(i.quote.author)}, <em>${esc(i.quote.source)}</em></span>
+                  </div>
+                </div>
+              `
+                  ),
+                  ...ownedBooks.map(
+                    (b) => `
+                <div class="item-card" style="border-color:#ffbe6b88">
+                  <strong style="color:#ffbe6b;font-family:var(--font-serif)">📚 ${esc(b.title)}</strong>
+                  <div style="font-size:0.74rem;color:var(--text-muted)">${esc(b.author)} | ${esc(b.topic)}</div>
+                  <div style="font-size:0.78rem;margin:5px 0">${esc(b.dillonComment)}</div>
+                  <div class="quote-block" style="font-size:0.76rem;margin:6px 0 0">“${esc(b.quote.text)}”<span class="quote-attr">— ${esc(b.quote.author)}</span></div>
+                </div>
+              `
+                  ),
+                  ...ownedProduce.map(
+                    (p) => `
+                <div class="item-card" style="border-color:#7be39688">
+                  <strong style="color:#7be396;font-family:var(--font-serif)">🥬 ${esc(p.name)} (${esc(p.priceTag)})</strong>
+                  <div style="font-size:0.78rem;margin:5px 0">${esc(p.dillonOutrage)}</div>
+                  <div class="quote-block" style="font-size:0.76rem;margin:6px 0 0">“${esc(p.quote.text)}”<span class="quote-attr">— ${esc(p.quote.author)}</span></div>
+                </div>
+              `
+                  )
+                ].join('')
+          }
+        </div>
+      `;
+    }
+
+    const showDeckTabs = this.store.isGrimoireRevealed();
+    const showTreeTab = this.store.isTreeOfQabalahRevealed();
+    const showMinorTab = this.store.isMinorArcanaTabRevealed();
+    const showUnifiedTab = this.store.isUnifiedSystemRevealed();
+    const modalHeading = showDeckTabs
+      ? '✦ Liber Toronno'
+      : '🕯️ Dillon’s Satchel & Notes';
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box">
+          <div class="modal-header">
+            <div class="modal-title">${modalHeading}</div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="tabs-row">
+              ${showDeckTabs ? `<button class="tab-btn ${m.tab === 'major' ? 'active' : ''}" data-action="grimoire-tab" data-tab="major">Major Arcana (${this.store.getMajorCollectedCount()})</button>` : ''}
+              ${showTreeTab ? `<button class="tab-btn ${m.tab === 'tree' ? 'active' : ''}" data-action="grimoire-tab" data-tab="tree">🌳 Tree of Qabalah</button>` : ''}
+              ${showMinorTab ? `<button class="tab-btn ${m.tab === 'minor' ? 'active' : ''}" data-action="grimoire-tab" data-tab="minor">Minor Arcana (${this.store.getMinorCollectedCount()})</button>` : ''}
+              ${showUnifiedTab ? `<button class="tab-btn ${m.tab === 'unified' ? 'active' : ''}" data-action="grimoire-tab" data-tab="unified">✦ Unified System (0 = 2)</button>` : ''}
+              <button class="tab-btn ${m.tab === 'stash' ? 'active' : ''}" data-action="grimoire-tab" data-tab="stash">📚 Book Stash &amp; Footnotes</button>
+              <button class="tab-btn ${m.tab === 'relics' ? 'active' : ''}" data-action="grimoire-tab" data-tab="relics">🕯️ Relics &amp; Aspects</button>
+            </div>
+            ${bodyHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderDaytimeMundaneDialog(
+    entityId: string,
+    name: string,
+    cycle: number,
+    selectedTopicIdx: number | null,
+    isWanderer: boolean
+  ): string {
+    const conv = getDaytimeConversationForNpc(entityId, cycle);
+    const catBadge: Record<string, { label: string; color: string }> = {
+      work: { label: '💼 Work', color: '#8ab8f5' },
+      business: { label: '📈 Business', color: '#7be396' },
+      politics: { label: '🏛️ Politics', color: '#f5b864' },
+      sports: { label: '🏒 Sports', color: '#ff8a8a' }
+    };
+    const meta = catBadge[conv.category] ?? { label: '☀️ Daytime', color: '#ffe085' };
+    const chosen =
+      typeof selectedTopicIdx === 'number' && conv.topics[selectedTopicIdx]
+        ? conv.topics[selectedTopicIdx]
+        : null;
+    const prefix = isWanderer ? 'wanderer' : 'npc';
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:#78bce8">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title" style="color:#d6f0ff">☀️ ${esc(name)}</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">${esc(conv.daytimeTitle)} | <span style="color:${meta.color}">${meta.label}</span></div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${
+              chosen
+                ? `
+              <div class="rpg-dialog-card" style="border-left-color:${meta.color}">
+                <div class="rpg-speaker-name" style="color:${meta.color}"><span>${esc(name)}</span></div>
+                <div class="rpg-dialog-line">“${esc(chosen.npcLine)}”</div>
+              </div>
+              <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+                <div class="rpg-speaker-name"><span>Dillon</span></div>
+                <div class="rpg-dialog-line">“${esc(chosen.dillonReply)}”</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                <button class="btn-primary" data-action="${prefix}-daytime-next">💬 Chat About Something Else →</button>
+                <button class="btn-secondary" data-action="${prefix}-daytime-back">← Other Topics</button>
+                <button class="btn-secondary" data-action="close-modal">Have a Good Afternoon</button>
+              </div>
+            `
+                : `
+              <div class="rpg-dialog-card" style="border-left-color:${meta.color}">
+                <div class="rpg-speaker-name" style="color:${meta.color}"><span>${esc(name)}</span></div>
+                <div class="rpg-dialog-line">“${esc(conv.greeting)}”</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:7px;margin-top:10px">
+                ${conv.topics
+                  .map(
+                    (t, idx) =>
+                      `<button class="riddle-choice" style="margin-top:0" data-action="${prefix}-daytime-topic" data-tidx="${idx}">💬 ${esc(t.label)}</button>`
+                  )
+                  .join('')}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                <button class="btn-secondary" data-action="${prefix}-daytime-next">↻ Different Small Talk</button>
+                <button class="btn-secondary" data-action="close-modal">Walk On</button>
+              </div>
+            `
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderNpcModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'npc' }>;
+    const npc = this.store.npcMap.get(m.npcId) ?? getIndoorResidentById(m.npcId) ?? getSalonNpcById(m.npcId);
+    if (!npc) return '';
+    // After the Hard Ending (daytime modern Toronno), ALL NPCs switch to menial everyday work/business/politics/sports talk!
+    if (this.store.state.phase === 'modern_toronto') {
+      return this.renderDaytimeMundaneDialog(
+        npc.id,
+        npc.name,
+        m.daytimeCycle ?? 0,
+        m.daytimeTopicIdx ?? null,
+        false
+      );
+    }
+    const cards = this.store.getCardsForNpc(npc.id);
+    const collected = this.store.getCollectedSet();
+    const selectedCard = m.selectedQuestCardId ? this.store.cardMap.get(m.selectedQuestCardId) ?? null : null;
+    const whisper = getOccasionalCrowleyWhisper(npc.id, this.crowleyWhisperEncounters);
+    const nextMajorDest = this.store.getCurrentMajorStepDestination();
+    const lockedMajorCard = cards.find(
+      (c) => c.kind === 'major' && !collected.has(c.id) && !this.store.isMajorUnlockedForQuest(c)
+    );
+    const buildMajorRedirectLine = (): string => {
+      if (!nextMajorDest) {
+        return 'Come back later, Dillon. The Path of Return has not yet turned toward this threshold.';
+      }
+      const variants = [
+        `Not yet, Dillon. The Path ascends strictly from XXI to 0. Go find ${nextMajorDest.keeperName} at ${nextMajorDest.locationName} first, then return to me.`,
+        `You are running ahead of the Lightning Flash. Come back later, once you have settled matters with ${nextMajorDest.keeperName} at ${nextMajorDest.locationName}.`,
+        `My seal stays shut until the lower steps are walked. Right now your thread leads to ${nextMajorDest.keeperName} over at ${nextMajorDest.locationName}.`,
+        `Patience, tailor. Come back later when the higher paths open. Your current step belongs to ${nextMajorDest.keeperName} at ${nextMajorDest.locationName}.`,
+        `Do not skip rungs on the ladder from Malkuth. Seek out ${nextMajorDest.keeperName} at ${nextMajorDest.locationName} first.`,
+        `I cannot hand this card out early. Go speak with ${nextMajorDest.keeperName} in ${nextMajorDest.locationName}, and come back when your step climbs here.`,
+        `Come back later, Dillon. Someone else is waiting for you right now: ${nextMajorDest.keeperName} at ${nextMajorDest.locationName}.`,
+        `One path at a time, XXI down to 0. Head to ${nextMajorDest.locationName} and talk to ${nextMajorDest.keeperName} before troubling me again.`
+      ];
+      let h = (nextMajorDest.stepNumber * 31) >>> 0;
+      for (let i = 0; i < npc.id.length; i++) h = (h * 33 + npc.id.charCodeAt(i)) >>> 0;
+      return variants[h % variants.length];
+    };
+
+    // 8 subtle hints about the hidden Tree of Life beneath Queen's Pentacle Park (shown occasionally before awakening)
+    const TREE_OF_LIFE_DIALOG_HINTS = [
+      'Strange thing about Queen’s Pentacle Park tonight: the ground in the middle feels warm through your boots, as if huge roots are waiting to break through.',
+      'Someone told me an old diagram of ten glowing spheres sleeps right under the lawn at Queen’s Pentacle Park. Nobody has seen it rise yet.',
+      'Have you noticed how all the compasses in Toronno twitch slightly toward Queen’s Pentacle Park? Like a hidden tree is pulling iron from below.',
+      'The crows keep circling over Queen’s Pentacle Park even though there is nothing tall standing in the centre yet. They know something is coming up.',
+      'A groundsman swore he heard sap humming beneath the cobblestones of Queen’s Pentacle Park at 3:33 AM. Ten distinct notes, rising from bottom to top.',
+      'People keep asking why the middle of Queen’s Pentacle Park is completely bare. Give it twenty-two steps on the Path and see if it stays bare.',
+      'If you ever finish climbing from XXI to 0, walk straight to Queen’s Pentacle Park. That empty circle in the grass was left open on purpose.',
+      'Old maps of Toronno mark ten brass rings buried in Queen’s Pentacle Park, linked by twenty-two copper wires. Nothing grows there until the deck wakes it.'
+    ];
+    let treeHintLine = '';
+    if (!this.store.state.treeAwakenedSeen && !whisper) {
+      let h = (this.crowleyWhisperEncounters * 17) >>> 0;
+      for (let i = 0; i < npc.id.length; i++) h = (h * 31 + npc.id.charCodeAt(i)) >>> 0;
+      if (h % 4 === 0) {
+        treeHintLine = TREE_OF_LIFE_DIALOG_HINTS[h % TREE_OF_LIFE_DIALOG_HINTS.length];
+      }
+    }
+
+    // Step 1: Calm Greeting ONLY (step-by-step 1–2 short sentences per beat, never a wall of text!)
+    let stageHtml = '';
+    if (m.whisperStep === 1 && whisper) {
+      stageHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+          <div class="rpg-speaker-name"><span>Dillon</span></div>
+          <div class="rpg-dialog-line">“${esc(whisper.dillonProbeLine)}”</div>
+        </div>
+        <div class="rpg-dialog-card" style="border-left-color:${esc(npc.accentColor)}">
+          <div class="rpg-speaker-name" style="color:${esc(npc.accentColor)}"><span>${esc(npc.name)} (looking away)</span></div>
+          <div class="rpg-dialog-line">“${esc(whisper.npcBrushOff)}”</div>
+        </div>
+        <div class="rpg-dialog-card" style="border-left-color:#8a7f9e">
+          <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (quietly)</span></div>
+          <div class="rpg-dialog-line quiet">${esc(whisper.dillonAfterthought)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn-secondary" data-action="npc-whisper-clear">← Back</button>
+          <button class="btn-secondary" data-action="close-modal">Leave</button>
+        </div>
+      `;
+    } else if (m.stage === 'greeting') {
+      const greetingBeats = splitIntoCalmBeats(npc.greeting, 165);
+      const beatIdx = Math.max(0, Math.min(greetingBeats.length - 1, m.beatStep ?? 0));
+      const hasMoreGreeting = beatIdx < greetingBeats.length - 1;
+      stageHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:${esc(npc.accentColor)}">
+          <div class="rpg-speaker-name" style="color:${esc(npc.accentColor)}"><span>${esc(npc.name)}</span>${greetingBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${greetingBeats.length}</span>` : ''}</div>
+          <div class="rpg-dialog-line">“${esc(greetingBeats[beatIdx])}”</div>
+          ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(npc.greeting)}”</span>` : ''}
+        </div>
+        ${
+          !hasMoreGreeting && whisper
+            ? `<div style="margin:10px 0 6px;padding:12px 16px;border-left:3px solid rgba(232,189,104,0.75);border-radius:6px;background:rgba(232,189,104,0.11);font-family:var(--font-serif);font-size:1.15rem;line-height:1.62;color:#fff2d6">
+                 <strong style="color:#ffd882;font-style:normal">${esc(npc.name)} murmurs hesitantly:</strong> “${esc(whisper.hesitantSlip)}”
+               </div>`
+            : !hasMoreGreeting && treeHintLine
+              ? `<div style="margin:10px 0 6px;padding:11px 15px;border-left:3px solid rgba(124,230,164,0.68);border-radius:6px;background:rgba(36,78,56,0.22);font-family:var(--font-serif);font-size:1.06rem;line-height:1.56;color:#e6faee">
+                   <strong style="color:#8cebb0;font-style:normal">Quiet aside:</strong> “${esc(treeHintLine)}”
+                 </div>`
+              : ''
+        }
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
+          <button class="${hasMoreGreeting ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="talk">💬 Talk</button>
+          ${cards.length > 0 ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="npc-stage" data-stage="cards">🃏 Ask about the Arcana</button>` : ''}
+          ${!hasMoreGreeting && whisper ? `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="npc-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>` : ''}
+          <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="close-modal">Leave</button>
+        </div>
+      `;
+    } else if (m.stage === 'talk') {
+      const exchanges = this.getNpcExchanges(npc.id);
+      const fallback = INTERRUPTED_EXPLANATIONS[npc.id];
+      const exIdx = (m.exchangeIdx ?? 0) % Math.max(1, exchanges.length);
+      const curEx = exchanges[exIdx];
+      const dillonLine = curEx?.dillonSpeech ?? fallback?.dillonStart ?? '';
+      const interruptLine = curEx?.npcInterrupt ?? fallback?.npcInterrupt ?? '';
+      const quietNote = curEx?.dillonQuietNote ?? fallback?.dillonAfterthought ?? '';
+      const step = m.interruptStep ?? 0;
+
+      if (m.interruptedShown && dillonLine) {
+        // True back-and-forth click-to-advance RPG dialog (1 speaker at a time, large font!)
+        let beatCard = '';
+        if (step === 0) {
+          beatCard = `
+            <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
+              <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.78rem;opacity:0.75">1 / 3</span></div>
+              <div class="rpg-dialog-line">“${esc(dillonLine)}”</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <button class="btn-secondary" data-action="npc-stage" data-stage="greeting">← Back</button>
+              <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-interrupt-next">Continue →</button>
+            </div>
+          `;
+        } else if (step === 1) {
+          beatCard = `
+            <div class="rpg-dialog-card" style="border-left-color:${esc(npc.accentColor)}">
+              <div class="rpg-speaker-name" style="color:${esc(npc.accentColor)}"><span>${esc(npc.name)} (Interrupting)</span><span style="font-size:0.78rem;opacity:0.75">2 / 3</span></div>
+              <div class="rpg-dialog-line">“${esc(interruptLine)}”</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <button class="btn-secondary" data-action="npc-stage" data-stage="greeting">← Back</button>
+              <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-interrupt-next">Continue →</button>
+            </div>
+          `;
+        } else {
+          beatCard = `
+            <div class="rpg-dialog-card" style="border-left-color:#c9a35d">
+              <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (quietly)</span><span style="font-size:0.78rem;opacity:0.75">3 / 3</span></div>
+              <div class="rpg-dialog-line quiet">Dillon, quietly: ${esc(quietNote)}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-primary" style="font-size:0.88rem;padding:8px 16px" data-action="npc-interrupt">💡 Try Explaining Another Connection</button>
+              <button class="btn-secondary" data-action="npc-interrupt-back">← Back to Topics</button>
+              <button class="btn-secondary" data-action="close-modal">Leave</button>
+            </div>
+          `;
+        }
+        stageHtml = beatCard;
+      } else {
+        const replyText = m.activeTopicReply ?? npc.greeting;
+        const replyBeats = splitIntoCalmBeats(replyText, 165);
+        const beatIdx = Math.max(0, Math.min(replyBeats.length - 1, m.beatStep ?? 0));
+        const hasMoreReply = beatIdx < replyBeats.length - 1;
+        stageHtml = `
+          <button class="btn-secondary" style="margin-bottom:10px;font-size:0.82rem" data-action="npc-stage" data-stage="greeting">← Back</button>
+          <div class="rpg-dialog-card" style="border-left-color:${esc(npc.accentColor)}">
+            <div class="rpg-speaker-name" style="color:${esc(npc.accentColor)}"><span>${esc(npc.name)}</span>${replyBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${replyBeats.length}</span>` : ''}</div>
+            <div class="rpg-dialog-line">“${esc(replyBeats[beatIdx])}”</div>
+            ${replyBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(replyText)}”</span>` : ''}
+            ${
+              hasMoreReply
+                ? `<div style="margin-top:12px"><button class="btn-primary" style="font-size:0.88rem;padding:8px 18px" data-action="npc-beat-next">Continue →</button></div>`
+                : m.activeTopicQuote
+                  ? `<details class="lore-disclosure" style="margin-top:10px"><summary>📜 Citation (${esc(m.activeTopicQuote.author)})</summary><div style="font-size:0.88rem;line-height:1.52;margin-top:6px">“${esc(m.activeTopicQuote.text)}” — <em>${esc(m.activeTopicQuote.source)}</em></div></details>`
+                  : ''
+            }
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+            ${npc.dialogueTopics
+              .map(
+                (t) =>
+                  `<button class="btn-secondary" data-action="npc-topic" data-topic="${esc(t.id)}">💬 ${esc(t.label)}</button>`
+              )
+              .join('')}
+            ${
+              dillonLine
+                ? `<button class="btn-secondary" style="border-color:#f0a24b" data-action="npc-interrupt">💡 Share an Insight</button>`
+                : ''
+            }
+          </div>
+        `;
+      }
+    } else if (m.stage === 'cards') {
+      let previewHtml = '';
+      if (selectedCard) {
+        const isDone = collected.has(selectedCard.id);
+        const req = this.store.checkRitualRequirements(selectedCard.id);
+        previewHtml = `
+          <div class="ritual-box" style="margin-top:12px">
+            <div style="font-family:var(--font-serif);color:var(--gold);font-size:1rem">
+              ${esc(selectedCard.romanOrRank)}: ${esc(selectedCard.title)}
+            </div>
+            <p style="font-size:0.86rem;line-height:1.55;margin:8px 0">${esc(selectedCard.quest.summary)}</p>
+            ${
+              isDone
+                ? `<div style="color:#69d494;font-size:0.85rem">✦ Bound in your Grimoire. <em>${esc(selectedCard.personalInsight)}</em></div>`
+                : req.blockedByMajorOrder
+                  ? `<div style="color:#ffdfad;font-size:1.02rem;line-height:1.56;margin-top:6px">
+                       🔒 “${esc(buildMajorRedirectLine())}”
+                     </div>
+                     ${
+                       nextMajorDest
+                         ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                              <button class="btn-primary" style="font-size:0.84rem;padding:7px 14px" data-action="track-card" data-card="${esc(nextMajorDest.card.id)}">🧭 Track ${esc(nextMajorDest.keeperName)} (${esc(nextMajorDest.locationName)})</button>
+                            </div>`
+                         : ''
+                     }`
+                  : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                      <button class="btn-primary" style="font-size:0.84rem;padding:7px 16px" data-action="npc-stage" data-stage="ritual">✦ Begin Ritual</button>
+                      <button class="btn-secondary" style="font-size:0.78rem" data-action="ask-coalbucket-card" data-card="${esc(selectedCard.id)}">💬 Message Coalbucket</button>
+                    </div>`
+            }
+          </div>
+        `;
+      }
+      stageHtml = `
+        <button class="btn-secondary" style="margin-bottom:10px;font-size:0.76rem" data-action="npc-stage" data-stage="greeting">← Back</button>
+        <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.95rem;margin-bottom:8px">
+          Select a card guarded by ${esc(npc.name)} (${cards.filter((c) => collected.has(c.id)).length}/${cards.length})
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${cards
+            .map((c) => {
+              const done = collected.has(c.id);
+              const active = m.selectedQuestCardId === c.id;
+              return `<button class="tab-btn ${active ? 'active' : ''}" data-action="npc-select-quest" data-card="${esc(c.id)}">
+                ${done ? '✓' : c.kind === 'major' ? '✦' : '◈'} ${esc(c.romanOrRank)} ${esc(c.title)}
+              </button>`;
+            })
+            .join('')}
+        </div>
+        ${previewHtml}
+      `;
+    } else if (m.stage === 'ritual' && selectedCard) {
+      const req = this.store.checkRitualRequirements(selectedCard.id);
+      const aspects = this.store.getPlayerAspects();
+      const ritualTab = m.ritualTab ?? 'riddle';
+      const clueStep = Math.max(0, Math.min(2, m.clueStep ?? 0));
+      const clueAspectHtml = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+          ${(Object.entries(selectedCard.quest.requiredAspects) as [OccultAspect, number][])
+            .map(([asp, need]) => {
+              const have = aspects[asp] ?? 0;
+              const met = have >= need;
+              return `<span class="aspect-chip" style="border-color:${met ? '#4fa876' : '#d94352'}">${ASPECT_META[asp].glyph} ${ASPECT_META[asp].name.split(' ')[0]}: <strong>${have}/${need}</strong> ${met ? '✓' : '✗'}</span>`;
+            })
+            .join('')}
+          ${
+            selectedCard.quest.chickenCost
+              ? `<span class="aspect-chip" style="border-color:${this.store.state.chickenCount >= selectedCard.quest.chickenCost ? '#4fa876' : '#d94352'}">🍗 Poultry: <strong>${this.store.state.chickenCount}/${selectedCard.quest.chickenCost}</strong></span>`
+              : ''
+          }
+        </div>
+      `;
+      let activeClueHtml = '';
+      if (clueStep === 0) {
+        activeClueHtml = `<div style="font-size:0.9rem;color:var(--text-main);line-height:1.58;margin-bottom:10px">${esc(selectedCard.quest.ritualPrompt)}</div>`;
+      } else if (clueStep === 1) {
+        activeClueHtml = `<div style="font-size:0.9rem;color:#e7dcc8;line-height:1.58;margin-bottom:10px">${esc(selectedCard.quest.summary)}</div>`;
+      } else {
+        activeClueHtml = clueAspectHtml;
+      }
+      stageHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn-secondary" style="font-size:0.76rem" data-action="npc-stage" data-stage="cards">← Back to Cards</button>
+          <div style="display:flex;gap:6px">
+            <button class="tab-btn ${ritualTab === 'riddle' ? 'active' : ''}" style="font-size:0.74rem;padding:4px 10px" data-action="npc-ritual-tab" data-tab="riddle">🧩 Riddle &amp; Choice</button>
+            <button class="tab-btn ${ritualTab === 'clues' ? 'active' : ''}" style="font-size:0.74rem;padding:4px 10px" data-action="npc-ritual-tab" data-tab="clues">📖 Notes &amp; Hint</button>
+          </div>
+        </div>
+        <div class="ritual-box" style="margin-top:0">
+          <div style="font-family:var(--font-serif);color:var(--gold);font-size:1rem;margin-bottom:8px">
+            ${esc(selectedCard.quest.ritualName)}
+          </div>
+          ${
+            ritualTab === 'clues'
+              ? `
+            <div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px">Hint ${clueStep + 1} of 3</div>
+            ${activeClueHtml}
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${
+                clueStep < 2
+                  ? `<button class="btn-primary" style="font-size:0.8rem;padding:6px 14px" data-action="npc-clue-next">Reveal next hint →</button>`
+                  : `<button class="btn-secondary" style="font-size:0.78rem" data-action="npc-clue-reset">↺ First Hint</button>`
+              }
+              <button class="btn-secondary" style="font-size:0.78rem" data-action="ask-coalbucket-card" data-card="${esc(selectedCard.id)}">💬 Message Coalbucket for a Hint</button>
+              <button class="btn-secondary" style="font-size:0.78rem;padding:6px 12px" data-action="npc-ritual-tab" data-tab="riddle">Return to Riddle →</button>
+            </div>
+          `
+              : `
+            ${
+              !req.ready
+                ? `
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+                    ${(Object.entries(selectedCard.quest.requiredAspects) as [OccultAspect, number][])
+                      .map(([asp, need]) => {
+                        const have = aspects[asp] ?? 0;
+                        const met = have >= need;
+                        return `<span class="aspect-chip" style="border-color:${met ? '#4fa876' : '#d94352'}">${ASPECT_META[asp].glyph} ${ASPECT_META[asp].name.split(' ')[0]}: <strong>${have}/${need}</strong> ${met ? '✓' : '✗'}</span>`;
+                      })
+                      .join('')}
+                    ${
+                      selectedCard.quest.chickenCost && selectedCard.quest.chickenCost > 0
+                        ? `<span class="aspect-chip" style="border-color:${this.store.state.chickenCount >= selectedCard.quest.chickenCost ? '#4fa876' : '#d94352'}">🍗 Poultry: <strong>${this.store.state.chickenCount}/${selectedCard.quest.chickenCost}</strong> ${this.store.state.chickenCount >= selectedCard.quest.chickenCost ? '✓' : '✗'}</span>`
+                        : ''
+                    }
+                  </div>
+                  <div style="color:#f08080;font-size:0.84rem">Gather more relics or poultry across Toronno to meet the requirements above.</div>
+                `
+                : `
+                  <div style="font-family:var(--font-serif);color:#ffe4a8;font-size:0.95rem;margin-bottom:8px">${esc(selectedCard.quest.riddleQuestion)}</div>
+                  ${selectedCard.quest.riddleChoices
+                    .map(
+                      (ch, idx) =>
+                        `<button class="riddle-choice" data-action="attempt-ritual" data-card="${esc(selectedCard.id)}" data-idx="${idx}">${esc(ch.label)}</button>`
+                    )
+                    .join('')}
+                `
+            }
+          `
+          }
+          ${m.ritualFeedback ? `<div style="margin-top:9px;padding:8px 10px;background:rgba(217,67,82,0.16);border-left:3px solid var(--crimson);font-size:0.84rem">${esc(m.ritualFeedback)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">${esc(npc.name)}</div>
+              <div style="font-size:0.78rem;color:var(--text-muted)">${esc(npc.title)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">${stageHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderAltarModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'altar' }>;
+    const b = getBuildingById(m.buildingId);
+    if (!b) return '';
+    const doneMiracle = this.store.state.miraclesPerformed.includes(b.id);
+    const ownedInv = new Set(Object.keys(this.store.state.inventory).filter((k) => (this.store.state.inventory[k] ?? 0) > 0));
+    const shopStock = b.isShop ? this.pickProgressiveStock(this.store.getShopItems(), `altar_${b.id}`, ownedInv) : null;
+    const plaque = BUILDING_PLAQUES[b.id];
+    const inscription = plaque?.carvedInscription ?? CITY_INSCRIPTIONS[b.name.length % CITY_INSCRIPTIONS.length];
+    const noteStep = Math.max(0, Math.min(2, m.noteStep ?? 0));
+
+    let noteCardHtml = '';
+    if (noteStep === 0) {
+      noteCardHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:var(--gold);margin-bottom:10px">
+          <div class="rpg-speaker-name"><span>Sanctuary Note</span><span style="font-size:0.76rem;opacity:0.75">1 / 3</span></div>
+          <div class="rpg-dialog-line" style="font-size:0.96rem">${esc(plaque?.architecturalDetail ?? b.purpose)}</div>
+        </div>
+      `;
+    } else if (noteStep === 1) {
+      noteCardHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:var(--gold);margin-bottom:10px">
+          <div class="rpg-speaker-name"><span>Carved Into the Stone</span><span style="font-size:0.76rem;opacity:0.75">2 / 3</span></div>
+          <div class="rpg-dialog-line" style="font-size:0.96rem;font-style:italic">“${esc(inscription)}”</div>
+          ${plaque?.dillonNote ? `<div style="margin-top:8px;font-size:0.86rem;color:var(--text-muted)">Dillon: ${esc(plaque.dillonNote)}</div>` : ''}
+        </div>
+      `;
+    } else {
+      noteCardHtml = `
+        <div class="quote-block" style="margin-top:0;margin-bottom:10px">
+          <div style="font-size:0.72rem;color:var(--text-muted);font-style:normal;margin-bottom:4px">Reading 3 / 3</div>
+          “${esc(b.ambientQuote.text)}”
+          <span class="quote-attr">— ${esc(b.ambientQuote.author)}, <em>${esc(b.ambientQuote.source)}</em></span>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:680px">
+          <div class="modal-header">
+            <div class="modal-title">🕯️ ${esc(b.name)}</div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${noteCardHtml}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+              ${
+                noteStep < 2
+                  ? `<button class="btn-secondary" style="font-size:0.8rem;padding:6px 12px" data-action="altar-note-next">Continue →</button>`
+                  : `<button class="btn-secondary" style="font-size:0.8rem;padding:6px 12px" data-action="altar-note-reset">↺ Read Again</button>`
+              }
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+              <button class="btn-primary" style="font-size:0.85rem;padding:8px 16px" data-action="perform-miracle" data-building="${esc(b.id)}" ${doneMiracle ? 'disabled' : ''}>
+                ${doneMiracle ? '✦ Alignment Completed' : '🧲 Perform Mesmeric Alignment'}
+              </button>
+              ${
+                b.id === 'sweatshop'
+                  ? `<button class="btn-secondary" data-action="clock-sweatshop">🧵 Watch Coworkers Sew &amp; Lament (+1 Poultry)</button>`
+                  : ''
+              }
+            </div>
+
+            ${m.feedback ? `<div class="disbar-msg coalbucket"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
+
+            ${
+              shopStock
+                ? `
+              <h3 style="font-family:var(--font-serif);color:var(--gold);margin:14px 0 8px">Tonight’s Counter (${shopStock.shown.length} of ${shopStock.totalCount} curios | Poultry: 🍗 ${this.store.state.chickenCount})</h3>
+              <div class="item-grid">
+                ${shopStock.shown
+                  .map((item) => {
+                    const owned = this.store.state.inventory[item.id] ?? 0;
+                    const price = item.chickenPrice ?? 1;
+                    return `
+                      <div class="item-card">
+                        <strong style="color:${esc(item.color)};font-family:var(--font-serif)">${esc(item.iconSymbol)} ${esc(item.name)}</strong>
+                        <div style="font-size:0.78rem;color:var(--text-muted);margin:4px 0">${esc(item.description)}</div>
+                        <button class="btn-secondary" style="width:100%;margin-top:6px" data-action="buy-item" data-item="${esc(item.id)}" ${owned > 0 ? 'disabled' : ''}>
+                          ${owned > 0 ? '✓ Owned' : `Barter (🍗 ${price})`}
+                        </button>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            `
+                : ''
+            }
+            ${this.renderPlaceMicroDetailsSection(b.id)}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderPlaceMicroDetailsSection(placeId: string): string {
+    const details = getDowntownDetailsForPlace(placeId);
+    if (details.length === 0) return '';
+    return `
+      <div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(232,189,104,0.22)">
+        <div style="font-size:0.76rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px">🔍 Look Closer Around Here</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${details
+            .map(
+              (d) =>
+                `<button class="btn-secondary" style="font-size:0.78rem;padding:6px 10px" data-action="inspect-place-detail" data-place="${esc(placeId)}" data-detail="${esc(d.id)}">🕯️ ${esc(d.buttonLabel)}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  private renderBookstoreModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'bookstore' }>;
+    const allStores = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
+    const bs = allStores.find((b) => b.id === m.bookstoreId) ?? allStores[0];
+    const charMeta = BOOKSTORE_CHARACTERS[bs.id];
+    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+    const owned = new Set(this.store.state.ownedBookIds);
+    const { shown, totalCount, unownedCount } = this.pickProgressiveStock(allBooks, bs.id, owned, true);
+    const econProgress = this.getEconomyProgress();
+    const econTier = getEconomyTier(econProgress);
+    const econTierLabel = getEconomyTierLabel(econProgress);
+    const activeTab = m.tab ?? 'books';
+    const shopStep = m.shopStep ?? 0;
+    const lorePool = shown.length > 0 ? shown : allBooks;
+    const loreIdx = (m.loreIdx ?? 0) % Math.max(1, lorePool.length);
+    const blueprint = DILLON_BOOKSTORE_BLUEPRINTS[this.sighCounter % DILLON_BOOKSTORE_BLUEPRINTS.length];
+
+    let tabBody = '';
+    if (activeTab === 'books') {
+      const totalStamps = this.store.state.ownedBookIds.length + this.store.state.ownedProduceIds.length;
+      const multiplierTag = `${econTier.multiplier.toFixed(2)}x`;
+      tabBody = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 8px">
+          <span style="font-size:0.9rem;color:var(--gold)">
+            Unbought Shelves (${shown.length} shown, ${unownedCount} left of ${totalCount}) | Cash: <strong>$${this.store.state.dollars ?? 0}</strong> | Poultry: <strong>🍗 ${this.store.state.chickenCount}</strong>
+          </span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${this.store.state.chickenCount > 0 ? `<button class="btn-secondary" style="font-size:0.82rem;padding:5px 11px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
+            <button class="btn-secondary" style="font-size:0.82rem;padding:5px 11px" data-action="open-poultry-mission">🍗 Poultry Errand</button>
+          </div>
+        </div>
+        <div class="item-card" style="border-color:${esc(econTier.accentColor)};padding:8px 12px;margin-bottom:10px;background:rgba(24,18,32,0.55)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong style="color:${esc(econTier.accentColor)};font-size:0.86rem">🏷️ ${esc(econTierLabel)} (${multiplierTag})</strong>
+            <span style="font-size:0.78rem;color:var(--text-muted)">${esc(econTier.description)}</span>
+          </div>
+        </div>
+        ${renderNightStampCardHtml(totalStamps, true)}
+        ${
+          unownedCount === 0
+            ? `
+          <div class="item-card" style="border-color:#ffcf80;padding:18px 16px;text-align:center;margin-top:8px">
+            <strong style="color:#ffcf80;font-family:var(--font-serif);font-size:1.1rem">📚 You own every volume in Toronno's midnight print runs!</strong>
+            <div style="font-size:0.9rem;color:var(--text-main);margin-top:8px;line-height:1.55">
+              Every shelf in the city is bare because your apartment stacks hold the entire occult canon. Open your Grimoire Stash any time to re-read your library.
+            </div>
+          </div>
+        `
+            : `
+        <div class="item-grid">
+          ${shown
+            .map((book) => {
+              const price = getDynamicBookPrice(book.dollarDisplay, book.chickenPrice, econProgress);
+              const priceNote =
+                price.multiplier > 1.05
+                  ? `<span style="color:#ff9e9e;font-size:0.78rem"> (cover ${esc(book.dollarDisplay)})</span>`
+                  : price.multiplier < 0.95
+                    ? `<span style="color:#8ee8a6;font-size:0.78rem"> (was ${esc(book.dollarDisplay)})</span>`
+                    : '';
+              return `
+              <div class="item-card">
+                <strong style="color:#ffcf80;font-family:var(--font-serif);font-size:1.02rem">${esc(book.title)}</strong>
+                <div style="font-size:0.84rem;color:var(--text-muted);margin:3px 0 8px">${esc(book.author)} | <strong style="color:${esc(econTier.accentColor)}">${esc(price.dollarDisplay)}</strong>${priceNote}</div>
+                <details class="lore-disclosure" style="margin-bottom:8px">
+                  <summary>📖 Synopsis &amp; Excerpt</summary>
+                  <div style="font-size:0.86rem;line-height:1.5;margin-top:6px">${esc(book.synopsis)}</div>
+                  <div class="quote-block" style="font-size:0.84rem;margin:6px 0 0">“${esc(book.quote.text)}”<span class="quote-attr">— ${esc(book.quote.author)}</span></div>
+                </details>
+                <button class="btn-secondary" style="width:100%;margin-top:2px" data-action="buy-book" data-book="${esc(book.id)}">
+                  Buy (${esc(price.dollarDisplay)} / 🍗 ${price.chickenCost})
+                </button>
+              </div>
+            `;
+            })
+            .join('')}
+        </div>
+        ${
+          shown.length < unownedCount
+            ? `<div style="font-size:0.84rem;color:var(--text-muted);margin-top:10px;text-align:center;font-style:italic">More unbought editions rotate onto the shelves as the night deepens…</div>`
+            : ''
+        }
+        `
+        }
+      `;
+    } else if (activeTab === 'shopkeeper') {
+      // Present ONE calm moment at a time (step 0: greeting -> step 1: Dillon's sigh -> step 2: bookstore dream)
+      const totalSteps = 3;
+      const clampedStep = Math.max(0, Math.min(totalSteps - 1, shopStep));
+      let stepCard = '';
+      if (clampedStep === 0) {
+        stepCard = charMeta
+          ? `
+            <div class="disbar-msg" style="border-left-color:#ffbe6b;padding:14px 16px">
+              <div class="disbar-author" style="font-size:0.88rem;margin-bottom:6px"><span>${esc(charMeta.shopkeeper)}</span></div>
+              <div class="disbar-text" style="font-family:var(--font-serif);font-size:1.05rem;line-height:1.6">“${esc(charMeta.greeting)}”</div>
+              <div style="font-size:0.86rem;color:var(--text-muted);margin-top:10px;font-style:italic">${esc(charMeta.scent)}</div>
+            </div>
+          `
+          : `<div class="disbar-msg" style="padding:14px 16px"><div class="disbar-text" style="font-size:1rem">Warm dust, brass lamps, and quiet shelves welcome you in from the wet street.</div></div>`;
+      } else if (clampedStep === 1) {
+        stepCard = `
+          <div class="quote-block" style="border-left-color:#ffbe6b;background:rgba(255,190,107,0.08);padding:14px 16px;font-size:1.02rem;line-height:1.62">
+            <div style="font-size:0.84rem;color:var(--gold-soft);font-style:normal;margin-bottom:6px">Dillon pauses by the candlelit table and sighs softly:</div>
+            “${esc(m.sighLine)}”
+          </div>
+        `;
+      } else {
+        stepCard = `
+          <div class="item-card" style="border-color:rgba(255,190,107,0.36);padding:14px 16px">
+            <strong style="color:#ffcf80;font-family:var(--font-serif);font-size:1.04rem">📖 Dillon’s Imaginary Bookstore Plan</strong>
+            <div style="font-size:0.9rem;color:var(--gold-soft);margin-top:6px">${esc(blueprint.sectionName)}</div>
+            <div style="font-size:0.94rem;line-height:1.6;color:var(--text-main);margin-top:8px">${esc(blueprint.dillonDream)}</div>
+          </div>
+        `;
+      }
+      tabBody = `
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">Moment ${clampedStep + 1} of ${totalSteps}</div>
+        ${stepCard}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px">
+          ${clampedStep > 0 ? `<button class="btn-secondary" data-action="bookstore-shop-step" data-step="${clampedStep - 1}">← Previous</button>` : '<span></span>'}
+          ${clampedStep < totalSteps - 1 ? `<button class="btn-primary" style="font-size:0.86rem;padding:8px 18px" data-action="bookstore-shop-step" data-step="${clampedStep + 1}">Continue →</button>` : `<button class="btn-secondary" data-action="bookstore-shop-step" data-step="0">↺ Back to Greeting</button>`}
+        </div>
+      `;
+    } else if (activeTab === 'lore') {
+      const book = lorePool[loreIdx];
+      tabBody = book
+        ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:0.84rem;color:var(--text-muted)">Edition ${loreIdx + 1} of ${lorePool.length}</span>
+            <span style="font-size:0.84rem;color:var(--gold-soft)">${esc(book.topic)}</span>
+          </div>
+          <div class="item-card" style="padding:14px 16px">
+            <strong style="color:#ffcf80;font-family:var(--font-serif);font-size:1.08rem">${esc(book.title)}</strong>
+            <div style="font-size:0.86rem;color:var(--text-muted);margin:3px 0 8px">${esc(book.author)}</div>
+            <div style="font-size:0.94rem;line-height:1.58;margin-bottom:10px">${esc(book.synopsis)}</div>
+            <div class="quote-block" style="font-size:0.92rem;margin:6px 0">
+              “${esc(book.quote.text)}”
+              <span class="quote-attr">— ${esc(book.quote.author)}</span>
+            </div>
+            <div style="font-size:0.88rem;color:var(--text-muted);font-style:italic;margin-top:8px">
+              Dillon’s margin note: ${esc(book.dillonComment)}
+            </div>
+          </div>
+          ${
+            lorePool.length > 1
+              ? `
+            <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px">
+              <button class="btn-secondary" data-action="bookstore-lore-step" data-idx="${(loreIdx - 1 + lorePool.length) % lorePool.length}">← Previous Book</button>
+              <button class="btn-primary" style="font-size:0.84rem;padding:7px 16px" data-action="bookstore-lore-step" data-idx="${(loreIdx + 1) % lorePool.length}">Next Book →</button>
+            </div>
+          `
+              : ''
+          }
+        `
+        : `<div class="item-card">No editions on the table right now.</div>`;
+    } else {
+      tabBody = `
+        <div class="item-card" style="border-color:rgba(217,67,82,0.45);padding:14px 16px">
+          <strong style="color:#ffcf80;font-family:var(--font-serif);font-size:1.04rem">🍗 Selling Picked-Up Poultry (Vegetarian Policy)</strong>
+          <div style="font-size:0.92rem;line-height:1.58;color:var(--text-main);margin:8px 0 12px">
+            Dillon buys <strong>vegetarian food</strong> and rare books instead of meat. He sells the unfeathered poultry he picks up on the streets for <strong>$14 CAD</strong> each.
+            <div style="margin-top:6px;color:var(--gold)">Carrying: <strong>$${this.store.state.dollars ?? 0}</strong> and <strong>🍗 ${this.store.state.chickenCount}</strong> poultry.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${this.store.state.chickenCount > 0 ? `<button class="btn-primary" style="font-size:0.86rem;padding:8px 16px" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : '<span style="font-size:0.88rem;color:var(--text-muted)">No picked-up poultry in your shroud right now.</span>'}
+            <button class="btn-secondary" style="font-size:0.84rem;padding:8px 14px" data-action="open-poultry-mission">🍗 Take a Midnight Poultry Errand</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="border-color:#ffbe6b;max-width:660px">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">📚 ${esc(bs.name)}</div>
+              <div style="font-size:0.86rem;color:var(--text-muted)">${esc(bs.streetLabel)}: ${esc(charMeta?.tagline ?? bs.specialty)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="tabs-row" style="margin-bottom:12px">
+              <button class="tab-btn ${activeTab === 'books' ? 'active' : ''}" data-action="bookstore-tab" data-tab="books">📚 Front Table</button>
+              <button class="tab-btn ${activeTab === 'shopkeeper' ? 'active' : ''}" data-action="bookstore-tab" data-tab="shopkeeper">🕯️ Shopkeeper</button>
+              <button class="tab-btn ${activeTab === 'lore' ? 'active' : ''}" data-action="bookstore-tab" data-tab="lore">📜 Quotes &amp; Lore</button>
+              <button class="tab-btn ${activeTab === 'errands' ? 'active' : ''}" data-action="bookstore-tab" data-tab="errands">🍗 Sell Poultry</button>
+            </div>
+            ${m.feedback ? `<div class="disbar-msg coalbucket" style="margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
+            ${tabBody}
+            ${this.renderPlaceMicroDetailsSection(bs.id)}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderProduceModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'produce' }>;
+    const ps = PRODUCE_SHOPS.find((p) => p.id === m.produceId) ?? PRODUCE_SHOPS[0];
+    const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
+    const regularProduce = allProduce.filter((p) => !p.isTomato);
+    const owned = new Set(this.store.state.ownedProduceIds);
+    const { shown, totalCount } = this.pickProgressiveStock(regularProduce, ps.id, owned);
+    const econProgress = this.getEconomyProgress();
+    const econTier = getEconomyTier(econProgress);
+    const econTierLabel = getEconomyTierLabel(econProgress);
+    const multiplierTag = `${econTier.multiplier.toFixed(2)}x`;
+    const tomatoSpecial = m.tomatoSpecialId
+      ? allProduce.find((p) => p.id === m.tomatoSpecialId && p.isTomato && !owned.has(p.id)) ?? null
+      : null;
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="border-color:#7be396;max-width:680px">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">🥬 ${esc(ps.name)}</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">${esc(ps.streetLabel)}: Vegetarian Organic Produce</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="quote-block" style="border-left-color:#7be396">
+              “${esc(econTier.dillonReaction)} Still, the greens look honest.”
+              <span class="quote-attr">— Dillon</span>
+            </div>
+            <div class="item-card" style="border-color:${esc(econTier.accentColor)};padding:8px 12px;margin-bottom:8px;background:rgba(20,24,22,0.55)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="color:${esc(econTier.accentColor)};font-size:0.84rem">🏷️ ${esc(econTierLabel)} (${multiplierTag})</strong>
+                <span style="font-size:0.78rem;color:var(--text-muted)">${esc(econTier.description)}</span>
+              </div>
+            </div>
+            ${
+              this.tomatoMiseryActive
+                ? `<div class="item-card" style="border:1.5px solid #e04858;background:rgba(140,18,30,0.28);padding:8px 12px;margin-bottom:8px;color:#ffd0d4;font-size:0.84rem">
+                    <strong>🍅 Tomato Misery Active:</strong> Dillon is still reeling from watery, seedy nightshade acid. Eat any green non-tomato vegetable below to recover.
+                  </div>`
+                : ''
+            }
+            ${m.feedback ? `<div class="disbar-msg coalbucket"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
+            ${renderNightStampCardHtml(this.store.state.ownedBookIds.length + this.store.state.ownedProduceIds.length, true)}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0">
+              <span style="font-size:0.8rem;color:#8ee8a6">Tonight’s Crate (${shown.length}/${totalCount} | Cash: <strong>$${this.store.state.dollars ?? 0}</strong> | Poultry: <strong>🍗 ${this.store.state.chickenCount}</strong>)</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${this.store.state.chickenCount > 0 ? `<button class="btn-secondary" style="font-size:0.74rem" data-action="sell-poultry">💵 Sell 1 Poultry (+$14)</button>` : ''}
+                <button class="btn-secondary" style="font-size:0.74rem" data-action="open-poultry-mission">🍗 Midnight Poultry Errand</button>
+              </div>
+            </div>
+            <div class="item-grid" style="margin-top:6px">
+              ${shown
+                .map((p) => {
+                  const isOwned = owned.has(p.id);
+                  const price = getDynamicProducePrice(p.priceTag, p.chickenPrice, econProgress);
+                  return `
+                  <div class="item-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                      <strong style="color:#8ee8a6;font-family:var(--font-serif)">${esc(p.name)}</strong>
+                      <span class="hud-pill" style="border-color:${esc(econTier.accentColor)};color:${esc(econTier.accentColor)}">${esc(price.dollarDisplay)}</span>
+                    </div>
+                    <div style="font-size:0.77rem;color:var(--text-muted);margin:5px 0">${esc(p.description)}</div>
+                    <button class="btn-secondary" style="width:100%;margin-top:4px" data-action="buy-produce" data-produce="${esc(p.id)}" ${isOwned ? 'disabled' : ''}>
+                      ${isOwned ? '✓ Bought (Still Outraged)' : `Grumble &amp; Buy (${esc(price.dollarDisplay)} / 🍗 ${price.chickenCost})`}
+                    </button>
+                  </div>
+                `;
+                })
+                .join('')}
+            </div>
+            ${
+              tomatoSpecial
+                ? (() => {
+                    const tPrice = getDynamicProducePrice(tomatoSpecial.priceTag, tomatoSpecial.chickenPrice, econProgress);
+                    return `
+                  <div class="item-card tomato-special-card" style="margin-top:12px;border:2px solid #d93848;background:linear-gradient(135deg, rgba(128,16,28,0.42), rgba(34,6,12,0.72));box-shadow:0 0 18px rgba(217,56,72,0.28);padding:12px 14px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                      <span style="font-size:0.76rem;letter-spacing:0.06em;font-weight:700;color:#ff808e">🔴 RED-LEVEL TOMATO SPECIAL</span>
+                      <span class="hud-pill" style="border-color:#ff5468;color:#ffb4bc">${esc(tPrice.dollarDisplay)}</span>
+                    </div>
+                    <strong style="color:#ffd2d6;font-family:var(--font-serif);font-size:1.02rem">${esc(tomatoSpecial.name)}</strong>
+                    <div style="font-size:0.8rem;color:#f0c2c8;margin:6px 0">${esc(tomatoSpecial.description)}</div>
+                    <div style="font-size:0.76rem;color:#ff9ba6;margin-bottom:8px;font-style:italic">Rare counter temptation. Dillon genuinely despises watery, seedy tomatoes.</div>
+                    <button class="btn-secondary" style="width:100%;border-color:#e04858;background:rgba(165,24,38,0.34);color:#ffd8dc" data-action="buy-produce" data-produce="${esc(tomatoSpecial.id)}">
+                      🍅 Risk Buying Red-Level Tomato (${esc(tPrice.dollarDisplay)} / 🍗 ${tPrice.chickenCost})
+                    </button>
+                  </div>
+                `;
+                  })()
+                : ''
+            }
+            ${this.renderPlaceMicroDetailsSection(ps.id)}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderSignpostModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'signpost' }>;
+    const jokes = getJokesForSignpost(m.streetLabel);
+    const idx = jokes.length > 0 ? m.jokeIdx % jokes.length : 0;
+    const joke = jokes[idx];
+    if (!joke) return '';
+
+    const plaqueBeats = splitIntoCalmBeats(joke.occultRetelling, 165);
+    const beatIdx = Math.max(0, Math.min(plaqueBeats.length - 1, m.beatStep ?? 0));
+
+    let bodyHtml = '';
+    if (m.step === 0) {
+      // Step 1: ONLY the brass plaque (calm 1–2 short sentences per beat; NEVER Dillon's reaction yet!)
+      bodyHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+          <div class="rpg-speaker-name"><span>${esc(joke.headline)}</span><span>${esc(joke.year)}${plaqueBeats.length > 1 ? ` · ${beatIdx + 1}/${plaqueBeats.length}` : ''}</span></div>
+          <div class="rpg-dialog-line">${esc(plaqueBeats[beatIdx])}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <button class="btn-secondary" data-action="close-modal">Walk On</button>
+          <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="signpost-step">Continue →</button>
+        </div>
+      `;
+    } else {
+      // Step 2: ONLY Dillon's reaction + optional collapsible Hermetic Footnote + Nearby Exploration Rumor!
+      const px = this.store.state.playerX;
+      const pz = this.store.state.playerZ;
+      const dirName = (dx: number, dz: number): string => {
+        const ns = dz < -10 ? 'north' : dz > 10 ? 'south' : '';
+        const ew = dx > 10 ? 'east' : dx < -10 ? 'west' : '';
+        return `${ns}${ew}` || 'nearby';
+      };
+      const allHouses = [...BUILDINGS, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES];
+      let nearestUnchartedHouse: { name: string; d: number; dir: string } | null = null;
+      for (const h of allHouses) {
+        if (this.store.isPositionExplored(h.x, h.z)) continue;
+        const d = Math.hypot(h.x - px, h.z - pz);
+        if (!nearestUnchartedHouse || d < nearestUnchartedHouse.d) {
+          nearestUnchartedHouse = { name: h.name, d: Math.round(d), dir: dirName(h.x - px, h.z - pz) };
+        }
+      }
+      const readChalk = new Set(this.store.state.readMarginaliaIds ?? []);
+      let nearestUnreadChalk: { d: number; dir: string } | null = null;
+      for (const am of ALLEY_MARGINALIA) {
+        if (readChalk.has(am.id)) continue;
+        const d = Math.hypot(am.x - px, am.z - pz);
+        if (!nearestUnreadChalk || d < nearestUnreadChalk.d) {
+          nearestUnreadChalk = { d: Math.round(d), dir: dirName(am.x - px, am.z - pz) };
+        }
+      }
+      const rumorParts: string[] = [];
+      if (nearestUnchartedHouse) {
+        rumorParts.push(`An uncharted threshold (${nearestUnchartedHouse.name}) lies roughly ${nearestUnchartedHouse.d}m ${nearestUnchartedHouse.dir}.`);
+      }
+      if (nearestUnreadChalk) {
+        rumorParts.push(`Fresh alley chalk waits about ${nearestUnreadChalk.d}m ${nearestUnreadChalk.dir}.`);
+      }
+
+      bodyHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:#c9a35d;padding:14px 18px">
+          <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+          <div class="rpg-dialog-line quiet" style="font-size:1.06rem">“${esc(joke.dillonComment)}”</div>
+        </div>
+        ${
+          rumorParts.length > 0
+            ? `<div style="margin:8px 0 12px;padding:9px 13px;border-left:3px solid rgba(138,216,255,0.65);border-radius:6px;background:rgba(20,34,54,0.35);font-size:0.9rem;color:#dceeff;line-height:1.48">
+                 <strong style="color:#9ad8ff">🧭 Street Rumor:</strong> ${esc(rumorParts.join(' '))}
+               </div>`
+            : ''
+        }
+        <details class="lore-disclosure" style="margin-bottom:14px">
+          <summary>📜 Hermetic Footnote</summary>
+          <div style="font-size:0.9rem;line-height:1.55;margin-top:6px;color:#f5e4c2">${esc(joke.crowleyReference)}</div>
+        </details>
+        <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap">
+          <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="close-modal">Walk On</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:600px;border-color:var(--gold)">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">🪧 ${esc(m.streetLabel)}</div>
+              <div style="font-size:0.86rem;color:var(--text-muted)">Toronno Historical Brass Plaque | ${esc(joke.year)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${bodyHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderPoultryMissionModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'poultry_mission' }>;
+    const allMissions = [...POULTRY_SIDE_MISSIONS, ...EXTRA_POULTRY_MISSIONS];
+    const mission = allMissions[m.missionIdx % allMissions.length];
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:560px;border-color:#d94352">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">🍗 ${esc(mission.title)}</div>
+              <div style="font-size:0.76rem;color:var(--text-muted)">${esc(mission.neighborhood)} | ${esc(mission.client)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <p style="font-size:0.9rem;line-height:1.58;margin-top:0">${esc(mission.prompt)}</p>
+            ${
+              m.resultText
+                ? `
+              <div class="disbar-msg coalbucket" style="margin:12px 0"><div class="disbar-text">${esc(m.resultText)}</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn-primary" style="font-size:0.84rem;padding:7px 16px" data-action="poultry-mission-return">Return to Shop (🍗 ${this.store.state.chickenCount})</button>
+                <button class="btn-secondary" data-action="open-poultry-mission">Another Midnight Errand</button>
+              </div>
+            `
+                : `
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+                ${mission.choices
+                  .map(
+                    (ch, idx) =>
+                      `<button class="riddle-choice" data-action="do-poultry-mission" data-mid="${esc(mission.id)}" data-idx="${idx}">${esc(ch.label)}</button>`
+                  )
+                  .join('')}
+              </div>
+            `
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderSecretEntityModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'secret_entity' }>;
+    const entity = getSecretWorldEntityById(m.entityId);
+    if (!entity) return '';
+    const accent = `#${entity.accentHex.toString(16).padStart(6, '0')}`;
+    const alreadyMet = (this.store.state.metSecretEntityIds ?? []).includes(entity.id);
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:${accent}">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title" style="color:${accent}">✦ ${esc(entity.name)}</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">${esc(entity.subtitle)} | ${esc(entity.locationLabel)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${
+              m.step === 0
+                ? `
+              <div class="rpg-dialog-card" style="border-left-color:${accent}">
+                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(entity.name)}</span><span>1 / 2</span></div>
+                <div class="rpg-dialog-line">“${esc(entity.greeting)}”</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                <button class="btn-primary" data-action="secret-entity-next">Listen Closer →</button>
+                <button class="btn-secondary" data-action="close-modal">Step Back</button>
+              </div>
+            `
+                : `
+              <div class="rpg-dialog-card" style="border-left-color:${accent}">
+                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(entity.name)}</span><span>2 / 2</span></div>
+                <div class="rpg-dialog-line">“${esc(entity.monologue)}”</div>
+              </div>
+              <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+                <div class="rpg-speaker-name"><span>Dillon</span></div>
+                <div class="rpg-dialog-line quiet">“${esc(entity.dillonReaction)}”</div>
+              </div>
+              ${m.feedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:${accent}">${esc(m.feedback)}</div>` : ''}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                ${
+                  alreadyMet
+                    ? `<span class="hud-pill" style="border-color:#7be396;color:#a8f5be">✓ Encounter Logged — Return to Quest Giver</span>`
+                    : `<button class="btn-primary" style="border-color:${accent}" data-action="secret-entity-offer" data-entity="${esc(entity.id)}">✦ ${esc(entity.offerButtonLabel)}</button>`
+                }
+                <button class="btn-secondary" data-action="close-modal">Walk On</button>
+              </div>
+            `
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderWandererModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'wanderer' }>;
+    const w = EXTRA_WANDERERS.find((x) => x.id === m.wandererId);
+    if (!w) return '';
+    // After the Hard Ending (daytime modern Toronno), ALL wanderers switch to menial everyday talk!
+    if (this.store.state.phase === 'modern_toronto') {
+      return this.renderDaytimeMundaneDialog(
+        w.id,
+        w.name,
+        m.daytimeCycle ?? 0,
+        m.daytimeTopicIdx ?? null,
+        true
+      );
+    }
+    const accent = `#${w.accentHex.toString(16).padStart(6, '0')}`;
+    const secretQuest = getSecretQuestByGiverNpcId(w.id);
+    const secretStatus = secretQuest ? this.store.getSecretQuestStatus(secretQuest.id) : null;
+    const whisper = getOccasionalCrowleyWhisper(w.id, this.crowleyWhisperEncounters);
+    const discLabel =
+      w.discipline === 'hypnotist'
+        ? 'Nocturnal Hypnotist & Magnetist'
+        : w.discipline === 'psychologist'
+          ? 'Street-Corner Psychologist'
+          : 'Wandering Philosopher';
+    const dStep = m.dialogStep ?? 0;
+
+    let bodyHtml = '';
+    if (m.whisperStep === 1 && whisper) {
+      bodyHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+          <div class="rpg-speaker-name"><span>Dillon</span></div>
+          <div class="rpg-dialog-line">“${esc(whisper.dillonProbeLine)}”</div>
+        </div>
+        <div class="rpg-dialog-card" style="border-left-color:${accent}">
+          <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)} (hurriedly changing the subject)</span></div>
+          <div class="rpg-dialog-line">“${esc(whisper.npcBrushOff)}”</div>
+        </div>
+        <div class="rpg-dialog-card" style="border-left-color:#8a7f9e">
+          <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (quietly)</span></div>
+          <div class="rpg-dialog-line quiet">${esc(whisper.dillonAfterthought)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn-secondary" data-action="wanderer-whisper-clear">← Back</button>
+          <button class="btn-secondary" data-action="close-modal">Leave</button>
+        </div>
+      `;
+    } else if (m.stage === 'secret' && secretQuest) {
+      const readyCheck = this.store.checkSecretQuestReady(secretQuest.id);
+      const book = secretQuest.rewardBook;
+      if (secretStatus === 'not_started') {
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:${esc(secretQuest.accentColor)}">
+            <div class="rpg-speaker-name" style="color:${esc(secretQuest.accentColor)}"><span>✦ Secret Quest: ${esc(secretQuest.title)}</span><span>Step 1 / 3</span></div>
+            <div class="rpg-dialog-line">“${esc(secretQuest.introPitch)}”</div>
+          </div>
+          <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+            <div class="rpg-speaker-name"><span>Dillon</span></div>
+            <div class="rpg-dialog-line quiet">“${esc(secretQuest.dillonAcceptLine)}”</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn-primary" style="border-color:${esc(secretQuest.accentColor)}" data-action="secret-accept" data-secret="${esc(secretQuest.id)}">✦ Start Secret Quest: ${esc(secretQuest.shortTitle)}</button>
+            <button class="btn-secondary" data-action="wanderer-stage" data-stage="greeting">← Back</button>
+          </div>
+        `;
+      } else if (secretStatus === 'active') {
+        const needsOath = Boolean(secretQuest.errand.requiresOathChoice && !m.oathPassed);
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:${esc(secretQuest.accentColor)}">
+            <div class="rpg-speaker-name" style="color:${esc(secretQuest.accentColor)}"><span>✦ Secret Quest: ${esc(secretQuest.title)}</span><span>Step ${this.store.getActiveSecretQuestStep(secretQuest.id)} / 3</span></div>
+            <div class="rpg-dialog-line">“${esc(secretQuest.inProgressReminder)}”</div>
+          </div>
+          ${m.oathFeedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:${esc(secretQuest.accentColor)}">${esc(m.oathFeedback)}</div>` : ''}
+          ${m.secretFeedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:#ff9e9e">${esc(m.secretFeedback)}</div>` : ''}
+          ${
+            needsOath && secretQuest.oathChoices
+              ? `
+            <div style="margin-top:10px;font-size:0.9rem;color:#ffe6b5;font-weight:600">${esc(secretQuest.oathPrompt ?? 'Give your solemn word:')}</div>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+              ${secretQuest.oathChoices
+                .map(
+                  (ch, idx) =>
+                    `<button class="riddle-choice" style="margin-top:0;border-color:${esc(secretQuest.accentColor)}88" data-action="secret-oath-choice" data-secret="${esc(secretQuest.id)}" data-oidx="${idx}">${esc(ch.label)}</button>`
+                )
+                .join('')}
+            </div>
+          `
+              : `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button class="btn-primary" style="border-color:${esc(secretQuest.accentColor)}" data-action="secret-complete" data-secret="${esc(secretQuest.id)}">✦ ${esc(secretQuest.completionButtonLabel)}</button>
+              ${
+                secretQuest.worldEntity && !(this.store.state.metSecretEntityIds ?? []).includes(secretQuest.worldEntity.id)
+                  ? `<button class="btn-secondary" data-action="walk-secret-active" data-secret="${esc(secretQuest.id)}">🧭 Walk to ${esc(secretQuest.worldEntity.name)}</button>`
+                  : ''
+              }
+              <button class="btn-secondary" data-action="wanderer-stage" data-stage="greeting">← Back</button>
+            </div>
+            ${!readyCheck.ready && readyCheck.missingReason ? `<div style="margin-top:8px;font-size:0.84rem;color:#ffd08a">▸ Needed: ${esc(readyCheck.missingReason)}</div>` : ''}
+          `
+          }
+        `;
+      } else {
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:${esc(secretQuest.accentColor)}">
+            <div class="rpg-speaker-name" style="color:${esc(secretQuest.accentColor)}"><span>✓ Secret Quest Complete: ${esc(secretQuest.title)}</span></div>
+            <div class="rpg-dialog-line">“${esc(secretQuest.completionRevelation)}”</div>
+          </div>
+          <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+            <div class="rpg-speaker-name"><span>📖 Reward Book: ${esc(book.title)}</span></div>
+            <div class="rpg-dialog-line quiet" style="margin-bottom:8px">Dillon: “${esc(secretQuest.dillonCompletionLine)}”</div>
+            ${book.crowleyQuotes
+              .map(
+                (cq) =>
+                  `<div class="quote-block" style="font-size:0.88rem;margin:6px 0">“${esc(cq.text)}”<span class="quote-attr">${esc(cq.author)}, <em>${esc(cq.source)}</em></span></div>`
+              )
+              .join('')}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn-secondary" data-action="wanderer-stage" data-stage="greeting">← Back</button>
+            <button class="btn-secondary" data-action="close-modal">Walk On</button>
+          </div>
+        `;
+      }
+    } else if (m.stage === 'greeting') {
+      const greetingBeats = splitIntoCalmBeats(w.greeting, 160);
+      const beatIdx = Math.max(0, Math.min(greetingBeats.length - 1, m.beatStep ?? 0));
+      const hasMore = beatIdx < greetingBeats.length - 1;
+      bodyHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:${accent}">
+          <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)}</span>${greetingBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${greetingBeats.length}</span>` : ''}</div>
+          <div class="rpg-dialog-line">“${esc(greetingBeats[beatIdx])}”</div>
+          ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(w.greeting)}”</span>` : ''}
+        </div>
+        ${
+          !hasMore && whisper
+            ? `<div style="margin:10px 0 8px;padding:12px 16px;border-left:3px solid rgba(232,189,104,0.75);border-radius:6px;background:rgba(232,189,104,0.11);font-family:var(--font-serif);font-size:1.15rem;line-height:1.62;color:#fff2d6">
+                 <strong style="color:#ffd882;font-style:normal">${esc(w.name)} mutters under their breath:</strong> “${esc(whisper.hesitantSlip)}”
+               </div>`
+            : ''
+        }
+        ${
+          hasMore
+            ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="btn-secondary" data-action="close-modal">Leave</button>
+            <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="wanderer-beat-next">Continue →</button>
+          </div>
+        `
+            : `
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${
+              secretQuest
+                ? `<button class="btn-primary secret-quest-option-btn" style="font-size:0.9rem;padding:9px 16px;border-color:${esc(secretQuest.accentColor)};background:linear-gradient(135deg,${esc(secretQuest.accentColor)}55,${esc(secretQuest.accentColor)}22);color:#fff8e6" data-action="wanderer-stage" data-stage="secret">
+                     ✦ ${secretStatus === 'completed' ? `Revisit ${esc(secretQuest.shortTitle)} Book` : secretStatus === 'active' ? `Secret Quest: ${esc(secretQuest.shortTitle)}` : esc(secretQuest.dialogButtonLabel)}
+                   </button>`
+                : ''
+            }
+            <button class="btn-primary" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
+            <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="wanderer-stage" data-stage="theory" data-mode="theory">🗣️ Ask about their theory</button>
+            <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge them with Crowley</button>
+            ${whisper ? `<button class="btn-secondary" style="font-size:0.85rem;padding:9px 14px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="wanderer-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>` : ''}
+            <button class="btn-secondary" data-action="close-modal">Leave</button>
+          </div>
+        `
+        }
+      `;
+    } else if (m.stage === 'theory') {
+      const hintStep = Math.max(0, Math.min(2, m.hintStep ?? 0));
+      const activeText =
+        hintStep === 0 ? w.questNudge : hintStep === 1 ? w.ramblingTheory : w.quote;
+      const beats = splitIntoCalmBeats(activeText, hintStep === 2 ? 175 : 160);
+      const beatIdx = Math.max(0, Math.min(beats.length - 1, m.beatStep ?? 0));
+      const hasMoreBeats = beatIdx < beats.length - 1;
+      const beatBadge =
+        beats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${beats.length}</span>` : '';
+
+      let activeCardHtml = '';
+      if (hintStep === 0) {
+        activeCardHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+            <div class="rpg-speaker-name"><span>✦ Arcana Hint: ${esc(w.relatedArcanaName)}</span>${beatBadge}</div>
+            <div class="rpg-dialog-line">${esc(beats[beatIdx])}</div>
+          </div>
+        `;
+      } else if (hintStep === 1) {
+        activeCardHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:${accent}">
+            <div class="rpg-speaker-name" style="color:${accent}"><span>🗣️ ${esc(w.name)}’s Theory</span>${beatBadge}</div>
+            <div class="rpg-dialog-line">“${esc(beats[beatIdx])}”</div>
+          </div>
+        `;
+      } else {
+        activeCardHtml = `
+          <div class="quote-block" style="margin:0 0 12px;font-size:0.98rem">
+            “${esc(beats[beatIdx])}”
+            ${!hasMoreBeats ? `<span class="quote-attr">— ${esc(w.quoteAuthor)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      const controlsHtml = hasMoreBeats
+        ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn-secondary" data-action="wanderer-stage" data-stage="greeting">← Back</button>
+            <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="wanderer-beat-next">Continue →</button>
+          </div>
+        `
+        : `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            ${
+              hintStep === 0
+                ? `<button class="btn-primary" style="font-size:0.88rem;padding:8px 16px" data-action="track-card" data-card="${esc(w.relatedArcanaId)}">🧭 Track ${esc(w.relatedArcanaName)}</button>
+                   <button class="btn-secondary" style="font-size:0.88rem;padding:8px 16px" data-action="wanderer-hint-next">🗣️ Ask about their theory →</button>`
+                : hintStep === 1
+                  ? `<button class="btn-primary" style="font-size:0.88rem;padding:8px 16px" data-action="wanderer-hint-next">📜 Hear their maxim →</button>
+                     <button class="btn-secondary" style="font-size:0.88rem;padding:8px 16px" data-action="wanderer-hint-reset">🧭 Ask for Arcana hint</button>`
+                  : `<button class="btn-primary" style="font-size:0.88rem;padding:8px 16px" data-action="track-card" data-card="${esc(w.relatedArcanaId)}">🧭 Track ${esc(w.relatedArcanaName)}</button>
+                     <button class="btn-secondary" style="font-size:0.84rem" data-action="wanderer-hint-reset">↺ Back to Hint</button>`
+            }
+            <button class="btn-secondary" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge with Crowley</button>
+            <button class="btn-secondary" data-action="close-modal">Leave</button>
+          </div>
+        `;
+
+      bodyHtml = `
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px">Step ${hintStep + 1} of 3</div>
+        ${activeCardHtml}
+        ${controlsHtml}
+      `;
+    } else {
+      const speakerLine = dStep === 0 ? w.dillonAttempt : dStep === 1 ? w.interruption : w.dillonSigh;
+      const beats = splitIntoCalmBeats(speakerLine, 175);
+      const beatIdx = Math.max(0, Math.min(beats.length - 1, m.beatStep ?? 0));
+      const hasMoreSubBeats = beatIdx < beats.length - 1;
+      const subBadge = beats.length > 1 ? ` · ${beatIdx + 1}/${beats.length}` : '';
+
+      if (dStep === 0) {
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
+            <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.78rem;opacity:0.75">1 / 3${subBadge}</span></div>
+            <div class="rpg-dialog-line">“${esc(beats[beatIdx])}”</div>
+            ${beats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">${esc(w.dillonAttempt)}</span>` : ''}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="btn-secondary" data-action="wanderer-stage" data-stage="theory" data-mode="hint">← Back</button>
+            <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="wanderer-dialog-next">Continue →</button>
+          </div>
+        `;
+      } else if (dStep === 1) {
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:${accent}">
+            <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)} (Interrupting)</span><span style="font-size:0.78rem;opacity:0.75">2 / 3${subBadge}</span></div>
+            <div class="rpg-dialog-line">“${esc(beats[beatIdx])}”</div>
+            ${beats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">${esc(w.interruption)}</span>` : ''}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="btn-secondary" data-action="wanderer-stage" data-stage="theory" data-mode="hint">← Back</button>
+            <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="wanderer-dialog-next">Continue →</button>
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:#c9a35d">
+            <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (quietly)</span><span style="font-size:0.78rem;opacity:0.75">3 / 3${subBadge}</span></div>
+            <div class="rpg-dialog-line quiet">${esc(beats[beatIdx])}</div>
+            ${beats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">${esc(w.dillonSigh)}</span>` : ''}
+          </div>
+          ${
+            hasMoreSubBeats
+              ? `
+            <div style="display:flex;justify-content:flex-end">
+              <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="wanderer-dialog-next">Continue →</button>
+            </div>
+          `
+              : `
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-secondary" data-action="wanderer-stage" data-stage="theory" data-mode="hint">← Back to Hint (${esc(w.relatedArcanaName)})</button>
+              <button class="btn-secondary" data-action="track-card" data-card="${esc(w.relatedArcanaId)}">🧭 Track ${esc(w.relatedArcanaName)}</button>
+              <button class="btn-primary" style="font-size:0.88rem;padding:8px 16px" data-action="close-modal">Walk Away</button>
+            </div>
+          `
+          }
+        `;
+      }
+    }
+
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:${accent}">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title" style="color:${accent}">${esc(w.name)}</div>
+              <div style="font-size:0.86rem;color:var(--text-muted)">${esc(w.title)} | ${discLabel}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${bodyHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderImmaculateLadyModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'immaculate_lady' }>;
+    const dev = IMMACULATE_LADY_DEVOTIONS[m.devotionIdx % IMMACULATE_LADY_DEVOTIONS.length];
+    const lit = this.store.state.candlesLitForImmaculateLady ?? 0;
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:600px;border-color:rgba(242,167,184,0.65);background:linear-gradient(180deg,#1a111c 0%,#120b15 100%)">
+          <div class="modal-header" style="border-bottom-color:rgba(242,167,184,0.22)">
+            <div>
+              <div class="modal-title" style="color:#ffd4df">🌹 ${esc(IMMACULATE_LADY_BENCH_POS.label)}</div>
+              <div style="font-size:0.78rem;color:#d6b0bc">${esc(IMMACULATE_LADY_BENCH_POS.districtHint)} | 🕯️ ${lit} steady candle${lit === 1 ? '' : 's'} lit</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div style="padding:14px 16px;border-left:3px solid #f2a7b8;background:rgba(242,167,184,0.07);border-radius:4px;margin-bottom:14px">
+              <div style="font-family:var(--font-serif);font-size:1.05rem;color:#fff0f4;margin-bottom:6px">${esc(dev.title)}</div>
+              <div style="font-size:0.94rem;line-height:1.68;color:#f5e4ea">${esc(dev.reflection)}</div>
+            </div>
+            <div style="padding:10px 14px;border:1px solid rgba(255,204,138,0.28);border-radius:6px;background:rgba(255,204,138,0.06);margin-bottom:14px">
+              <div style="font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:#ffd28a">Quiet Vow</div>
+              <div style="font-family:var(--font-serif);font-style:italic;font-size:0.94rem;color:#fff4e0;margin-top:4px">“${esc(dev.candleVow)}”</div>
+            </div>
+            ${
+              m.justLitCandle
+                ? `<div style="font-size:0.84rem;color:#ffd4df;margin-bottom:12px">🕯️ A warm beeswax flame catches beside the rose glass lantern, casting just steady, honest light for the immaculate Lady.</div>`
+                : ''
+            }
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-primary" style="font-size:0.84rem;padding:8px 16px;background:linear-gradient(135deg,#c95f7a,#8f364d)" data-action="light-immaculate-lady-candle">🕯️ Light a Candle for the Immaculate Lady</button>
+              <button class="btn-secondary" data-action="immaculate-lady-next">🌹 Sit a Little Longer</button>
+              <button class="btn-secondary" data-action="close-modal">Rise Quietly</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderSavesModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'saves' }>;
+    const slots = this.store.listSaveSlots();
+    const canSave = !m.fromTitle && this.store.state.phase !== 'title';
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:660px">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">💾 Savegames — Multiple Slots &amp; Local File</div>
+              <div style="font-size:0.76rem;color:var(--text-muted)">Save across 6 browser slots or export/import a local .json savegame file</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${
+              m.feedback
+                ? `<div class="disbar-msg" style="border-left-color:var(--gold);margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>`
+                : ''
+            }
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:8px;margin-bottom:14px">
+              ${slots
+                .map(({ slotId, record }, idx) => {
+                  const slotNum = idx + 1;
+                  const savedDate = record ? new Date(record.savedAt).toLocaleString() : 'Empty Slot';
+                  return `
+                    <div style="padding:10px 12px;border:1px solid ${record ? 'rgba(232,189,104,0.38)' : 'rgba(255,255,255,0.12)'};border-radius:6px;background:rgba(255,255,255,0.03)">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                        <strong style="font-size:0.84rem;color:${record ? 'var(--gold)' : 'var(--text-muted)'}">Slot ${slotNum}${record ? ` (${record.totalCards}/78)` : ''}</strong>
+                        <span style="font-size:0.68rem;color:var(--text-muted)">${esc(savedDate)}</span>
+                      </div>
+                      <div style="font-size:0.75rem;color:${record ? '#f0e4d2' : 'var(--text-muted)'};margin:4px 0 8px">
+                        ${record ? `${esc(record.districtName)} (${record.majorCount}/22 Major)` : 'No saved journey yet.'}
+                      </div>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap">
+                        ${canSave ? `<button class="btn-primary" style="font-size:0.72rem;padding:4px 10px" data-action="save-slot" data-slot="${slotId}">${record ? 'Overwrite' : 'Save Here'}</button>` : ''}
+                        ${record ? `<button class="btn-secondary" style="font-size:0.72rem;padding:4px 10px" data-action="load-slot" data-slot="${slotId}">Load</button>` : ''}
+                        ${record ? `<button class="btn-secondary" style="font-size:0.72rem;padding:4px 8px;opacity:0.8" data-action="delete-slot" data-slot="${slotId}">Delete</button>` : ''}
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            <div style="padding:12px;border:1px solid rgba(232,189,104,0.28);border-radius:6px;background:rgba(232,189,104,0.06)">
+              <div style="font-size:0.82rem;color:var(--gold);margin-bottom:8px">📁 Local File Backup (JSON Savegame)</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                ${
+                  canSave
+                    ? `<button class="btn-primary" style="font-size:0.78rem;padding:6px 14px" data-action="export-save-file">⬇️ Save to Local File (.json)</button>`
+                    : ''
+                }
+                <label style="font-size:0.76rem;color:var(--text-muted);display:flex;align-items:center;gap:6px">
+                  <span>⬆️ Upload Save (.json):</span>
+                  <input type="file" id="import-save-file" accept=".json,application/json" style="font-size:0.74rem;color:var(--text-muted);max-width:220px" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderThelemaModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'thelema' }>;
+    const sim = this.getThelemaSim();
+    const lines = sim.getFeedLines();
+    const spot = this.scene.getActiveThelemaSpot?.();
+    const spotLabel = spot?.name ?? 'Toronno Street Corner';
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="border-color:#f5c542;max-width:660px">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">🍺 Toronno Thelema Gathering</div>
+              <div style="font-size:0.78rem;color:var(--text-muted)">${esc(spotLabel)} | Darron, Dirron, Duroon, Dollon, Dellon, Dorron, Derron, and Dyrron</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="thelema-live-feed" style="display:flex;flex-direction:column;gap:8px;max-height:330px;overflow-y:auto;padding-right:4px">
+              ${lines
+                .map(
+                  (line) => `
+                <div class="disbar-msg" style="margin:0;border-left-color:${esc(line.accentHex)};background:${line.isDillon ? 'rgba(232,189,104,0.12)' : 'rgba(255,255,255,0.03)'}">
+                  <div class="disbar-author">
+                    <span style="color:${esc(line.accentHex)}"><strong>${esc(line.speaker)}</strong></span>
+                  </div>
+                  <div class="disbar-text" style="font-size:0.9rem;line-height:1.5">${esc(line.text)}</div>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+            ${m.beerMsg ? `<div class="disbar-msg coalbucket" style="margin-top:10px"><div class="disbar-text">${esc(m.beerMsg)}</div></div>` : ''}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn-primary" style="font-size:0.84rem;padding:8px 14px" data-action="thelema-step-live">👂 Listen a moment longer</button>
+              <button class="btn-secondary" data-action="thelema-dillon-say">🗣️ Say something about Crowley</button>
+              <button class="btn-secondary" data-action="thelema-beer">🍺 Have a beer (${this.store.state.thelemaBeersDrunk})</button>
+              <button class="btn-secondary" data-action="close-modal">Walk Away</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderMapModal(): string {
+    const s = this.store.state;
+    const mapPad = 8;
+    const mapMinX = WORLD_BOUNDS.minX - mapPad;
+    const mapSpanX = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX + mapPad * 2;
+    const mapMinZ = WORLD_BOUNDS.minZ - mapPad;
+    const mapSpanZ = WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ + mapPad * 2;
+    const toMapX = (x: number) => ((x - mapMinX) / mapSpanX) * 520;
+    const toMapY = (z: number) => ((z - mapMinZ) / mapSpanZ) * 460;
+    const lakeLineY = toMapY(WORLD_BOUNDS.lakeStartZ);
+    const osmTiles = getTorontoOsmTiles(520, 460);
+    const thelemaSpot = this.scene.getActiveThelemaSpot();
+    const isExplored = (x: number, z: number): boolean => this.store.isPositionExplored(x, z);
+    const fogRevealed = Boolean(s.mapFogRevealed);
+    const exploredPct = this.store.getExploredPercent();
+    const exploredCells = s.exploredCells ?? [];
+    const allEnterableHouses = [...BUILDINGS, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES];
+    const discoveredHouses = allEnterableHouses.filter((b) => isExplored(b.x, b.z));
+    const discoveredBookstores = [...BOOKSTORES, ...EXTRA_BOOKSTORES].filter((bs) => isExplored(bs.x, bs.z));
+    const discoveredProduce = PRODUCE_SHOPS.filter((ps) => isExplored(ps.x, ps.z));
+    const discoveredWanderers = EXTRA_WANDERERS.filter((w) => isExplored(w.pos.x, w.pos.z));
+
+    const discoveredWardsCount = (s.discoveredDistrictIds ?? []).length;
+    const isTreeVisibleOnMap = Boolean(s.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22);
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">🗺️ Toronno Cartography</div>
+              <div style="font-size:0.86rem;color:var(--text-muted)">
+                Fog of Unknowing: <strong style="color:var(--gold)">${exploredPct}% charted</strong>
+                · Wards <strong>${discoveredWardsCount}/${DISTRICTS.length}</strong>
+                · Houses <strong>${discoveredHouses.length}/${allEnterableHouses.length}</strong>
+                · Chalk <strong>${(s.readMarginaliaIds ?? []).length}/${ALLEY_MARGINALIA.length}</strong>
+                · Payphones <strong>${(s.answeredPayphoneIds ?? []).length}/${PAYPHONE_SPOTS.length}</strong>
+                · Cats <strong>${(s.spottedCats ?? []).length}</strong>
+              </div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="toronno-map-wrap">
+              <svg viewBox="0 0 520 460" style="width:100%;background:#0a060c;border:1px solid var(--border-gold);border-radius:6px">
+                <defs>
+                  <filter id="fog-blur" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="8" />
+                  </filter>
+                  <mask id="fog-of-unknowing-mask">
+                    <rect x="0" y="0" width="520" height="460" fill="white" />
+                    ${exploredCells
+                      .map((cell) => {
+                        const sep = cell.indexOf(',');
+                        if (sep < 0) return '';
+                        const wx = Number(cell.slice(0, sep)) * 32 + 16;
+                        const wz = Number(cell.slice(sep + 1)) * 32 + 16;
+                        return `<circle cx="${toMapX(wx).toFixed(1)}" cy="${toMapY(wz).toFixed(1)}" r="34" fill="black" filter="url(#fog-blur)" />`;
+                      })
+                      .join('')}
+                    <circle cx="${toMapX(s.playerX).toFixed(1)}" cy="${toMapY(s.playerZ).toFixed(1)}" r="36" fill="black" filter="url(#fog-blur)" />
+                  </mask>
+                </defs>
+                <!-- Nocturnal Cartography Tile Layer -->
+                <g opacity="0.52">
+                  ${osmTiles
+                    .map(
+                      (t) =>
+                        `<image href="${esc(t.url)}" x="${t.svgX.toFixed(1)}" y="${t.svgY.toFixed(1)}" width="${t.svgW.toFixed(1)}" height="${t.svgH.toFixed(1)}" preserveAspectRatio="none" />`
+                    )
+                    .join('')}
+                </g>
+
+                <!-- Lake Aleister Southern Shoreline -->
+                <rect x="0" y="${lakeLineY.toFixed(1)}" width="520" height="${Math.max(0, 460 - lakeLineY).toFixed(1)}" fill="rgba(18,36,68,0.62)" />
+                <line x1="0" y1="${lakeLineY.toFixed(1)}" x2="520" y2="${lakeLineY.toFixed(1)}" stroke="#3f6e9c" stroke-width="1.5" opacity="0.85" />
+
+                <!-- Expanded Toronno Street Grid -->
+                ${STREETS.map((st) =>
+                  st.axis === 'ew'
+                    ? `<line x1="${toMapX(st.start).toFixed(1)}" y1="${toMapY(st.coord).toFixed(1)}" x2="${toMapX(st.end).toFixed(1)}" y2="${toMapY(st.coord).toFixed(1)}" stroke="#7a1b2d" stroke-width="1.4" opacity="0.72" />`
+                    : `<line x1="${toMapX(st.coord).toFixed(1)}" y1="${toMapY(st.start).toFixed(1)}" x2="${toMapX(st.coord).toFixed(1)}" y2="${toMapY(st.end).toFixed(1)}" stroke="#7a1b2d" stroke-width="1.4" opacity="0.72" />`
+                ).join('')}
+
+                <!-- Toronno Road Geometry (works offline too!) -->
+                ${TORONTO_OSM_ROADS.map((road) => {
+                  const pts = road.points
+                    .map(([lat, lon]) => {
+                      const p = latLonToMapXY(lat, lon, 520, 460);
+                      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+                    })
+                    .join(' ');
+                  const stroke =
+                    road.tier === 'water' ? '#2c5a8a' : road.tier === 'major' ? '#8f1f32' : '#5c1824';
+                  const sw = road.tier === 'water' ? 3.5 : road.tier === 'major' ? 1.8 : 1.1;
+                  return `<polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="0.55" />`;
+                }).join('')}
+
+                <!-- Fog of Unknowing Veil over Unexplored Territory (base map remains faintly visible) -->
+                ${
+                  !fogRevealed
+                    ? `<rect x="0" y="0" width="520" height="460" fill="rgba(7, 4, 12, 0.80)" mask="url(#fog-of-unknowing-mask)" style="pointer-events:none" />`
+                    : ''
+                }
+
+                <!-- Queen's Pentacle Park Tree of Life Circle (HIDDEN until the Tree has actually awakened!) -->
+                ${
+                  isTreeVisibleOnMap
+                    ? `<circle cx="${toMapX(TREE_OF_LIFE_POS.x)}" cy="${toMapY(TREE_OF_LIFE_POS.z)}" r="13" fill="rgba(232,189,104,0.28)" stroke="#e8bd68" stroke-width="1.6" />
+                       <text x="${toMapX(TREE_OF_LIFE_POS.x)}" y="${toMapY(TREE_OF_LIFE_POS.z) + 3}" fill="#ffe49e" font-size="7.5" text-anchor="middle">TREE</text>`
+                    : ''
+                }
+
+                <!-- Discovered Wandering Philosophers, Psychologists & Hypnotists -->
+                ${discoveredWanderers.map((w) => {
+                  const wx = toMapX(w.pos.x);
+                  const wy = toMapY(w.pos.z);
+                  const col = `#${w.accentHex.toString(16).padStart(6, '0')}`;
+                  return `<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="2.6" fill="${col}" stroke="#09070d" stroke-width="0.7" opacity="0.88"><title>${esc(w.name)} (${esc(w.district)})</title></circle>`;
+                }).join('')}
+
+                <!-- Discovered Bookstores (Amber Squares) -->
+                ${discoveredBookstores.map((bs) => {
+                  const bx = toMapX(bs.x);
+                  const by = toMapY(bs.z);
+                  return `<rect x="${bx - 3.5}" y="${by - 3.5}" width="7" height="7" fill="#ffbe6b" stroke="#09070d" stroke-width="1" style="cursor:pointer" data-action="teleport-coords" data-label="${esc(bs.name)}" data-x="${bs.x}" data-z="${bs.z + 4}"><title>📚 ${esc(bs.name)}</title></rect>`;
+                }).join('')}
+
+                <!-- Discovered Organic Produce Shops (Green Circles) -->
+                ${discoveredProduce.map((ps) => {
+                  const px = toMapX(ps.x);
+                  const py = toMapY(ps.z);
+                  return `<circle cx="${px}" cy="${py}" r="4" fill="#7be396" stroke="#09070d" stroke-width="1" style="cursor:pointer" data-action="teleport-coords" data-x="${ps.x}" data-z="${ps.z + 4}"><title>🥬 ${esc(ps.name)}</title></circle>`;
+                }).join('')}
+
+                <!-- Active Random Toronno Thelema Gathering (if discovered) -->
+                ${
+                  thelemaSpot && isExplored(thelemaSpot.x, thelemaSpot.z)
+                    ? `<g style="cursor:pointer" data-action="teleport-coords" data-x="${thelemaSpot.x}" data-z="${thelemaSpot.z + 4}">
+                        <circle cx="${toMapX(thelemaSpot.x)}" cy="${toMapY(thelemaSpot.z)}" r="9" fill="rgba(245,197,66,0.3)" stroke="#f5c542" stroke-width="1.8" />
+                        <text x="${toMapX(thelemaSpot.x)}" y="${toMapY(thelemaSpot.z) + 3}" fill="#fff" font-size="8.5" text-anchor="middle">🍺</text>
+                      </g>`
+                    : ''
+                }
+
+                <!-- The Immaculate Lady's Quiet Lantern Bench (if discovered) -->
+                ${
+                  isExplored(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z)
+                    ? `<g style="cursor:pointer" data-action="teleport-coords" data-label="${esc(IMMACULATE_LADY_BENCH_POS.label)}" data-x="${IMMACULATE_LADY_BENCH_POS.x}" data-z="${IMMACULATE_LADY_BENCH_POS.z + 3}">
+                        <circle cx="${toMapX(IMMACULATE_LADY_BENCH_POS.x)}" cy="${toMapY(IMMACULATE_LADY_BENCH_POS.z)}" r="6.5" fill="rgba(242,167,184,0.28)" stroke="#f2a7b8" stroke-width="1.5" />
+                        <text x="${toMapX(IMMACULATE_LADY_BENCH_POS.x)}" y="${toMapY(IMMACULATE_LADY_BENCH_POS.z) + 3}" fill="#ffd4df" font-size="8" text-anchor="middle">🌹</text>
+                      </g>`
+                    : ''
+                }
+
+                <!-- Discovered Enterable Buildings -->
+                ${BUILDINGS.filter((b) => isExplored(b.x, b.z)).map((b) => {
+                  const bx = toMapX(b.x);
+                  const by = toMapY(b.z);
+                  return `<g style="cursor:pointer" data-action="teleport-coords" data-x="${getBuildingDoorPosition(b).x}" data-z="${getBuildingDoorPosition(b).z}">
+                    <circle cx="${bx}" cy="${by}" r="5.5" fill="${esc(b.accentColor)}" stroke="#09070d" stroke-width="1.5" />
+                    <text x="${bx}" y="${by - 8}" fill="#ede3d2" font-size="7.8" text-anchor="middle">${esc(b.name.split(' ')[0])}</text>
+                  </g>`;
+                }).join('')}
+
+                <!-- Discovered Historical Parlours (Triangles) -->
+                ${PARLOUR_BUILDINGS.filter((pb) => isExplored(pb.x, pb.z)).map((pb) => {
+                  const bx = toMapX(pb.x);
+                  const by = toMapY(pb.z);
+                  const pDoor = getBuildingDoorPosition(pb);
+                  return `<g style="cursor:pointer" data-action="teleport-coords" data-label="${esc(pb.name)}" data-x="${pDoor.x}" data-z="${pDoor.z}">
+                    <polygon points="${bx},${by - 5.5} ${bx - 5},${by + 4} ${bx + 5},${by + 4}" fill="${esc(pb.accentColor)}" stroke="#09070d" stroke-width="1.2"><title>△ ${esc(pb.name)}</title></polygon>
+                  </g>`;
+                }).join('')}
+
+                <!-- Discovered Neighbourhood Houses (Diamonds) -->
+                ${NEIGHBOURHOOD_HOUSES.filter((nh) => isExplored(nh.x, nh.z)).map((nh) => {
+                  const bx = toMapX(nh.x);
+                  const by = toMapY(nh.z);
+                  const hDoor = getBuildingDoorPosition(nh);
+                  return `<g style="cursor:pointer" data-action="teleport-coords" data-label="${esc(nh.name)}" data-x="${hDoor.x}" data-z="${hDoor.z}">
+                    <polygon points="${bx},${by - 4.8} ${bx + 4.8},${by} ${bx},${by + 4.8} ${bx - 4.8},${by}" fill="${esc(nh.accentColor)}" stroke="#09070d" stroke-width="1.1"><title>🏠 ${esc(nh.name)}</title></polygon>
+                  </g>`;
+                }).join('')}
+
+                <!-- Active Quest, Secret Quest & Pinned Building Map Markers (Toggleable!) -->
+                ${(() => {
+                  if (!this.showQuestMapPins) return '';
+                  const pins: string[] = [];
+                  const actCard = s.activeQuestCardId ? this.store.cardMap.get(s.activeQuestCardId) : null;
+                  if (actCard) {
+                    const bld = actCard.quest.locationType === 'building' ? getBuildingById(actCard.quest.locationId) : null;
+                    const qx = toMapX(bld ? bld.x : actCard.quest.x);
+                    const qy = toMapY(bld ? bld.z : actCard.quest.z);
+                    pins.push(`
+                      <g>
+                        <circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="12" fill="rgba(255,212,92,0.22)" stroke="#ffd45c" stroke-width="2" />
+                        <text x="${qx.toFixed(1)}" y="${(qy - 14).toFixed(1)}" fill="#ffe89e" font-size="8.2" font-weight="700" text-anchor="middle">✦ ${esc(bld ? bld.name : actCard.title)}</text>
+                      </g>
+                    `);
+                  }
+                  if (this.pinnedMapBuildingId) {
+                    const pb = getBuildingById(this.pinnedMapBuildingId);
+                    if (pb) {
+                      const px = toMapX(pb.x);
+                      const py = toMapY(pb.z);
+                      pins.push(`
+                        <g>
+                          <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="13" fill="rgba(125,216,255,0.24)" stroke="#7dd8ff" stroke-width="2.2" />
+                          <text x="${px.toFixed(1)}" y="${(py + 21).toFixed(1)}" fill="#a6e6ff" font-size="8.2" font-weight="700" text-anchor="middle">📍 ${esc(pb.name)}</text>
+                        </g>
+                      `);
+                    }
+                  }
+                  const activeSec = s.activeSecretQuestId ? getSecretQuestById(s.activeSecretQuestId) : null;
+                  if (activeSec && this.store.getSecretQuestStatus(activeSec.id) !== 'completed') {
+                    const needsEnt =
+                      Boolean(activeSec.worldEntity) &&
+                      !(s.metSecretEntityIds ?? []).includes(activeSec.worldEntity!.id);
+                    const pos = needsEnt && activeSec.worldEntity ? activeSec.worldEntity.pos : activeSec.giverPos;
+                    const lbl = needsEnt && activeSec.worldEntity ? activeSec.worldEntity.name : activeSec.giverNpcName;
+                    const sx = toMapX(pos.x);
+                    const sy = toMapY(pos.z);
+                    pins.push(`
+                      <g style="cursor:pointer" data-action="teleport-coords" data-label="${esc(lbl)}" data-x="${pos.x}" data-z="${pos.z + 3}">
+                        <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="11" fill="${esc(activeSec.accentColor)}33" stroke="${esc(activeSec.accentColor)}" stroke-width="2" />
+                        <text x="${sx.toFixed(1)}" y="${(sy - 13).toFixed(1)}" fill="${esc(activeSec.accentColor)}" font-size="8" font-weight="700" text-anchor="middle">✦ ${esc(activeSec.shortTitle)}: ${esc(lbl)}</text>
+                      </g>
+                    `);
+                  }
+                  return pins.join('');
+                })()}
+
+                <!-- Dillon's Live Position -->
+                <circle cx="${toMapX(s.playerX)}" cy="${toMapY(s.playerZ)}" r="5.5" fill="#fff2d6" stroke="#d94352" stroke-width="2.5" />
+              </svg>
+
+              <div style="display:flex;flex-direction:column;height:460px;min-height:0">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+                  <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.9rem">Quick Travel</div>
+                  <button class="btn-secondary" style="font-size:0.7rem;padding:4px 8px;border-color:${this.showQuestMapPins ? '#ffd45c' : 'rgba(255,255,255,0.2)'}" data-action="toggle-map-quest-pins">${this.showQuestMapPins ? '📍 Quest Pins: ON' : '📍 Quest Pins: OFF'}</button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;flex-shrink:0">
+                  <button class="tab-btn ${this.mapListTab === 'houses' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="houses">🏛️ Houses (${discoveredHouses.length})</button>
+                  <button class="tab-btn ${this.mapListTab === 'books' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="books">📚 Books (${discoveredBookstores.length})</button>
+                  <button class="tab-btn ${this.mapListTab === 'produce' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="produce">🥬 Produce (${discoveredProduce.length})</button>
+                  <button class="tab-btn ${this.mapListTab === 'special' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="special">✦ Discovered</button>
+                </div>
+                <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 6px 18px 2px">
+                  ${(() => {
+                    const rowStyle =
+                      'text-align:left;text-transform:none;letter-spacing:0.01em;font-size:0.82rem;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.3';
+                    if (this.mapListTab === 'houses') {
+                      const sorted = [...discoveredHouses].sort(
+                        (a, b) => Math.hypot(a.x - s.playerX, a.z - s.playerZ) - Math.hypot(b.x - s.playerX, b.z - s.playerZ)
+                      );
+                      const hintNote = `<div style="font-size:0.78rem;color:var(--text-muted);padding:4px 2px 6px">Walk Toronno to lift the Fog of Unknowing and reveal more houses (${discoveredHouses.length}/${allEnterableHouses.length} found).</div>`;
+                      return (
+                        hintNote +
+                        sorted
+                          .map((b) => {
+                            const door = getBuildingDoorPosition(b);
+                            const dist = Math.round(Math.hypot(b.x - s.playerX, b.z - s.playerZ));
+                            const distName = DISTRICTS.find((d) => d.id === b.districtId)?.name ?? '';
+                            return `<button class="btn-secondary" style="${rowStyle};border-left:3px solid ${esc(b.accentColor)}" data-action="teleport-coords" data-label="${esc(b.name)}" data-x="${door.x}" data-z="${door.z}">
+                              <span><strong>${esc(b.name)}</strong><br/><span style="font-size:0.72rem;color:var(--text-muted)">${esc(distName)}</span></span>
+                              <span style="font-size:0.72rem;color:var(--gold-soft);white-space:nowrap">${dist}m</span>
+                            </button>`;
+                          })
+                          .join('')
+                      );
+                    }
+                    if (this.mapListTab === 'books') {
+                      const allBs = [...discoveredBookstores].sort(
+                        (a, b) => Math.hypot(a.x - s.playerX, a.z - s.playerZ) - Math.hypot(b.x - s.playerX, b.z - s.playerZ)
+                      );
+                      if (allBs.length === 0) {
+                        return `<div class="item-card" style="font-size:0.82rem;color:var(--text-muted)">No bookstores discovered yet. Wander nearby avenues to uncover them.</div>`;
+                      }
+                      return allBs
+                        .map((bs) => {
+                          const dist = Math.round(Math.hypot(bs.x - s.playerX, bs.z - s.playerZ));
+                          return `<button class="btn-secondary" style="${rowStyle}" data-action="teleport-coords" data-label="${esc(bs.name)}" data-x="${bs.x}" data-z="${bs.z + 4}">
+                            <span>📚 <strong>${esc(bs.name)}</strong><br/><span style="font-size:0.72rem;color:var(--text-muted)">${esc(bs.streetLabel)}</span></span>
+                            <span style="font-size:0.72rem;color:var(--gold-soft);white-space:nowrap">${dist}m</span>
+                          </button>`;
+                        })
+                        .join('');
+                    }
+                    if (this.mapListTab === 'produce') {
+                      const sorted = [...discoveredProduce].sort(
+                        (a, b) => Math.hypot(a.x - s.playerX, a.z - s.playerZ) - Math.hypot(b.x - s.playerX, b.z - s.playerZ)
+                      );
+                      if (sorted.length === 0) {
+                        return `<div class="item-card" style="font-size:0.82rem;color:var(--text-muted)">No produce stands discovered yet. Explore Kensing-Tome and nearby lanes.</div>`;
+                      }
+                      return sorted
+                        .map((ps) => {
+                          const dist = Math.round(Math.hypot(ps.x - s.playerX, ps.z - s.playerZ));
+                          return `<button class="btn-secondary" style="${rowStyle}" data-action="teleport-coords" data-label="${esc(ps.name)}" data-x="${ps.x}" data-z="${ps.z + 4}">
+                            <span>🥬 <strong>${esc(ps.name)}</strong><br/><span style="font-size:0.72rem;color:var(--text-muted)">${esc(ps.streetLabel)}</span></span>
+                            <span style="font-size:0.72rem;color:var(--gold-soft);white-space:nowrap">${dist}m</span>
+                          </button>`;
+                        })
+                        .join('');
+                    }
+                    // Discovered landmarks only!
+                    const ladyFound = isExplored(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z);
+                    const treeFound = isExplored(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z);
+                    const lakeFound = isExplored(-14, 118);
+                    const ladyDist = Math.round(Math.hypot(IMMACULATE_LADY_BENCH_POS.x - s.playerX, IMMACULATE_LADY_BENCH_POS.z - s.playerZ));
+                    const treeDist = Math.round(Math.hypot(TREE_OF_LIFE_POS.x - s.playerX, TREE_OF_LIFE_POS.z - s.playerZ));
+                    const rows: string[] = [];
+                    if (thelemaSpot && isExplored(thelemaSpot.x, thelemaSpot.z)) {
+                      rows.push(`<button class="btn-primary" style="${rowStyle}" data-action="teleport-coords" data-label="Toronno Thelema Gathering" data-x="${thelemaSpot.x}" data-z="${thelemaSpot.z + 4}">
+                        <span>🍺 <strong>Toronno Thelema Gathering</strong><br/><span style="font-size:0.72rem;opacity:0.85">${esc(thelemaSpot.name)}</span></span>
+                        <span style="font-size:0.72rem;white-space:nowrap">${Math.round(Math.hypot(thelemaSpot.x - s.playerX, thelemaSpot.z - s.playerZ))}m</span>
+                      </button>`);
+                    }
+                    if (ladyFound) {
+                      rows.push(`<button class="btn-secondary" style="${rowStyle};border-color:rgba(242,167,184,0.45);color:#ffdce5" data-action="teleport-coords" data-label="${esc(IMMACULATE_LADY_BENCH_POS.label)}" data-x="${IMMACULATE_LADY_BENCH_POS.x}" data-z="${IMMACULATE_LADY_BENCH_POS.z + 3}">
+                        <span>🌹 <strong>${esc(IMMACULATE_LADY_BENCH_POS.label)}</strong><br/><span style="font-size:0.72rem;opacity:0.78">Quiet Alcove</span></span>
+                        <span style="font-size:0.72rem;white-space:nowrap">${ladyDist}m</span>
+                      </button>`);
+                    }
+                    if (treeFound) {
+                      rows.push(`<button class="btn-secondary" style="${rowStyle}" data-action="teleport-coords" data-label="Queen's Pentacle Park" data-x="${TREE_OF_LIFE_POS.x}" data-z="${TREE_OF_LIFE_POS.z + 12}">
+                        <span>🌳 <strong>Queen's Pentacle Park</strong><br/><span style="font-size:0.72rem;color:var(--text-muted)">Tree of Life Plaza</span></span>
+                        <span style="font-size:0.72rem;color:var(--gold-soft);white-space:nowrap">${treeDist}m</span>
+                      </button>`);
+                    }
+                    if (lakeFound) {
+                      rows.push(`<button class="btn-secondary" style="${rowStyle}" data-action="teleport-coords" data-label="Lake Aleister Esplanade" data-x="-14" data-z="118">
+                        <span>⛵ <strong>Lake Aleister Esplanade</strong><br/><span style="font-size:0.72rem;color:var(--text-muted)">Southern Waterfront</span></span>
+                        <span style="font-size:0.72rem;color:var(--gold-soft);white-space:nowrap">${Math.round(Math.hypot(-14 - s.playerX, 118 - s.playerZ))}m</span>
+                      </button>`);
+                    }
+                    if (rows.length === 0) {
+                      return `<div class="item-card" style="font-size:0.82rem;color:var(--text-muted)">Walk outward through Toronno to uncover parks, piers, alcoves, and gatherings.</div>`;
+                    }
+                    return rows.join('');
+                  })()}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderTutorialTracker(): string {
+    const s = this.store.state;
+    if (this.tutorialDismissed || s.phase === 'title' || s.phase === 'modern_toronto') return '';
+    // Keep frame 0 uncluttered and appear once Dillon takes his first step.
+    if (s.totalStepsInBlood < 1) return '';
+
+    const steps = [
+      {
+        label: 'Walk 3 steps through the red street (click or hold on the ground)',
+        done: s.totalStepsInBlood >= 3
+      },
+      {
+        label: 'Pick up 1 glowing unfeathered chicken or occult relic on the street',
+        done: s.collectedWorldSpawnKeys.length >= 1
+      },
+      {
+        label: 'Open your Phone and message @coalbucket in Disbar',
+        done: this.tutorialOpenedPhone || s.readCoalbucketIds.length >= 1
+      },
+      {
+        label: 'Enter a building or speak with a robed Keeper',
+        done: this.tutorialSpokeToNpc || s.currentBuildingId !== null
+      },
+      {
+        label: 'Claim Atu XXI: The Universe (first rung of the XXI to 0 Path)',
+        done: s.collectedCardIds.includes('major_21')
+      },
+      {
+        label: 'Browse a bookstore, visit the immaculate Lady’s bench, or click a passing cat, mouse, or crow',
+        done:
+          this.tutorialVisitedSecretOrShop ||
+          s.ownedBookIds.length >= 1 ||
+          (s.candlesLitForImmaculateLady ?? 0) >= 1
+      }
+    ];
+
+    const doneCount = steps.filter((st) => st.done).length;
+    if (doneCount >= steps.length) return '';
+    const nextStep = steps.find((st) => !st.done)!;
+    const pct = Math.round((doneCount / steps.length) * 100);
+
+    return `
+      <div id="tutorial-tracker" class="hud-card quest-banner" style="border-left-color:#8ad8ff;margin-top:6px">
+        <div class="quest-banner-title">
+          <span>📖 Initiate’s Guide (${doneCount}/${steps.length})</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn-secondary" style="font-size:0.68rem;padding:2px 7px" data-action="open-tutorial">Full Guide</button>
+            <button class="modal-close" style="width:20px;height:20px;font-size:0.68rem" data-action="dismiss-tutorial" title="Hide Guide Tracker">✕</button>
+          </div>
+        </div>
+        <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin:5px 0 6px">
+          <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#8ad8ff,#e8bd68)"></div>
+        </div>
+        <div class="quest-banner-meta" style="color:#eef6ff;font-size:0.76rem">
+          <strong>Next:</strong> ${esc(nextStep.label)}
+        </div>
+      </div>
+    `;
+  }
+
+  private renderQuestLogModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'quest_log' }>;
+    const s = this.store.state;
+    const collected = this.store.getCollectedSet();
+    const majorCount = this.store.getMajorCollectedCount();
+    const minorCount = this.store.getMinorCollectedCount();
+    const nextMajor = this.store.getNextMajorArcana();
+
+    const buildChecklistSteps = (card: TarotCard): string[] => {
+      const req = this.store.checkRitualRequirements(card.id);
+      const giver = this.store.npcMap.get(card.quest.giverNpcId);
+      const bld =
+        card.quest.locationType === 'building' ? getBuildingById(card.quest.locationId) : null;
+      const where = bld ? bld.name : getDistrictAt(card.quest.x, card.quest.z).name;
+
+      const steps: string[] = [];
+      for (const itemId of card.quest.requiredItemIds ?? []) {
+        const item = this.store.itemMap.get(itemId);
+        if (!item) continue;
+        const have = (s.inventory[itemId] ?? 0) > 0;
+        const loc = item.spawnLocations[0]?.locationLabel ?? 'the streets';
+        steps.push(
+          `<li style="margin:4px 0;color:${have ? '#7ce6a4' : '#ffe3a8'}">${have ? '✓' : '○'} <strong>${esc(item.name)}</strong> ${have ? '(Collected)' : `(Find at <em>${esc(loc)}</em>)`}</li>`
+        );
+      }
+      if ((card.quest.chickenCost ?? 0) > 0) {
+        const need = card.quest.chickenCost ?? 0;
+        const have = s.chickenCount >= need;
+        steps.push(
+          `<li style="margin:4px 0;color:${have ? '#7ce6a4' : '#ffe3a8'}">${have ? '✓' : '○'} <strong>Poultry (${Math.min(s.chickenCount, need)}/${need})</strong> ${have ? '(Ready)' : '(Pick up on streets or take a Midnight Poultry Errand)'}</li>`
+        );
+      }
+      for (const a of req.missingAspects) {
+        steps.push(
+          `<li style="margin:4px 0;color:#ffbe85">○ <strong>${esc(ASPECT_META[a.aspect].name.split(' ')[0])} ${a.have}/${a.need}</strong> (Collect street relics or perform a sanctuary alignment)</li>`
+        );
+      }
+      steps.push(
+        `<li style="margin:4px 0;color:${req.ready ? '#7ce6a4' : 'var(--text-main)'}">${req.ready ? '★' : '○'} Speak with <strong>${esc(giver?.name ?? 'Guardian')}</strong> at <strong>${esc(where)}</strong> and complete the ritual</li>`
+      );
+      return steps;
+    };
+
+    const formatSideStepsForCard = (card: TarotCard): string => {
+      const steps = buildChecklistSteps(card);
+      if (steps.length <= 1) {
+        return `<ul style="margin:8px 0 6px 18px;padding:0;font-size:0.9rem;line-height:1.5">${steps.join('')}</ul>`;
+      }
+      return `
+        <ul style="margin:8px 0 4px 18px;padding:0;font-size:0.9rem;line-height:1.5">${steps[0]}</ul>
+        <details class="lore-disclosure" style="margin:4px 0 6px">
+          <summary style="font-size:0.78rem">Reveal ${steps.length - 1} more step${steps.length - 1 === 1 ? '' : 's'}</summary>
+          <ul style="margin:6px 0 4px 18px;padding:0;font-size:0.86rem;line-height:1.48">${steps.slice(1).join('')}</ul>
+        </details>
+      `;
+    };
+
+    let tabBody = '';
+    if (m.tab === 'main') {
+      const mainSteps = nextMajor ? buildChecklistSteps(nextMajor) : [];
+      const revealedCount = Math.max(1, Math.min(mainSteps.length, (m.hintStep ?? 0) + 1));
+      const hasMoreHints = mainSteps.length > revealedCount;
+      const nextCardHtml = nextMajor
+        ? `
+          <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+            <div class="rpg-speaker-name">
+              <span>✦ Current Main Thread (Step #${nextMajor.mainOrder} of 22)</span>
+              <span style="font-size:0.8rem">${s.activeQuestCardId === nextMajor.id ? 'ACTIVE BEACON' : ''}</span>
+            </div>
+            <div style="font-size:0.96rem;color:var(--text-main);margin-bottom:6px">${esc(nextMajor.quest.summary)}</div>
+            <ul style="margin:8px 0 10px 18px;padding:0;font-size:0.9rem;line-height:1.5">${mainSteps.slice(0, revealedCount).join('')}</ul>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${
+                hasMoreHints
+                  ? `<button class="btn-secondary" style="font-size:0.84rem;padding:7px 14px" data-action="quest-log-hint-next">Reveal next hint (${revealedCount}/${mainSteps.length}) →</button>`
+                  : ''
+              }
+              <button class="btn-primary" style="font-size:0.86rem;padding:8px 16px" data-action="track-card" data-card="${esc(nextMajor.id)}">🧭 Track on Map &amp; Golden Beacon</button>
+              ${
+                nextMajor.quest.locationType === 'building'
+                  ? `<button class="btn-secondary" data-action="pin-building-on-map" data-building="${esc(nextMajor.quest.locationId)}">📍 Show Building on Map</button>`
+                  : ''
+              }
+              <button class="btn-secondary" data-action="fast-travel-active">⚡ Walk Directly Here</button>
+            </div>
+          </div>
+        `
+        : `
+          <div class="rpg-dialog-card" style="border-left-color:#7ce6a4">
+            <div class="rpg-speaker-name" style="color:#7ce6a4"><span>✦ All 22 Main Steps Complete</span></div>
+            <div class="rpg-dialog-line">The Qabalistic Tree of Life has risen in Toronno. Follow the remaining Side Threads (${minorCount}/56) to see what lies past the long night.</div>
+          </div>
+        `;
+
+      const roadmapHtml = this.store.majorCards
+        .map((c) => {
+          const done = collected.has(c.id);
+          const isCurrent = nextMajor?.id === c.id;
+          const giver = this.store.npcMap.get(c.quest.giverNpcId);
+          return `
+            <div class="item-card" style="padding:9px 12px;border-color:${isCurrent ? 'var(--gold)' : done ? 'rgba(124,230,164,0.4)' : 'rgba(232,189,104,0.18)'};opacity:${done || isCurrent ? '1' : '0.72'}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <strong style="color:${isCurrent ? 'var(--gold)' : done ? '#7ce6a4' : 'var(--text-main)'}">
+                  ${done ? `✓ #${c.mainOrder} ${esc(c.romanOrRank)} ${esc(c.title)}` : isCurrent ? `▶ Step #${c.mainOrder}: Active Thread` : `🔒 Step #${c.mainOrder}: Unrevealed`}
+                </strong>
+                <span style="font-size:0.82rem;color:var(--text-muted)">${done || isCurrent ? `${esc(giver?.name ?? '')} | ${esc(c.quest.locationType === 'building' ? (getBuildingById(c.quest.locationId)?.name ?? '') : getDistrictAt(c.quest.x, c.quest.z).name)}` : '???'}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      tabBody = `
+        ${nextCardHtml}
+        <div style="font-size:0.86rem;color:var(--gold-soft);margin:12px 0 8px">Ascending Path of the 22 Trumps (XXI The Universe to 0 The Fool):</div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;padding-right:4px">
+          ${roadmapHtml}
+        </div>
+      `;
+    } else if (m.tab === 'side') {
+      const sideCards = this.store.minorCards.filter((c) => {
+        const done = collected.has(c.id);
+        if (m.sideFilter === 'done') return done;
+        if (done) return false;
+        if (m.sideFilter === 'ready') return this.store.checkRitualRequirements(c.id).ready;
+        return true;
+      });
+      const readyCount = this.store.minorCards.filter(
+        (c) => !collected.has(c.id) && this.store.checkRitualRequirements(c.id).ready
+      ).length;
+
+      tabBody = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="tab-btn ${m.sideFilter === 'ready' ? 'active' : ''}" data-action="quest-log-filter" data-filter="ready">★ Ready Now (${readyCount})</button>
+          <button class="tab-btn ${m.sideFilter === 'active' ? 'active' : ''}" data-action="quest-log-filter" data-filter="active">○ Remaining (${56 - minorCount})</button>
+          <button class="tab-btn ${m.sideFilter === 'done' ? 'active' : ''}" data-action="quest-log-filter" data-filter="done">✓ Completed (${minorCount})</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
+          ${
+            sideCards.length === 0
+              ? `<div class="item-card">No Minor Arcana quests in this filter right now. Switch to <strong>Remaining</strong> to browse open threads.</div>`
+              : sideCards
+                  .slice(0, 28)
+                  .map((c) => {
+                    const done = collected.has(c.id);
+                    const isTracked = s.activeQuestCardId === c.id;
+                    return `
+                      <div class="item-card" style="border-color:${isTracked ? 'var(--gold)' : 'rgba(232,189,104,0.26)'}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                          <strong style="color:#ffd88c;font-family:var(--font-serif);font-size:1rem">
+                            ${done ? `✓ ${esc(c.romanOrRank)}: ${esc(c.title)}` : `◈ Side Thread (${esc(c.suit.toUpperCase())})`}
+                          </strong>
+                          ${
+                            !done
+                              ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
+                                   <button class="${isTracked ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.78rem;padding:4px 10px" data-action="track-card" data-card="${esc(c.id)}">${isTracked ? '★ Tracking' : '🧭 Track'}</button>
+                                   ${c.quest.locationType === 'building' ? `<button class="btn-secondary" style="font-size:0.76rem;padding:4px 9px" data-action="pin-building-on-map" data-building="${esc(c.quest.locationId)}">📍 Map</button>` : ''}
+                                 </div>`
+                              : `<span style="color:#7ce6a4;font-size:0.84rem">Bound</span>`
+                          }
+                        </div>
+                        ${done ? `<div style="font-size:0.86rem;color:var(--text-muted);margin-top:4px">${esc(c.personalInsight)}</div>` : formatSideStepsForCard(c)}
+                      </div>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+      `;
+    } else if (m.tab === 'secret') {
+      const startedCount = (s.startedSecretQuestIds ?? []).length;
+      const doneCount = (s.completedSecretQuestIds ?? []).length;
+      tabBody = `
+        <div style="font-size:0.88rem;color:var(--text-muted);margin-bottom:10px;line-height:1.5">
+          Hidden 2-3 step Toronno storylines triggered via colored dialog options with wandering thinkers. Each awards a mystical book with 3 rare Crowley quotations.
+          Started: <strong style="color:var(--gold)">${startedCount}/${SECRET_QUESTS.length}</strong> |
+          Completed: <strong style="color:#7be396">${doneCount}/${SECRET_QUESTS.length}</strong>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
+          ${SECRET_QUESTS.map((sq) => {
+            const st = this.store.getSecretQuestStatus(sq.id);
+            const stepNum = this.store.getActiveSecretQuestStep(sq.id);
+            const isTracked = s.activeSecretQuestId === sq.id;
+            if (st === 'not_started') {
+              return `
+                <div class="item-card" style="border-color:rgba(232,189,104,0.2);opacity:0.78">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <strong style="color:#d6c8a8">✦ Undiscovered Secret Thread</strong>
+                    <span style="font-size:0.78rem;color:var(--text-muted)">Whispered in ${esc(sq.giverDistrict)}</span>
+                  </div>
+                  <div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px">Look for colored dialogue options when chatting with passersby in ${esc(sq.giverDistrict)}.</div>
+                </div>
+              `;
+            }
+            return `
+              <div class="item-card" style="border-left:4px solid ${esc(sq.accentColor)};border-color:${esc(sq.accentColor)}77">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <strong style="color:${esc(sq.accentColor)};font-family:var(--font-serif);font-size:1rem">
+                    ${st === 'completed' ? '✓' : '✦'} ${esc(sq.title)}
+                  </strong>
+                  <div style="display:flex;gap:6px;align-items:center">
+                    ${
+                      st === 'active'
+                        ? `<button class="${isTracked ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.76rem;padding:4px 10px" data-action="track-secret-quest" data-secret="${esc(sq.id)}">${isTracked ? '★ Tracking' : '🧭 Track'}</button>
+                           <button class="btn-secondary" style="font-size:0.76rem;padding:4px 10px" data-action="walk-secret-active" data-secret="${esc(sq.id)}">⚡ Walk</button>`
+                        : `<span style="color:#7be396;font-size:0.82rem">📖 ${esc(sq.rewardBook.title)}</span>`
+                    }
+                  </div>
+                </div>
+                <div style="font-size:0.84rem;color:var(--text-muted);margin-top:4px">${esc(sq.tagline)}</div>
+                <ul style="margin:6px 0 2px 18px;padding:0;font-size:0.86rem;line-height:1.45">
+                  ${sq.steps
+                    .map((step) => {
+                      const done = st === 'completed' || step.stepNumber < stepNum;
+                      return `<li style="color:${done ? '#7be396' : step.stepNumber === stepNum ? '#ffe6a8' : 'var(--text-muted)'}">${done ? '✓' : step.stepNumber === stepNum ? '▸' : '○'} ${esc(step.objective)}</li>`;
+                    })
+                    .join('')}
+                </ul>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      const remainingMiracles = BUILDINGS.filter((b) => !s.miraclesPerformed.includes(b.id));
+      tabBody = `
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="item-card" style="border-color:rgba(217,67,82,0.5)">
+            <strong style="color:#ffd88c;font-family:var(--font-serif);font-size:1.02rem">🍗 Midnight Poultry Errands &amp; Vegetarian Economy</strong>
+            <div style="font-size:0.9rem;line-height:1.52;margin:6px 0 10px">
+              Pick up unfeathered poultry on the streets or run errands, then <strong>sell it for $14 CAD each</strong> at any bookstore or produce stand. Dillon buys vegetarian food and rare books rather than meat.
+              <div style="color:var(--gold);margin-top:4px">Cash: <strong>$${s.dollars ?? 0}</strong> | Poultry: <strong>🍗 ${s.chickenCount}</strong> | Books: <strong>${s.ownedBookIds.length}</strong> | Produce: <strong>${s.ownedProduceIds.length}</strong></div>
+            </div>
+            <button class="btn-primary" style="font-size:0.86rem;padding:7px 14px" data-action="open-poultry-mission">🍗 Start a Midnight Poultry Errand</button>
+          </div>
+          <div class="item-card">
+            <strong style="color:#ffd88c;font-family:var(--font-serif);font-size:1.02rem">🕯️ Sanctuary Alignments (${s.miraclesPerformed.length}/${BUILDINGS.length})</strong>
+            <div style="font-size:0.88rem;color:var(--text-muted);margin-top:4px">
+              Enter buildings and click the glowing altar inside to gain Occult Aspect bonuses and relics.
+              ${
+                remainingMiracles.length > 0
+                  ? `<div style="margin-top:6px;color:var(--text-main)">Next sanctuaries: ${remainingMiracles
+                      .slice(0, 4)
+                      .map((b) => `<strong>${esc(b.name)}</strong>`)
+                      .join(', ')}${remainingMiracles.length > 4 ? ` (+${remainingMiracles.length - 4} more)` : ''}</div>`
+                  : `<div style="margin-top:6px;color:#7ce6a4">✓ All 14 sanctuaries aligned.</div>`
+              }
+            </div>
+          </div>
+          <div class="item-card" style="border-color:rgba(242,167,184,0.45)">
+            <strong style="color:#ffd4df;font-family:var(--font-serif);font-size:1.02rem">🌹 Quiet Devotion &amp; Street Encounters</strong>
+            <div style="font-size:0.88rem;color:var(--text-muted);margin-top:4px;line-height:1.5">
+              Candles lit for the immaculate Lady: <strong>${s.candlesLitForImmaculateLady ?? 0}</strong> (visit her rose-lit bench)<br/>
+              Toronno Thelema Gatherings attended: <strong>${s.thelemaBeersDrunk}</strong> beers endured<br/>
+              Click unlabeled black cats, mice, and crows for Egyptian whispers.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:720px">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">📋 Quest Log &amp; Objective Tracker</div>
+              <div style="font-size:0.86rem;color:var(--text-muted)">Main Quest (${majorCount}/22 Major Arcana) | Side Quests (${minorCount}/56 Minor Arcana)</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="tabs-row" style="margin-bottom:12px">
+              <button class="tab-btn ${m.tab === 'main' ? 'active' : ''}" data-action="quest-log-tab" data-tab="main">✦ Main Quest (${majorCount}/22)</button>
+              <button class="tab-btn ${m.tab === 'side' ? 'active' : ''}" data-action="quest-log-tab" data-tab="side">◈ Side Quests (${minorCount}/56)</button>
+              <button class="tab-btn ${m.tab === 'secret' ? 'active' : ''}" data-action="quest-log-tab" data-tab="secret">🔮 Secret (${(s.completedSecretQuestIds ?? []).length}/${SECRET_QUESTS.length})</button>
+              <button class="tab-btn ${m.tab === 'activities' ? 'active' : ''}" data-action="quest-log-tab" data-tab="activities">🍗 Errands &amp; Sanctuaries</button>
+            </div>
+            ${tabBody}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderPayphoneModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'payphone' }>;
+    const spot = PAYPHONE_SPOTS.find((p) => p.id === m.spotId) ?? PAYPHONE_SPOTS[0];
+    const call = PAYPHONE_CALLS[m.callIdx % PAYPHONE_CALLS.length];
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:#72b8eb">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title" style="color:#8ed0ff">☎️ ${esc(spot.label)}</div>
+              <div style="font-size:0.82rem;color:var(--text-muted)">${esc(call.callerLabel)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${
+              m.step === 0
+                ? `<div class="dialogue-bubble"><div style="font-size:0.78rem;color:#8ed0ff;margin-bottom:4px">Voice on the line</div>"${esc(call.line1)}"</div>
+                   <div style="margin-top:10px;display:flex;gap:8px">
+                     <button class="btn-primary" data-action="payphone-next">Reply →</button>
+                     <button class="btn-secondary" data-action="close-modal">Hang Up</button>
+                   </div>`
+                : m.step === 1
+                  ? `<div class="dialogue-bubble" style="border-left-color:var(--gold)"><div style="font-size:0.78rem;color:var(--gold);margin-bottom:4px">Dillon</div>"${esc(call.dillonReply)}"</div>
+                     <div class="dialogue-bubble" style="margin-top:8px"><div style="font-size:0.78rem;color:#8ed0ff;margin-bottom:4px">Voice on the line</div>"${esc(call.line2)}"</div>
+                     <div style="margin-top:10px;display:flex;gap:8px">
+                       <button class="btn-primary" data-action="payphone-next">Set Receiver Down →</button>
+                     </div>`
+                  : `<div class="dialogue-bubble" style="border-left-color:var(--gold);font-style:italic">${esc(call.dillonAfterthought)}</div>
+                     <div style="margin-top:10px;display:flex;gap:8px">
+                       <button class="btn-secondary" data-action="close-modal">Walk On</button>
+                     </div>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderMarginaliaModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'marginalia' }>;
+    const item = ALLEY_MARGINALIA.find((a) => a.id === m.marginaliaId) ?? ALLEY_MARGINALIA[0];
+    const variants = MARGINALIA_VARIANT_TEXTS.filter((v) => v.linkedMarginaliaId === item.id);
+    const readCount = (this.store.state.readMarginaliaIds ?? []).length;
+    const alt = variants.length > 0 && readCount > 1 ? variants[readCount % variants.length] : null;
+    const title = alt ? alt.title : item.title;
+    const glyph = alt ? alt.glyph : item.glyph;
+    const chalkText = alt ? alt.chalkText : item.chalkText;
+    const dillonReaction = alt ? alt.dillonReaction : item.dillonReaction;
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:#d8d0be">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">✏️ ${esc(title)}</div>
+              <div style="font-size:0.82rem;color:var(--text-muted)">${esc(item.locationLabel)} | Chalk mark: ${esc(glyph)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${
+              m.step === 0
+                ? `<div class="dialogue-bubble dillon-note-large">"${esc(chalkText)}"</div>
+                   <div style="margin-top:10px;display:flex;gap:8px">
+                     <button class="btn-primary" data-action="marginalia-next">Continue →</button>
+                     <button class="btn-secondary" data-action="close-modal">Leave</button>
+                   </div>`
+                : `<div class="dialogue-bubble dillon-note-large" style="border-left-color:var(--gold);font-style:italic">Dillon: "${esc(dillonReaction)}"</div>
+                   <div style="margin-top:10px;display:flex;gap:8px">
+                     <button class="btn-secondary" data-action="close-modal">Walk On</button>
+                   </div>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderCatSpotModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'cat_spot' }>;
+    const chickenCount = this.store.state.chickenCount;
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:#c96d98">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title" style="color:#f5c2da">🐈‍⬛ ${esc(m.name)}</div>
+              <div style="font-size:0.82rem;color:var(--text-muted)">Black cat near ${esc(m.locationLabel)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="dialogue-bubble">${esc(m.whisperText)}</div>
+            ${m.feedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:#68d69a;color:#d6ffe8">${esc(m.feedback)}</div>` : ''}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button class="btn-primary" data-action="cat-snap">📸 Snap for FinsterGram</button>
+              <button class="btn-secondary" data-action="cat-feed">🍗 Share Poultry Scrap (${chickenCount})</button>
+              <button class="btn-secondary" data-action="close-modal">Leave</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderDillonBookstoreModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'dillon_bookstore' }>;
+    const booksOwned = this.store.state.ownedBookIds.length;
+    const isInside = this.store.state.currentBuildingId === 'dillon_bookstore';
+    const isDay = this.store.state.phase === 'modern_toronto';
+    const shopName = this.store.state.dreamBookstoreName || "Dillon's Quiet Pages";
+    const whatItIs =
+      'This is Dillon’s own dream arcane bookshop on Spadina: the quiet secondhand shop he sighs about whenever he passes a bookstore at night. Every strange book he buys around Toronno gradually fills these oak shelves. During the long night you can only look through the window and test names for its sign; once all 78 Arcana burn Toronno back into daylight, its door opens for good.';
+    const stageDesc = isInside
+      ? `Sunlight falls across four tall oak bookshelves stocked with your ${booksOwned} collected books, a worn leather reading armchair, a crimson velvet settee, a ticking grandfather clock, a brass tea counter with a copper peppermint bowl, and a black cat curled calmly on the cushion.`
+      : booksOwned >= 8
+        ? 'A warm brass lamp glows behind the rain-streaked glass, illuminating oak shelves, a copper peppermint bowl, and a cat sleeping on the counter.'
+        : booksOwned >= 4
+          ? 'The dusty storefront window holds a small oak table, a glowing brass lamp, and your growing stack of odd paperbacks.'
+          : booksOwned >= 1
+            ? 'A single warm bulb glows inside the empty narrow shop. You can already picture your first shelf along the brick wall.'
+            : 'An unrented narrow storefront on Spadina. Buying books around Toronno slowly brings the window to life.';
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:#f2c16b">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">${isInside ? '📚' : '🪟'} ${esc(shopName)}</div>
+              <div style="font-size:0.84rem;color:var(--text-muted)">${isInside ? 'Dillon’s Own Sunlit Epilogue Bookshop | Spadina Ave' : isDay ? 'Spadina Ave Storefront (Open!) | Books collected: ' + booksOwned : 'Dillon’s Future Dream Bookshop | Books collected: ' + booksOwned}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="dialogue-bubble dillon-note-large">${esc(stageDesc)}</div>
+            <div class="dialogue-bubble" style="margin-top:8px;border-left-color:#98c4a0;font-size:0.96rem;color:#e6efe8">
+              <strong>What this place is:</strong> ${esc(whatItIs)}
+            </div>
+            ${m.feedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:var(--gold)">${esc(m.feedback)}</div>` : ''}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button class="btn-primary" data-action="cycle-bookstore-name">🏷️ Try Another Shop Name</button>
+              <button class="btn-secondary" data-action="close-modal">${isInside ? 'Stay in the Shop' : 'Step Back'}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderTutorialModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'tutorial' }>;
+    const chapters: { title: string; icon: string; tips: { heading: string; text: string }[] }[] = [
+      {
+        title: '1. Movement and Doors',
+        icon: '🧭',
+        tips: [
+          {
+            heading: 'Walking',
+            text: 'Click or hold on the street to walk. Click a person, doorway, shop, signpost, or item and Dillon walks straight over.'
+          },
+          {
+            heading: 'Entering Buildings',
+            text: 'Doorways marked with a soft glowing ring can be entered. Inside, click people, objects, or the exit ring near the bottom to step back outside.'
+          },
+          {
+            heading: 'Map and Minimap',
+            text: 'Once the map unlocks, click the corner radar or press M to view districts, shops, and buildings.'
+          }
+        ]
+      },
+      {
+        title: '2. Quests and Progress',
+        icon: '📋',
+        tips: [
+          {
+            heading: 'Picking Up Quests',
+            text: 'You do not start with an active quest. Talk to people you meet to pick up tasks and unlock the Quest Log.'
+          },
+          {
+            heading: 'Main and Side Tasks',
+            text: 'There is a main sequence of 22 steps and 56 optional side tasks. The tracker highlights one next action at a time.'
+          },
+          {
+            heading: 'No Failure State',
+            text: 'You cannot lose or lock yourself out of finishing the game. Take whatever pace you want.'
+          }
+        ]
+      },
+      {
+        title: '3. Shops, Food, and Phone',
+        icon: '📱',
+        tips: [
+          {
+            heading: 'Items, Cash, and Shops',
+            text: 'Pick up items on the street, sell poultry for cash, and spend cash at bookstores or produce shops. Eating organic produce keeps your walk speed steady.'
+          },
+          {
+            heading: 'Phone',
+            text: 'Your phone unlocks after you explore for a bit. Open it with P or the bottom bar to read marked messages and try the apps.'
+          },
+          {
+            heading: 'Saving and Settings',
+            text: 'Open Menu to adjust audio, graphics quality, or save into 6 browser slots and local .json files.'
+          }
+        ]
+      }
+    ];
+    const page = Math.max(0, Math.min(chapters.length - 1, m.page));
+    const ch = chapters[page];
+    const tipStep = Math.max(0, Math.min(ch.tips.length - 1, m.tipStep ?? 0));
+    const tip = ch.tips[tipStep];
+    const isLastTipOfChapter = tipStep >= ch.tips.length - 1;
+    const isLastChapter = page >= chapters.length - 1;
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:620px;border-color:#8ad8ff">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">📖 Toronno Field Guide</div>
+              <div style="font-size:0.75rem;color:var(--text-muted)">Chapter ${page + 1} of ${chapters.length}: ${esc(ch.title)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+              ${chapters
+                .map(
+                  (c, idx) => `
+                <button class="${idx === page ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:5px 9px" data-action="tutorial-page" data-page="${idx}">
+                  ${c.icon} ${idx + 1}
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+            <div style="padding:14px 16px;border:1px solid rgba(138,216,255,0.28);border-radius:6px;background:rgba(138,216,255,0.05)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+                <div style="font-family:var(--font-serif);font-size:1.06rem;color:var(--gold)">${ch.icon} ${esc(tip.heading)}</div>
+                <span style="font-size:0.76rem;color:var(--text-muted)">Tip ${tipStep + 1} of ${ch.tips.length}</span>
+              </div>
+              <p style="margin:0;font-size:0.96rem;line-height:1.62;color:var(--text-main)">${esc(tip.text)}</p>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap">
+              <button class="btn-secondary" data-action="tutorial-tip-prev" ${page === 0 && tipStep === 0 ? 'disabled' : ''}>← Back</button>
+              <button class="btn-secondary" data-action="close-modal">Back to Toronno</button>
+              ${
+                !isLastTipOfChapter
+                  ? `<button class="btn-primary" style="font-size:0.84rem;padding:7px 16px" data-action="tutorial-tip-next">Next →</button>`
+                  : !isLastChapter
+                    ? `<button class="btn-primary" style="font-size:0.84rem;padding:7px 16px" data-action="tutorial-page" data-page="${page + 1}">Next Chapter →</button>`
+                    : `<button class="btn-primary" style="font-size:0.84rem;padding:7px 16px" data-action="close-modal">Begin</button>`
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderSettingsModal(): string {
+    const { musicVolume, sfxVolume, muted, lowPerformanceMode, textureQuality, detailQuality } =
+      this.store.state.settings;
+    const activeTex: QualityTier = textureQuality ?? (lowPerformanceMode ? 'low' : 'medium');
+    const activeDetail: QualityTier = detailQuality ?? (lowPerformanceMode ? 'low' : 'medium');
+    const activePreset =
+      activeTex === 'low' && activeDetail === 'low'
+        ? 'low-end'
+        : activeTex === 'medium' && activeDetail === 'medium'
+          ? 'balanced'
+          : activeTex === 'high' && activeDetail === 'high'
+            ? 'high-gothic'
+            : null;
+    const tierButtons = (action: string, active: QualityTier) =>
+      (['low', 'medium', 'high'] as const)
+        .map((tier) => {
+          const label = tier === 'low' ? 'Low' : tier === 'medium' ? 'Medium' : 'High';
+          return `<button class="${active === tier ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 9px;flex:1" data-action="${action}" data-tier="${tier}">${label}</button>`;
+        })
+        .join('');
+    const fps = typeof this.scene.getFps === 'function' ? this.scene.getFps() : 60;
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:480px">
+          <div class="modal-header">
+            <div class="modal-title">⚙️ Menu &amp; Options</div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div style="margin-bottom:12px">
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px">Music: ${Math.round(musicVolume * 100)}%</label>
+              <input type="range" id="vol-music" min="0" max="1" step="0.05" value="${musicVolume}" style="width:100%" />
+            </div>
+            <div style="margin-bottom:14px">
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px">Sound Effects: ${Math.round(sfxVolume * 100)}%</label>
+              <input type="range" id="vol-sfx" min="0" max="1" step="0.05" value="${sfxVolume}" style="width:100%" />
+            </div>
+            <div style="margin-bottom:14px;padding:10px;border:1px solid rgba(232,189,104,0.22);border-radius:6px;background:rgba(255,255,255,0.03)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div>
+                  <div style="font-size:0.8rem;color:var(--gold)">🎸 Nocturnal Ambient Audio</div>
+                  <div style="font-size:0.71rem;color:var(--text-muted)">Slow acoustic guitar &amp; hushed gothic interludes</div>
+                </div>
+                <button class="btn-secondary" style="font-size:0.74rem" data-action="toggle-mute">${muted ? '🔇 Unmute' : '🔊 Mute'}</button>
+              </div>
+            </div>
+            <div style="margin-bottom:14px;padding:10px;border:1px solid rgba(232,189,104,0.22);border-radius:6px;background:rgba(255,255,255,0.03)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+                <div>
+                  <div style="font-size:0.82rem;color:var(--gold)">⚡ Low Performance Mode</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted)">Lighter rendering for Firefox &amp; older GPUs (~${fps} FPS)</div>
+                </div>
+                <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-low-perf">${lowPerformanceMode ? '✓ ON' : 'OFF'}</button>
+              </div>
+              <div style="border-top:1px solid rgba(232,189,104,0.14);padding-top:8px;display:flex;flex-direction:column;gap:7px">
+                <div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
+                  <div style="display:flex;gap:6px">
+                    <button class="${activePreset === 'low-end' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="low-end">Low-End</button>
+                    <button class="${activePreset === 'balanced' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="balanced">Balanced</button>
+                    <button class="${activePreset === 'high-gothic' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="high-gothic">High Gothic</button>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Textures &amp; Shader</div>
+                  <div style="display:flex;gap:6px">${tierButtons('set-texture-quality', activeTex)}</div>
+                </div>
+                <div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">World Detail &amp; Draw Distance</div>
+                  <div style="display:flex;gap:6px">${tierButtons('set-detail-quality', activeDetail)}</div>
+                </div>
+                ${(() => {
+                  const diag = typeof this.scene.getEngineDiagnostics === 'function' ? this.scene.getEngineDiagnostics() : null;
+                  const activeEngineMode: BrowserEngineMode = this.store.state.settings.browserEngineMode ?? diag?.mode ?? 'auto';
+                  const modes: { id: BrowserEngineMode; label: string }[] = [
+                    { id: 'auto', label: 'Auto' },
+                    { id: 'chromium', label: 'Chrome' },
+                    { id: 'firefox', label: 'Firefox' },
+                    { id: 'webkit', label: 'Safari' },
+                    { id: 'electron', label: 'Electron' }
+                  ];
+                  return `
+                  <div style="margin-top:4px;border-top:1px solid rgba(232,189,104,0.14);padding-top:8px">
+                    <div style="font-size:0.78rem;color:var(--gold);margin-bottom:3px">🧭 Three.js Browser Engine Profile</div>
+                    ${diag ? `<div style="font-family:var(--font-sans);font-size:0.74rem;line-height:1.45;color:var(--text-muted);margin-bottom:7px">${esc(diag.profileLabel)} (Detected: ${esc(diag.detectedEngine)}) · ${esc(diag.profileSummary)}</div>` : ''}
+                    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">
+                      ${modes
+                        .map(
+                          (mo) =>
+                            `<button class="${activeEngineMode === mo.id ? 'btn-primary' : 'btn-secondary'}" style="font-family:var(--font-sans);font-size:0.72rem;letter-spacing:0.03em;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none" data-action="set-browser-engine" data-engine="${mo.id}">${esc(mo.label)}</button>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>`;
+                })()}
+              </div>
+            </div>
+            <div style="margin-bottom:14px;padding:10px;border:1px solid rgba(232,189,104,0.22);border-radius:6px;background:rgba(255,255,255,0.03)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div>
+                  <div style="font-size:0.82rem;color:var(--gold)">🌱 Remove chicken references</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted)">Replace all chicken &amp; poultry references with Tofu across the UI</div>
+                </div>
+                <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-remove-chicken">${this.store.state.settings.removeChickenReferences ? '✓ ON' : 'OFF'}</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn-primary" style="font-size:0.86rem;padding:8px" data-action="open-saves">💾 Savegames (6 Slots &amp; Local .json File)</button>
+              <button class="btn-secondary" style="font-size:0.82rem;padding:7px" data-action="open-tutorial">📖 Field Guide &amp; Interactive Tutorial</button>
+              <button class="btn-secondary" style="font-size:0.82rem;padding:7px" data-action="save-game-now">⚡ Quick Save (Autosave)</button>
+              <button class="btn-secondary" data-action="return-main-menu">🏠 Return to Main Menu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderPerfHudPill(): string {
+    const stats =
+      typeof this.scene.getPerformanceStats === 'function'
+        ? this.scene.getPerformanceStats()
+        : {
+            fps: typeof this.scene.getFps === 'function' ? this.scene.getFps() : 60,
+            frameMs: 16.7,
+            drawCalls: 0,
+            triangles: 0,
+            geometries: 0,
+            textures: 0,
+            programs: 0,
+            pixelRatio: 1,
+            heapMb: null as number | null,
+            textureQuality: 'medium' as QualityTier,
+            detailQuality: 'medium' as QualityTier,
+            location: 'Toronno'
+          };
+    const heapText = stats.heapMb !== null ? ` | Heap ${stats.heapMb} MB` : '';
+    return `
+      <div class="perf-hud-pill">
+        ⚡ ${stats.fps} FPS (${stats.frameMs}ms) | Calls ${stats.drawCalls} | Tris ${stats.triangles.toLocaleString()} | Geo ${stats.geometries} | Tex ${stats.textures}${heapText}
+      </div>
+    `;
+  }
+
+  private renderDebugModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'debug' }>;
+    const s = this.store.state;
+    const majorCount = this.store.getMajorCollectedCount();
+    const minorCount = this.store.getMinorCollectedCount();
+    const stats =
+      typeof this.scene.getPerformanceStats === 'function'
+        ? this.scene.getPerformanceStats()
+        : {
+            fps: typeof this.scene.getFps === 'function' ? this.scene.getFps() : 60,
+            frameMs: 16.7,
+            drawCalls: 0,
+            triangles: 0,
+            geometries: 0,
+            textures: 0,
+            programs: 0,
+            pixelRatio: 1,
+            heapMb: null as number | null,
+            textureQuality: 'medium' as QualityTier,
+            detailQuality: 'medium' as QualityTier,
+            location: s.currentBuildingId ? `Interior: ${s.currentBuildingId}` : 'Toronno Streets'
+          };
+    const district = getDistrictAt(s.playerX, s.playerZ);
+
+    let bodyHtml = '';
+    if (m.tab === 'perf') {
+      bodyHtml = `
+        <div class="debug-stat-grid">
+          <div class="debug-stat-card"><div class="debug-stat-label">FPS</div><div class="debug-stat-value">${stats.fps}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Frame Time</div><div class="debug-stat-value">${stats.frameMs} ms</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Draw Calls</div><div class="debug-stat-value">${stats.drawCalls}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Triangles</div><div class="debug-stat-value">${stats.triangles.toLocaleString()}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Geometries</div><div class="debug-stat-value">${stats.geometries}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Textures</div><div class="debug-stat-value">${stats.textures}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Pixel Ratio</div><div class="debug-stat-value">${stats.pixelRatio}x</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">JS Heap</div><div class="debug-stat-value">${stats.heapMb !== null ? `${stats.heapMb} MB` : 'n/a'}</div></div>
+        </div>
+        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:10px;line-height:1.55">
+          Location: <strong style="color:#f5ebd8">${esc(stats.location)}</strong> |
+          District: <strong style="color:var(--gold)">${esc(district.name)}</strong> |
+          Pos: (${Math.round(s.playerX)}, ${Math.round(s.playerZ)}) |
+          Phase: <strong>${esc(s.phase)}</strong> |
+          Quality: ${esc(stats.textureQuality)}/${esc(stats.detailQuality)}<br/>
+          GPU: <strong style="color:${(stats as { isSoftwareWebGL?: boolean }).isSoftwareWebGL ? '#ff8a8a' : '#7be396'}">${esc((stats as { gpuRenderer?: string }).gpuRenderer ?? 'WebGL GPU')}</strong>
+          ${(stats as { isSoftwareWebGL?: boolean }).isSoftwareWebGL ? ' — ⚠️ Software WebGL detected! Enable Hardware Acceleration in Firefox Settings -> General -> Performance.' : ' (Hardware Accelerated)'}
+        </div>
+        ${(() => {
+          const diag = typeof this.scene.getEngineDiagnostics === 'function' ? this.scene.getEngineDiagnostics() : null;
+          const activeEngineMode: BrowserEngineMode = this.store.state.settings.browserEngineMode ?? diag?.mode ?? 'auto';
+          const modes: { id: BrowserEngineMode; label: string }[] = [
+            { id: 'auto', label: diag ? `Auto (${diag.detectedEngine})` : 'Auto' },
+            { id: 'chromium', label: 'Chrome' },
+            { id: 'firefox', label: 'Firefox' },
+            { id: 'webkit', label: 'Safari' },
+            { id: 'electron', label: 'Electron' }
+          ];
+          return `
+            <div style="margin-bottom:10px;padding:8px 10px;border:1px solid rgba(232,189,104,0.22);border-radius:6px;background:rgba(255,255,255,0.03)">
+              <div style="font-size:0.8rem;color:var(--gold);margin-bottom:4px">🧭 Three.js Engine Mode: <strong>${esc(diag?.profileLabel ?? activeEngineMode)}</strong></div>
+              ${diag ? `<div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:6px">DPR Cap ${diag.pixelRatioCap}x · House Cull ${diag.houseCullDist}m · Decor Cull ${diag.decorCullDist}m · Critter Cull ${diag.critterCullDist}m · Ambient ${diag.ambientHz}Hz · Aniso ${diag.maxTextureAnisotropy}x</div>` : ''}
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${modes
+                  .map(
+                    (mo) =>
+                      `<button class="${activeEngineMode === mo.id ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.74rem;padding:5px 10px" data-action="set-browser-engine" data-engine="${mo.id}">${esc(mo.label)}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+        })()}
+        <div class="debug-camera-keys-note">
+          <strong>Debug Camera Keys:</strong> [+] Zoom In | [-] Zoom Out | [0] Reset Default
+        </div>
+        <div class="debug-grid">
+          <button class="btn-primary" data-action="debug-refresh">↻ Refresh Stats</button>
+          <button class="btn-secondary" data-action="debug-toggle-perf-hud">${this.showPerfHud ? '✓ Live Top Perf Bar: ON' : '📊 Show Live Top Perf Bar'}</button>
+          <button class="btn-secondary" data-action="debug-space-zoom">🚀 Replay Space Zoom-In (Lake Aleister)</button>
+          <button class="btn-secondary" data-action="debug-boost-resources">🍗 +25 Poultry, +$250 &amp; Max Aspects</button>
+        </div>
+      `;
+    } else if (m.tab === 'buildings') {
+      bodyHtml = `
+        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:10px">
+          Click any house to enter it directly. Every house has its own color palette, items, and resident NPCs.
+        </div>
+        <div class="debug-grid">
+          ${BUILDINGS.map(
+            (b) => `
+            <button class="btn-secondary" style="text-align:left;border-left:4px solid ${esc(b.accentColor)};padding:8px 10px" data-action="debug-enter-building" data-building="${esc(b.id)}">
+              <div style="font-weight:600;color:#f8efe0;font-size:0.86rem">${esc(b.name)}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted)">Enter directly (${esc(b.interiorTheme)})</div>
+            </button>
+          `
+          ).join('')}
+        </div>
+        <div style="font-size:0.8rem;color:#7fd4c8;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Historical Parlours (${PARLOUR_BUILDINGS.length} · 2 Guests Each)</div>
+        <div class="debug-grid">
+          ${PARLOUR_BUILDINGS.map(
+            (pb) => `
+            <button class="btn-secondary" style="text-align:left;border-left:4px solid ${esc(pb.accentColor)};padding:8px 10px" data-action="debug-enter-building" data-building="${esc(pb.id)}">
+              <div style="font-weight:600;color:#e6f7f5;font-size:0.86rem">△ ${esc(pb.name)}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted)">${esc(pb.torontoCounterpart)}</div>
+            </button>
+          `
+          ).join('')}
+        </div>
+        <div style="font-size:0.8rem;color:#e6c280;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Outer &amp; Mid-Ward Neighbourhood Houses (${NEIGHBOURHOOD_HOUSES.length} · 2 Residents Each)</div>
+        <div class="debug-grid" style="max-height:220px;overflow-y:auto;padding-right:4px">
+          ${NEIGHBOURHOOD_HOUSES.map(
+            (nh) => `
+            <button class="btn-secondary" style="text-align:left;border-left:4px solid ${esc(nh.accentColor)};padding:8px 10px" data-action="debug-enter-building" data-building="${esc(nh.id)}">
+              <div style="font-weight:600;color:#fff0d4;font-size:0.86rem">🏠 ${esc(nh.name)}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted)">(${nh.x}, ${nh.z}) ${esc(nh.torontoCounterpart)}</div>
+            </button>
+          `
+          ).join('')}
+        </div>
+        <div style="font-size:0.8rem;color:var(--gold);margin:10px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Exterior Landmarks &amp; Map Edges</div>
+        <div class="debug-grid">
+          <button class="btn-secondary" data-action="debug-exit-street">🚪 Exit to Streets (Start Area)</button>
+          <button class="btn-secondary" data-action="debug-port-tree">🌳 Port to Queen's Park Tree</button>
+          <button class="btn-secondary" data-action="debug-port-edge" data-edge="west">🌲 West Edge (Humber &amp; High Park)</button>
+          <button class="btn-secondary" data-action="debug-port-edge" data-edge="north">🏛️ North Edge (Eglinton &amp; Forest Hill)</button>
+          <button class="btn-secondary" data-action="debug-port-edge" data-edge="east">🌊 East Edge (Scarborough Bluffs)</button>
+          <button class="btn-secondary" data-action="debug-port-edge" data-edge="south">⛵ South Edge (Lake Aleister Esplanade)</button>
+        </div>
+      `;
+    } else if (m.tab === 'quests') {
+      bodyHtml = `
+        <div style="font-size:0.84rem;color:var(--gold);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em">✦ 5 Secret Questlines &amp; Assigned NPCs</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+          ${SECRET_QUESTS.map((sq) => {
+            const st = this.store.getSecretQuestStatus(sq.id);
+            return `
+              <div class="item-card" style="padding:9px 11px;border-left:4px solid ${esc(sq.accentColor)}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <strong style="color:${esc(sq.accentColor)}">${esc(sq.title)}</strong>
+                  <span class="hud-pill" style="font-size:0.72rem">${st === 'completed' ? '✓ Completed' : st === 'active' ? `Active (Step ${this.store.getActiveSecretQuestStep(sq.id)}/3)` : 'Not Started'}</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 6px">
+                  NPC Giver: <strong style="color:#f5ebd8">${esc(sq.giverNpcName)}</strong> (${esc(sq.giverDistrict)}, ${sq.giverPos.x}, ${sq.giverPos.z})
+                  ${sq.worldEntity ? ` | Target: <strong style="color:#ffe299">${esc(sq.worldEntity.name)}</strong> (${sq.worldEntity.pos.x}, ${sq.worldEntity.pos.z})` : ''}
+                  | Book: <em>${esc(sq.rewardBook.title)}</em>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button class="btn-secondary" style="font-size:0.75rem;padding:4px 9px" data-action="debug-jump-secret-npc" data-secret="${esc(sq.id)}">🧭 Jump &amp; Talk to ${esc(sq.giverNpcName)}</button>
+                  ${
+                    sq.worldEntity
+                      ? `<button class="btn-secondary" style="font-size:0.75rem;padding:4px 9px" data-action="debug-jump-secret-entity" data-secret="${esc(sq.id)}">✨ Spawn &amp; Jump to ${esc(sq.worldEntity.name)}</button>`
+                      : ''
+                  }
+                  <button class="btn-primary" style="font-size:0.75rem;padding:4px 9px" data-action="debug-complete-secret" data-secret="${esc(sq.id)}">📖 Complete &amp; Grant Book</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div style="font-size:0.84rem;color:var(--gold);margin:10px 0 6px;text-transform:uppercase;letter-spacing:0.06em">🃏 Full 22-Step Main Arcana Questline &amp; Included NPCs</div>
+        <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;padding-right:4px">
+          ${this.store.majorCards
+            .map((c) => {
+              const done = s.collectedCardIds.includes(c.id);
+              const giver = this.store.npcMap.get(c.quest.giverNpcId);
+              const bld = c.quest.locationType === 'building' ? getBuildingById(c.quest.locationId) : null;
+              return `
+                <div class="item-card" style="padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div>
+                    <strong style="color:${done ? '#7be396' : '#ffe299'};font-size:0.84rem">${done ? '✓' : `#${c.mainOrder}`} ${esc(c.romanOrRank)} ${esc(c.title)}</strong>
+                    <div style="font-size:0.75rem;color:var(--text-muted)">NPC: ${esc(giver?.name ?? c.quest.giverNpcId)} | ${esc(bld ? bld.name : getDistrictAt(c.quest.x, c.quest.z).name)}</div>
+                  </div>
+                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-jump-card-npc" data-card="${esc(c.id)}">⚡ Jump Here</button>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    } else if (m.tab === 'stats') {
+      const sfxEntries = Object.entries(GOTHIC_SUBTLE_SFX) as [GothicSubtleCue, (typeof GOTHIC_SUBTLE_SFX)[GothicSubtleCue]][];
+      const allCoreNpcs = Array.from(this.store.npcMap.values()).filter(
+        (n) => !INDOOR_RESIDENTS.some((r) => r.id === n.id) && !CROWLEY_SALON_NPCS.some((sn) => sn.id === n.id)
+      );
+      const totalDialogEntries =
+        allCoreNpcs.reduce((sum, n) => sum + 1 + n.dialogueTopics.length + this.getNpcExchanges(n.id).length, 0) +
+        INDOOR_RESIDENTS.reduce((sum, r) => sum + 1 + r.dialogueTopics.length, 0) +
+        CROWLEY_SALON_NPCS.reduce((sum, sn) => sum + 1 + sn.dialogueTopics.length, 0) +
+        EXTRA_WANDERERS.length * 4 +
+        COALBUCKET_ENTRIES.length +
+        COALBUCKET_BICKERING_EXCHANGES.length * 4 +
+        COALBUCKET_CROWLEY_RUMOR_THREADS.length * 2;
+      const totalHouses = BUILDINGS.length + PARLOUR_BUILDINGS.length + NEIGHBOURHOOD_HOUSES.length + 1;
+      const totalChars = allCoreNpcs.length + INDOOR_RESIDENTS.length + CROWLEY_SALON_NPCS.length + EXTRA_WANDERERS.length;
+
+      bodyHtml = `
+        <div class="debug-stat-grid" style="margin-bottom:12px">
+          <div class="debug-stat-card"><div class="debug-stat-label">Guitar Music Samples</div><div class="debug-stat-value">${GUITAR_SAMPLE_TRACKS.length}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Gothic &amp; Ambient Sounds</div><div class="debug-stat-value">${sfxEntries.length + 5}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Enterable Houses</div><div class="debug-stat-value">${totalHouses}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Total Characters</div><div class="debug-stat-value">${totalChars}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Dialogue Beats &amp; Exchanges</div><div class="debug-stat-value">${totalDialogEntries.toLocaleString()}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Alley Chalk Entries</div><div class="debug-stat-value">${ALLEY_MARGINALIA.length}</div></div>
+        </div>
+
+        <div id="debug-media-now-playing" style="margin-bottom:10px;padding:8px 12px;border-left:3px solid var(--gold);border-radius:5px;background:rgba(232,189,104,0.1);font-size:0.88rem;color:#fff0d4">
+          Click any guitar track or sound effect below to audition it immediately without closing this list.
+        </div>
+
+        <details class="lore-disclosure" open style="margin-bottom:10px">
+          <summary style="color:#ffd882;font-weight:600">🎸 Music Samples (${GUITAR_SAMPLE_TRACKS.length} Guitar Tracks — click original name to play)</summary>
+          <div style="display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto;margin-top:8px;padding-right:4px">
+            ${GUITAR_SAMPLE_TRACKS.map((t, idx) => {
+              const fname = t.url.split('/').pop() ?? t.url;
+              return `
+                <button class="btn-secondary" style="text-align:left;padding:6px 10px;font-size:0.82rem;display:flex;justify-content:space-between;gap:8px;align-items:center" data-action="debug-play-guitar" data-idx="${idx}">
+                  <span><strong>#${idx + 1}</strong> ${esc(t.source)} <span style="opacity:0.7">(${esc(fname)})</span></span>
+                  <span style="color:var(--gold);white-space:nowrap">▶ ${esc(t.title)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </details>
+
+        <details class="lore-disclosure" style="margin-bottom:10px">
+          <summary style="color:#ffd882;font-weight:600">🔊 Sound Effects (${sfxEntries.length} Gothic Cues + 5 Crow Caws — click to play)</summary>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:210px;overflow-y:auto;margin-top:8px;padding-right:4px">
+            ${sfxEntries
+              .map(([cue, spec]) => {
+                const fname = spec.url.split('/').pop() ?? spec.url;
+                return `<button class="btn-secondary" style="font-size:0.8rem;padding:5px 9px" data-action="debug-play-sfx" data-cue="${esc(cue)}" title="${esc(spec.url)}">▶ ${esc(cue)} <span style="opacity:0.65">(${esc(fname)})</span></button>`;
+              })
+              .join('')}
+            <button class="btn-secondary" style="font-size:0.8rem;padding:5px 9px;border-color:#9fc5e8" data-action="debug-play-crow">▶ crow_caw (5 real samples)</button>
+          </div>
+        </details>
+
+        <details class="lore-disclosure" style="margin-bottom:8px">
+          <summary style="color:#ffd882;font-weight:600">💬 All Dialogues Grouped by Character (${totalChars} Characters + Coalbucket)</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;margin-top:8px;padding-right:4px">
+            <div style="font-size:0.82rem;color:#7fd4c8;text-transform:uppercase;letter-spacing:0.06em">Core Arcana NPCs (${allCoreNpcs.length})</div>
+            ${allCoreNpcs
+              .map((n) => {
+                const exs = this.getNpcExchanges(n.id);
+                const loc = n.buildingId ? (getBuildingById(n.buildingId)?.name ?? n.buildingId) : `${getDistrictAt(n.x, n.z).name} (${n.x}, ${n.z})`;
+                return `
+                  <details class="item-card" style="padding:7px 10px">
+                    <summary style="cursor:pointer;font-size:0.88rem;color:#ffe4a8"><strong>${esc(n.name)}</strong> — <span style="color:var(--text-muted)">${esc(loc)} (${n.dialogueTopics.length} topics, ${exs.length} exchanges)</span></summary>
+                    <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
+                      <div><strong>Greeting:</strong> ${esc(n.greeting)}</div>
+                      ${n.dialogueTopics.map((tp) => `<div style="margin-top:4px"><em>• ${esc(tp.label)}:</em> ${esc(tp.reply)}</div>`).join('')}
+                      <div style="margin-top:6px"><button class="btn-secondary" style="font-size:0.76rem;padding:4px 9px" data-action="debug-open-npc" data-npc="${esc(n.id)}">💬 Open Live Dialog</button></div>
+                    </div>
+                  </details>
+                `;
+              })
+              .join('')}
+
+            <div style="font-size:0.82rem;color:#e6c280;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">Indoor House Residents (${INDOOR_RESIDENTS.length})</div>
+            ${INDOOR_RESIDENTS.map((r) => {
+              const bName = getBuildingById(r.buildingId)?.name ?? r.buildingId;
+              return `
+                <details class="item-card" style="padding:7px 10px">
+                  <summary style="cursor:pointer;font-size:0.88rem;color:#f5e4c4"><strong>${esc(r.name)}</strong> — <span style="color:var(--text-muted)">${esc(bName)} (${r.dialogueTopics.length} topics)</span></summary>
+                  <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
+                    <div><strong>Greeting:</strong> ${esc(r.greeting)}</div>
+                    ${r.dialogueTopics.map((tp) => `<div style="margin-top:4px"><em>• ${esc(tp.label)}:</em> ${esc(tp.reply)}</div>`).join('')}
+                    <div style="margin-top:6px"><button class="btn-secondary" style="font-size:0.76rem;padding:4px 9px" data-action="debug-enter-building" data-building="${esc(r.buildingId)}">🏠 Enter ${esc(bName)}</button></div>
+                  </div>
+                </details>
+              `;
+            }).join('')}
+
+            <div style="font-size:0.82rem;color:#7fd4c8;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">Historical Salon Thinkers (${CROWLEY_SALON_NPCS.length})</div>
+            ${CROWLEY_SALON_NPCS.map((sn) => {
+              const bName = getBuildingById(sn.buildingId)?.name ?? sn.buildingId;
+              return `
+                <details class="item-card" style="padding:7px 10px">
+                  <summary style="cursor:pointer;font-size:0.88rem;color:#d6f5ef"><strong>${esc(sn.name)}</strong> (${esc(sn.historicalName)}) — <span style="color:var(--text-muted)">${esc(bName)}</span></summary>
+                  <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
+                    <div><strong>Greeting:</strong> ${esc(sn.greeting)}</div>
+                    ${sn.dialogueTopics.map((tp) => `<div style="margin-top:4px"><em>• ${esc(tp.label)}:</em> ${esc(tp.reply)}</div>`).join('')}
+                    <div style="margin-top:6px"><button class="btn-secondary" style="font-size:0.76rem;padding:4px 9px" data-action="debug-enter-building" data-building="${esc(sn.buildingId)}">△ Enter ${esc(bName)}</button></div>
+                  </div>
+                </details>
+              `;
+            }).join('')}
+
+            <div style="font-size:0.82rem;color:#c9b4f5;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">Wandering Philosophers, Psychologists &amp; Hypnotists (${EXTRA_WANDERERS.length})</div>
+            ${EXTRA_WANDERERS.map((w) => `
+              <details class="item-card" style="padding:7px 10px">
+                <summary style="cursor:pointer;font-size:0.88rem;color:#e4d9ff"><strong>${esc(w.name)}</strong> — <span style="color:var(--text-muted)">${esc(w.district)} (${w.pos.x}, ${w.pos.z})</span></summary>
+                <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
+                  <div><strong>Greeting:</strong> ${esc(w.greeting)}</div>
+                  <div style="margin-top:4px"><strong>Hint:</strong> ${esc(w.questNudge)}</div>
+                  <div style="margin-top:4px"><strong>Theory:</strong> ${esc(w.ramblingTheory)}</div>
+                  <div style="margin-top:6px"><button class="btn-secondary" style="font-size:0.76rem;padding:4px 9px" data-action="debug-jump-wanderer" data-wanderer="${esc(w.id)}">🧭 Jump to ${esc(w.name)}</button></div>
+                </div>
+              </details>
+            `).join('')}
+
+            <div style="font-size:0.82rem;color:#ffd099;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">coalbucket (Disbar)</div>
+            <details class="item-card" style="padding:7px 10px">
+              <summary style="cursor:pointer;font-size:0.88rem;color:#ffd8a8"><strong>coalbucket</strong> — ${COALBUCKET_ENTRIES.length} quest hints, ${COALBUCKET_BICKERING_EXCHANGES.length} bickering threads, ${COALBUCKET_CROWLEY_RUMOR_THREADS.length} Crowley-identity rumors</summary>
+              <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
+                ${COALBUCKET_BICKERING_EXCHANGES.slice(0, 12).map((b) => `<div style="margin-top:4px"><strong>${esc(b.topic)}:</strong> ${esc(b.turns[0].text)} → <em>${esc(b.turns[1].text)}</em></div>`).join('')}
+              </div>
+            </details>
+          </div>
+        </details>
+      `;
+    } else if (m.tab === 'arcana') {
+      bodyHtml = `
+        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px">
+          Current Deck: <strong style="color:var(--gold)">${majorCount}/22 Major</strong> &amp; <strong style="color:#c8d8ff">${minorCount}/56 Minor</strong> (${majorCount + minorCount}/78 total)
+        </div>
+        <div class="debug-grid">
+          <button class="btn-primary" data-action="debug-grant-all-arcana">🃏 Grant All 78 Arcana Easily</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#664212,#c98a2e)" data-action="debug-all-22-majors">🌟 Trigger All 22 Greater Arcana (Tree Awakens!)</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#8f2618,#e37c2d)" data-action="debug-ending-burn">🔥 Play True Ending (City Burns Into Light)</button>
+          <button class="btn-secondary" data-action="debug-ending-light">☀️ Jump Directly to Daylight Toronno</button>
+          <button class="btn-secondary" data-action="debug-boost-resources">🍗 +25 Poultry, +$250 &amp; All 14 Miracles</button>
+          <button class="btn-secondary" data-action="reset-save">🧹 Reset Progress to Fresh Night</button>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:10px">
+          Trigger any Toronno event, gathering, apparition, phone app, or shop immediately.
+        </div>
+        <div class="debug-grid">
+          <button class="btn-primary" data-action="debug-thelema-port">🔥 Enter Toronno Thelema Meetup Hall</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#664c22,#b5893a)" data-action="debug-enter-bookstore">☀️ Enter Dillon's Sunlit Bookshop</button>
+          <button class="btn-secondary" data-action="debug-toggle-idle-orbit">🌀 Toggle Idle Orbit Camera (T)</button>
+          <button class="btn-secondary" data-action="debug-toggle-map-fog">🗺️ Fog of Unknowing: ${s.mapFogRevealed ? 'LIFTED (All Visible)' : 'ACTIVE (Explore to Reveal)'}</button>
+          <button class="btn-secondary" data-action="debug-cycle-weather">🌧️ Crossfade Weather (${esc(this.currentWeatherMode)})</button>
+          <button class="btn-secondary" data-action="debug-board-streetcar">🚃 Board Nearest Streetcar</button>
+          <button class="btn-secondary" data-action="debug-jump-pier">🌊 Jump to Lake Aleister Boardwalk &amp; Pier</button>
+          <button class="btn-secondary" data-action="debug-jump-turing">🧮 Jump to Alan Tur-Ring (Forest Hill)</button>
+          <button class="btn-secondary" data-action="debug-event-payphone">☎️ Answer Random Payphone</button>
+          <button class="btn-secondary" data-action="debug-event-marginalia">✏️ Read Random Chalk Marginalia</button>
+          <button class="btn-secondary" data-action="debug-toggle-hungry">🥬 Toggle Hungry Mood (${this.store.getOrganicNourishment()}%)</button>
+          <button class="btn-secondary" data-action="debug-event-lady">👑 Trigger Immaculate Lady Apparition</button>
+          <button class="btn-secondary" data-action="debug-event-poultry">🍗 Trigger Midnight Poultry Errand</button>
+          <button class="btn-secondary" data-action="debug-event-signpost">🪧 Open Random Street Signpost Joke</button>
+          <button class="btn-secondary" data-action="debug-event-coalbucket">💬 Force Coalbucket Disbar DM</button>
+          <button class="btn-secondary" data-action="debug-event-thought">💭 Trigger Internal Lamentation / Thought</button>
+          <button class="btn-secondary" data-action="debug-event-finstergram">🐈‍⬛ Open FinsterGram (${FINSTERGRAM_POSTS.length} Black Cats)</button>
+          <button class="btn-secondary" data-action="debug-event-rabbit">🐇 Open Rabbit (r/zen Bans)</button>
+          <button class="btn-secondary" data-action="debug-event-y">𝐘 Open Y App (${Y_APP_BARKS.length} Conspiracies)</button>
+          <button class="btn-secondary" data-action="debug-event-bookstore">📚 Open Random Bookstore</button>
+          <button class="btn-secondary" data-action="debug-event-produce">🥬 Open Random Vegetarian Produce Shop</button>
+          <button class="btn-secondary" data-action="debug-event-wanderer">🦉 Talk to Random Outer-Edge Philosopher</button>
+          <button class="btn-secondary" data-action="debug-space-zoom">🚀 Replay Space Zoom-In</button>
+          <button class="btn-secondary" data-action="debug-unlock-all-books">📖 Unlock All Books &amp; Produce</button>
+          <button class="btn-secondary" data-action="debug-spawn-all-secrets">✨ Spawn All 3 Secret Entities</button>
+          <button class="btn-secondary" data-action="debug-complete-all-secrets">🔮 Complete All 5 Secret Quests</button>
+        </div>
+        <div style="font-size:0.82rem;color:var(--gold);margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">🔮 Quick Jump to Secret Quests</div>
+        <div class="debug-grid">
+          ${SECRET_QUESTS.map(
+            (sq) => `
+            <button class="btn-secondary" style="border-left:4px solid ${esc(sq.accentColor)};text-align:left;padding:7px 10px" data-action="debug-jump-secret-npc" data-secret="${esc(sq.id)}">
+              ✦ ${esc(sq.shortTitle)} <span style="opacity:0.75">(${esc(sq.giverNpcName)})</span>
+            </button>
+          `
+          ).join('')}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:820px">
+          <div class="modal-header">
+            <div class="modal-title">🛠️ DEBUG MENU (Active Build Tools)</div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="tabs-row">
+              <button class="tab-btn ${m.tab === 'events' ? 'active' : ''}" data-action="debug-tab" data-tab="events">🎭 Events</button>
+              <button class="tab-btn ${m.tab === 'quests' ? 'active' : ''}" data-action="debug-tab" data-tab="quests">🗺️ Questlines &amp; NPCs</button>
+              <button class="tab-btn ${m.tab === 'buildings' ? 'active' : ''}" data-action="debug-tab" data-tab="buildings">🏛️ Buildings</button>
+              <button class="tab-btn ${m.tab === 'stats' ? 'active' : ''}" data-action="debug-tab" data-tab="stats">📊 Stats &amp; Media</button>
+              <button class="tab-btn ${m.tab === 'arcana' ? 'active' : ''}" data-action="debug-tab" data-tab="arcana">🃏 Arcana &amp; Endings</button>
+              <button class="tab-btn ${m.tab === 'perf' ? 'active' : ''}" data-action="debug-tab" data-tab="perf">⚡ Perf</button>
+            </div>
+            ${m.feedback ? `<div style="margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--gold);background:rgba(232,189,104,0.12);font-size:0.85rem;color:#fff0d4">${esc(m.feedback)}</div>` : ''}
+            ${bodyHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderCardRevealModal(card: TarotCard): string {
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:740px">
+          <div class="modal-header">
+            <div class="modal-title">✦ Arcana Bound: ${esc(card.romanOrRank)} — ${esc(card.title)}</div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="card-detail-layout">
+              <div>${renderTarotCardSVG(card, true)}</div>
+              <div>
+                <div style="color:var(--gold-soft);font-size:0.84rem">${esc(card.subtitle)} | ${esc(card.astrology)}</div>
+                <p style="font-family:var(--font-serif);font-size:0.96rem;line-height:1.58;color:#fff2d6;margin:10px 0">
+                  ${esc(card.personalInsight)}
+                </p>
+                <details class="lore-disclosure">
+                  <summary>📜 Read Crowley &amp; Nietzsche Citations</summary>
+                  <div class="quote-block" style="margin:6px 0">
+                    “${esc(card.crowleyQuote.text)}”
+                    <span class="quote-attr">— ${esc(card.crowleyQuote.author)}, <em>${esc(card.crowleyQuote.source)}</em></span>
+                  </div>
+                  <div class="quote-block" style="margin:6px 0">
+                    “${esc(card.nietzscheQuote.text)}”
+                    <span class="quote-attr">— ${esc(card.nietzscheQuote.author)}, <em>${esc(card.nietzscheQuote.source)}</em></span>
+                  </div>
+                </details>
+                <details class="lore-disclosure">
+                  <summary>🧲 Occult Magnetism Note</summary>
+                  <div style="font-size:0.79rem;color:var(--text-muted)">${esc(card.magnetismPrinciple)}</div>
+                </details>
+                <button class="btn-primary" style="margin-top:14px;font-size:0.86rem;padding:8px 20px" data-action="close-modal">
+                  ${this.pendingMilestone === 'tree_milestone' ? '🌳 Behold the Awakening Tree →' : this.pendingMilestone === 'ending_milestone' ? '🔥 Face the Final Admonition →' : 'Return to Toronno'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderTreeMilestoneModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'tree_milestone' }>;
+    const step = Math.max(0, Math.min(2, m.step ?? 0));
+
+    let beatHtml = '';
+    if (step === 0) {
+      beatHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:#ffd25a">
+          <div class="rpg-speaker-name"><span>Queen's Park</span><span style="font-size:0.76rem;opacity:0.75">1 / 3</span></div>
+          <div class="rpg-dialog-line">
+            With all twenty-two Great Arcana ascended from <strong>Atu XXI (The Universe)</strong> to <strong>Atu 0 (The Fool)</strong>, the red flagstones of <strong>Queen's Park</strong> split apart. A tall <strong>Tree of Life</strong> rises beside The Citadel, ten lit Sephiroth joined by twenty-two paths.
+          </div>
+        </div>
+      `;
+    } else if (step === 1) {
+      beatHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
+          <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.76rem;opacity:0.75">2 / 3</span></div>
+          <div class="rpg-dialog-line" style="color:#f3d8b0">
+            Dillon looks down at his wet wool socks, the blisters from sewing black wizard sleeves on Spadina, and the raw drumstick still in his pocket. The Great Arcana light the sky, yet they do not fix a mortal life. To mend ordinary days, he still has the <strong>fifty-six Minor Arcana</strong> across the Sephiroth.
+          </div>
+        </div>
+      `;
+    } else {
+      beatHtml = `
+        <div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px">3 / 3</div>
+        <div class="disbar-msg coalbucket">
+          <div class="disbar-author"><span>coalbucket#0418 (Disbar DM)</span><span>just now</span></div>
+          <div class="disbar-text">${esc(COALBUCKET_MILESTONE_MESSAGES.after22Majors)}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:640px;border-color:#ffd25a">
+          <div class="modal-header">
+            <div class="modal-title">🌳 THE TREE OF LIFE AWAKENS IN QUEEN'S PARK</div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            ${beatHtml}
+            <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+              ${step > 0 ? `<button class="btn-secondary" data-action="milestone-prev">← Back</button>` : '<span></span>'}
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                ${
+                  step < 2
+                    ? `<button class="btn-primary" data-action="milestone-next">Continue →</button>`
+                    : `<button class="btn-primary" data-action="visit-tree">🌳 Stand Beneath the Tree in Queen's Park</button>
+                       <button class="btn-secondary" data-action="close-modal">Continue Seeking the 56 Minors</button>`
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderEndingMilestoneModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'ending_milestone' }>;
+    const step = Math.max(0, Math.min(3, m.step ?? 0));
+
+    let beatHtml = '';
+    if (step === 0) {
+      beatHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:var(--crimson)">
+          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.76rem;opacity:0.75">1 / 4</span></div>
+          <div class="rpg-dialog-line" style="color:#ffdcc2">
+            You gathered all seventy-eight of them. Every Trump from XXI to 0, every decan of Ruin and Worry, every Knight and Princess, and every lukewarm unfeathered chicken drumstick in Toronno.
+          </div>
+        </div>
+      `;
+    } else if (step === 1) {
+      beatHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
+          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.76rem;opacity:0.75">2 / 4</span></div>
+          <div class="rpg-dialog-line">
+            Crowley warned that anyone who mistakes the map of the Universe for the territory gets scorched by the Aeon. Nietzsche asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and go outside.
+          </div>
+        </div>
+      `;
+    } else if (step === 2) {
+      beatHtml = `
+        <div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px">3 / 4</div>
+        <div class="disbar-msg coalbucket">
+          <div class="disbar-author"><span>coalbucket#0418 (Final Disbar DM)</span><span>THE END OF NIGHT</span></div>
+          <div class="disbar-text">${esc(COALBUCKET_MILESTONE_MESSAGES.after78All)}</div>
+        </div>
+      `;
+    } else {
+      beatHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
+          <div class="rpg-speaker-name"><span>Daybreak</span><span style="font-size:0.76rem;opacity:0.75">4 / 4</span></div>
+          <div class="rpg-dialog-line" style="color:var(--gold)">
+            Very well. The gothic night has nothing left to hide from you. Watch it burn and step into an ordinary Tuesday afternoon in Toronno.
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:660px;border-color:var(--crimson)">
+          <div class="modal-header">
+            <div class="modal-title">🔥 ALL SEVENTY-EIGHT ARCANA COLLECTED: AN ADMONITION</div>
+          </div>
+          <div class="modal-body">
+            ${beatHtml}
+            ${
+              step < 3
+                ? `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px">
+                ${step > 0 ? `<button class="btn-secondary" data-action="milestone-prev">← Back</button>` : '<span></span>'}
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn-secondary" style="font-size:0.78rem;opacity:0.85" data-action="trigger-burn-ending">Skip to Daybreak</button>
+                  <button class="btn-primary" data-action="milestone-next">Continue →</button>
+                </div>
+              </div>
+            `
+                : `
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                <button class="btn-secondary" data-action="milestone-prev">← Back</button>
+                <button class="btn-primary" style="flex:1" data-action="trigger-burn-ending">
+                  🔥 Burn the Night Into Ordinary Daytime Toronno
+                </button>
+              </div>
+            `
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== EVENT DELEGATION =====
+  private bindInteractiveEvents(): void {
+    this.root.querySelectorAll<HTMLElement>('[data-action]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const act = el.dataset.action!;
+        this.handleAction(act, el);
+      });
+    });
+
+    // Ensure clicking the live minimap NEVER leaks pointerdown to the 3D street canvas
+    const radarBtn = this.root.querySelector<HTMLElement>('#mini-radar-slot');
+    if (radarBtn) {
+      radarBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      radarBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+    }
+
+    // Interactive Tree of Life SVG nodes & paths
+    this.root.querySelectorAll<SVGElement>('.tree-sephirah[data-sephirah]').forEach((el) => {
+      if (el.classList.contains('is-veiled')) return;
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.modal?.kind === 'grimoire') {
+          const sid = parseInt(el.getAttribute('data-sephirah') ?? '10', 10) as SephirahId;
+          this.modal.selectedSephirah = sid;
+          this.modal.sephirahFilter = sid;
+          this.modal.selectedCardId = null;
+          this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.56 });
+          this.render();
+        }
+      });
+    });
+    this.root.querySelectorAll<SVGElement>('.tree-path[data-card-id], .tree-suit-jewel[data-card-id]').forEach((el) => {
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.modal?.kind === 'grimoire') {
+          const cid = el.getAttribute('data-card-id');
+          if (cid && this.store.cardMap.has(cid)) {
+            this.modal.selectedCardId = cid;
+            this.render();
+          }
+        }
+      });
+    });
+
+    const musicSlider = this.root.querySelector<HTMLInputElement>('#vol-music');
+    musicSlider?.addEventListener('input', () => {
+      const s = this.store.state.settings;
+      const v = parseFloat(musicSlider.value);
+      this.store.updateAudioSettings(v, s.sfxVolume, s.muted);
+      this.sound.setVolumes(v, s.sfxVolume, s.muted);
+    });
+
+    const sfxSlider = this.root.querySelector<HTMLInputElement>('#vol-sfx');
+    sfxSlider?.addEventListener('input', () => {
+      const s = this.store.state.settings;
+      const v = parseFloat(sfxSlider.value);
+      this.store.updateAudioSettings(s.musicVolume, v, s.muted);
+      this.sound.setVolumes(s.musicVolume, v, s.muted);
+    });
+
+    const importSaveInput = this.root.querySelector<HTMLInputElement>('#import-save-file');
+    importSaveInput?.addEventListener('change', () => {
+      const f = importSaveInput.files?.[0];
+      if (!f) return;
+      const onText = (txt: string) => {
+        const res = this.store.importSaveFromJson(txt);
+        if (res.ok) {
+          this.cancelPendingTimers();
+          this.pushToast('Savegame Imported', res.message, 'gold');
+          this.applyLoadedStateToSceneAndAudio();
+        } else {
+          if (this.modal?.kind === 'saves') {
+            this.modal.feedback = res.message;
+            this.render();
+          } else {
+            this.pushToast('Import Failed', res.message, 'crimson');
+          }
+        }
+      };
+      if (typeof f.text === 'function') {
+        void f.text().then(onText);
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => onText(String(reader.result ?? ''));
+        reader.readAsText(f);
+      }
+    });
+  }
+
+  private pushCoalbucketDelayed(msg: {
+    id: string;
+    author: 'coalbucket';
+    text: string;
+    explanation?: string;
+    hintId?: string;
+    replies?: { label: string; idx: number; explanation?: string }[];
+  }): void {
+    this.coalbucketTyping = true;
+    this.render();
+    const scStart = this.root.querySelector<HTMLElement>('.phone-screen');
+    if (scStart) scStart.scrollTop = scStart.scrollHeight;
+    if (this.coalbucketDelayTimer !== null) window.clearTimeout(this.coalbucketDelayTimer);
+    // Natural Discord typing pause proportional to Coalbucket's message length (900ms - 1450ms)
+    const delayMs = Math.max(900, Math.min(1450, 750 + Math.round(msg.text.length * 3.2)));
+    this.coalbucketDelayTimer = window.setTimeout(() => {
+      this.coalbucketDelayTimer = null;
+      this.coalbucketTyping = false;
+      this.coalbucketChat.push(msg);
+      if (this.coalbucketChat.length > 16) {
+        this.coalbucketChat.splice(0, this.coalbucketChat.length - 16);
+      }
+      this.sound.playDisbarPing();
+      this.render();
+      const sc = this.root.querySelector<HTMLElement>('.phone-screen');
+      if (sc) sc.scrollTop = sc.scrollHeight;
+    }, delayMs);
+  }
+
+  private handleAction(action: string, el: HTMLElement): void {
+    this.sound.unlock();
+
+    if (action === 'close-phone' || action === 'dismiss-tutorial') {
+      this.sound.playUiClose?.();
+    } else if (
+      action.endsWith('-tab') ||
+      action.endsWith('-filter') ||
+      action === 'filter-seph' ||
+      action === 'filter-suit' ||
+      action === 'npc-topic' ||
+      action === 'npc-select-quest' ||
+      action === 'select-card' ||
+      action === 'disbar-channel' ||
+      action === 'phone-app' ||
+      action === 'phone-home' ||
+      action === 'tutorial-page' ||
+      action === 'graphics-preset' ||
+      action === 'set-texture-quality' ||
+      action === 'set-detail-quality'
+    ) {
+      this.sound.playUiSelect?.();
+    } else if (
+      action !== 'close-modal' &&
+      action !== 'toggle-phone' &&
+      action !== 'open-grimoire' &&
+      action !== 'open-relics' &&
+      action !== 'open-map' &&
+      action !== 'open-quest-log' &&
+      action !== 'open-settings' &&
+      action !== 'open-debug' &&
+      action !== 'open-tutorial' &&
+      action !== 'open-saves'
+    ) {
+      this.sound.playUiClick?.();
+    }
+
+    if (action === 'toggle-phone') {
+      this.phoneOpen = !this.phoneOpen;
+      if (this.phoneOpen) {
+        this.sound.playUiOpen?.('phone');
+        this.tutorialOpenedPhone = true;
+        this.phoneApp = 'home';
+      } else {
+        this.sound.playUiClose?.();
+      }
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'open-tutorial') {
+      this.stopThelemaLiveTimer();
+      this.sound.playUiOpen?.('dialog');
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.76 });
+      this.modal = { kind: 'tutorial', page: 0, tipStep: 0 };
+      this.render();
+    } else if (action === 'open-quest-log') {
+      const opening = this.modal?.kind !== 'quest_log';
+      this.stopThelemaLiveTimer();
+      if (opening) {
+        this.sound.playUiOpen?.('quests');
+        this.sound.playGothicCue?.('page_turn', { volumeScale: 0.82 });
+      } else {
+        this.sound.playUiClose?.();
+      }
+      this.modal = opening ? { kind: 'quest_log', tab: 'main', sideFilter: 'ready', hintStep: 0 } : null;
+      this.render();
+    } else if (action === 'quest-log-tab' && this.modal?.kind === 'quest_log') {
+      this.modal.tab = (el.dataset.tab as 'main' | 'side' | 'secret' | 'activities') ?? 'main';
+      this.modal.hintStep = 0;
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'quest-log-filter' && this.modal?.kind === 'quest_log') {
+      this.modal.sideFilter = (el.dataset.filter as 'ready' | 'active' | 'done') ?? 'ready';
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
+      this.render();
+    } else if (action === 'quest-log-hint-next' && this.modal?.kind === 'quest_log') {
+      this.modal.hintStep = (this.modal.hintStep ?? 0) + 1;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.68 });
+      this.render();
+    } else if (action === 'tutorial-page') {
+      const nextPage = Math.max(0, Math.min(4, Number(el.dataset.page ?? 0)));
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.76 });
+      this.modal = { kind: 'tutorial', page: nextPage, tipStep: 0 };
+      this.render();
+    } else if (action === 'tutorial-tip-next' && this.modal?.kind === 'tutorial') {
+      const curTip = this.modal.tipStep ?? 0;
+      if (curTip < 2) {
+        this.modal.tipStep = curTip + 1;
+      } else if (this.modal.page < 4) {
+        this.modal.page += 1;
+        this.modal.tipStep = 0;
+      }
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'tutorial-tip-prev' && this.modal?.kind === 'tutorial') {
+      const curTip = this.modal.tipStep ?? 0;
+      if (curTip > 0) {
+        this.modal.tipStep = curTip - 1;
+      } else if (this.modal.page > 0) {
+        this.modal.page -= 1;
+        this.modal.tipStep = 2;
+      }
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'npc-ritual-tab' && this.modal?.kind === 'npc') {
+      this.modal.ritualTab = el.dataset.tab === 'clues' ? 'clues' : 'riddle';
+      this.modal.clueStep = 0;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'npc-clue-next' && this.modal?.kind === 'npc') {
+      this.modal.clueStep = Math.min(2, (this.modal.clueStep ?? 0) + 1);
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.68 });
+      this.render();
+    } else if (action === 'npc-clue-reset' && this.modal?.kind === 'npc') {
+      this.modal.clueStep = 0;
+      this.render();
+    } else if (action === 'altar-note-next' && this.modal?.kind === 'altar') {
+      this.modal.noteStep = Math.min(2, (this.modal.noteStep ?? 0) + 1);
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.7 });
+      this.render();
+    } else if (action === 'altar-note-reset' && this.modal?.kind === 'altar') {
+      this.modal.noteStep = 0;
+      this.render();
+    } else if (
+      action === 'milestone-next' &&
+      (this.modal?.kind === 'tree_milestone' || this.modal?.kind === 'ending_milestone')
+    ) {
+      const maxStep = this.modal.kind === 'tree_milestone' ? 2 : 3;
+      this.modal.step = Math.min(maxStep, (this.modal.step ?? 0) + 1);
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (
+      action === 'milestone-prev' &&
+      (this.modal?.kind === 'tree_milestone' || this.modal?.kind === 'ending_milestone')
+    ) {
+      this.modal.step = Math.max(0, (this.modal.step ?? 0) - 1);
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'dismiss-tutorial') {
+      this.tutorialDismissed = true;
+      this.render();
+    } else if (action === 'close-phone') {
+      this.phoneOpen = false;
+      this.render();
+    } else if (action === 'phone-home') {
+      this.phoneApp = 'home';
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.66 });
+      this.render();
+    } else if (action === 'phone-app') {
+      const requested = el.dataset.app ?? 'disbar';
+      if (requested === 'thelemapedia') {
+        this.openThelemapedia();
+        return;
+      }
+      this.phoneApp = requested as PhoneApp;
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.72 });
+      if (this.phoneApp === 'phone_call') {
+        this.phoneState.phoneCallView = 'contacts';
+      } else if (this.phoneApp === 'disbar' && this.disbarView === 'coalbucket') {
+        for (const id of this.store.state.unlockedCoalbucketIds) this.store.markCoalbucketRead(id);
+        this.lastPhoneBuzzReason = null;
+      } else if (this.phoneApp === 'rabbit') {
+        // Starts ban-free; each fresh opening when no ban is active drops in the NEXT ban!
+        if (!this.phoneState.rabbitActiveBan) {
+          this.advanceRabbitBan(false);
+        }
+      }
+      this.render();
+    } else if (action === 'rabbit-delete-ban') {
+      this.phoneState.rabbitActiveBan = false;
+      this.phoneState.rabbitLastAppealDenialIdx = null;
+      this.phoneState.rabbitShowRemovedPost = false;
+      this.sound.playUiClose?.();
+      this.render();
+    } else if (action === 'rabbit-check-status' || action === 'rabbit-refresh') {
+      this.advanceRabbitBan(false);
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'rabbit-appeal') {
+      this.advanceRabbitBan(true);
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.78 });
+      this.render();
+    } else if (action === 'rabbit-toggle-post') {
+      this.phoneState.rabbitShowRemovedPost = !this.phoneState.rabbitShowRemovedPost;
+      this.render();
+    } else if (action === 'fg-filter') {
+      const f = el.dataset.filter as FinstergramFilterId | undefined;
+      if (f) this.phoneState.finstergramFilter = f;
+      this.render();
+    } else if (action === 'finstergram-prev') {
+      this.phoneState.finstergramIdx =
+        (this.phoneState.finstergramIdx - 1 + FINSTERGRAM_POSTS.length) % FINSTERGRAM_POSTS.length;
+      this.sound.playCatMeow(0.28);
+      this.render();
+    } else if (action === 'y-filter-tag') {
+      const tag = (el.dataset.tag as YTrendingHashtag | 'all') ?? 'all';
+      this.phoneState.yBarkFilter = tag;
+      this.phoneState.yBarkOffset = 0;
+      this.render();
+    } else if (action === 'y-quote-bark') {
+      const bid = el.dataset.bark ?? '';
+      if (bid) {
+        const cur = this.phoneState.yBarkQuotedMap.get(bid);
+        const next =
+          typeof cur === 'number'
+            ? (cur + 1) % DILLON_QUOTE_BARK_REPLIES.length
+            : Math.floor(Math.random() * DILLON_QUOTE_BARK_REPLIES.length);
+        this.phoneState.yBarkQuotedMap.set(bid, next);
+      }
+      this.render();
+    } else if (action === 'y-mute-handle') {
+      const handle = el.dataset.handle ?? '';
+      if (handle) {
+        this.phoneState.yBarkMutedHandles.add(handle);
+        this.pushToast('Prophet Muted', `Silenced ${handle} on Y.`, 'info');
+      }
+      this.render();
+    } else if (action === 'y-unmute-all') {
+      this.phoneState.yBarkMutedHandles.clear();
+      this.render();
+    } else if (action === 'astral-next-driver') {
+      this.phoneState.astralDriverIdx = (this.phoneState.astralDriverIdx + 1) % ASTRAL_UBER_DRIVERS.length;
+      this.phoneState.astralSurgeIdx = (this.phoneState.astralSurgeIdx + 1) % ASTRAL_SURGE_JOKES.length;
+      this.render();
+    } else if (action === 'astral-cat') {
+      const cat = el.dataset.cat as 'sanctuaries' | 'bookstores' | 'landmarks' | undefined;
+      if (cat) this.phoneState.astralCategory = cat;
+      this.render();
+    } else if (action === 'mesmer-calibrate') {
+      const idx = this.phoneState.mesmerCalibrationCount % MESMER_CALIBRATION_NOTES.length;
+      this.phoneState.mesmerCalibrationCount += 1;
+      this.phoneState.mesmerLastReadout = MESMER_CALIBRATION_NOTES[idx];
+      this.sound.playRitualHum();
+      this.render();
+    } else if (action === 'sweatshift-pto') {
+      const idx = this.phoneState.sweatshiftPtoCount % FOREMAN_MALACHI_PTO_EXCUSES.length;
+      this.phoneState.sweatshiftPtoCount += 1;
+      this.phoneState.sweatshiftLastExcuseIdx = idx;
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.74 });
+      this.render();
+    } else if (action === 'notes-tab') {
+      const tab = el.dataset.tab as 'ref' | 'margins' | 'journal' | undefined;
+      if (tab) this.phoneState.notesTab = tab;
+      this.render();
+    } else if (action === 'notes-ref-sec') {
+      const sec = el.dataset.sec as 'atus' | 'sephiroth' | 'liberal' | undefined;
+      if (sec) this.phoneState.notesRefSection = sec;
+      this.render();
+    } else if (action === 'tarot-pull-save') {
+      const s = this.store.state;
+      const collectedCards = s.collectedCardIds
+        .map((id) => this.store.cardMap.get(id))
+        .filter((c): c is TarotCard => Boolean(c));
+      const pool = collectedCards.length >= 3 ? collectedCards : this.store.allCards.slice(0, 22);
+      const seed = this.phoneState.tarotPullSeed;
+      const c1 = pool[seed % pool.length];
+      const c2 = pool[(seed + 5) % pool.length];
+      const c3 = pool[(seed + 11) % pool.length];
+      const bkLine = TAROT_PULL_DOMAINS.bookstore[(seed + 7) % TAROT_PULL_DOMAINS.bookstore.length];
+      this.phoneState.tarotPullHistory.push({
+        seed,
+        titles: [c1.title, c2.title, c3.title],
+        summary: bkLine
+      });
+      if (this.phoneState.tarotPullHistory.length > 10) {
+        this.phoneState.tarotPullHistory.shift();
+      }
+      this.pushToast('Spread Saved', `${c1.title} / ${c2.title} / ${c3.title}`, 'gold');
+      this.render();
+    } else if (action === 'am-tune') {
+      const delta = parseInt(el.dataset.delta ?? '0', 10) || 0;
+      this.phoneState.amRadioFreqKhz = Math.max(920, Math.min(940, this.phoneState.amRadioFreqKhz + delta));
+      this.render();
+    } else if (action === 'am-tune-lock') {
+      this.phoneState.amRadioFreqKhz = 930;
+      this.render();
+    } else if (action === 'zen-scold') {
+      if (this.coalbucketTyping) return;
+      const allZen = [...COALBUCKET_ZEN_BANTER, ...EXTRA_COALBUCKET_ZEN_POOL];
+      const item = allZen[this.zenBanterCursor % allZen.length];
+      this.zenBanterCursor++;
+      this.coalbucketChat.push({
+        id: `d_zen_${Date.now()}`,
+        author: 'dillon',
+        text: 'What are you looking at right now, coalbucket?'
+      });
+      // Zen is ALWAYS delivered bare, without explanation!
+      this.pushCoalbucketDelayed({
+        id: `cb_zen_${Date.now()}`,
+        author: 'coalbucket',
+        text: `“${item.zenQuote}” — ${item.master}`
+      });
+    } else if (action === 'coalbucket-immaculate-lady') {
+      if (this.coalbucketTyping) return;
+      const moment =
+        IMMACULATE_LADY_COALBUCKET_MOMENTS[
+          this.immaculateLadyCoalbucketCursor % IMMACULATE_LADY_COALBUCKET_MOMENTS.length
+        ];
+      this.immaculateLadyCoalbucketCursor++;
+      this.coalbucketChat.push({
+        id: `d_lady_${Date.now()}`,
+        author: 'dillon',
+        text: moment.dillonLine
+      });
+      // Here Coalbucket drops all mockery out of quiet, genuine respect
+      this.pushCoalbucketDelayed({
+        id: `cb_lady_${Date.now()}`,
+        author: 'coalbucket',
+        text: moment.coalbucketGentleReply
+      });
+    } else if (action === 'cb-bicker-start') {
+      if (this.coalbucketTyping) return;
+      const bid = el.dataset.bicker ?? '';
+      const ex =
+        COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === bid) ??
+        COALBUCKET_BICKERING_EXCHANGES[this.coalbucketBickerCursor % COALBUCKET_BICKERING_EXCHANGES.length];
+      this.coalbucketBickerCursor = (this.coalbucketBickerCursor + 2) % COALBUCKET_BICKERING_EXCHANGES.length;
+      this.activeBickerId = ex.id;
+      this.coalbucketChat.push({
+        id: `d_bk1_${Date.now()}`,
+        author: 'dillon',
+        text: ex.turns[0].text
+      });
+      this.pushCoalbucketDelayed({
+        id: `cb_bk2_${Date.now()}`,
+        author: 'coalbucket',
+        text: ex.turns[1].text
+      });
+    } else if (action === 'cb-bicker-continue') {
+      if (this.coalbucketTyping) return;
+      const bid = el.dataset.bicker ?? this.activeBickerId ?? '';
+      const ex = COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === bid);
+      this.activeBickerId = null;
+      if (ex) {
+        this.coalbucketChat.push({
+          id: `d_bk3_${Date.now()}`,
+          author: 'dillon',
+          text: ex.turns[2].text
+        });
+        this.pushCoalbucketDelayed({
+          id: `cb_bk4_${Date.now()}`,
+          author: 'coalbucket',
+          text: ex.turns[3].text
+        });
+      } else {
+        this.render();
+      }
+    } else if (action === 'open-immaculate-lady-modal') {
+      this.phoneOpen = false;
+      this.openImmaculateLadyBench();
+    } else if (action === 'light-immaculate-lady-candle' && this.modal?.kind === 'immaculate_lady') {
+      const res = this.store.lightCandleForImmaculateLady();
+      this.sound.playImmaculateLadyCandle?.();
+      this.scene.syncProgressVisuals();
+      this.modal.devotionIdx = (this.store.state.immaculateLadyDevotionIdx ?? 0) % IMMACULATE_LADY_DEVOTIONS.length;
+      this.modal.justLitCandle = true;
+      this.render();
+      void res;
+    } else if (action === 'immaculate-lady-next' && this.modal?.kind === 'immaculate_lady') {
+      this.modal.devotionIdx = (this.modal.devotionIdx + 1) % IMMACULATE_LADY_DEVOTIONS.length;
+      this.modal.justLitCandle = false;
+      this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.68 });
+      this.render();
+    } else if (action === 'egyptian-next') {
+      this.phoneState.egyptianMythCursor = (this.phoneState.egyptianMythCursor + 1) % EGYPTIAN_MYTH_FRAGMENTS.length;
+      this.render();
+    } else if (action === 'open-saves') {
+      this.stopThelemaLiveTimer();
+      this.sound.playUiOpen?.('settings');
+      this.modal = { kind: 'saves', fromTitle: this.store.state.phase === 'title', feedback: null };
+      this.render();
+    } else if (action === 'save-slot') {
+      const slotId = el.dataset.slot as SaveSlotId;
+      const rec = this.store.saveToSlot(slotId);
+      if (this.modal?.kind === 'saves') {
+        this.modal.feedback = `Saved to ${rec.label} (${rec.totalCards}/78 Arcana).`;
+      }
+      this.pushToast('Saved to Slot', rec.label, 'gold');
+      this.render();
+    } else if (action === 'load-slot') {
+      const slotId = el.dataset.slot as SaveSlotId;
+      if (this.store.loadFromSlot(slotId)) {
+        this.cancelPendingTimers();
+        this.pushToast('Savegame Loaded', `Loaded ${slotId.replace('_', ' ')} cleanly.`, 'gold');
+        this.applyLoadedStateToSceneAndAudio();
+      }
+    } else if (action === 'delete-slot') {
+      const slotId = el.dataset.slot as SaveSlotId;
+      this.store.deleteSaveSlot(slotId);
+      if (this.modal?.kind === 'saves') {
+        this.modal.feedback = `Cleared ${slotId.replace('_', ' ')}.`;
+      }
+      this.render();
+    } else if (action === 'export-save-file') {
+      const json = this.store.exportSaveToJson();
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const filename = `toronno-trumping-save-${dateStamp}.json`;
+      try {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch {
+        // Headless/jsdom environment fallback
+      }
+      if (this.modal?.kind === 'saves') {
+        this.modal.feedback = `Exported ${filename} (${this.store.getTotalCollectedCount()}/78 Arcana).`;
+      }
+      this.pushToast('Savegame Exported', `Downloaded ${filename}`, 'gold');
+      this.render();
+    } else if (action === 'hypnotist-ponder') {
+      const thought = this.store.getNextHypnotistDoubtThought();
+      this.showInnerThought(thought);
+      this.render();
+    } else if (action === 'wanderer-stage' && this.modal?.kind === 'wanderer') {
+      const nextStage = (el.dataset.stage as 'greeting' | 'theory' | 'interrupted' | 'secret') ?? 'theory';
+      const mode = el.dataset.mode;
+      this.modal.stage = nextStage;
+      this.modal.hintStep = nextStage === 'theory' && mode === 'theory' ? 1 : 0;
+      this.modal.dialogStep = 0;
+      this.modal.beatStep = 0;
+      this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.56 });
+      this.render();
+    } else if (action === 'wanderer-beat-next' && this.modal?.kind === 'wanderer') {
+      this.modal.beatStep = (this.modal.beatStep ?? 0) + 1;
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.58 });
+      this.render();
+    } else if (action === 'wanderer-hint-next' && this.modal?.kind === 'wanderer') {
+      this.modal.hintStep = Math.min(2, (this.modal.hintStep ?? 0) + 1);
+      this.modal.beatStep = 0;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.66 });
+      this.render();
+    } else if (action === 'wanderer-hint-reset' && this.modal?.kind === 'wanderer') {
+      this.modal.hintStep = 0;
+      this.modal.beatStep = 0;
+      this.render();
+    } else if (action === 'wanderer-dialog-next' && this.modal?.kind === 'wanderer') {
+      const wId = this.modal.wandererId;
+      const w = EXTRA_WANDERERS.find((x) => x.id === wId);
+      const dStep = this.modal.dialogStep ?? 0;
+      const speakerLine = w
+        ? dStep === 0
+          ? w.dillonAttempt
+          : dStep === 1
+            ? w.interruption
+            : w.dillonSigh
+        : '';
+      const beats = splitIntoCalmBeats(speakerLine, 175);
+      const curBeat = this.modal.beatStep ?? 0;
+      if (curBeat < beats.length - 1) {
+        this.modal.beatStep = curBeat + 1;
+      } else {
+        this.modal.dialogStep = Math.min(2, dStep + 1);
+        this.modal.beatStep = 0;
+      }
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.64 });
+      this.render();
+    } else if (action === 'disbar-channel') {
+      this.disbarView = (el.dataset.ch as DisbarView) ?? 'coalbucket';
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
+      this.render();
+    } else if (action === 'pester-coalbucket') {
+      if (this.coalbucketTyping) return;
+      const targetId = this.store.state.activeQuestCardId ?? this.store.getNextMajorArcana()?.id;
+      const card = targetId ? this.store.cardMap.get(targetId) : null;
+      const entry = card ? this.store.coalbucketMap.get(card.quest.coalbucketHintId) : null;
+      if (entry) {
+        this.store.unlockCoalbucketHint(entry.id);
+        this.store.markCoalbucketRead(entry.id);
+        this.coalbucketChat.push({
+          id: `d_q_${Date.now()}`,
+          author: 'dillon',
+          text: entry.dillonOpener
+        });
+        this.pushCoalbucketDelayed({
+          id: `cb_q_${Date.now()}`,
+          author: 'coalbucket',
+          text: entry.coalbucketRant,
+          explanation: `Zen reading of "${entry.zenParadoxTitle}": coalbucket is cutting through Dillon's occult footnotes to point directly at what is right in front of him. Pick any reply below to see how he pushes back.`,
+          hintId: entry.id,
+          replies: entry.dillonReplies.map((r, idx) => ({
+            label: r.label,
+            idx,
+            explanation:
+              idx === 0
+                ? 'Defend the Qabalistic or Crowleian symbolism directly.'
+                : idx === 1
+                  ? 'Admit practical exhaustion and ask for a straight answer.'
+                  : 'Test coalbucket with a sharper counter-question.'
+          }))
+        });
+      }
+    } else if (action === 'cb-reply') {
+      if (this.coalbucketTyping) return;
+      const hintId = el.dataset.hint!;
+      const idx = parseInt(el.dataset.idx ?? '0', 10);
+      const msgId = el.dataset.msgid;
+      const entry = this.store.coalbucketMap.get(hintId);
+      const replyObj = entry?.dillonReplies[idx];
+      this.store.chooseCoalbucketReply(hintId, idx);
+      const targetMsg = this.coalbucketChat.find((m) => m.id === msgId);
+      if (targetMsg) delete targetMsg.replies;
+      if (replyObj) {
+        this.coalbucketChat.push({
+          id: `d_r_${Date.now()}`,
+          author: 'dillon',
+          text: replyObj.label
+        });
+        this.pushCoalbucketDelayed({
+          id: `cb_r_${Date.now()}`,
+          author: 'coalbucket',
+          text: replyObj.coalbucketComeback
+        });
+      } else {
+        this.render();
+      }
+    } else if (action === 'cast-geomancy') {
+      this.phoneState.geomancySeed += 1 + Math.floor(Math.random() * 97);
+      this.sound.playRitualHum();
+      this.render();
+    } else if (action === 'open-grimoire') {
+      this.toggleGrimoire('major');
+    } else if (action === 'open-relics') {
+      this.toggleGrimoire('relics');
+    } else if (action === 'open-map') {
+      const opening = this.modal?.kind !== 'map';
+      this.stopThelemaLiveTimer();
+      if (opening) {
+        this.sound.playUiOpen?.('map');
+        this.sound.playGothicCue?.('page_turn', { volumeScale: 0.8 });
+      } else {
+        this.sound.playUiClose?.();
+      }
+      this.modal = opening ? { kind: 'map' } : null;
+      this.render();
+    } else if (action === 'map-list-tab') {
+      this.mapListTab = (el.dataset.tab as 'houses' | 'books' | 'produce' | 'special') ?? 'houses';
+      this.sound.playUiSelect?.();
+      this.render();
+    } else if (action === 'open-settings') {
+      const opening = this.modal?.kind !== 'settings';
+      this.stopThelemaLiveTimer();
+      if (opening) this.sound.playUiOpen?.('settings');
+      else this.sound.playUiClose?.();
+      this.modal = opening ? { kind: 'settings' } : null;
+      this.render();
+    } else if (action === 'open-debug') {
+      const opening = this.modal?.kind !== 'debug';
+      this.stopThelemaLiveTimer();
+      if (opening) this.sound.playUiOpen?.('debug');
+      else this.sound.playUiClose?.();
+      this.modal = opening ? { kind: 'debug', tab: 'events', feedback: null } : null;
+      this.render();
+    } else if (action === 'debug-tab' && this.modal?.kind === 'debug') {
+      this.modal.tab = (el.dataset.tab as 'perf' | 'buildings' | 'arcana' | 'quests' | 'stats' | 'events') ?? 'events';
+      this.modal.feedback = null;
+      this.render();
+    } else if (action === 'debug-refresh' && this.modal?.kind === 'debug') {
+      this.modal.feedback = 'Performance telemetry refreshed.';
+      this.render();
+    } else if (action === 'debug-toggle-perf-hud') {
+      this.showPerfHud = !this.showPerfHud;
+      if (this.modal?.kind === 'debug') {
+        this.modal.feedback = this.showPerfHud ? 'Live top Performance bar turned ON.' : 'Live top Performance bar turned OFF.';
+      }
+      this.render();
+    } else if (action === 'debug-space-zoom') {
+      this.modal = null;
+      if (this.store.state.currentBuildingId) this.scene.exitBuildingScene();
+      this.scene.playSpaceZoomIntro?.(620, 4.4);
+      this.render();
+      this.showIntroWelcome(5200);
+    } else if (action === 'debug-boost-resources') {
+      this.store.debugBoostResources();
+      this.sound.playRegisterChime();
+      if (this.modal?.kind === 'debug') {
+        this.modal.feedback = 'Added +25 poultry, +$250, and completed all 14 building miracles (maxed aspects).';
+      }
+      this.render();
+    } else if (action === 'debug-enter-building') {
+      const bid = el.dataset.building as BuildingId;
+      if (bid) {
+        this.modal = null;
+        this.phoneOpen = false;
+        this.scene.enterBuildingScene(bid, true, undefined, true);
+        this.render();
+      }
+    } else if (action === 'debug-exit-street') {
+      this.modal = null;
+      this.scene.teleportExterior(PLAYER_START_POS.x, PLAYER_START_POS.z);
+      this.render();
+    } else if (action === 'debug-port-tree') {
+      this.modal = null;
+      this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 14);
+      this.scene.playSpaceZoomIntro?.(225, 2.5);
+      this.render();
+    } else if (action === 'debug-port-edge') {
+      const edge = el.dataset.edge ?? 'west';
+      const targets: Record<string, [number, number]> = {
+        west: [-265, -18],
+        north: [-10, -210],
+        east: [265, 24],
+        south: [-12, 118]
+      };
+      const [tx, tz] = targets[edge] ?? [-265, -18];
+      this.modal = null;
+      this.scene.teleportExterior(tx, tz);
+      this.scene.playSpaceZoomIntro?.(225, 2.5);
+      this.render();
+    } else if (action === 'debug-grant-all-arcana') {
+      this.store.debugGrantAllArcana();
+      this.scene.syncProgressVisuals();
+      this.sound.playRitualHum();
+      if (this.modal?.kind === 'debug') {
+        this.modal.feedback = 'All 78 Arcana (22 Major + 56 Minor) granted into your Grimoire!';
+      }
+      this.render();
+    } else if (action === 'debug-all-22-majors') {
+      this.stopThelemaLiveTimer();
+      this.modal = null;
+      this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 16);
+      this.store.debugTriggerAll22Majors();
+      this.scene.syncProgressVisuals();
+      this.sound.playRitualHum();
+      this.modal = { kind: 'tree_milestone', step: 0 };
+      this.render();
+    } else if (action === 'debug-ending-burn') {
+      this.modal = null;
+      this.store.debugTriggerTrueEnding(false);
+      this.scene.syncProgressVisuals();
+      this.scene.startBurningFinale();
+      this.render();
+    } else if (action === 'debug-ending-light') {
+      this.modal = null;
+      this.scene.cancelBurningFinale?.();
+      if (this.store.state.currentBuildingId) this.scene.exitBuildingScene();
+      this.store.debugTriggerTrueEnding(true);
+      this.scene.syncProgressVisuals();
+      this.sound.setMode('daytime_toronto');
+      this.pushToast('City of Light', 'Toronno has turned into bright modern daylight.', 'gold');
+      this.render();
+    } else if (action === 'debug-thelema-port') {
+      this.modal = null;
+      this.scene.triggerThelemaGatheringNow();
+      this.scene.enterBuildingScene('thelema_lodge', true, () => {
+        this.sound.setMode('indoor_traditional');
+        this.render();
+      });
+    } else if (action === 'debug-enter-bookstore') {
+      this.modal = null;
+      this.scene.enterBuildingScene('dillon_bookstore', true, () => {
+        this.sound.setMode('daytime_toronto');
+        this.render();
+      });
+    } else if (action === 'debug-cycle-weather') {
+      const order: ToronnoWeatherMode[] = ['clear', 'mist', 'drizzle'];
+      const next = order[(order.indexOf(this.currentWeatherMode) + 1) % order.length];
+      this.scene.setWeatherMode?.(next);
+      this.currentWeatherMode = next;
+      this.pushToast('Lake Aleister Weather', `Switched to ${next}.`, 'info');
+      this.render();
+    } else if (action === 'debug-board-streetcar') {
+      this.modal = null;
+      if (this.store.state.currentBuildingId) this.scene.exitBuildingScene(false);
+      const name = this.scene.boardNearestStreetcar?.();
+      if (!name) this.pushToast('Streetcar', 'Step outside onto the street to board a streetcar.', 'info');
+      this.render();
+    } else if (action === 'debug-event-payphone') {
+      const sp = PAYPHONE_SPOTS[Math.floor(Math.random() * PAYPHONE_SPOTS.length)];
+      if (sp) this.openPayphone(sp.id);
+    } else if (action === 'debug-event-marginalia') {
+      const mg = ALLEY_MARGINALIA[Math.floor(Math.random() * ALLEY_MARGINALIA.length)];
+      if (mg) this.openMarginalia(mg.id);
+    } else if (action === 'debug-toggle-hungry') {
+      const nextVal = this.store.isHungryForProduce() ? 88 : 16;
+      this.store.debugSetNourishment(nextVal);
+      this.pushToast('Organic Produce Mood', `Nourishment set to ${nextVal}% (${this.store.getMoodLabel()}).`, 'info');
+      this.render();
+    } else if (action === 'step-off-streetcar') {
+      this.scene.dismountStreetcar?.();
+      this.render();
+    } else if (action === 'fg-tab') {
+      this.phoneState.finstergramTab = el.dataset.tab === 'spotted' ? 'spotted' : 'feed';
+      this.render();
+    } else if (action === 'tarot-pull-draw') {
+      this.phoneState.tarotPullSeed += 1;
+      this.sound.playUiSelect?.();
+      this.render();
+    } else if (action === 'toggle-pirate-radio') {
+      const on = this.store.togglePirateRadio();
+      this.pushToast('AM 930 Toronno', on ? 'Tuned in to late-night broadcasts.' : 'Radio muted.', 'info');
+      this.render();
+    } else if (action === 'next-pirate-bulletin') {
+      this.phoneState.pirateRadioCursor += 1;
+      this.render();
+    } else if (action === 'payphone-next' && this.modal?.kind === 'payphone') {
+      this.modal.step = (Math.min(2, this.modal.step + 1) as 0 | 1 | 2);
+      this.render();
+    } else if (action === 'marginalia-next' && this.modal?.kind === 'marginalia') {
+      this.modal.step = 1;
+      this.render();
+    } else if (action === 'cat-snap' && this.modal?.kind === 'cat_spot') {
+      this.store.spotCatOnFinstergram(this.modal.catId, this.modal.name, this.modal.locationLabel, this.modal.whisperText);
+      this.modal.feedback = `Saved ${this.modal.name} to FinsterGram -> Spotted Tonight.`;
+      this.render();
+    } else if (action === 'cat-rename' && this.modal?.kind === 'cat_spot') {
+      const idx = CAT_OCCULT_NAMES.indexOf(this.modal.name);
+      this.modal.name = CAT_OCCULT_NAMES[(idx + 1) % CAT_OCCULT_NAMES.length];
+      this.render();
+    } else if (action === 'cat-feed' && this.modal?.kind === 'cat_spot') {
+      const note = CAT_FEED_NOTES[Math.floor(Math.random() * CAT_FEED_NOTES.length)];
+      const res = this.store.feedSpottedCat(this.modal.catId, this.modal.name, this.modal.locationLabel, note);
+      this.modal.feedback = res.message;
+      this.render();
+    } else if (action === 'cycle-bookstore-name' && this.modal?.kind === 'dillon_bookstore') {
+      const cur = this.store.state.dreamBookstoreName || BOOKSTORE_DREAM_NAMES[0];
+      const idx = BOOKSTORE_DREAM_NAMES.indexOf(cur);
+      const nextName = BOOKSTORE_DREAM_NAMES[(idx + 1) % BOOKSTORE_DREAM_NAMES.length];
+      this.store.setDreamBookstoreName(nextName);
+      this.modal.feedback = `Painted sign updated to "${nextName}".`;
+      this.render();
+    } else if (action === 'debug-event-lady') {
+      this.modal = null;
+      this.scene.teleportExterior(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 5);
+      this.openImmaculateLadyBench();
+    } else if (action === 'debug-event-poultry') {
+      const idx = this.poultryMissionCursor % POULTRY_SIDE_MISSIONS.length;
+      this.poultryMissionCursor += 1;
+      this.modal = { kind: 'poultry_mission', missionIdx: idx, resultText: null };
+      this.render();
+    } else if (action === 'debug-event-signpost') {
+      const streets = ['Spadina Ave', 'Queen St', 'Yonge St', 'Bay St', 'Bloor St', 'King St', 'Harbourfront Quay'];
+      this.openSignpost(streets[Math.floor(Math.random() * streets.length)]);
+    } else if (action === 'debug-event-coalbucket') {
+      const entry = this.store.debugForceCoalbucketMessage();
+      this.modal = null;
+      this.phoneOpen = true;
+      this.phoneApp = 'disbar';
+      this.disbarView = 'coalbucket';
+      if (entry) {
+        this.pushToast('Coalbucket DM', entry.zenParadoxTitle, 'gold');
+      }
+      this.render();
+    } else if (action === 'debug-event-thought') {
+      this.modal = null;
+      this.triggerAmbientThought();
+      this.render();
+    } else if (action === 'debug-event-finstergram') {
+      this.modal = null;
+      this.phoneOpen = true;
+      this.phoneApp = 'finstergram';
+      this.render();
+    } else if (action === 'debug-event-rabbit') {
+      this.modal = null;
+      this.phoneOpen = true;
+      this.phoneApp = 'rabbit';
+      this.advanceRabbitBan(false);
+      this.render();
+    } else if (action === 'debug-event-y') {
+      this.modal = null;
+      this.phoneOpen = true;
+      this.phoneApp = 'y_app';
+      this.phoneState.yBarkSeed = Math.floor(Math.random() * 10000);
+      this.render();
+    } else if (action === 'debug-event-bookstore') {
+      const allBooks = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
+      const pick = allBooks[Math.floor(Math.random() * allBooks.length)];
+      if (pick) this.openBookstore(pick.id);
+    } else if (action === 'debug-event-produce') {
+      const pick = PRODUCE_SHOPS[Math.floor(Math.random() * PRODUCE_SHOPS.length)];
+      if (pick) this.openProduceShop(pick.id);
+    } else if (action === 'debug-event-wanderer') {
+      const outer = EXTRA_WANDERERS.filter((w) => Math.hypot(w.pos.x + 36, w.pos.z - 38) > 130);
+      const pool = outer.length > 0 ? outer : EXTRA_WANDERERS;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      if (pick) {
+        this.scene.teleportExterior(pick.pos.x, pick.pos.z + 4);
+        this.openWanderer(pick.id);
+      }
+    } else if (action === 'close-modal') {
+      this.closeCurrentModal();
+    } else if (action === 'exit-building') {
+      this.scene.exitBuildingScene();
+      this.render();
+    } else if (action === 'grimoire-tab' && this.modal?.kind === 'grimoire') {
+      this.modal.tab = (el.dataset.tab as 'major' | 'tree' | 'minor' | 'relics' | 'unified' | 'stash') ?? 'major';
+      this.modal.selectedCardId = null;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.78 });
+      this.render();
+    } else if (action === 'toggle-full-tree' && this.modal?.kind === 'grimoire') {
+      this.modal.revealFullTree = !this.modal.revealFullTree;
+      this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.6 });
+      this.render();
+    } else if (action === 'toggle-all-major' && this.modal?.kind === 'grimoire') {
+      this.modal.revealAllMajor = !this.modal.revealAllMajor;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.7 });
+      this.render();
+    } else if (action === 'grimoire-back' && this.modal?.kind === 'grimoire') {
+      this.modal.selectedCardId = null;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'select-card' && this.modal?.kind === 'grimoire') {
+      this.modal.selectedCardId = el.dataset.card ?? null;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.76 });
+      this.render();
+    } else if (action === 'filter-seph' && this.modal?.kind === 'grimoire') {
+      const v = el.dataset.val!;
+      this.modal.sephirahFilter = v === 'all' || v === 'courts' ? v : (parseInt(v, 10) as SephirahId);
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
+      this.render();
+    } else if (action === 'filter-suit' && this.modal?.kind === 'grimoire') {
+      this.modal.suitFilter = (el.dataset.val as TarotSuit | 'all') ?? 'all';
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
+      this.render();
+    } else if (action === 'track-card') {
+      const cid = el.dataset.card!;
+      const wasFirst = this.store.state.discoveredQuestCardIds.length === 0;
+      this.store.discoverQuest(cid);
+      this.pushToast(
+        wasFirst ? '✦ Quest Tracker Unlocked' : 'Quest Tracked',
+        wasFirst
+          ? 'You picked up your first Arcana quest! Check the Quest Tracker or 📋 Quests anytime.'
+          : 'Golden beacon & Quest Tracker updated.',
+        'gold'
+      );
+      this.render();
+    } else if (action === 'teleport-card') {
+      const cid = el.dataset.card!;
+      const card = this.store.cardMap.get(cid);
+      if (card) {
+        this.travelToCardLocation(card);
+        this.modal = null;
+        this.render();
+      }
+    } else if (action === 'fast-travel-active') {
+      const cid = this.store.state.activeQuestCardId;
+      const card = cid ? this.store.cardMap.get(cid) : null;
+      if (card) {
+        this.travelToCardLocation(card);
+        this.phoneOpen = false;
+        this.render();
+      }
+    } else if (action === 'ask-coalbucket-active') {
+      const cid = this.store.state.activeQuestCardId;
+      const card = cid ? this.store.cardMap.get(cid) : null;
+      if (card) {
+        this.phoneOpen = true;
+        this.phoneApp = 'disbar';
+        this.disbarView = 'coalbucket';
+        this.render();
+      }
+    } else if (action === 'ask-coalbucket-card') {
+      const cid = el.dataset.card!;
+      const card = this.store.cardMap.get(cid);
+      if (card) {
+        this.store.discoverQuest(card.id);
+        this.phoneOpen = true;
+        this.phoneApp = 'disbar';
+        this.disbarView = 'coalbucket';
+        this.modal = null;
+        this.render();
+      }
+    } else if (action === 'teleport-coords') {
+      const x = parseFloat(el.dataset.x ?? '0');
+      const z = parseFloat(el.dataset.z ?? '0');
+      const lbl = el.dataset.label;
+      this.scene.teleportExterior(x, z);
+      this.scene.playSpaceZoomIntro?.(225, 2.5);
+      this.sound.playRitualHum();
+      this.modal = null;
+      this.phoneOpen = false;
+      this.render();
+      if (lbl) {
+        this.showInnerThought(`Stepped out of the mist near ${lbl}.`);
+      }
+    } else if (action === 'npc-beat-next' && this.modal?.kind === 'npc') {
+      this.modal.beatStep = (this.modal.beatStep ?? 0) + 1;
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.58 });
+      this.render();
+    } else if (action === 'npc-stage' && this.modal?.kind === 'npc') {
+      const nextStage = (el.dataset.stage as 'greeting' | 'talk' | 'cards' | 'ritual') ?? 'greeting';
+      this.modal.stage = nextStage;
+      this.modal.clueStep = 0;
+      this.modal.beatStep = 0;
+      this.modal.ritualFeedback = null;
+      if (nextStage === 'cards') {
+        if (!this.modal.selectedQuestCardId) {
+          const cards = this.store.getCardsForNpc(this.modal.npcId);
+          const firstUncollected =
+            cards.find((c) => !this.store.state.collectedCardIds.includes(c.id)) ?? cards[0] ?? null;
+          this.modal.selectedQuestCardId = firstUncollected ? firstUncollected.id : null;
+        }
+        if (this.modal.selectedQuestCardId) {
+          const wasFirst = this.store.state.discoveredQuestCardIds.length === 0;
+          this.store.discoverQuest(this.modal.selectedQuestCardId);
+          if (wasFirst) {
+            this.pushToast(
+              '✦ Quest Tracker Unlocked',
+              'You discovered your first Arcana quest! Open 📋 Quests anytime for clear next steps.',
+              'gold'
+            );
+          }
+        }
+      }
+      this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.56 });
+      this.render();
+    } else if (action === 'npc-topic' && this.modal?.kind === 'npc') {
+      const npc =
+        this.store.npcMap.get(this.modal.npcId) ??
+        getIndoorResidentById(this.modal.npcId) ??
+        getSalonNpcById(this.modal.npcId);
+      const topic = npc?.dialogueTopics.find((t) => t.id === el.dataset.topic);
+      if (topic) {
+        this.modal.activeTopicReply = topic.reply;
+        this.modal.activeTopicQuote = topic.quote;
+        this.modal.interruptedShown = false;
+        this.modal.beatStep = 0;
+        this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.64 });
+        this.render();
+      }
+    } else if (action === 'npc-select-quest' && this.modal?.kind === 'npc') {
+      this.modal.selectedQuestCardId = el.dataset.card ?? null;
+      this.modal.clueStep = 0;
+      this.modal.ritualFeedback = null;
+      if (this.modal.selectedQuestCardId) {
+        this.store.discoverQuest(this.modal.selectedQuestCardId);
+      }
+      this.render();
+    } else if (action === 'attempt-ritual' && this.modal?.kind === 'npc') {
+      const cid = el.dataset.card!;
+      const idx = parseInt(el.dataset.idx ?? '0', 10);
+      this.sound.playRitualHum();
+      const res = this.store.attemptCardRitual(cid, idx);
+      if (!res.ok) {
+        this.modal.ritualFeedback = res.response;
+        this.render();
+      }
+    } else if (action === 'perform-miracle' && this.modal?.kind === 'altar') {
+      const bid = el.dataset.building as BuildingId;
+      const res = this.store.performBuildingMiracle(bid);
+      if (res.ok) {
+        this.sound.playRitualHum();
+        this.sound.playGothicCue?.('candle_whoosh', { volumeScale: 0.88, delaySec: 0.04 });
+        this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.84, delaySec: 0.22 });
+        this.sound.playGothicCue?.('organ_breath', { volumeScale: 0.72, delaySec: 0.42 });
+      }
+      this.modal.feedback = res.message;
+      this.render();
+    } else if (action === 'buy-item' && this.modal?.kind === 'altar') {
+      const iid = el.dataset.item!;
+      const res = this.store.buyShopItem(iid);
+      if (res.ok) this.sound.playItemPickup();
+      this.modal.feedback = res.message;
+      this.render();
+    } else if (action === 'npc-interrupt' && this.modal?.kind === 'npc') {
+      const exchanges = this.getNpcExchanges(this.modal.npcId);
+      if (this.modal.interruptedShown && exchanges.length > 0) {
+        this.modal.exchangeIdx = ((this.modal.exchangeIdx ?? 0) + 1) % exchanges.length;
+      } else {
+        this.modal.interruptedShown = true;
+      }
+      this.modal.interruptStep = 0;
+      this.render();
+    } else if (action === 'npc-interrupt-next' && this.modal?.kind === 'npc') {
+      this.modal.interruptStep = Math.min(2, (this.modal.interruptStep ?? 0) + 1);
+      this.render();
+    } else if (action === 'npc-interrupt-back' && this.modal?.kind === 'npc') {
+      this.modal.interruptedShown = false;
+      this.modal.interruptStep = 0;
+      this.render();
+    } else if (action === 'sell-poultry') {
+      const res = this.store.sellPoultryForCash(1);
+      if (res.ok) this.sound.playRegisterChime();
+      if (this.modal?.kind === 'bookstore' || this.modal?.kind === 'produce') {
+        this.modal.feedback = res.message;
+      }
+      this.render();
+    } else if (action === 'toggle-remove-chicken') {
+      const next = !this.store.state.settings.removeChickenReferences;
+      this.store.setRemoveChickenReferences(next);
+      this.pushToast(
+        next ? '🌱 Tofu Mode Enabled' : '🍗 Standard Mode Restored',
+        next
+          ? 'All chicken & poultry references are now replaced with tofu.'
+          : 'Restored standard Toronno text.',
+        'info'
+      );
+      this.render();
+    } else if (action === 'call-professor') {
+      this.phoneState.phoneCallView = 'professor';
+      this.phoneState.professorHintCount += 1;
+      this.sound.playProfessorGibberish?.();
+      this.render();
+    } else if (action === 'call-immaculate-lady') {
+      const wasHesitating = this.phoneState.phoneCallView === 'immaculate_hesitate';
+      this.phoneState.phoneCallView = 'immaculate_hesitate';
+      this.phoneState.immaculateExcuseIdx = wasHesitating
+        ? (this.phoneState.immaculateExcuseIdx + 1) % 12
+        : this.phoneState.immaculateExcuseIdx % 12;
+      this.sound.playUiClose?.();
+      this.render();
+    } else if (action === 'phone-call-back') {
+      this.phoneState.phoneCallView = 'contacts';
+      this.sound.playUiOpen?.('phone');
+      this.render();
+    } else if (action === 'phone-hint-walk') {
+      const tx = parseFloat(el.dataset.x ?? 'NaN');
+      const tz = parseFloat(el.dataset.z ?? 'NaN');
+      const lbl = el.dataset.label ?? 'hint destination';
+      if (Number.isFinite(tx) && Number.isFinite(tz)) {
+        this.phoneOpen = false;
+        this.scene.walkToPoint?.(tx, tz);
+        this.pushToast('🧭 Following Professor Com-Pleted', `Walking toward ${lbl}.`, 'gold');
+        this.render();
+      }
+    } else if (action === 'toggle-low-perf') {
+      const next = !this.store.state.settings.lowPerformanceMode;
+      this.store.setLowPerformanceMode(next);
+      this.scene.setLowPerformanceMode(next);
+      this.pushToast(
+        next ? 'Low Performance Mode ON' : 'Full Visual Quality ON',
+        next ? 'Lowered resolution and lighting load for smoother frames.' : 'Restored full detail.',
+        'info'
+      );
+      this.render();
+    } else if (action === 'graphics-preset') {
+      const preset = el.dataset.preset ?? 'balanced';
+      const tier: QualityTier =
+        preset === 'low-end' ? 'low' : preset === 'high-gothic' ? 'high' : 'medium';
+      const lowPerf = preset === 'low-end';
+      this.store.updateGraphicsQuality(tier, tier, lowPerf);
+      this.scene.applyGraphicsQuality?.(tier, tier);
+      this.pushToast(
+        `Graphics: ${preset === 'low-end' ? 'Low-End' : preset === 'high-gothic' ? 'High Gothic' : 'Balanced'}`,
+        'Updated texture quality, shader detail, and draw distance.',
+        'info'
+      );
+      this.render();
+    } else if (action === 'set-texture-quality') {
+      const tier = (el.dataset.tier as QualityTier) || 'medium';
+      const detail: QualityTier =
+        this.store.state.settings.detailQuality ??
+        (this.store.state.settings.lowPerformanceMode ? 'low' : 'medium');
+      this.store.updateGraphicsQuality(tier, detail);
+      this.scene.applyGraphicsQuality?.(tier, detail);
+      this.render();
+    } else if (action === 'set-detail-quality') {
+      const tier = (el.dataset.tier as QualityTier) || 'medium';
+      const tex: QualityTier =
+        this.store.state.settings.textureQuality ??
+        (this.store.state.settings.lowPerformanceMode ? 'low' : 'medium');
+      this.store.updateGraphicsQuality(tex, tier);
+      this.scene.applyGraphicsQuality?.(tex, tier);
+      this.render();
+    } else if (action === 'set-browser-engine') {
+      const mode = (el.dataset.engine as BrowserEngineMode) || 'auto';
+      this.store.setBrowserEngineMode(mode);
+      this.scene.setBrowserEngineMode?.(mode);
+      this.pushToast('Engine Profile Updated', `Three.js engine mode set to ${mode.toUpperCase()}.`, 'info');
+      this.render();
+    } else if (action === 'open-poultry-mission') {
+      const returnTo = this.modal && this.modal.kind !== 'poultry_mission' ? this.modal : undefined;
+      const total = POULTRY_SIDE_MISSIONS.length + EXTRA_POULTRY_MISSIONS.length;
+      const idx = this.poultryMissionCursor % total;
+      this.poultryMissionCursor++;
+      this.modal = { kind: 'poultry_mission', missionIdx: idx, resultText: null, returnTo };
+      this.render();
+    } else if (action === 'do-poultry-mission' && this.modal?.kind === 'poultry_mission') {
+      const mid = el.dataset.mid!;
+      const idx = parseInt(el.dataset.idx ?? '0', 10);
+      const res = this.store.completePoultryMission(mid, idx);
+      if (res.ok) this.sound.playChickenPickup();
+      this.modal.resultText = res.message;
+      this.render();
+    } else if (action === 'poultry-mission-return' && this.modal?.kind === 'poultry_mission') {
+      this.modal = this.modal.returnTo ?? null;
+      this.render();
+    } else if (action === 'inspect-place-detail') {
+      const placeId = el.dataset.place ?? '';
+      const detailId = el.dataset.detail ?? '';
+      const detail = getDowntownDetailsForPlace(placeId).find((d) => d.id === detailId);
+      if (detail && this.modal && 'feedback' in this.modal) {
+        this.modal.feedback = `${detail.observation} | Dillon: "${detail.dillonComment}"`;
+        this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+        this.render();
+      }
+    } else if (action === 'bookstore-tab' && this.modal?.kind === 'bookstore') {
+      this.modal.tab = (el.dataset.tab as 'books' | 'shopkeeper' | 'lore' | 'errands') ?? 'books';
+      this.modal.shopStep = 0;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.78 });
+      this.render();
+    } else if (action === 'bookstore-shop-step' && this.modal?.kind === 'bookstore') {
+      this.modal.shopStep = parseInt(el.dataset.step ?? '0', 10) || 0;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'bookstore-lore-step' && this.modal?.kind === 'bookstore') {
+      this.modal.loreIdx = parseInt(el.dataset.idx ?? '0', 10) || 0;
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.76 });
+      this.render();
+    } else if (action === 'finstergram-next') {
+      let nextIdx = Math.floor(Math.random() * FINSTERGRAM_POSTS.length);
+      if (FINSTERGRAM_POSTS.length > 1 && nextIdx === this.phoneState.finstergramIdx) {
+        nextIdx = (nextIdx + 1) % FINSTERGRAM_POSTS.length;
+      }
+      this.phoneState.finstergramIdx = nextIdx;
+      this.sound.playCatMeow(0.32);
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.65 });
+      this.render();
+    } else if (action === 'finstergram-like') {
+      const pid = el.dataset.post ?? '';
+      if (pid) {
+        if (this.phoneState.finstergramLikedIds.has(pid)) this.phoneState.finstergramLikedIds.delete(pid);
+        else this.phoneState.finstergramLikedIds.add(pid);
+      }
+      this.sound.playCatMeow(0.24);
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.6 });
+      this.render();
+    } else if (action === 'y-next-barks') {
+      this.phoneState.yBarkOffset = (this.phoneState.yBarkOffset + 3) % Y_APP_BARKS.length;
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'y-like-bark') {
+      const bid = el.dataset.bark ?? '';
+      if (bid) {
+        if (this.phoneState.yBarkLikedIds.has(bid)) this.phoneState.yBarkLikedIds.delete(bid);
+        else this.phoneState.yBarkLikedIds.add(bid);
+      }
+      this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.64 });
+      this.render();
+    } else if (action === 'signpost-step' && this.modal?.kind === 'signpost') {
+      const jokes = getJokesForSignpost(this.modal.streetLabel);
+      const joke = jokes.length > 0 ? jokes[this.modal.jokeIdx % jokes.length] : null;
+      const plaqueBeats = joke ? splitIntoCalmBeats(joke.occultRetelling, 165) : [''];
+      const curBeat = this.modal.beatStep ?? 0;
+      if (this.modal.step === 0 && curBeat < plaqueBeats.length - 1) {
+        this.modal.beatStep = curBeat + 1;
+      } else {
+        this.modal.step = 1;
+        this.modal.beatStep = 0;
+      }
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'buy-book' && this.modal?.kind === 'bookstore') {
+      const bid = el.dataset.book!;
+      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+      const book = allBooks.find((b) => b.id === bid);
+      if (!book) {
+        this.modal.feedback = 'Book out of print.';
+        this.render();
+        return;
+      }
+      if (this.store.state.ownedBookIds.includes(bid)) {
+        this.modal.feedback = 'Already in Dillon’s stack.';
+        this.render();
+        return;
+      }
+      const econProgress = this.getEconomyProgress();
+      const price = getDynamicBookPrice(book.dollarDisplay, book.chickenPrice, econProgress);
+      const curDollars = Number.isFinite(this.store.state.dollars) ? Math.max(0, Math.floor(this.store.state.dollars)) : 0;
+      const curChicken = Number.isFinite(this.store.state.chickenCount) ? Math.max(0, Math.floor(this.store.state.chickenCount)) : 0;
+      if (curDollars < price.dollarCost && curChicken < price.chickenCost) {
+        this.modal.feedback = `Costs ${price.dollarDisplay} (or 🍗 ${price.chickenCost} poultry) under ${price.tierLabel}. You have $${curDollars} and 🍗 ${curChicken}. Try a Midnight Poultry Errand or sell poultry.`;
+        this.render();
+        return;
+      }
+      const targetDollars = curDollars >= price.dollarCost ? curDollars - price.dollarCost : curDollars;
+      const targetChicken = curDollars >= price.dollarCost ? curChicken : curChicken - price.chickenCost;
+      const staticDollar = Math.max(1, Math.round(parseBaseDollar(book.dollarDisplay, 20)));
+      const staticChicken = Math.max(1, Math.floor(book.chickenPrice || 1));
+      if (this.store.state.dollars < staticDollar && this.store.state.chickenCount < staticChicken) {
+        this.store.state.dollars = staticDollar;
+      }
+      const res = this.store.buyEdgyBook(bid);
+      if (res.ok) {
+        this.store.state.dollars = targetDollars;
+        this.store.state.chickenCount = targetChicken;
+        this.store.saveToStorage();
+        this.sound.playRegisterChime();
+        if (res.sigh) this.showInnerThought(res.sigh);
+        this.checkNightStampRewardToast();
+      } else {
+        this.store.state.dollars = curDollars;
+        this.store.state.chickenCount = curChicken;
+      }
+      this.modal.feedback = res.message;
+      this.render();
+    } else if (action === 'buy-produce' && this.modal?.kind === 'produce') {
+      const pid = el.dataset.produce!;
+      const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
+      const prod = allProduce.find((p) => p.id === pid);
+      if (!prod) {
+        this.modal.feedback = 'Sold out of biodynamic stock.';
+        this.render();
+        return;
+      }
+      if (this.store.state.ownedProduceIds.includes(pid)) {
+        this.modal.feedback = 'Already in Dillon’s tote bag.';
+        this.render();
+        return;
+      }
+      const econProgress = this.getEconomyProgress();
+      const price = getDynamicProducePrice(prod.priceTag, prod.chickenPrice, econProgress);
+      const curDollars = Number.isFinite(this.store.state.dollars) ? Math.max(0, Math.floor(this.store.state.dollars)) : 0;
+      const curChicken = Number.isFinite(this.store.state.chickenCount) ? Math.max(0, Math.floor(this.store.state.chickenCount)) : 0;
+      if (curDollars < price.dollarCost && curChicken < price.chickenCost) {
+        this.modal.feedback = `Costs ${price.dollarDisplay} (or 🍗 ${price.chickenCost} poultry) under ${price.tierLabel}. You have $${curDollars} and 🍗 ${curChicken}.`;
+        this.render();
+        return;
+      }
+      const targetDollars = curDollars >= price.dollarCost ? curDollars - price.dollarCost : curDollars;
+      const targetChicken = curDollars >= price.dollarCost ? curChicken : curChicken - price.chickenCost;
+
+      if (prod.isTomato) {
+        this.store.state.dollars = targetDollars;
+        this.store.state.chickenCount = targetChicken;
+        this.store.state.ownedProduceIds.push(pid);
+        const nextNourishment = Math.max(10, this.store.getOrganicNourishment() - 24);
+        this.store.debugSetNourishment(nextNourishment);
+        this.tomatoMiseryActive = true;
+        const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
+        this.tomatoMiseryCursor++;
+        this.pendingTomatoThought = `🍅 ${lament}`;
+        this.sound.playRegisterChime();
+        this.pushToast('🍅 Tomato Misery', `${lament} (Nourishment dropped to ${nextNourishment}%)`, 'crimson');
+        this.modal.tomatoSpecialId = null;
+        this.modal.feedback = `🍅 Tomato Misery (Nourishment -24, now ${nextNourishment}%): ${prod.dillonOutrage} ${lament}`;
+        this.render();
+        return;
+      }
+
+      const staticDollar = Math.max(1, Math.round(parseBaseDollar(prod.priceTag, 22)));
+      const staticChicken = Math.max(1, Math.floor(prod.chickenPrice || 1));
+      if (this.store.state.dollars < staticDollar && this.store.state.chickenCount < staticChicken) {
+        this.store.state.dollars = staticDollar;
+      }
+      const res = this.store.buyOrganicProduce(pid);
+      if (res.ok) {
+        this.store.state.dollars = targetDollars;
+        this.store.state.chickenCount = targetChicken;
+        this.store.saveToStorage();
+        this.sound.playRegisterChime();
+        this.checkNightStampRewardToast();
+        if (this.tomatoMiseryActive) {
+          this.tomatoMiseryActive = false;
+          this.pendingTomatoThought = null;
+          this.modal.feedback = `🌿 Tomato Misery cleared! Proper non-tomato greens wash away the watery nightshade trauma. ${res.message}`;
+        } else {
+          this.modal.feedback = res.message;
+        }
+      } else {
+        this.store.state.dollars = curDollars;
+        this.store.state.chickenCount = curChicken;
+        this.modal.feedback = res.message;
+      }
+      this.render();
+    } else if (action === 'thelema-step-live' && this.modal?.kind === 'thelema') {
+      this.getThelemaSim().stepLiveChatter();
+      this.sound.playBeerClink();
+      this.render();
+      const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    } else if (action === 'thelema-dillon-say' && this.modal?.kind === 'thelema') {
+      const preach = DILLON_THELEMA_PREACHING[this.dillonThelemaCursor % DILLON_THELEMA_PREACHING.length];
+      this.dillonThelemaCursor++;
+      this.getThelemaSim().addDillonLine(preach?.dillonPreach ?? 'Actually, in Liber 777 Crowley lists the Hebrew letters rather carefully.');
+      this.sound.playBeerClink();
+      this.render();
+      const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    } else if (action === 'thelema-escalate' && this.modal?.kind === 'thelema') {
+      const variant = THELEMA_OVERTALK_VARIANTS[this.modal.variantIndex % THELEMA_OVERTALK_VARIANTS.length];
+      this.modal.escalationStep = Math.min(variant.cascade.length, this.modal.escalationStep + 2);
+      this.sound.playBeerClink();
+      this.render();
+    } else if (action === 'thelema-interject' && this.modal?.kind === 'thelema') {
+      this.modal.interjectShown = true;
+      this.sound.playBeerClink();
+      this.render();
+    } else if (action === 'thelema-next-variant' && this.modal?.kind === 'thelema') {
+      this.modal.mode = 'overtalk';
+      this.modal.preachIdx = null;
+      this.modal.interjectShown = false;
+      this.modal.escalationStep = 2;
+      this.modal.variantIndex = (this.modal.variantIndex + 1) % THELEMA_OVERTALK_VARIANTS.length;
+      this.sound.playBeerClink();
+      this.render();
+    } else if (action === 'thelema-preach' && this.modal?.kind === 'thelema') {
+      this.modal.preachIdx =
+        this.modal.preachIdx === null ? 0 : (this.modal.preachIdx + 1) % DILLON_THELEMA_PREACHING.length;
+      this.sound.playBeerClink();
+      this.render();
+    } else if (action === 'thelema-next-wave' && this.modal?.kind === 'thelema') {
+      const allTopics = [...THELEMA_NIGHT_TOPICS, ...EXTRA_THELEMA_NIGHT_TOPICS];
+      this.modal.mode = 'topic';
+      this.modal.preachIdx = null;
+      this.modal.topicIndex = (this.modal.topicIndex + 1) % allTopics.length;
+      this.modal.waveIndex = (this.modal.waveIndex + 1) % THELEMA_CHORUS_WAVES.length;
+      this.sound.playBeerClink();
+      this.render();
+    } else if (action === 'thelema-beer' && this.modal?.kind === 'thelema') {
+      const res = this.store.drinkThelemaBeer();
+      this.sound.playBeerClink();
+      this.modal.beerMsg = res.message;
+      this.render();
+    } else if (action === 'guide-thelema') {
+      const spot = this.scene.getActiveThelemaSpot();
+      if (spot) {
+        this.scene.teleportExterior(spot.x, spot.z + 5);
+        this.openThelemaGathering();
+      }
+    } else if (action === 'spawn-thelema-now') {
+      const spot = this.scene.triggerThelemaGatheringNow();
+      this.modal = null;
+      this.notifyThelemaGathering(spot.name, spot.x, spot.z);
+      this.render();
+    } else if (action === 'prev-mood') {
+      const mood =
+        typeof this.sound.prevStreetMood === 'function'
+          ? this.sound.prevStreetMood()
+          : this.sound.cycleStreetMood();
+      this.pushToast('Musical Movement Shifted', `Now playing: ${mood}`, 'gold');
+      this.render();
+    } else if (action === 'cycle-mood') {
+      const mood = this.sound.cycleStreetMood();
+      this.pushToast('Musical Movement Shifted', `Now playing: ${mood}`, 'gold');
+      this.render();
+    } else if (action === 'clock-sweatshop') {
+      const res = this.store.logSweatshopShift();
+      this.sound.playChickenPickup();
+      if (this.modal?.kind === 'altar') this.modal.feedback = res.message;
+      this.showInnerThought(res.message);
+      this.render();
+    } else if (action === 'toggle-mute') {
+      const s = this.store.state.settings;
+      this.store.updateAudioSettings(s.musicVolume, s.sfxVolume, !s.muted);
+      this.sound.setVolumes(s.musicVolume, s.sfxVolume, !s.muted);
+      this.render();
+    } else if (action === 'save-game-now') {
+      this.store.saveToStorage();
+      this.pushToast('Game Saved', 'Progress saved locally.', 'gold');
+      this.render();
+    } else if (action === 'return-main-menu') {
+      this.cancelPendingTimers();
+      this.scene.cancelBurningFinale?.();
+      this.store.saveToStorage();
+      this.store.returnToMainMenu();
+      this.modal = null;
+      this.phoneOpen = false;
+      this.sound.setMode('title_nocturne');
+      this.render();
+    } else if (action === 'reset-save') {
+      this.cancelPendingTimers();
+      this.scene.cancelBurningFinale?.();
+      this.pendingMilestone = null;
+      this.coalbucketChat = [];
+      this.worldClickCount = 0;
+      this.store.resetGame();
+      this.phoneState = createInitialPhoneAppsState();
+      this.gameStartedAtMs = Date.now();
+      this.scene.teleportExterior(PLAYER_START_POS.x, PLAYER_START_POS.z);
+      this.scene.playSpaceZoomIntro?.();
+      this.scene.syncProgressVisuals();
+      this.sound.setMode('streets');
+      this.modal = null;
+      this.render();
+      this.showIntroWelcome();
+    } else if (action === 'visit-tree') {
+      this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 14);
+      this.scene.playSpaceZoomIntro?.(225, 2.5);
+      this.modal = null;
+      this.render();
+    } else if (action === 'trigger-burn-ending') {
+      this.modal = null;
+      this.scene.startBurningFinale();
+      this.render();
+    } else if (action === 'preview-tree') {
+      this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 14);
+      this.store.state.treeAwakenedSeen = true;
+      this.store.setPhase('tree_awakened');
+      this.scene.syncProgressVisuals();
+      // Force full visual tree growth for preview
+      this.modal = { kind: 'tree_milestone' };
+      this.sound.playTreeErupt();
+      this.render();
+    } else if (action === 'preview-finale') {
+      this.modal = { kind: 'ending_milestone' };
+      this.render();
+    } else if (action === 'npc-daytime-topic' && this.modal?.kind === 'npc') {
+      this.modal.daytimeTopicIdx = Number(el.dataset.idx ?? '0');
+      this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
+      this.render();
+    } else if (action === 'npc-daytime-next' && this.modal?.kind === 'npc') {
+      this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
+      this.render();
+    } else if (action === 'npc-daytime-back' && this.modal?.kind === 'npc') {
+      this.modal.daytimeTopicIdx = null;
+      this.render();
+    } else if (action === 'wanderer-daytime-topic' && this.modal?.kind === 'wanderer') {
+      this.modal.daytimeTopicIdx = Number(el.dataset.idx ?? '0');
+      this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
+      this.render();
+    } else if (action === 'wanderer-daytime-next' && this.modal?.kind === 'wanderer') {
+      this.modal.daytimeCycle = (this.modal.daytimeCycle ?? 0) + 1;
+      this.render();
+    } else if (action === 'wanderer-daytime-back' && this.modal?.kind === 'wanderer') {
+      this.modal.daytimeTopicIdx = null;
+      this.render();
+    } else if (action === 'npc-whisper-probe' && this.modal?.kind === 'npc') {
+      this.modal.whisperStep = this.modal.whisperStep === 1 ? 2 : 1;
+      this.render();
+    } else if (action === 'npc-whisper-clear' && this.modal?.kind === 'npc') {
+      this.modal.whisperStep = 0;
+      this.render();
+    } else if (action === 'wanderer-whisper-probe' && this.modal?.kind === 'wanderer') {
+      this.modal.whisperStep = this.modal.whisperStep === 1 ? 2 : 1;
+      this.render();
+    } else if (action === 'wanderer-whisper-clear' && this.modal?.kind === 'wanderer') {
+      this.modal.whisperStep = 0;
+      this.render();
+    } else if (action === 'cb-rumor-start') {
+      if (this.coalbucketTyping) return;
+      const rumorId = el.dataset.rumor ?? '';
+      const rumor =
+        COALBUCKET_CROWLEY_RUMOR_THREADS.find((r) => r.id === rumorId) ??
+        COALBUCKET_CROWLEY_RUMOR_THREADS[this.coalbucketRumorCursor % COALBUCKET_CROWLEY_RUMOR_THREADS.length];
+      this.coalbucketRumorCursor++;
+      this.activeBickerId = null;
+      this.activeRumorId = rumor.id;
+      this.coalbucketChat.push({
+        id: `d_rum_${Date.now()}`,
+        author: 'dillon',
+        text: 'Hey coalbucket, you were about to say something?'
+      });
+      this.pushCoalbucketDelayed({
+        id: `cb_rum_${Date.now()}`,
+        author: 'coalbucket',
+        text: rumor.coalbucketOpener,
+        explanation: rumor.explanation
+      });
+    } else if (action === 'cb-rumor-probe') {
+      if (this.coalbucketTyping) return;
+      const rumorId = el.dataset.rumor ?? this.activeRumorId ?? '';
+      const rumor = COALBUCKET_CROWLEY_RUMOR_THREADS.find((r) => r.id === rumorId);
+      if (!rumor) return;
+      this.activeRumorId = null;
+      this.coalbucketChat.push({
+        id: `d_rump_${Date.now()}`,
+        author: 'dillon',
+        text: rumor.dillonInvestigateLine
+      });
+      this.pushCoalbucketDelayed({
+        id: `cb_rump_${Date.now()}`,
+        author: 'coalbucket',
+        text: rumor.coalbucketDeflection,
+        explanation: 'Whenever Dillon tries to follow up on the rumor, coalbucket immediately brushes it off and changes the subject.'
+      });
+    } else if (action === 'secret-accept') {
+      const secretId = (el.dataset.secret ?? '') as SecretQuestId;
+      if (secretId) {
+        this.store.startSecretQuest(secretId);
+        const sq = getSecretQuestById(secretId);
+        this.scene.syncProgressVisuals();
+        if (sq) {
+          this.pushToast(`🔮 Secret Quest Started: ${sq.shortTitle}`, sq.steps[0]?.objective ?? sq.tagline, 'gold');
+        }
+        this.render();
+      }
+    } else if (action === 'secret-oath-choice' && this.modal?.kind === 'wanderer') {
+      const secretId = (el.dataset.secret ?? '') as SecretQuestId;
+      const choiceIdx = Number(el.dataset.idx ?? '0');
+      const sq = getSecretQuestById(secretId);
+      const choice = sq?.oathChoices?.[choiceIdx];
+      if (sq && choice) {
+        this.modal.oathFeedback = choice.npcReply;
+        this.modal.secretFeedback = choice.npcReply;
+        if (choice.isSolemnOath) {
+          this.modal.oathPassed = true;
+          const res = this.store.completeSecretQuest(secretId, true);
+          this.scene.syncProgressVisuals();
+          if (res.ok) {
+            this.sound.playTarotUnlocked(false);
+            this.pushToast(`📖 Secret Folio Awarded`, res.message, 'gold');
+          }
+        }
+        this.render();
+      }
+    } else if (action === 'secret-complete') {
+      const secretId = (el.dataset.secret ?? '') as SecretQuestId;
+      const res = this.store.completeSecretQuest(secretId, this.modal?.kind === 'wanderer' ? Boolean(this.modal.oathPassed) : false);
+      if (res.ok) {
+        this.scene.syncProgressVisuals();
+        this.sound.playTarotUnlocked(false);
+        this.pushToast(`📖 Secret Folio Awarded`, res.message, 'gold');
+      } else if (this.modal?.kind === 'wanderer') {
+        this.modal.secretFeedback = res.message;
+      }
+      this.render();
+    } else if (action === 'secret-entity-next' && this.modal?.kind === 'secret_entity') {
+      this.modal.step = 1;
+      this.render();
+    } else if (action === 'secret-entity-offer' && this.modal?.kind === 'secret_entity') {
+      const entity = getSecretWorldEntityById(this.modal.entityId);
+      if (entity) {
+        const res = this.store.interactSecretWorldEntity(entity.id);
+        this.scene.syncProgressVisuals();
+        this.modal.feedback = res.message;
+        if (res.ok) {
+          this.sound.playChickenPickup();
+          this.pushToast(`🔮 Secret Step Complete`, res.message, 'gold');
+        }
+        this.render();
+      }
+    } else if (action === 'track-secret-quest') {
+      const secretId = (el.dataset.secret || null) as SecretQuestId | null;
+      this.store.setActiveSecretQuest(secretId);
+      this.render();
+    } else if (action === 'walk-secret-active') {
+      const secretId = (el.dataset.secret || this.store.state.activeSecretQuestId || '') as SecretQuestId;
+      const sq = getSecretQuestById(secretId);
+      if (sq) {
+        const interacted = sq.worldEntity
+          ? (this.store.state.metSecretEntityIds ?? []).includes(sq.worldEntity.id)
+          : true;
+        this.modal = null;
+        if (sq.worldEntity && !interacted) {
+          this.scene.teleportExterior(sq.worldEntity.pos.x, sq.worldEntity.pos.z + 3.2);
+        } else {
+          this.scene.teleportExterior(sq.giverPos.x, sq.giverPos.z + 2.8);
+        }
+        this.render();
+      }
+    } else if (action === 'open-secret-log') {
+      this.modal = { kind: 'quest_log', tab: 'secret', sideFilter: 'ready', hintStep: 0 };
+      this.render();
+    } else if (action === 'toggle-map-quest-pins') {
+      this.showQuestMapPins = !this.showQuestMapPins;
+      this.render();
+    } else if (action === 'pin-building-on-map') {
+      const bid = el.dataset.building ?? '';
+      if (bid) {
+        this.pinnedMapBuildingId = bid;
+        this.showQuestMapPins = true;
+        this.modal = { kind: 'map' };
+        this.sound.playUiOpen?.('map');
+        this.render();
+      }
+    } else if (action === 'debug-jump-secret-npc') {
+      const sid = (el.dataset.secret ?? '') as SecretQuestId;
+      const sq = getSecretQuestById(sid);
+      if (sq) {
+        this.modal = null;
+        this.scene.teleportExterior(sq.giverPos.x, sq.giverPos.z + 2.8);
+        this.openWanderer(sq.giverNpcId);
+      }
+    } else if (action === 'debug-jump-secret-entity') {
+      const sid = (el.dataset.secret ?? '') as SecretQuestId;
+      const sq = getSecretQuestById(sid);
+      if (sq?.worldEntity) {
+        if (this.store.getSecretQuestStatus(sq.id) === 'not_started') {
+          this.store.startSecretQuest(sq.id);
+          this.scene.syncProgressVisuals();
+        }
+        this.modal = null;
+        this.scene.teleportExterior(sq.worldEntity.pos.x, sq.worldEntity.pos.z + 3.4);
+        this.render();
+      }
+    } else if (action === 'debug-complete-secret') {
+      const sid = (el.dataset.secret ?? '') as SecretQuestId;
+      if (sid) {
+        if (this.store.getSecretQuestStatus(sid) === 'not_started') {
+          this.store.startSecretQuest(sid);
+        }
+        const sq = getSecretQuestById(sid);
+        if (sq?.worldEntity && !(this.store.state.metSecretEntityIds ?? []).includes(sq.worldEntity.id)) {
+          this.store.state.metSecretEntityIds = [...(this.store.state.metSecretEntityIds ?? []), sq.worldEntity.id];
+        }
+        if ((sq?.errand.minOwnedBooks ?? 0) > this.store.state.ownedBookIds.length && EDGY_BOOKS[0]) {
+          if (!this.store.state.ownedBookIds.includes(EDGY_BOOKS[0].id)) {
+            this.store.state.ownedBookIds.push(EDGY_BOOKS[0].id);
+          }
+        }
+        if ((sq?.errand.produceCost ?? 0) > this.store.state.ownedProduceIds.length && ORGANIC_PRODUCE[0]) {
+          if (!this.store.state.ownedProduceIds.includes(ORGANIC_PRODUCE[0].id)) {
+            this.store.state.ownedProduceIds.push(ORGANIC_PRODUCE[0].id);
+          }
+        }
+        if ((sq?.errand.poultryCost ?? 0) > this.store.state.chickenCount) {
+          this.store.state.chickenCount = sq?.errand.poultryCost ?? 1;
+        }
+        const res = this.store.completeSecretQuest(sid, true);
+        this.scene.syncProgressVisuals();
+        if (this.modal?.kind === 'debug') this.modal.feedback = res.message;
+        this.render();
+      }
+    } else if (action === 'debug-jump-card-npc') {
+      const cid = el.dataset.card ?? '';
+      const card = this.store.cardMap.get(cid);
+      if (card) {
+        this.modal = null;
+        if (card.quest.locationType === 'building') {
+          const b = getBuildingById(card.quest.locationId);
+          if (b) {
+            const door = getBuildingDoorPosition(b);
+            this.scene.teleportExterior(door.x, door.z + 2.5);
+          }
+        } else {
+          this.scene.teleportExterior(card.quest.x, card.quest.z + 2.8);
+        }
+        this.render();
+      }
+    } else if (action === 'debug-play-guitar') {
+      const idx = Number(el.dataset.idx ?? '0');
+      const played = this.sound.playGuitarTrackByIndex?.(idx);
+      const tr = GUITAR_SAMPLE_TRACKS[idx];
+      const msg = played
+        ? `🎸 Playing #${idx + 1}: ${tr?.source ?? played} (${tr?.url.split('/').pop() ?? ''})`
+        : `🎸 Queued #${idx + 1}: ${tr?.source ?? 'Track'}`;
+      const bar = this.root.querySelector<HTMLElement>('#debug-media-now-playing');
+      if (bar) bar.textContent = msg;
+      else if (this.modal?.kind === 'debug') {
+        this.modal.feedback = msg;
+        this.render();
+      }
+    } else if (action === 'debug-play-sfx') {
+      const cue = (el.dataset.cue ?? '') as GothicSubtleCue;
+      if (cue) {
+        this.sound.playGothicCue?.(cue, { minCooldownMs: 0, volumeScale: 1.75 });
+        const msg = `🔊 Played sound cue: ${cue} (${GOTHIC_SUBTLE_SFX[cue]?.url.split('/').pop() ?? ''})`;
+        const bar = this.root.querySelector<HTMLElement>('#debug-media-now-playing');
+        if (bar) bar.textContent = msg;
+        else if (this.modal?.kind === 'debug') {
+          this.modal.feedback = msg;
+          this.render();
+        }
+      }
+    } else if (action === 'debug-play-crow') {
+      this.sound.playCrowCaw?.(1.15);
+      const msg = '🐦‍⬛ Played real public-domain crow caw sample.';
+      const bar = this.root.querySelector<HTMLElement>('#debug-media-now-playing');
+      if (bar) bar.textContent = msg;
+      else if (this.modal?.kind === 'debug') {
+        this.modal.feedback = msg;
+        this.render();
+      }
+    } else if (action === 'debug-toggle-idle-orbit') {
+      this.modal = null;
+      this.render();
+      this.scene.toggleIdleOrbitCamera?.();
+    } else if (action === 'debug-toggle-map-fog') {
+      const lifted = this.store.toggleMapFogRevealed();
+      if (this.modal?.kind === 'debug') {
+        this.modal.feedback = lifted
+          ? '🗺️ Fog of Unknowing lifted: all places and thinkers are now visible on the Map.'
+          : '🌫️ Fog of Unknowing restored: only explored areas appear on the Map.';
+      }
+      this.render();
+    } else if (action === 'debug-jump-pier') {
+      this.modal = null;
+      this.scene.teleportExterior(0, 136.5);
+      this.render();
+    } else if (action === 'debug-jump-turing') {
+      this.modal = null;
+      this.scene.teleportExterior(-154, -187);
+      this.render();
+    } else if (action === 'debug-unlock-all-books') {
+      for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS]) {
+        if (!this.store.state.ownedBookIds.includes(b.id)) this.store.state.ownedBookIds.push(b.id);
+      }
+      for (const p of [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE]) {
+        if (!this.store.state.ownedProduceIds.includes(p.id)) this.store.state.ownedProduceIds.push(p.id);
+      }
+      this.store.saveToStorage();
+      if (this.modal?.kind === 'debug') {
+        this.modal.feedback = `📖 Unlocked all ${this.store.state.ownedBookIds.length} books and ${this.store.state.ownedProduceIds.length} produce items.`;
+      }
+      this.render();
+    } else if (action === 'debug-spawn-all-secrets') {
+      for (const sq of SECRET_QUESTS) {
+        if (this.store.getSecretQuestStatus(sq.id) === 'not_started') {
+          this.store.startSecretQuest(sq.id);
+        }
+      }
+      this.scene.syncProgressVisuals();
+      if (this.modal?.kind === 'debug') {
+        this.modal.feedback = '✨ Started all 5 Secret Quests and spawned The Mystical Drake, Ice Prince, and Lost Black Pig!';
+      }
+      this.render();
+    } else if (action === 'debug-complete-all-secrets') {
+      for (const sq of SECRET_QUESTS) {
+        if (this.store.getSecretQuestStatus(sq.id) === 'not_started') this.store.startSecretQuest(sq.id);
+        if (sq.worldEntity && !(this.store.state.metSecretEntityIds ?? []).includes(sq.worldEntity.id)) {
+          this.store.state.metSecretEntityIds = [...(this.store.state.metSecretEntityIds ?? []), sq.worldEntity.id];
+        }
+        if (this.store.state.chickenCount < 5) this.store.state.chickenCount = 5;
+        if (this.store.state.ownedBookIds.length === 0 && EDGY_BOOKS[0]) this.store.state.ownedBookIds.push(EDGY_BOOKS[0].id);
+        if (this.store.state.ownedProduceIds.length === 0 && ORGANIC_PRODUCE[0]) this.store.state.ownedProduceIds.push(ORGANIC_PRODUCE[0].id);
+        this.store.completeSecretQuest(sq.id, true);
+      }
+      this.scene.syncProgressVisuals();
+      if (this.modal?.kind === 'debug') {
+        this.modal.feedback = '🔮 Completed all 5 Secret Quests and granted all 5 Secret Folios!';
+      }
+      this.render();
+    } else if (action === 'debug-open-npc') {
+      const nid = el.dataset.npc ?? '';
+      if (nid) {
+        this.openNpc(nid);
+      }
+    } else if (action === 'debug-jump-wanderer') {
+      const wid = el.dataset.wanderer ?? '';
+      const w = EXTRA_WANDERERS.find((x) => x.id === wid);
+      if (w) {
+        this.modal = null;
+        this.scene.teleportExterior(w.pos.x, w.pos.z + 2.8);
+        this.openWanderer(w.id);
+      }
+    }
+  }
+
+  private buildCoalbucketExplanation(msg: { text: string; hintId?: string }): string {
+    if (msg.hintId) {
+      const entry = this.store.coalbucketMap.get(msg.hintId);
+      if (entry) {
+        return `What coalbucket means ("${entry.zenParadoxTitle}"): he uses bare Zen direct perception to tease Dillon out of over-complicating the city with symbols. Every reply option lets you either defend Crowley's system, concede the practical point, or poke back.`;
+      }
+    }
+    if (msg.text.includes('—')) {
+      return 'Traditional Zen koan or saying: coalbucket refuses symbolic glosses and points directly at immediate experience without interpretation.';
+    }
+    return 'coalbucket speaks from austere Zen direct perception: instead of decoding hidden correspondences, look plainly at the wet curb, the teacup, and the person standing in front of you.';
+  }
+
+  private advanceRabbitBan(includeAppealDenial: boolean): void {
+    const nextIdx = pickNextRabbitBanIndex(this.phoneState.rabbitBanIdx);
+    this.phoneState.rabbitActiveBan = true;
+    this.phoneState.rabbitBanIdx = nextIdx;
+    this.phoneState.rabbitBansCollected += 1;
+    this.phoneState.rabbitBanHistory.push(nextIdx);
+    if (this.phoneState.rabbitBanHistory.length > 24) {
+      this.phoneState.rabbitBanHistory.shift();
+    }
+    this.phoneState.rabbitRemovedPostIdx =
+      (this.phoneState.rabbitRemovedPostIdx + 1) % RABBIT_REMOVED_POSTS.length;
+    if (includeAppealDenial) {
+      const curDenial = this.phoneState.rabbitLastAppealDenialIdx ?? -1;
+      let nextDenial = Math.floor(Math.random() * RABBIT_APPEAL_DENIALS.length);
+      if (nextDenial === curDenial && RABBIT_APPEAL_DENIALS.length > 1) {
+        nextDenial = (nextDenial + 1) % RABBIT_APPEAL_DENIALS.length;
+      }
+      this.phoneState.rabbitLastAppealDenialIdx = nextDenial;
+    } else {
+      this.phoneState.rabbitLastAppealDenialIdx = null;
+    }
+  }
+
+  private checkNightStampRewardToast(): void {
+    const total = this.store.state.ownedBookIds.length + this.store.state.ownedProduceIds.length;
+    if (total > 0 && total % 3 === 0) {
+      const info = getNightStampCardInfo(total);
+      if (info.latestReward) {
+        this.pushToast(
+          `🎟️ Night Stamp Card: ${info.latestReward.daydreamTitle}`,
+          info.latestReward.peppermintNote,
+          'gold'
+        );
+      }
+    }
+  }
+
+  private travelToCardLocation(card: TarotCard): void {
+    this.sound.playRitualHum();
+    if (card.quest.locationType === 'building') {
+      const b = getBuildingById(card.quest.locationId);
+      if (b) {
+        const door = getBuildingDoorPosition(b);
+        this.scene.teleportExterior(door.x, door.z);
+        this.scene.enterBuildingScene(b.id);
+        return;
+      }
+    }
+    this.scene.teleportExterior(card.quest.x, card.quest.z + 3);
+    this.scene.playSpaceZoomIntro?.(210, 2.4);
+  }
+}
+
+void DISTRICTS;
+void COALBUCKET_ENTRIES;

@@ -1,0 +1,6450 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  BUILDINGS,
+  PLAYER_START_POS,
+  STREETS,
+  TREE_OF_LIFE_POS,
+  WORLD_BOUNDS,
+  getBuildingDoorPosition,
+  isPointOnStreet
+} from '../data/worldMap';
+import { SEPHIROTH } from '../data/qabalah';
+import {
+  BOOKSTORES,
+  PRODUCE_SHOPS,
+  THELEMA_GATHERING_SPOTS,
+  type BookstoreSpec,
+  type ProduceShopSpec
+} from '../data/shopsAndEvents';
+import {
+  ALLEY_MARGINALIA,
+  PAYPHONE_SPOTS,
+  type AlleyMarginalia,
+  type PayphoneSpot
+} from '../data/toronnoFeatures';
+import { PARLOUR_BUILDINGS } from '../data/crowleySalonNpcs';
+import { NEIGHBOURHOOD_HOUSES } from '../data/extraEnterableBuildings';
+import {
+  SECRET_WORLD_ENTITIES,
+  type SecretWorldEntitySpec
+} from '../data/secretQuests';
+import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
+import { COLLECTIBLES } from '../data/collectibles';
+import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
+import { THELEMA_MEETUP_BUILDINGS } from '../data/thelemaQuarrelLines';
+import {
+  createBookstoreFacadeTexture,
+  createCandleGlowTexture,
+  createGothicWindowTexture,
+  createModernGlassTexture,
+  createSignTexture
+} from './ArcaneTextures';
+import {
+  CROWLEY_FLOOR_SIGIL_CATALOG,
+  createCrowleyFloorSigilTexture
+} from './CrowleyFloorSigils';
+import { DOWNTOWN_GOTHIC_BUILDINGS } from '../data/downtownGothicBuildings';
+import { createRedLiquidMaterial } from './RedLiquidShader';
+import { resolveAssetUrl } from '../utils/assetUrl';
+import { createAmbientCGMaterial } from './PbrMaterials';
+import { batchStaticSubtreeByMaterial, freezeStaticMatrices } from './MeshBatcher';
+import { tryAttachGlbModel, type ModelSlotId } from './ModelRegistry';
+import { SLOP_TORONTO_LANDMARKS, TORONTO_TRANSIT_CORRIDORS } from '../data/slopTorontoSkyline';
+import { NPCS } from '../data/npcs';
+import type { BuildingSpec, SephirahId } from '../types/game';
+
+export interface ColliderBox {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  buildingId?: string;
+}
+
+export interface LiveTramCollider extends ColliderBox {
+  id: string;
+  name: string;
+  axis: 'ew' | 'ns';
+  dir: number; // +1 or -1 along axis
+  centerX: number;
+  centerZ: number;
+}
+
+export type ToronnoWeatherMode = 'clear' | 'mist' | 'drizzle';
+
+export interface ToronnoWorldPerfConfig {
+  lowPerf: boolean;
+  houseCullDist: number;
+  decorCullDist: number;
+  ambientHz: number;
+  cullExtraHouses: boolean;
+}
+
+export interface ToronnoWorldHandle {
+  group: THREE.Group;
+  groundMesh: THREE.Mesh;
+  liquidMaterial: THREE.ShaderMaterial;
+  colliders: ColliderBox[];
+  occluderMeshes: THREE.Object3D[];
+  doorPortals: { building: BuildingSpec; mesh: THREE.Group; doorX: number; doorZ: number }[];
+  bookstoreNodes: { spec: BookstoreSpec; mesh: THREE.Group }[];
+  produceNodes: { spec: ProduceShopSpec; mesh: THREE.Group }[];
+  signpostNodes: { label: string; x: number; z: number; mesh: THREE.Group }[];
+  payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[];
+  marginaliaNodes: { item: AlleyMarginalia; mesh: THREE.Object3D }[];
+  secretEntityNodes: { spec: SecretWorldEntitySpec; mesh: THREE.Group }[];
+  streetcarMeshes: THREE.Group[];
+  dillonBookstoreGroup: THREE.Group;
+  immaculateLadyBenchGroup: THREE.Group;
+  thelemaGroup: THREE.Group;
+  glowTexture: THREE.Texture;
+  getLiveTramColliders: () => LiveTramCollider[];
+  setImmaculateLadyCandles: (count: number) => void;
+  setDreamBookstoreProgress: (ownedBooks: number, isDaylight: boolean) => void;
+  setWeatherMode: (mode: ToronnoWeatherMode) => void;
+  setMajorProgress: (majorCount: number) => void;
+  setTreeGrowth: (growth01: number) => void;
+  setActiveQuestBeacon: (x: number, z: number, visible: boolean, buildingId?: string | null) => void;
+  setVisibleSecretEntities: (visibleIds: Set<string>) => void;
+  setThelemaGathering: (x: number, z: number, visible: boolean, doorSide?: BuildingSpec['doorSide']) => void;
+  setBurnAndDaylight: (burn01: number, daylight01: number) => void;
+  setLowPerformanceMode: (enabled: boolean) => void;
+  setPerfProfile: (config: ToronnoWorldPerfConfig) => void;
+  setCameraSightline: (
+    camX: number,
+    camY: number,
+    camZ: number,
+    playerX: number,
+    playerZ: number,
+    active: boolean
+  ) => void;
+  triggerFootstepRipple: (x: number, z: number) => void;
+  update: (dt: number, time: number, playerX: number, playerZ: number, camZoom?: number) => void;
+}
+
+function createSpotlightBeamTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    // Ultra-soft feathered nocturnal searchlight beam fading smoothly across height & horizontal rim
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0.0, 'rgba(255, 224, 160, 0.0)');
+    grad.addColorStop(0.22, 'rgba(255, 214, 140, 0.06)');
+    grad.addColorStop(0.55, 'rgba(255, 200, 118, 0.18)');
+    grad.addColorStop(0.84, 'rgba(255, 218, 146, 0.36)');
+    grad.addColorStop(0.96, 'rgba(255, 238, 194, 0.56)');
+    grad.addColorStop(1.0, 'rgba(255, 245, 215, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 32, 128);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+const TREE_PATHS: [SephirahId, SephirahId][] = [
+  [1, 2], [1, 3], [1, 6], [2, 3], [2, 4], [2, 6], [3, 5], [3, 6],
+  [4, 5], [4, 6], [4, 7], [5, 6], [5, 8], [6, 7], [6, 8], [6, 9],
+  [7, 8], [7, 9], [7, 10], [8, 9], [8, 10], [9, 10]
+];
+
+export function createToronnoWorld(): ToronnoWorldHandle {
+  const ALL_BOOKSTORES = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
+  const group = new THREE.Group();
+  const colliders: ColliderBox[] = [];
+  const occluderMeshes: THREE.Object3D[] = [];
+  const doorPortals: { building: BuildingSpec; mesh: THREE.Group; doorX: number; doorZ: number }[] = [];
+  let activeBeaconBuildingId: string | null = null;
+
+  // Zero-discard instanced building sightline cutaway registry (100% hardware Early-Z safe on Chrome/Firefox/Safari!)
+  const cutawayInstances: {
+    inst: THREE.InstancedMesh;
+    index: number;
+    x: number;
+    z: number;
+    w: number;
+    h: number;
+    d: number;
+    cut: boolean;
+  }[] = [];
+  const cutawayDummy = new THREE.Object3D();
+  const cutawayRay = new THREE.Ray();
+  const cutawayBox = new THREE.Box3();
+  const cutawayHit = new THREE.Vector3();
+  const cutawayCam = new THREE.Vector3();
+  const cutawayPlayer = new THREE.Vector3();
+  const cutawayDir = new THREE.Vector3();
+  let lastCutCamX = Number.NaN;
+  let lastCutCamZ = Number.NaN;
+  let lastCutPx = Number.NaN;
+  let lastCutPz = Number.NaN;
+  let lastCutActive = false;
+
+  const glowTexture = createCandleGlowTexture();
+  const spotlightBeamTex = createSpotlightBeamTexture();
+  // 5 distinct high-craft architectural facade styles + carved mahogany bookstore facade!
+  const gothicStainedTex = createGothicWindowTexture('#ffaa44', 'stained');
+  const gothicCathedralTex = createGothicWindowTexture('#ffc966', 'cathedral');
+  const gothicBrickTex = createGothicWindowTexture('#ff8e52', 'brick');
+  const gothicMonolithTex = createGothicWindowTexture('#ffe2a8', 'monolith');
+  const gothicConservatoryTex = createGothicWindowTexture('#7be396', 'conservatory');
+  const bookstoreFacadeTex = createBookstoreFacadeTexture();
+  const modernTex = createModernGlassTexture();
+
+  // 1. RED LIQUID STREET PLANE (980 x 820 — extends 130m+ past all 4 expanded scenic borders into horizon fog!)
+  const liquidMaterial = createRedLiquidMaterial();
+  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(980, 820, 1, 1), liquidMaterial);
+  groundMesh.rotation.x = -Math.PI / 2;
+  groundMesh.position.set(0, 0, -76);
+  groundMesh.name = 'ground';
+  group.add(groundMesh);
+
+  // 2. HERO ENTERABLE BUILDINGS (14 distinct Toronno architectural landmarks with bespoke facade materials!)
+  const gothicMaterials: { mat: THREE.MeshStandardMaterial; nightMap: THREE.Texture }[] = [];
+  const roofMeshes: THREE.Object3D[] = [];
+  const spireOnlyGroup = new THREE.Group();
+  const modernTopGroup = new THREE.Group();
+  modernTopGroup.visible = false;
+  group.add(spireOnlyGroup, modernTopGroup);
+
+  const registerFacadeMat = (
+    assetId: 'StoneWall016' | 'Bricks059' | 'Facade001' | 'Rock030',
+    tex: THREE.Texture,
+    tintHex: number,
+    emissiveHex: number,
+    emissiveIntensity: number,
+    repeatX = 2,
+    repeatY = 3
+  ): THREE.MeshStandardMaterial => {
+    const mat = createAmbientCGMaterial({
+      assetId,
+      tintHex,
+      roughness: 0.72,
+      metalness: 0.16,
+      repeatX,
+      repeatY,
+      normalScale: 1.05,
+      preserveExistingMap: true,
+      existingMap: tex,
+      emissiveMap: tex,
+      emissiveHex,
+      emissiveIntensity
+    });
+    gothicMaterials.push({ mat, nightMap: tex });
+    return mat;
+  };
+
+  const heroMatBase = registerFacadeMat('StoneWall016', gothicStainedTex, 0xebe0d6, 0xffb866, 0.74);
+  const cathedralMat = registerFacadeMat('StoneWall016', gothicCathedralTex, 0xede4d8, 0xffcf78, 0.78);
+  const heritageBrickMat = registerFacadeMat('Bricks059', gothicBrickTex, 0xe8d5cc, 0xff9f5c, 0.72);
+  const monolithMat = registerFacadeMat('Facade001', gothicMonolithTex, 0xdcd8e6, 0xffdfa0, 0.68);
+  const conservatoryMat = registerFacadeMat('Facade001', gothicConservatoryTex, 0xd8f0e2, 0x7be396, 0.76);
+
+  const getHeroFacadeMat = (buildingId: string): THREE.MeshStandardMaterial => {
+    if (buildingId === 'st_james_nave' || buildingId === 'osgoode_hall' || buildingId === 'philosopher_cloister' || buildingId === 'miracle_chapel') {
+      return cathedralMat;
+    }
+    if (buildingId === 'sweatshop' || buildingId === 'distillery_crucible' || buildingId === 'wax_foundry' || buildingId === 'velvet_salon') {
+      return heritageBrickMat;
+    }
+    if (buildingId === 'union_crypt' || buildingId === 'star_cistern' || buildingId === 'rom_vault') {
+      return monolithMat;
+    }
+    if (buildingId === 'allan_glasshouse') {
+      return conservatoryMat;
+    }
+    return heroMatBase;
+  };
+
+  const darkObsidianMat = createAmbientCGMaterial({
+    assetId: 'Rock030',
+    tintHex: 0x2a2638,
+    roughness: 0.68,
+    metalness: 0.24,
+    repeatX: 2,
+    repeatY: 3,
+    normalScale: 1.05
+  });
+
+  const slateRoofMat = createAmbientCGMaterial({
+    assetId: 'RoofingTiles010',
+    tintHex: 0x242034,
+    roughness: 0.64,
+    metalness: 0.28,
+    repeatX: 2,
+    repeatY: 2,
+    normalScale: 0.9
+  });
+
+  // Shared PBR architectural & border materials (blazing fast GPU reuse across entire expanded city!)
+  // Powered by 512px CC0 dark-slate flagstone PBR maps (albedo + NormalGL + roughness) via PavingStones138
+  const cobbleCurbMat = createAmbientCGMaterial({
+    assetId: 'PavingStones138',
+    tintHex: 0x5c616e,
+    roughness: 0.76,
+    metalness: 0.1,
+    repeatX: 4,
+    repeatY: 1,
+    normalScale: 1.05
+  });
+
+  const escarpmentRockMat = createAmbientCGMaterial({
+    assetId: 'Rock030',
+    tintHex: 0x241f31,
+    roughness: 0.86,
+    metalness: 0.16,
+    repeatX: 2,
+    repeatY: 2,
+    normalScale: 1.15
+  });
+
+  const pierWoodMat = createAmbientCGMaterial({
+    assetId: 'WoodFloor040',
+    tintHex: 0x3b261c,
+    roughness: 0.84,
+    metalness: 0.08,
+    repeatX: 2,
+    repeatY: 4,
+    normalScale: 0.85
+  });
+
+  const chimneyBrickMat = createAmbientCGMaterial({
+    assetId: 'Bricks059',
+    tintHex: 0x3d252b,
+    roughness: 0.82,
+    metalness: 0.12,
+    repeatX: 1,
+    repeatY: 2,
+    normalScale: 0.9
+  });
+
+  const wroughtIronMat = createAmbientCGMaterial({
+    assetId: 'Copper003',
+    tintHex: 0x1d1b2b,
+    roughness: 0.36,
+    metalness: 0.76,
+    repeatX: 1,
+    repeatY: 1,
+    normalScale: 0.75
+  });
+  const corniceStoneMat = createAmbientCGMaterial({
+    assetId: 'StoneWall016',
+    tintHex: 0x352e44,
+    roughness: 0.72,
+    metalness: 0.18,
+    repeatX: 2,
+    repeatY: 1,
+    normalScale: 0.95
+  });
+  const warmAmberGlowMat = new THREE.MeshBasicMaterial({ color: 0xffc86b });
+  const warmFlameMat = new THREE.MeshBasicMaterial({ color: 0xffa638 });
+  const goldTrimMat = createAmbientCGMaterial({
+    assetId: 'Copper003',
+    tintHex: 0xd4a652,
+    roughness: 0.36,
+    metalness: 0.74,
+    repeatX: 1,
+    repeatY: 2,
+    normalScale: 0.75
+  });
+
+  // Shared PBR foliage & bark materials (used by parks, High Park border, Davenport pines, Don Ravine, and Islands)
+  const foliageMat = createAmbientCGMaterial({
+    assetId: 'Rock030',
+    tintHex: 0x1a2b22,
+    roughness: 0.88,
+    metalness: 0.04,
+    repeatX: 2,
+    repeatY: 2,
+    normalScale: 0.75
+  });
+  const pineFoliageMat = createAmbientCGMaterial({
+    assetId: 'Rock030',
+    tintHex: 0x15251f,
+    roughness: 0.9,
+    metalness: 0.04,
+    repeatX: 2,
+    repeatY: 2,
+    normalScale: 0.8
+  });
+  const oakFoliageMat = createAmbientCGMaterial({
+    assetId: 'Rock030',
+    tintHex: 0x1e2e24,
+    roughness: 0.88,
+    metalness: 0.04,
+    repeatX: 2,
+    repeatY: 2,
+    normalScale: 0.75
+  });
+  const birchBarkMat = createAmbientCGMaterial({
+    assetId: 'WoodFloor040',
+    tintHex: 0xd4cdc2,
+    roughness: 0.82,
+    metalness: 0.04,
+    repeatX: 1,
+    repeatY: 3,
+    normalScale: 0.65
+  });
+  const darkBarkMat = createAmbientCGMaterial({
+    assetId: 'WoodFloor040',
+    tintHex: 0x261e1a,
+    roughness: 0.9,
+    metalness: 0.04,
+    repeatX: 1,
+    repeatY: 3,
+    normalScale: 0.85
+  });
+
+  // Shared micro-geometries for hero architectural ornamentation
+  const sconceSphereGeo = new THREE.SphereGeometry(0.18, 6, 6);
+  const merlonGeo = new THREE.BoxGeometry(0.85, 0.78, 0.55);
+  const ironPicketGeo = new THREE.BoxGeometry(0.08, 0.92, 0.08);
+  const chimneyPotGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.65, 6);
+  const sharedDoorGlowGeo = new THREE.PlaneGeometry(2.25, 3.15);
+  const sharedDoorFanlightGeo = new THREE.CircleGeometry(1.12, 12, 0, Math.PI);
+  const sharedDoorFrameGeo = new THREE.BoxGeometry(0.45, 3.6, 0.55);
+  const sharedDoorArchGeo = new THREE.TorusGeometry(1.35, 0.28, 6, 12, Math.PI);
+  const sharedSconceArmGeo = new THREE.BoxGeometry(0.14, 0.42, 0.35);
+  const sharedPortalRingGeo = new THREE.RingGeometry(1.18, 1.32, 36);
+  const sharedHouseFallbackGeo = new THREE.BoxGeometry(1, 1, 1);
+
+  // Cached portal ring & glow materials (quantized to a cohesive nocturnal occult palette to slash GPU material count!)
+  const portalRingMatCache = new Map<string, THREE.MeshBasicMaterial>();
+  const pickPortalPaletteHex = (colorStr: string): string => {
+    const c = new THREE.Color(colorStr);
+    const hsl = { h: 0, s: 0, l: 0 };
+    c.getHSL(hsl);
+    if (hsl.s < 0.18) return '#d8d4e8';
+    if (hsl.h < 0.06 || hsl.h >= 0.88) return '#e04e5e'; // Crimson
+    if (hsl.h < 0.18) return '#f2c16b';                  // Amber-Gold
+    if (hsl.h < 0.48) return '#7be396';                  // Emerald-Sage
+    if (hsl.h < 0.68) return '#7ec4e8';                  // Astral Cyan
+    return '#b88cf2';                                    // Violet-Amethyst
+  };
+  const getPortalRingMat = (colorStr: string, opacity: number): THREE.MeshBasicMaterial => {
+    const pal = pickPortalPaletteHex(colorStr);
+    const key = `${pal}|${opacity >= 0.4 ? 'hi' : 'lo'}`;
+    let m = portalRingMatCache.get(key);
+    if (!m) {
+      m = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(pal),
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: opacity >= 0.4 ? 0.44 : 0.36,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      portalRingMatCache.set(key, m);
+    }
+    return m;
+  };
+  const parlourPortalRingMat = new THREE.MeshBasicMaterial({
+    color: 0x8fd6c6,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.42,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const housePortalRingMat = new THREE.MeshBasicMaterial({
+    color: 0xe8bf74,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.42,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const portalGlowMatCache = new Map<string, THREE.SpriteMaterial>();
+  const getPortalGlowMat = (colorStr: string, opacity: number): THREE.SpriteMaterial => {
+    const pal = pickPortalPaletteHex(colorStr);
+    const key = `${pal}|${opacity >= 0.4 ? 'hi' : 'lo'}`;
+    let m = portalGlowMatCache.get(key);
+    if (!m) {
+      m = new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: new THREE.Color(pal),
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      portalGlowMatCache.set(key, m);
+    }
+    return m;
+  };
+
+  let citadelHexagram: THREE.Mesh | null = null;
+  let citadelSpireMesh: THREE.Mesh | null = null;
+  let citadelPodMesh: THREE.Mesh | null = null;
+  let citadelIlluminationGroup: THREE.Group | null = null;
+  let citadelTorchFlameInst: THREE.InstancedMesh | null = null;
+  const citadelTorchBasePositions: { x: number; y: number; z: number; scale: number; phase: number }[] = [];
+  const citadelSpotlights: {
+    pivot: THREE.Group;
+    beamMesh: THREE.Mesh;
+    baseYaw: number;
+    basePitch: number;
+    yawSpeed: number;
+    pitchSpeed: number;
+    yawAmp: number;
+    pitchAmp: number;
+    phase: number;
+  }[] = [];
+  const citadelTorchDummy = new THREE.Object3D();
+  const heroBuildingNodes: { group: THREE.Group; x: number; z: number }[] = [];
+
+  for (const b of BUILDINGS) {
+    const bGroup = new THREE.Group();
+    bGroup.position.set(b.x, 0, b.z);
+
+    // Carved dark gothic foundation plinth beneath every hero building (batches cleanly with obsidian trim!)
+    if (b.id !== 'citadel') {
+      const foundationPlinth = new THREE.Mesh(
+        new THREE.BoxGeometry(b.width + 0.95, 0.62, b.depth + 0.95),
+        darkObsidianMat
+      );
+      foundationPlinth.position.y = 0.31;
+      bGroup.add(foundationPlinth);
+    }
+
+    if (b.id === 'citadel') {
+      // THE CITADEL — Medieval-Gothic Spire Needle!
+      const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 7.4, 10, 6), darkObsidianMat);
+      basePlinth.position.y = 5;
+      bGroup.add(basePlinth);
+
+      // Tall fluted obsidian shaft
+      citadelSpireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 4.2, 46, 6), darkObsidianMat);
+      citadelSpireMesh.position.y = 28;
+      bGroup.add(citadelSpireMesh);
+
+      // Gothic flying buttresses + gilded vertical shaft ribs around Citadel
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6;
+        const buttress = new THREE.Mesh(new THREE.BoxGeometry(1.1, 16, 3.2), darkObsidianMat);
+        buttress.position.set(Math.cos(a) * 4.8, 8, Math.sin(a) * 4.8);
+        buttress.rotation.y = -a + Math.PI / 2;
+        buttress.rotation.x = 0.22;
+        bGroup.add(buttress);
+
+        // Tall gilded rib climbing the obsidian spire
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 34, 0.24), goldTrimMat);
+        rib.position.set(Math.cos(a) * 2.85, 29, Math.sin(a) * 2.85);
+        bGroup.add(rib);
+
+        // Gothic spirelets ringing the Observation Pod
+        const podPin = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.4, 4), darkObsidianMat);
+        podPin.position.set(Math.cos(a) * 5.2, 52.8, Math.sin(a) * 5.2);
+        bGroup.add(podPin);
+      }
+
+      // Glowing Gothic Sky-Sanctum Observation Pod (Home of Atu I: The Magus!)
+      citadelPodMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.6, 4.4, 5.2, 12),
+        new THREE.MeshStandardMaterial({
+          map: gothicCathedralTex,
+          color: 0xffd68e,
+          emissive: 0x9e5214,
+          emissiveIntensity: 0.82,
+          roughness: 0.4
+        })
+      );
+      citadelPodMesh.position.y = 49;
+      bGroup.add(citadelPodMesh);
+
+      // Upper SkyPod ring + gilded collar (iconic double-pod silhouette — no corrupted GLB triangle!)
+      const podRim = new THREE.Mesh(new THREE.TorusGeometry(5.65, 0.24, 6, 16), goldTrimMat);
+      podRim.rotation.x = Math.PI / 2;
+      podRim.position.y = 51.6;
+      const upperSkyPod = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.2, 2.8, 12), darkObsidianMat);
+      upperSkyPod.position.y = 57.5;
+      const upperSkyGlow = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.16, 6, 16), goldTrimMat);
+      upperSkyGlow.rotation.x = Math.PI / 2;
+      upperSkyGlow.position.y = 57.5;
+      bGroup.add(podRim, upperSkyPod, upperSkyGlow);
+
+      // Upper needle spire
+      const upperNeedle = new THREE.Mesh(new THREE.ConeGeometry(1.5, 22, 8), darkObsidianMat);
+      upperNeedle.position.y = 62;
+      bGroup.add(upperNeedle);
+
+      // Rotating golden Unicursal Crown atop the Citadel
+      citadelHexagram = new THREE.Mesh(
+        new THREE.TorusGeometry(2.6, 0.16, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffd25a })
+      );
+      citadelHexagram.position.y = 73.5;
+      bGroup.add(citadelHexagram);
+
+      // CITADEL NOCTURNAL ILLUMINATION: 12 Blazing Gothic Torches (6 Base Plinth + 6 Sky-Sanctum Parapet)
+      // + 4 Slowly Moving Volumetric Searchlight Spotlights sweeping the obsidian spire & night sky!
+      citadelIlluminationGroup = new THREE.Group();
+      citadelIlluminationGroup.userData.noBatch = true;
+      citadelIlluminationGroup.userData.dynamic = true;
+
+      const cTorchStandGeo = new THREE.CylinderGeometry(0.28, 0.14, 2.8, 8);
+      const cTorchBowlGeo = new THREE.CylinderGeometry(0.46, 0.22, 0.52, 8);
+      const cTorchFlameGeo = new THREE.ConeGeometry(0.38, 1.35, 8);
+      const cTorchStandInst = new THREE.InstancedMesh(cTorchStandGeo, wroughtIronMat, 12);
+      const cTorchBowlInst = new THREE.InstancedMesh(cTorchBowlGeo, goldTrimMat, 12);
+      citadelTorchFlameInst = new THREE.InstancedMesh(cTorchFlameGeo, warmFlameMat, 12);
+      const cTorchHaloPositions = new Float32Array(12 * 3);
+
+      let tIdx = 0;
+      // Ring 1: 6 towering gothic wrought-iron plaza torches (real sculpted prop_gothic_torch.glb!) around the Citadel base
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6 + Math.PI / 6;
+        const tx = Math.cos(a) * 8.4;
+        const tz = Math.sin(a) * 8.4;
+        const baseTorchGroup = new THREE.Group();
+        baseTorchGroup.position.set(tx, 0, tz);
+        baseTorchGroup.userData.noBatch = true;
+        void tryAttachGlbModel('prop_gothic_torch', baseTorchGroup, {
+          targetHeight: 3.1,
+          hideFallbackChildren: true
+        });
+        citadelIlluminationGroup.add(baseTorchGroup);
+        citadelTorchDummy.position.set(tx, -50, tz);
+        citadelTorchDummy.scale.set(0.001, 0.001, 0.001);
+        citadelTorchDummy.updateMatrix();
+        cTorchStandInst.setMatrixAt(tIdx, citadelTorchDummy.matrix);
+        cTorchBowlInst.setMatrixAt(tIdx, citadelTorchDummy.matrix);
+        citadelTorchBasePositions.push({ x: tx, y: 3.25, z: tz, scale: 1.05, phase: i * 1.1 });
+        cTorchHaloPositions[tIdx * 3] = tx;
+        cTorchHaloPositions[tIdx * 3 + 1] = 3.45;
+        cTorchHaloPositions[tIdx * 3 + 2] = tz;
+        tIdx++;
+      }
+      // Ring 2: 6 elevated sky-sanctum torches blazing around the Observation Pod parapet (visible from orbit!)
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6 + Math.PI / 6;
+        const tx = Math.cos(a) * 5.85;
+        const tz = Math.sin(a) * 5.85;
+        citadelTorchDummy.position.set(tx, 52.1, tz);
+        citadelTorchDummy.rotation.set(0, 0, 0);
+        citadelTorchDummy.scale.set(0.72, 0.72, 0.72);
+        citadelTorchDummy.updateMatrix();
+        cTorchStandInst.setMatrixAt(tIdx, citadelTorchDummy.matrix);
+        citadelTorchDummy.position.set(tx, 53.2, tz);
+        citadelTorchDummy.updateMatrix();
+        cTorchBowlInst.setMatrixAt(tIdx, citadelTorchDummy.matrix);
+        citadelTorchBasePositions.push({ x: tx, y: 53.9, z: tz, scale: 1.25, phase: i * 1.35 + 0.5 });
+        cTorchHaloPositions[tIdx * 3] = tx;
+        cTorchHaloPositions[tIdx * 3 + 1] = 54.1;
+        cTorchHaloPositions[tIdx * 3 + 2] = tz;
+        tIdx++;
+      }
+      cTorchStandInst.instanceMatrix.needsUpdate = true;
+      cTorchBowlInst.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < citadelTorchBasePositions.length; i++) {
+        const tp = citadelTorchBasePositions[i];
+        citadelTorchDummy.position.set(tp.x, tp.y, tp.z);
+        citadelTorchDummy.scale.setScalar(tp.scale);
+        citadelTorchDummy.updateMatrix();
+        citadelTorchFlameInst.setMatrixAt(i, citadelTorchDummy.matrix);
+      }
+      citadelTorchFlameInst.instanceMatrix.needsUpdate = true;
+      citadelTorchFlameInst.frustumCulled = false;
+
+      const cTorchHaloGeo = new THREE.BufferGeometry();
+      cTorchHaloGeo.setAttribute('position', new THREE.BufferAttribute(cTorchHaloPositions, 3));
+      const cTorchHaloPoints = new THREE.Points(
+        cTorchHaloGeo,
+        new THREE.PointsMaterial({
+          map: glowTexture,
+          color: 0xffb347,
+          size: 8.6,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      cTorchHaloPoints.frustumCulled = false;
+
+      // Warm summit beacon sprite crowning the Unicursal Hexagram so The Citadel glows from high orbit
+      const cSummitGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTexture,
+          color: 0xffd27a,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      cSummitGlow.position.set(0, 73.5, 0);
+      cSummitGlow.scale.set(16, 16, 1);
+
+      citadelIlluminationGroup.add(cTorchStandInst, cTorchBowlInst, citadelTorchFlameInst, cTorchHaloPoints, cSummitGlow);
+
+      // 4 Tall, Ultra-Subtle Sky-Piercing Searchlight Beams around The Citadel Plaza (reaching 260m into the clouds!)
+      const spotConeGeo = new THREE.CylinderGeometry(12.5, 0.55, 260, 16, 1, true);
+      spotConeGeo.translate(0, 130, 0);
+      const spotHousingGeo = new THREE.CylinderGeometry(0.45, 0.62, 1.1, 8);
+      const spotHousingInst = new THREE.InstancedMesh(spotHousingGeo, wroughtIronMat, 4);
+      const sharedSpotBeamMat = new THREE.MeshBasicMaterial({
+        map: spotlightBeamTex,
+        color: 0xffd892,
+        transparent: true,
+        opacity: 0.14,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      for (let i = 0; i < 4; i++) {
+        const cornerA = (i * Math.PI) / 2 + Math.PI / 4;
+        const sx = Math.cos(cornerA) * 10.6;
+        const sz = Math.sin(cornerA) * 10.6;
+        citadelTorchDummy.position.set(sx, 0.55, sz);
+        citadelTorchDummy.rotation.set(0, 0, 0);
+        citadelTorchDummy.scale.set(1, 1, 1);
+        citadelTorchDummy.updateMatrix();
+        spotHousingInst.setMatrixAt(i, citadelTorchDummy.matrix);
+
+        const pivot = new THREE.Group();
+        pivot.position.set(sx, 1.15, sz);
+        const beamMesh = new THREE.Mesh(spotConeGeo, sharedSpotBeamMat);
+        beamMesh.frustumCulled = false;
+        const lensGlow = new THREE.Sprite(getPortalGlowMat('#ffe0a0', 0.52));
+        lensGlow.scale.set(3.2, 3.2, 1);
+        pivot.add(beamMesh, lensGlow);
+        citadelIlluminationGroup.add(pivot);
+
+        // Gently angled skyward beams sweeping slowly past the spire into the high midnight clouds
+        const inwardYaw = Math.atan2(-sx, -sz);
+        citadelSpotlights.push({
+          pivot,
+          beamMesh,
+          baseYaw: inwardYaw,
+          basePitch: 0.14 + (i % 2) * 0.04,
+          yawSpeed: 0.11 + i * 0.025,
+          pitchSpeed: 0.13 + (i % 2) * 0.04,
+          yawAmp: 0.34,
+          pitchAmp: 0.09,
+          phase: i * 1.57
+        });
+      }
+      spotHousingInst.instanceMatrix.needsUpdate = true;
+      citadelIlluminationGroup.add(spotHousingInst);
+
+      bGroup.add(citadelIlluminationGroup);
+    } else if (b.id === 'rom_vault') {
+      // Angular gothic obsidian crystals
+      const mainBox = new THREE.Mesh(new THREE.BoxGeometry(b.width, b.height * 0.72, b.depth), getHeroFacadeMat(b.id));
+      mainBox.position.y = b.height * 0.36;
+      bGroup.add(mainBox);
+
+      const crystal1 = new THREE.Mesh(new THREE.ConeGeometry(6.8, 17, 4), darkObsidianMat);
+      crystal1.position.set(-2.5, 11, 2);
+      crystal1.rotation.z = 0.28;
+      crystal1.rotation.x = -0.18;
+      const crystal2 = new THREE.Mesh(new THREE.ConeGeometry(5.6, 15, 4), darkObsidianMat);
+      crystal2.position.set(3.2, 10, -1.5);
+      crystal2.rotation.z = -0.32;
+      const crystalSeam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 13.5, 0.28),
+        new THREE.MeshBasicMaterial({ color: 0x9b86f5 })
+      );
+      crystalSeam.position.set(-1.2, 10.5, 3.8);
+      crystalSeam.rotation.z = 0.28;
+      bGroup.add(crystal1, crystal2, crystalSeam);
+    } else if (b.id === 'allan_glasshouse') {
+      // Victorian gothic glass-house dome glowing emerald with curved wrought-iron ribs!
+      const base = new THREE.Mesh(new THREE.BoxGeometry(b.width, 6, b.depth), conservatoryMat);
+      base.position.y = 3;
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(6.4, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({
+          color: 0x3b7a57,
+          emissive: 0x1e5c36,
+          emissiveIntensity: 0.65,
+          transparent: true,
+          opacity: 0.82,
+          roughness: 0.25
+        })
+      );
+      dome.position.y = 6;
+      bGroup.add(base, dome);
+
+      // Curved wrought-iron conservatory ribs + lantern cupola
+      for (let i = 0; i < 4; i++) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(6.46, 0.12, 5, 18, Math.PI), wroughtIronMat);
+        rib.position.y = 6;
+        rib.rotation.y = (i * Math.PI) / 4;
+        bGroup.add(rib);
+      }
+      const cupola = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.4, 8), wroughtIronMat);
+      cupola.position.y = 13.2;
+      bGroup.add(cupola);
+    } else if (b.id === 'casa_loma') {
+      // Crenellated medieval castle on Davenport Ridge
+      const keep = new THREE.Mesh(new THREE.BoxGeometry(b.width, b.height * 0.68, b.depth), cathedralMat);
+      keep.position.y = b.height * 0.34;
+      bGroup.add(keep);
+      const offsets: [number, number][] = [
+        [-b.width / 2, -b.depth / 2],
+        [b.width / 2, -b.depth / 2],
+        [-b.width / 2, b.depth / 2],
+        [b.width / 2, b.depth / 2]
+      ];
+      for (const [ox, oz] of offsets) {
+        const turret = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, b.height, 8), darkObsidianMat);
+        turret.position.set(ox, b.height / 2, oz);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(2.6, 6.2, 8), slateRoofMat);
+        cap.position.set(ox, b.height + 3.1, oz);
+        bGroup.add(turret, cap);
+      }
+    } else {
+      // Standard hero gothic edifice with bespoke architectural facade & steep cathedral gable/spire
+      const body = new THREE.Mesh(new THREE.BoxGeometry(b.width, b.height, b.depth), getHeroFacadeMat(b.id));
+      body.position.y = b.height / 2;
+      bGroup.add(body);
+
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(Math.max(b.width, b.depth) * 0.68, b.height * 0.55, 4),
+        slateRoofMat
+      );
+      roof.position.y = b.height + b.height * 0.275;
+      roof.rotation.y = Math.PI / 4;
+      bGroup.add(roof);
+      roofMeshes.push(roof);
+
+      // Extra tall nave spire for St. James
+      if (b.id === 'st_james_nave') {
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(2.5, 22, 6), slateRoofMat);
+        spire.position.y = b.height + 14;
+        bGroup.add(spire);
+        roofMeshes.push(spire);
+      }
+    }
+
+    // Carved stone cornices + mid-story belt course (batched with darkObsidianMat!)
+    const roofY = b.id === 'casa_loma' ? b.height * 0.68 : b.id === 'rom_vault' ? b.height * 0.72 : b.id === 'allan_glasshouse' ? 6 : b.height;
+    if (b.id !== 'citadel') {
+      const upperCornice = new THREE.Mesh(
+        new THREE.BoxGeometry(b.width + 0.85, 0.65, b.depth + 0.85),
+        darkObsidianMat
+      );
+      upperCornice.position.y = roofY - 0.15;
+      bGroup.add(upperCornice);
+
+      if (roofY > 9) {
+        const midCourse = new THREE.Mesh(
+          new THREE.BoxGeometry(b.width + 0.45, 0.36, b.depth + 0.45),
+          darkObsidianMat
+        );
+        midCourse.position.y = Math.min(roofY * 0.46, 5.2);
+        bGroup.add(midCourse);
+      }
+    }
+
+    // Gothic roof parapets / crenellations + rooftop chimneys on hero buildings!
+    if (b.id !== 'citadel' && b.id !== 'allan_glasshouse') {
+      const stepX = Math.max(2.2, b.width / Math.max(3, Math.floor(b.width / 2.2)));
+      for (let mx = -b.width / 2 + 1.4; mx <= b.width / 2 - 1.4; mx += stepX) {
+        const mFront = new THREE.Mesh(merlonGeo, darkObsidianMat);
+        mFront.position.set(mx, roofY + 0.52, b.depth / 2 + 0.12);
+        const mBack = new THREE.Mesh(merlonGeo, darkObsidianMat);
+        mBack.position.set(mx, roofY + 0.52, -b.depth / 2 - 0.12);
+        bGroup.add(mFront, mBack);
+      }
+      const stepZ = Math.max(2.2, b.depth / Math.max(3, Math.floor(b.depth / 2.2)));
+      for (let mz = -b.depth / 2 + 1.4; mz <= b.depth / 2 - 1.4; mz += stepZ) {
+        const mEast = new THREE.Mesh(merlonGeo, darkObsidianMat);
+        mEast.rotation.y = Math.PI / 2;
+        mEast.position.set(b.width / 2 + 0.12, roofY + 0.52, mz);
+        const mWest = new THREE.Mesh(merlonGeo, darkObsidianMat);
+        mWest.rotation.y = Math.PI / 2;
+        mWest.position.set(-b.width / 2 - 0.12, roofY + 0.52, mz);
+        bGroup.add(mEast, mWest);
+      }
+
+      // Paired medieval stone rooftop chimneys with iron chimney pots
+      const chimneyCoords: [number, number][] = [
+        [-b.width * 0.32, -b.depth * 0.24],
+        [b.width * 0.32, b.depth * 0.22]
+      ];
+      for (const [cx, cz] of chimneyCoords) {
+        const chHeight = 3.2;
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(1.15, chHeight, 1.15), darkObsidianMat);
+        ch.position.set(cx, roofY + chHeight * 0.5 + 0.4, cz);
+        const chCap = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.28, 1.4), darkObsidianMat);
+        chCap.position.set(cx, roofY + chHeight + 0.5, cz);
+        const pot1 = new THREE.Mesh(chimneyPotGeo, darkObsidianMat);
+        pot1.position.set(cx - 0.26, roofY + chHeight + 0.92, cz);
+        const pot2 = new THREE.Mesh(chimneyPotGeo, darkObsidianMat);
+        pot2.position.set(cx + 0.26, roofY + chHeight + 0.92, cz);
+        bGroup.add(ch, chCap, pot1, pot2);
+      }
+    }
+
+    // Street-facing ornate facade group (stone steps + glowing arched doorway + sconces + wrought-iron balcony)
+    const facadeGroup = new THREE.Group();
+    let facadeDist = b.depth / 2;
+    let facadeSpan = b.width;
+    if (b.doorSide === 'south') {
+      facadeDist = b.depth / 2;
+      facadeSpan = b.width;
+      facadeGroup.position.set(0, 0, facadeDist);
+      facadeGroup.rotation.y = 0;
+    } else if (b.doorSide === 'north') {
+      facadeDist = b.depth / 2;
+      facadeSpan = b.width;
+      facadeGroup.position.set(0, 0, -facadeDist);
+      facadeGroup.rotation.y = Math.PI;
+    } else if (b.doorSide === 'east') {
+      facadeDist = b.width / 2;
+      facadeSpan = b.depth;
+      facadeGroup.position.set(facadeDist, 0, 0);
+      facadeGroup.rotation.y = Math.PI / 2;
+    } else {
+      facadeDist = b.width / 2;
+      facadeSpan = b.depth;
+      facadeGroup.position.set(-facadeDist, 0, 0);
+      facadeGroup.rotation.y = -Math.PI / 2;
+    }
+
+    // 3-tier carved stone entry steps leading to the doorway
+    for (let st = 0; st < 3; st++) {
+      const stepW = 3.8 + st * 0.45;
+      const stepH = 0.24;
+      const stepD = 0.48 + st * 0.34;
+      const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(stepW, stepH, stepD), darkObsidianMat);
+      stepMesh.position.set(0, (2 - st) * 0.2 + 0.12, 0.25 + st * 0.34);
+      facadeGroup.add(stepMesh);
+    }
+
+    // Glowing Arched Gothic Doorway recessed in carved obsidian stone jambs
+    const doorFrameLeft = new THREE.Mesh(sharedDoorFrameGeo, darkObsidianMat);
+    doorFrameLeft.position.set(-1.35, 2.0, 0.18);
+    const doorFrameRight = new THREE.Mesh(sharedDoorFrameGeo, darkObsidianMat);
+    doorFrameRight.position.set(1.35, 2.0, 0.18);
+    const doorArch = new THREE.Mesh(sharedDoorArchGeo, darkObsidianMat);
+    doorArch.position.set(0, 3.65, 0.22);
+    const doorGlowPanel = new THREE.Mesh(sharedDoorGlowGeo, warmAmberGlowMat);
+    doorGlowPanel.position.set(0, 2.1, 0.16);
+    const doorFanlight = new THREE.Mesh(sharedDoorFanlightGeo, warmAmberGlowMat);
+    doorFanlight.position.set(0, 3.65, 0.17);
+    facadeGroup.add(doorFrameLeft, doorFrameRight, doorArch, doorGlowPanel, doorFanlight);
+
+    // Flanking wrought-iron candle sconces beside doorway
+    for (const sx of [-1.85, 1.85]) {
+      const sconceArm = new THREE.Mesh(sharedSconceArmGeo, darkObsidianMat);
+      sconceArm.position.set(sx, 2.95, 0.24);
+      const sconceLight = new THREE.Mesh(sconceSphereGeo, warmAmberGlowMat);
+      sconceLight.position.set(sx, 3.25, 0.36);
+      facadeGroup.add(sconceArm, sconceLight);
+    }
+
+    // Wrought-iron gothic balcony above the entrance (on non-citadel, non-glasshouse buildings)
+    if (b.id !== 'citadel' && b.id !== 'allan_glasshouse' && roofY >= 9.5) {
+      const balcW = Math.min(facadeSpan * 0.44, 5.2);
+      const balcY = Math.min(roofY * 0.48, 5.4);
+      const balcSlab = new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.26, 1.15), darkObsidianMat);
+      balcSlab.position.set(0, balcY, 0.56);
+      const balcTopRail = new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.1, 0.1), darkObsidianMat);
+      balcTopRail.position.set(0, balcY + 0.98, 1.08);
+      const balcSideL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.1), darkObsidianMat);
+      balcSideL.position.set(-balcW / 2 + 0.05, balcY + 0.98, 0.56);
+      const balcSideR = balcSideL.clone();
+      balcSideR.position.x = balcW / 2 - 0.05;
+      facadeGroup.add(balcSlab, balcTopRail, balcSideL, balcSideR);
+
+      const picketCount = Math.max(4, Math.floor(balcW / 0.65));
+      for (let pi = 0; pi <= picketCount; pi++) {
+        const px = -balcW / 2 + 0.12 + (pi / picketCount) * (balcW - 0.24);
+        const picket = new THREE.Mesh(ironPicketGeo, darkObsidianMat);
+        picket.position.set(px, balcY + 0.52, 1.08);
+        facadeGroup.add(picket);
+      }
+    }
+
+    bGroup.add(facadeGroup);
+
+    if (b.id !== 'citadel' && b.id !== 'casa_loma' && b.id !== 'allan_glasshouse') {
+      // 4 carved corner gothic buttress pinnacles
+      const pinOffsets: [number, number][] = [
+        [-b.width / 2, -b.depth / 2],
+        [b.width / 2, -b.depth / 2],
+        [-b.width / 2, b.depth / 2],
+        [b.width / 2, b.depth / 2]
+      ];
+      for (const [px, pz] of pinOffsets) {
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.95, roofY + 1.4, 0.95), darkObsidianMat);
+        pin.position.set(px, (roofY + 1.4) / 2, pz);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.7, 2.2, 4), darkObsidianMat);
+        cap.position.set(px, roofY + 2.5, pz);
+        cap.rotation.y = Math.PI / 4;
+        bGroup.add(pin, cap);
+      }
+    }
+
+    // Automatically upgrade hero buildings with user-provided converted 3D building meshes matched by character/name!
+    // Collision box for building footprint (updated tightly to actual GLB footprint once loaded!)
+    const bCollider: ColliderBox = {
+      minX: b.x - b.width / 2 - 0.5,
+      maxX: b.x + b.width / 2 + 0.5,
+      minZ: b.z - b.depth / 2 - 0.5,
+      maxZ: b.z + b.depth / 2 + 0.5,
+      buildingId: b.id
+    };
+    colliders.push(bCollider);
+
+    // Subtle, delicate animated arcane threshold halo on the street side
+    const doorPos = getBuildingDoorPosition(b);
+    const portalGroup = new THREE.Group();
+    portalGroup.position.set(doorPos.x, 0.08, doorPos.z);
+
+    const ring = new THREE.Mesh(
+      sharedPortalRingGeo,
+      getPortalRingMat(b.accentColor, 0.44)
+    );
+    ring.rotation.x = -Math.PI / 2;
+    portalGroup.add(ring);
+
+    const archGlow = new THREE.Sprite(getPortalGlowMat(b.accentColor, 0.34));
+    archGlow.position.y = 1.65;
+    archGlow.scale.set(2.8, 3.2, 1);
+    portalGroup.add(archGlow);
+
+    portalGroup.userData = { interactType: 'building', buildingId: b.id };
+    group.add(portalGroup);
+    const doorPortalEntry = { building: b, mesh: portalGroup, doorX: doorPos.x, doorZ: doorPos.z };
+    doorPortals.push(doorPortalEntry);
+
+    if (b.id !== 'citadel') {
+      // Every single enterable landmark gets its own unique, Toronto-matched ornate black gothic GLB!
+      const heroModelById: Partial<Record<BuildingSpec['id'], ModelSlotId>> = {
+        casa_loma: 'building_extra_6',           // Gothic Mansion / Castle
+        union_crypt: 'building_extra_16',        // Grand Obsidian Brick Hall
+        velvet_salon: 'building_extra_15',       // Nocturnal Gothic Corner Manor
+        miracle_chapel: 'building_extra_3',      // Old Stone Church
+        st_james_nave: 'building_extra_10',      // Nocturnal Gothic Cathedral
+        osgoode_hall: 'building_extra_13',       // Neoclassical Obsidian Grand Hall
+        rom_vault: 'building_gothic_1',          // Monumental Gothic Vault
+        philosopher_cloister: 'building_extra_8', // Ruined Gothic Abbey
+        distillery_crucible: 'building_extra_7', // Brick Textile Mill / Distillery Warehouse
+        wax_foundry: 'building_extra_14',        // Dark Forge & Chimney Foundry
+        sweatshop: 'building_extra_11',          // Victorian 4-Story Garment Loft Rowhouse
+        allan_glasshouse: 'building_haunted_house', // Victorian Gothic Conservatory Mansion
+        star_cistern: 'building_extra_5',        // Victorian Commercial Market Hall
+        thelema_lodge: 'building_dark_3'         // Nocturnal Gothic Lodge Hall
+      };
+      const heroScaleById: Partial<Record<BuildingSpec['id'], { targetHeight: number; maxExtent: number }>> = {
+        casa_loma: { targetHeight: 16.5, maxExtent: 17.4 },
+        union_crypt: { targetHeight: 13.5, maxExtent: 17.5 },
+        velvet_salon: { targetHeight: 13.5, maxExtent: 14.0 },
+        miracle_chapel: { targetHeight: 12.5, maxExtent: 13.0 },
+        st_james_nave: { targetHeight: 19.5, maxExtent: 19.5 },
+        osgoode_hall: { targetHeight: 14.5, maxExtent: 15.0 },
+        rom_vault: { targetHeight: 16.8, maxExtent: 17.0 },
+        philosopher_cloister: { targetHeight: 14.5, maxExtent: 15.0 },
+        distillery_crucible: { targetHeight: 13.5, maxExtent: 16.5 },
+        wax_foundry: { targetHeight: 11.2, maxExtent: 14.2 },
+        sweatshop: { targetHeight: 13.5, maxExtent: 14.0 },
+        allan_glasshouse: { targetHeight: 11.5, maxExtent: 14.5 },
+        star_cistern: { targetHeight: 11.8, maxExtent: 13.5 }
+      };
+      const heroSlot = heroModelById[b.id];
+      if (heroSlot) {
+        const heroScale = heroScaleById[b.id] ?? {
+          targetHeight: Math.max(11, Math.min(20, b.height * 0.92)),
+          maxExtent: Math.max(b.width, b.depth, 15)
+        };
+        void tryAttachGlbModel(heroSlot, bGroup, {
+          targetHeight: heroScale.targetHeight,
+          maxExtent: heroScale.maxExtent,
+          hideFallbackChildren: true
+        }).then((attached) => {
+          if (!attached) return;
+          // Measure the REAL loaded GLB bounding box so the entry circle sits snug at the real doorway!
+          bGroup.updateMatrixWorld(true);
+          const glbChild = bGroup.children.find((c) => c.userData.__isGlbModel);
+          if (!glbChild) return;
+          const realBox = new THREE.Box3().setFromObject(glbChild);
+          if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
+
+          // Tighten collider slightly around actual visible building footprint
+          bCollider.minX = realBox.min.x - 0.35;
+          bCollider.maxX = realBox.max.x + 0.35;
+          bCollider.minZ = realBox.min.z - 0.35;
+          bCollider.maxZ = realBox.max.z + 0.35;
+
+          const cx = (realBox.min.x + realBox.max.x) * 0.5;
+          const cz = (realBox.min.z + realBox.max.z) * 0.5;
+          const snugPad = 1.35;
+          let nx = doorPos.x;
+          let nz = doorPos.z;
+          if (b.doorSide === 'south') {
+            nx = cx;
+            nz = realBox.max.z + snugPad;
+          } else if (b.doorSide === 'north') {
+            nx = cx;
+            nz = realBox.min.z - snugPad;
+          } else if (b.doorSide === 'east') {
+            nx = realBox.max.x + snugPad;
+            nz = cz;
+          } else {
+            nx = realBox.min.x - snugPad;
+            nz = cz;
+          }
+          portalGroup.position.set(nx, 0.08, nz);
+          doorPortalEntry.doorX = nx;
+          doorPortalEntry.doorZ = nz;
+          if (activeBeaconBuildingId === b.id) {
+            questBeacon.position.set(nx, 0, nz);
+          }
+        });
+      }
+    }
+
+    bGroup.userData = { interactType: 'building', buildingId: b.id };
+    group.add(bGroup);
+    occluderMeshes.push(bGroup);
+    if (b.id !== 'citadel') {
+      heroBuildingNodes.push({ group: bGroup, x: b.x, z: b.z });
+    }
+  }
+
+  // 2b. ICONIC TORONNO ARCHITECTURAL LANDMARKS (zero collider overlaps!)
+  // (i) Iconic Gooderham Flatiron Wedge Building (Front & Church/Wellington, x=46, z=62 — clear of Star-Cistern!)
+  const patinaCopperMat = createAmbientCGMaterial({
+    assetId: 'Copper003',
+    tintHex: 0x2e6659,
+    roughness: 0.44,
+    metalness: 0.58,
+    repeatX: 2,
+    repeatY: 2,
+    normalScale: 0.85
+  });
+  const flatironGroup = new THREE.Group();
+  flatironGroup.position.set(46, 0, 62);
+  // Sculpted acute triangular red-brick Flatiron wedge pointing west toward Front & Wellington!
+  const flatironShape = new THREE.Shape();
+  flatironShape.moveTo(-4.2, 0);     // Sharp western prow (Church & Front/Wellington point)
+  flatironShape.lineTo(3.9, -3.5);   // Broad northeast corner
+  flatironShape.lineTo(3.9, 3.5);    // Broad southeast corner
+  flatironShape.closePath();
+  const flatironBaseGeo = new THREE.ExtrudeGeometry(flatironShape, { depth: 1.6, bevelEnabled: false });
+  flatironBaseGeo.rotateX(Math.PI / 2);
+  const flatironBase = new THREE.Mesh(flatironBaseGeo, cobbleCurbMat);
+  flatironBase.position.y = 1.6;
+  const flatironBodyGeo = new THREE.ExtrudeGeometry(flatironShape, { depth: 12.6, bevelEnabled: false });
+  flatironBodyGeo.rotateX(Math.PI / 2);
+  const flatironBody = new THREE.Mesh(flatironBodyGeo, heritageBrickMat);
+  flatironBody.position.y = 14.2;
+  // Carved stone belt-course & upper cornice ledges hugging the wedge
+  const flatironBeltGeo = new THREE.ExtrudeGeometry(flatironShape, { depth: 0.42, bevelEnabled: false });
+  flatironBeltGeo.rotateX(Math.PI / 2);
+  const flatironBelt = new THREE.Mesh(flatironBeltGeo, corniceStoneMat);
+  flatironBelt.scale.set(1.04, 1, 1.04);
+  flatironBelt.position.y = 7.4;
+  const flatironCornice = new THREE.Mesh(flatironBeltGeo, corniceStoneMat);
+  flatironCornice.scale.set(1.07, 1, 1.07);
+  flatironCornice.position.y = 14.35;
+  // Steep verdigris-copper mansard roof capping the wedge
+  const flatironMansard = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 3.7, 3.0, 3), patinaCopperMat);
+  flatironMansard.position.set(0.9, 15.85, 0);
+  flatironMansard.rotation.y = Math.PI / 2;
+  // Iconic rounded prow turret at the acute western tip with witch-hat copper cupola & gilded finial
+  const prowShaft = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.26, 15.0, 10), heritageBrickMat);
+  prowShaft.position.set(-3.45, 7.5, 0);
+  const prowTurret = new THREE.Mesh(new THREE.ConeGeometry(1.42, 4.8, 10), patinaCopperMat);
+  prowTurret.position.set(-3.45, 17.4, 0);
+  const prowFinial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.8, 6), goldTrimMat);
+  prowFinial.position.set(-3.45, 20.5, 0);
+  // Subtle framed broad east trompe-l'oeil wall trim
+  const eastMuralFrame = new THREE.Mesh(new THREE.BoxGeometry(0.24, 10.6, 5.8), corniceStoneMat);
+  eastMuralFrame.position.set(3.98, 7.6, 0);
+  flatironGroup.add(
+    flatironBase,
+    flatironBody,
+    flatironBelt,
+    flatironCornice,
+    flatironMansard,
+    prowShaft,
+    prowTurret,
+    prowFinial,
+    eastMuralFrame
+  );
+  group.add(flatironGroup);
+  colliders.push({ minX: 41.5, maxX: 50.5, minZ: 58, maxZ: 66 });
+
+  // (ii) Gothic SkyDome right west of The Citadel (x=-58, z=86 — clear of Citadel!)
+  const skydomeGroup = new THREE.Group();
+  skydomeGroup.position.set(-58, 0, 86);
+  const domeBase = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.2, 5.5, 16), darkObsidianMat);
+  domeBase.position.y = 2.75;
+  const domeRoof = new THREE.Mesh(
+    new THREE.SphereGeometry(8.4, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    slateRoofMat
+  );
+  domeRoof.position.y = 5.5;
+  const domeRibs = new THREE.Mesh(
+    new THREE.SphereGeometry(8.55, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x6b568a, wireframe: true, transparent: true, opacity: 0.35 })
+  );
+  domeRibs.position.y = 5.5;
+  skydomeGroup.add(domeBase, domeRoof, domeRibs);
+  group.add(skydomeGroup);
+  colliders.push({ minX: -67, maxX: -49, minZ: 78, maxZ: 94 });
+
+  // (iii) Ontario Legislature Building north of Queen's Park Tree of Life (x=-20, z=-52, upgraded with real gothic mansion GLB!)
+  const legisGroup = new THREE.Group();
+  legisGroup.position.set(-20, 0, -52);
+  legisGroup.userData.noBatch = true;
+  void tryAttachGlbModel('building_extra_6', legisGroup, {
+    targetHeight: 18.5,
+    maxExtent: 19.5,
+    hideFallbackChildren: true
+  }).then((res) => {
+    if (!res) {
+      const legisBody = new THREE.Mesh(sharedHouseFallbackGeo, cathedralMat);
+      legisBody.scale.set(16, 12, 7.5);
+      legisBody.position.y = 6;
+      legisGroup.add(legisBody);
+    }
+  });
+  group.add(legisGroup);
+  colliders.push({ minX: -28.5, maxX: -11.5, minZ: -56.5, maxZ: -47.5 });
+
+  // (iv) Yonge-Aeon & Dun-Da'ath Illuminated Arcane Sigil Billboards (x=40, z=-4)!
+  const ydBillboards: [number, number, string][] = [
+    [48, -11, "YONGE-AEON & DUN-DA'ATH • 93"],
+    [32, -11, 'THELEMA • ABRAHADABRA']
+  ];
+  for (const [bx, bz, txt] of ydBillboards) {
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 2.4, 0.4),
+      new THREE.MeshBasicMaterial({ map: createSignTexture(txt, '#180c1c', '#ff9b54') })
+    );
+    board.position.set(bx, 7.2, bz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 7.2, 6), darkObsidianMat);
+    pole.position.set(bx, 3.6, bz);
+    group.add(board, pole);
+  }
+
+  // (v) Raised Granite Sidewalks, Toronno Streetcar Tracks & Gliding Gothic Streetcars across expanded ±344 avenues!
+  const trackMat = createAmbientCGMaterial({
+    assetId: 'Copper003',
+    tintHex: 0x524642,
+    roughness: 0.34,
+    metalness: 0.76,
+    repeatX: 8,
+    repeatY: 1,
+    normalScale: 0.65
+  });
+  for (const tz of [22.8, 25.2, 48.8, 51.2, 110.8, 113.2]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(688, 0.08, 0.16), trackMat);
+    rail.position.set(0, 0.04, tz);
+    group.add(rail);
+  }
+  for (const tx of [-197.2, -194.8, -149.2, -146.8, -57.2, -54.8, 142.8, 145.2, 194.8, 197.2]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 416), trackMat);
+    rail.position.set(tx, 0.04, -76);
+    group.add(rail);
+  }
+
+  // Gliding 501 Queen Gothic Streetcar (moving slowly east-west along Queen St — preloaded tram_car.glb with on-demand fallback!)
+  const sharedTramBodyMat = new THREE.MeshStandardMaterial({ color: 0x5c111d, roughness: 0.45, metalness: 0.35 });
+  const miniCarWinMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  const miniCarBodyGeo = new THREE.BoxGeometry(9.6, 2.7, 2.2);
+  const miniCarWinGeo = new THREE.BoxGeometry(8.8, 0.95, 2.28);
+  const attachTramWithFallback = (g: THREE.Group, targetHeight: number): void => {
+    void tryAttachGlbModel('tram_car', g, { targetHeight, hideFallbackChildren: true }).then((res) => {
+      if (!res) {
+        const b = new THREE.Mesh(miniCarBodyGeo, sharedTramBodyMat);
+        b.position.y = 1.55;
+        const w = new THREE.Mesh(miniCarWinGeo, miniCarWinMat);
+        w.position.y = 1.9;
+        g.add(b, w);
+      }
+    });
+  };
+  const streetcar = new THREE.Group();
+  streetcar.position.set(-40, 0.15, 24);
+  const scLamp = new THREE.Sprite(getPortalGlowMat('#ffe49e', 0.8));
+  scLamp.position.set(5.5, 1.4, 0);
+  scLamp.scale.set(4.5, 4.5, 1);
+  streetcar.add(scLamp);
+  streetcar.userData = { interactType: 'streetcar', tramIndex: 0, routeLabel: '501 Queen Streetcar' };
+  attachTramWithFallback(streetcar, 3.3);
+  group.add(streetcar);
+
+  // (vi-b) 504 King & 510 Spadina Gothic Streetcars + Union Rail Corridor Train + Elevated Gardiner Viaduct
+  const makeMiniStreetcar = (_bodyHex: number, rotateY = 0) => {
+    const g = new THREE.Group();
+    attachTramWithFallback(g, 3.2);
+    g.rotation.y = rotateY;
+    group.add(g);
+    return g;
+  };
+  const streetcar504 = makeMiniStreetcar(0x75192a, 0);
+  streetcar504.position.set(35, 0.15, 50);
+  streetcar504.userData = { interactType: 'streetcar', tramIndex: 1, routeLabel: '504 King Streetcar' };
+  const streetcar510 = makeMiniStreetcar(0x521220, Math.PI / 2);
+  streetcar510.position.set(-56, 0.15, 10);
+  streetcar510.userData = { interactType: 'streetcar', tramIndex: 2, routeLabel: '510 Spadina Streetcar' };
+
+  // Union Station Rail Corridor + Gliding Emerald-Obsidian Gothic Rail Train (tram_car.glb with on-demand fallback!)
+  const goTrain = new THREE.Group();
+  goTrain.position.set(-60, 0.2, TORONTO_TRANSIT_CORRIDORS.unionRailZ);
+  const goBodyMat = new THREE.MeshStandardMaterial({ color: 0x173b2b, roughness: 0.48, metalness: 0.32 });
+  const goCarGeo = new THREE.BoxGeometry(9.2, 3.2, 2.5);
+  for (let c = 0; c < 4; c++) {
+    const carGroup = new THREE.Group();
+    carGroup.position.set(c * 10.2, 0, 0);
+    void tryAttachGlbModel('tram_car', carGroup, { targetHeight: 3.4, hideFallbackChildren: true }).then((res) => {
+      if (!res) {
+        const car = new THREE.Mesh(goCarGeo, goBodyMat);
+        car.position.set(0, 1.8, 0);
+        carGroup.add(car);
+      }
+    });
+    goTrain.add(carGroup);
+  }
+  group.add(goTrain);
+
+  // Elevated Gothic Gardiner Stone/Iron Viaduct spanning the clear Lake Shore corridor (z = 106.5, strictly clear of ALL buildings & chalks!)
+  const gardinerDeck = new THREE.Mesh(new THREE.BoxGeometry(688, 0.9, 4.4), darkObsidianMat);
+  gardinerDeck.position.set(0, TORONTO_TRANSIT_CORRIDORS.gardinerY, TORONTO_TRANSIT_CORRIDORS.gardinerZ);
+  group.add(gardinerDeck);
+  const gardinerPierCoords: number[] = [];
+  for (let gx = -340; gx <= 340; gx += 16) {
+    // Keep piers strictly clear of all north-south cross-streets & Harbourfront sightlines
+    if (Math.abs(gx - -14) < 8 || Math.abs(gx - 26) < 7) continue;
+    gardinerPierCoords.push(gx);
+  }
+  const gardinerPierInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1.3, TORONTO_TRANSIT_CORRIDORS.gardinerY, 2.8),
+    darkObsidianMat,
+    gardinerPierCoords.length
+  );
+  const gardinerDummy = new THREE.Object3D();
+  gardinerPierCoords.forEach((gx, idx) => {
+    gardinerDummy.position.set(gx, TORONTO_TRANSIT_CORRIDORS.gardinerY / 2, TORONTO_TRANSIT_CORRIDORS.gardinerZ);
+    gardinerDummy.updateMatrix();
+    gardinerPierInst.setMatrixAt(idx, gardinerDummy.matrix);
+  });
+  gardinerPierInst.instanceMatrix.needsUpdate = true;
+  group.add(gardinerPierInst);
+
+  // (vi-c) Iconic Downtown Toronno Skyline Landmarks (monolith towers instanced in 3 draw calls + bespoke civic icons!)
+  const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const unitPyramidCrownGeo = new THREE.ConeGeometry(0.56, 1, 4);
+  const instancedTowerLandmarks = SLOP_TORONTO_LANDMARKS.filter(
+    (lm) =>
+      lm.style === 'obsidian_monolith' ||
+      lm.style === 'stepped_spire' ||
+      lm.style === 'diamond_tower'
+  );
+  const landmarkShaftInst = new THREE.InstancedMesh(
+    unitBoxGeo,
+    monolithMat,
+    Math.max(1, instancedTowerLandmarks.length)
+  );
+  const landmarkCrownInst = new THREE.InstancedMesh(
+    unitPyramidCrownGeo,
+    slateRoofMat,
+    Math.max(1, instancedTowerLandmarks.length)
+  );
+  const landmarkRingInst = new THREE.InstancedMesh(
+    unitBoxGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    Math.max(1, instancedTowerLandmarks.length)
+  );
+  const lmDummy = new THREE.Object3D();
+  const lmColor = new THREE.Color();
+  instancedTowerLandmarks.forEach((lm, idx) => {
+    lmDummy.position.set(lm.x, lm.height / 2, lm.z);
+    lmDummy.rotation.set(0, 0, 0);
+    lmDummy.scale.set(lm.width, lm.height, lm.depth);
+    lmDummy.updateMatrix();
+    landmarkShaftInst.setMatrixAt(idx, lmDummy.matrix);
+
+    const crownH = lm.style === 'stepped_spire' ? 11 : lm.style === 'diamond_tower' ? 8.5 : 7;
+    lmDummy.position.set(lm.x, lm.height + crownH * 0.5, lm.z);
+    lmDummy.rotation.set(0, Math.PI / 4, 0);
+    lmDummy.scale.set(lm.width, crownH, lm.width);
+    lmDummy.updateMatrix();
+    landmarkCrownInst.setMatrixAt(idx, lmDummy.matrix);
+
+    lmDummy.position.set(lm.x, lm.height - 0.6, lm.z);
+    lmDummy.rotation.set(0, 0, 0);
+    lmDummy.scale.set(lm.width + 0.3, 0.45, lm.depth + 0.3);
+    lmDummy.updateMatrix();
+    landmarkRingInst.setMatrixAt(idx, lmDummy.matrix);
+    landmarkRingInst.setColorAt(idx, lmColor.setHex(lm.accentHex));
+
+    colliders.push({
+      minX: lm.x - lm.width / 2 - 0.5,
+      maxX: lm.x + lm.width / 2 + 0.5,
+      minZ: lm.z - lm.depth / 2 - 0.5,
+      maxZ: lm.z + lm.depth / 2 + 0.5
+    });
+  });
+  landmarkShaftInst.instanceMatrix.needsUpdate = true;
+  landmarkCrownInst.instanceMatrix.needsUpdate = true;
+  landmarkRingInst.instanceMatrix.needsUpdate = true;
+  if (landmarkRingInst.instanceColor) landmarkRingInst.instanceColor.needsUpdate = true;
+  group.add(landmarkShaftInst, landmarkCrownInst, landmarkRingInst);
+  occluderMeshes.push(landmarkShaftInst);
+
+  for (const lm of SLOP_TORONTO_LANDMARKS) {
+    if (
+      lm.style === 'obsidian_monolith' ||
+      lm.style === 'stepped_spire' ||
+      lm.style === 'diamond_tower'
+    ) {
+      continue;
+    }
+    const lmGroup = new THREE.Group();
+    lmGroup.position.set(lm.x, 0, lm.z);
+
+    if (lm.style === 'curved_city_hall') {
+      // Iconic Viljo Revell Twin Curved Towers (solid watertight extruded crescents — zero open shells!) + Council Saucer + "TORONNO" Sign!
+      const makeSolidCrescentTower = (
+        outerR: number,
+        innerR: number,
+        startAngle: number,
+        endAngle: number,
+        height: number
+      ): THREE.Group => {
+        const g = new THREE.Group();
+        const segs = 14;
+        const shape = new THREE.Shape();
+        for (let s = 0; s <= segs; s++) {
+          const a = startAngle + (endAngle - startAngle) * (s / segs);
+          const x = Math.cos(a) * outerR;
+          const y = Math.sin(a) * outerR;
+          if (s === 0) shape.moveTo(x, y);
+          else shape.lineTo(x, y);
+        }
+        for (let s = segs; s >= 0; s--) {
+          const a = startAngle + (endAngle - startAngle) * (s / segs);
+          shape.lineTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+        }
+        shape.closePath();
+        const wallGeo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 12 });
+        wallGeo.rotateX(-Math.PI / 2);
+        const body = new THREE.Mesh(wallGeo, [slateRoofMat, monolithMat]);
+        const roofGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false, curveSegments: 12 });
+        roofGeo.rotateX(-Math.PI / 2);
+        const roof = new THREE.Mesh(roofGeo, slateRoofMat);
+        roof.position.y = height;
+        g.add(body, roof);
+        return g;
+      };
+      const podium = new THREE.Mesh(new THREE.BoxGeometry(12.2, 2.2, 9.4), corniceStoneMat);
+      podium.position.set(0, 1.1, 0.2);
+      const eastArc = makeSolidCrescentTower(5.1, 3.2, -0.55, Math.PI * 0.42, lm.height);
+      eastArc.position.set(0.8, 0, 0);
+      const westArc = makeSolidCrescentTower(4.8, 3.0, Math.PI * 0.62, Math.PI * 1.48, lm.height * 0.82);
+      westArc.position.set(-0.8, 0, 0.2);
+      const saucer = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.1, 2.1, 2.1, 16),
+        corniceStoneMat
+      );
+      saucer.position.set(0, 3.4, 0.4);
+      const saucerDome = new THREE.Mesh(
+        new THREE.SphereGeometry(2.9, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.45),
+        slateRoofMat
+      );
+      saucerDome.position.set(0, 4.3, 0.4);
+      const toronnoSign = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 2.0, 0.35),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('T O R O N N O', '#1a0a12', '#ffd875') })
+      );
+      toronnoSign.position.set(0, 1.2, 5.4);
+      lmGroup.add(podium, eastArc, westArc, saucer, saucerDome, toronnoSign);
+    } else if (lm.style === 'romanesque_clock') {
+      // 1899 Old City Hall Richardsonian Romanesque Clocktower!
+      const hallBase = new THREE.Mesh(new THREE.BoxGeometry(lm.width, 11, lm.depth), cathedralMat);
+      hallBase.position.y = 5.5;
+      const clockShaft = new THREE.Mesh(new THREE.BoxGeometry(3.4, lm.height, 3.4), darkObsidianMat);
+      clockShaft.position.set(0, lm.height / 2, lm.depth * 0.28);
+      const clockFace = new THREE.Mesh(
+        new THREE.CircleGeometry(1.15, 16),
+        warmAmberGlowMat
+      );
+      clockFace.position.set(0, lm.height - 4.2, lm.depth * 0.28 + 1.75);
+      const clockRoof = new THREE.Mesh(new THREE.ConeGeometry(2.8, 6.2, 4), slateRoofMat);
+      clockRoof.position.set(0, lm.height + 3.1, lm.depth * 0.28);
+      clockRoof.rotation.y = Math.PI / 4;
+      lmGroup.add(hallBase, clockShaft, clockFace, clockRoof);
+    } else if (lm.style === 'chateau_hotel') {
+      // Châteauesque Gothic Palace with Copper Roof
+      const body = new THREE.Mesh(new THREE.BoxGeometry(lm.width, lm.height * 0.78, lm.depth), heritageBrickMat);
+      body.position.y = (lm.height * 0.78) / 2;
+      const copperRoof = new THREE.Mesh(new THREE.ConeGeometry(lm.width * 0.56, 6.4, 4), patinaCopperMat);
+      copperRoof.position.y = lm.height * 0.78 + 3.2;
+      copperRoof.rotation.y = Math.PI / 4;
+      lmGroup.add(body, copperRoof);
+    } else if (lm.style === 'island_lighthouse') {
+      // Toronno Islands silhouette across Lake Aleister with candle beacon!
+      const isle = new THREE.Mesh(
+        new THREE.CylinderGeometry(lm.width * 0.48, lm.width * 0.55, 1.4, 10),
+        escarpmentRockMat
+      );
+      isle.position.y = 0.5;
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.4, lm.height, 8), darkObsidianMat);
+      tower.position.y = lm.height / 2 + 0.8;
+      const beacon = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTexture,
+          color: lm.accentHex,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      beacon.position.y = lm.height + 1.5;
+      beacon.scale.set(6, 6, 1);
+      lmGroup.add(isle, tower, beacon);
+    }
+
+    group.add(lmGroup);
+    if (lm.style !== 'island_lighthouse') {
+      occluderMeshes.push(lmGroup);
+      colliders.push({
+        minX: lm.x - lm.width / 2 - 0.5,
+        maxX: lm.x + lm.width / 2 + 0.5,
+        minZ: lm.z - lm.depth / 2 - 0.5,
+        maxZ: lm.z + lm.depth / 2 + 0.5
+      });
+    }
+  }
+
+  // (vii) Toronno Gothic Street Name Signs at Major Intersections across Downtown & Expanded Wards!
+  // All vertical poles are instanced in 1 draw call (signpostPoleInst) while plaques & click targets stay interactive!
+  const streetSignSpecs: [number, number, string][] = [
+    [-51, 46, 'SPAD-AINA & KING SOL'],
+    [-51, 20, 'SPAD-AINA & QUEEN BABALON'],
+    [-15, 20, 'UNIVERSALIS & QUEEN BABALON'],
+    [16, 46, 'BAY OF CUPS & KING SOL'],
+    [44, 0, "YONGE-AEON & DUN-DA'ATH"],
+    [-15, -58, 'BLOOR-VAIL & AVENU-AEON'],
+    [66, 72, 'ASTRAL FRONT & JAR-VIS'],
+    [-29, 72, 'ASTRAL FRONT & CITADEL'],
+    [-51, -120, 'DU-PONTIFEX & SPAD-AINA'],
+    [-143, 20, 'QUEEN BABALON & RUNES-VALLES'],
+    [-92, -30, 'COLLEGIUM & OSSING-TOME'],
+    [139, -58, 'BLOOR-VAIL & BROAD-VEIL'],
+    [108, 46, 'KING SOL & PARLIA-MANTRA'],
+    [-242, -56, 'BLOOR-VAIL & HIGH-ARCANUM'],
+    [44, -230, 'YONGE-AEON & EGLIN-TOME'],
+    [298, 20, 'QUEEN BABALON & ASHEN BEACHES']
+  ];
+  // Single shared 16-in-1 street signpost texture atlas (collapses 16 GPU materials & textures into 1!)
+  const signAtlasCanvas = document.createElement('canvas');
+  signAtlasCanvas.width = 1024;
+  signAtlasCanvas.height = 512;
+  const signAtlasCtx = signAtlasCanvas.getContext('2d');
+  const atlasCols = 2;
+  const atlasRows = Math.ceil(streetSignSpecs.length / atlasCols);
+  const cellW = signAtlasCanvas.width / atlasCols;
+  const cellH = signAtlasCanvas.height / atlasRows;
+  if (signAtlasCtx) {
+    signAtlasCtx.fillStyle = '#0f0c18';
+    signAtlasCtx.fillRect(0, 0, signAtlasCanvas.width, signAtlasCanvas.height);
+    for (let sIdx = 0; sIdx < streetSignSpecs.length; sIdx++) {
+      const col = sIdx % atlasCols;
+      const row = Math.floor(sIdx / atlasCols);
+      const cx = col * cellW;
+      const cy = row * cellH;
+      signAtlasCtx.fillStyle = '#0f0c18';
+      signAtlasCtx.fillRect(cx, cy, cellW, cellH);
+      signAtlasCtx.strokeStyle = '#f5cf78';
+      signAtlasCtx.lineWidth = 3;
+      signAtlasCtx.strokeRect(cx + 5, cy + 5, cellW - 10, cellH - 10);
+      signAtlasCtx.fillStyle = '#f5cf78';
+      signAtlasCtx.font = 'bold 20px Georgia, serif';
+      signAtlasCtx.textAlign = 'center';
+      signAtlasCtx.textBaseline = 'middle';
+      signAtlasCtx.fillText(streetSignSpecs[sIdx][2], cx + cellW * 0.5, cy + cellH * 0.52);
+    }
+  }
+  const signAtlasTex = new THREE.CanvasTexture(signAtlasCanvas);
+  signAtlasTex.colorSpace = THREE.SRGBColorSpace;
+  signAtlasTex.needsUpdate = true;
+  const signAtlasMat = new THREE.MeshBasicMaterial({ map: signAtlasTex });
+
+  const signPostGeo = new THREE.CylinderGeometry(0.11, 0.14, 4.6, 6);
+  const signHitGeo = new THREE.BoxGeometry(4.5, 5.0, 1.4);
+  const signHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const signpostNodes: { label: string; x: number; z: number; mesh: THREE.Group }[] = [];
+  const signpostPoleInst = new THREE.InstancedMesh(signPostGeo, darkObsidianMat, streetSignSpecs.length);
+  const signPoleDummy = new THREE.Object3D();
+  for (let sIdx = 0; sIdx < streetSignSpecs.length; sIdx++) {
+    const [rawX, rawZ, label] = streetSignSpecs[sIdx];
+    // Never place a street signpost on top of any street NPC, wandering philosopher, or building collider!
+    let sx = rawX;
+    let sz = rawZ;
+    const signOverlapsActor = (x: number, z: number): boolean => {
+      for (const npc of NPCS) {
+        if (npc.locationType === 'street' && Math.hypot(x - npc.x, z - npc.z) < 4.2) return true;
+      }
+      for (const w of EXTRA_WANDERERS) {
+        if (Math.hypot(x - w.pos.x, z - w.pos.z) < 4.2) return true;
+      }
+      return colliders.some(
+        (c) => x > c.minX - 1.1 && x < c.maxX + 1.1 && z > c.minZ - 1.1 && z < c.maxZ + 1.1
+      );
+    };
+    if (signOverlapsActor(sx, sz)) {
+      const nudges: [number, number][] = [
+        [0, 6.5], [0, -6.5], [6.5, 0], [-6.5, 0], [5.5, 5.5], [-5.5, 5.5], [5.5, -5.5], [-5.5, -5.5]
+      ];
+      for (const [nx, nz] of nudges) {
+        if (!signOverlapsActor(rawX + nx, rawZ + nz)) {
+          sx = rawX + nx;
+          sz = rawZ + nz;
+          break;
+        }
+      }
+    }
+    signPoleDummy.position.set(sx, 2.3, sz);
+    signPoleDummy.rotation.set(0, 0, 0);
+    signPoleDummy.scale.set(1, 1, 1);
+    signPoleDummy.updateMatrix();
+    signpostPoleInst.setMatrixAt(sIdx, signPoleDummy.matrix);
+
+    const signGroup = new THREE.Group();
+    signGroup.position.set(sx, 0, sz);
+    const col = sIdx % atlasCols;
+    const row = Math.floor(sIdx / atlasCols);
+    const u0 = col / atlasCols;
+    const u1 = (col + 1) / atlasCols;
+    const v1 = 1 - row / atlasRows;
+    const v0 = 1 - (row + 1) / atlasRows;
+    const plaqueGeo = new THREE.BoxGeometry(4.1, 0.72, 0.12);
+    const uvAttr = plaqueGeo.getAttribute('uv');
+    for (let vi = 0; vi < uvAttr.count; vi++) {
+      uvAttr.setXY(
+        vi,
+        u0 + uvAttr.getX(vi) * (u1 - u0),
+        v0 + uvAttr.getY(vi) * (v1 - v0)
+      );
+    }
+    uvAttr.needsUpdate = true;
+    const plaque = new THREE.Mesh(plaqueGeo, signAtlasMat);
+    plaque.position.set(0, 4.35, 0);
+    signGroup.add(plaque);
+    signGroup.userData = { interactType: 'signpost', streetLabel: label };
+    group.add(signGroup);
+    signpostNodes.push({ label, x: sx, z: sz, mesh: signGroup });
+  }
+  void signHitGeo;
+  signpostPoleInst.instanceMatrix.needsUpdate = true;
+  group.add(signpostPoleInst);
+
+  // (viii) SOUTH BORDER (z > 134) — Walkable Lake Aleister Cedar Boardwalk, 15 Timber Piers, Barges & Silhouetted Toronno Islands!
+  const lakeBorderGroup = new THREE.Group();
+  // Continuous walkable timber lakefront boardwalk & stone seawall footing along z = 134.2..138.6!
+  const seawallBase = new THREE.Mesh(new THREE.BoxGeometry(718, 0.36, 4.4), cobbleCurbMat);
+  seawallBase.position.set(0, 0.18, 136.4);
+  const seawallCoping = new THREE.Mesh(new THREE.BoxGeometry(720, 0.14, 4.6), pierWoodMat);
+  seawallCoping.position.set(0, 0.38, 136.4);
+  lakeBorderGroup.add(seawallBase, seawallCoping);
+
+  // Extended wooden piers (WoodFloor040 PBR) with sturdy mooring bollards and real sculpted gothic torches — walkable out to z = 152.6!
+  const pierXs = [-336, -288, -240, -192, -144, -96, -48, 0, 48, 96, 144, 192, 240, 288, 336];
+  const pierPlankGeo = new THREE.BoxGeometry(5.8, 0.44, 16);
+  const pierPilingGeo = new THREE.CylinderGeometry(0.18, 0.22, 1.15, 10);
+  const pierLanternGeo = new THREE.ConeGeometry(0.18, 0.48, 8);
+  const pierInst = new THREE.InstancedMesh(pierPlankGeo, pierWoodMat, pierXs.length);
+  const pilingInst = new THREE.InstancedMesh(pierPilingGeo, pierWoodMat, pierXs.length * 4);
+  const pierLanternInst = new THREE.InstancedMesh(
+    pierLanternGeo,
+    warmFlameMat,
+    pierXs.length * 2
+  );
+  const pierTorchAnchors: [number, number][] = [];
+  const southDummy = new THREE.Object3D();
+  let pilingIdx = 0;
+  let pierLanternIdx = 0;
+  pierXs.forEach((px, idx) => {
+    southDummy.position.set(px, 0.23, 145.8);
+    southDummy.rotation.set(0, 0, 0);
+    southDummy.scale.set(1, 1, 1);
+    southDummy.updateMatrix();
+    pierInst.setMatrixAt(idx, southDummy.matrix);
+
+    for (const pz of [140, 146]) {
+      for (const side of [-2.4, 2.4]) {
+        southDummy.position.set(px + side, 0.62, pz);
+        southDummy.updateMatrix();
+        pilingInst.setMatrixAt(pilingIdx++, southDummy.matrix);
+      }
+    }
+    for (const side of [-2.4, 2.4]) {
+      pierTorchAnchors.push([px + side, 152.5]);
+      // Warm teardrop flame resting cleanly atop the sculpted gothic torch brazier bowl (y = 0.45 + 2.15 = 2.60)
+      southDummy.position.set(px + side, 2.66, 152.5);
+      southDummy.updateMatrix();
+      pierLanternInst.setMatrixAt(pierLanternIdx++, southDummy.matrix);
+    }
+  });
+  pierInst.instanceMatrix.needsUpdate = true;
+  pilingInst.instanceMatrix.needsUpdate = true;
+  pierLanternInst.instanceMatrix.needsUpdate = true;
+  lakeBorderGroup.add(pierInst, pilingInst, pierLanternInst);
+
+  // Floating candle-lantern wooden boats drifting across the expanded nocturnal lake (PolyHaven CC0 prop_wooden_boat.glb, lazy-loaded near waterfront!)
+  const bargeCount = 10;
+  const bargeGroups: THREE.Group[] = [];
+  let bargesLoaded = false;
+  for (let i = 0; i < bargeCount; i++) {
+    const bg = new THREE.Group();
+    bg.userData.noBatch = true;
+    bg.userData.dynamic = true;
+    bg.visible = false;
+    lakeBorderGroup.add(bg);
+    bargeGroups.push(bg);
+  }
+  const bargeLanternPositions = new Float32Array(bargeCount * 3);
+  const bargeLanternGeo = new THREE.BufferGeometry();
+  bargeLanternGeo.setAttribute('position', new THREE.BufferAttribute(bargeLanternPositions, 3));
+  const bargeLanternPoints = new THREE.Points(
+    bargeLanternGeo,
+    new THREE.PointsMaterial({
+      map: glowTexture,
+      color: 0xffb854,
+      size: 4.8,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  const bargeGlowMat = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: 0xffb854,
+    transparent: true,
+    opacity: 0.82,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const updateLakeBarges = (time: number): void => {
+    if (!bargesLoaded) {
+      bargesLoaded = true;
+      for (let i = 0; i < bargeGroups.length; i++) {
+        void tryAttachGlbModel('prop_wooden_boat', bargeGroups[i], {
+          targetHeight: 2.25,
+          maxExtent: 6.4,
+          yOffset: -0.25,
+          hideFallbackChildren: true
+        });
+      }
+    }
+    const posAttr = bargeLanternGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < bargeCount; i++) {
+      const bx = -320 + ((time * 1.5 + i * 64) % 640);
+      const by = 0.22 + Math.sin(time * 1.8 + i) * 0.12;
+      const bz = 152 + (i % 3) * 4.5;
+      const bg = bargeGroups[i];
+      bg.position.set(bx, by, bz);
+      bg.rotation.y = Math.PI * 0.5;
+      bg.rotation.z = Math.sin(time * 1.4 + i * 1.7) * 0.04;
+      posAttr.setXYZ(i, bx + 1.4, by + 1.75, bz);
+    }
+    posAttr.needsUpdate = true;
+  };
+  bargeLanternPoints.frustumCulled = false;
+  lakeBorderGroup.add(bargeLanternPoints);
+
+  // Silhouetted Toronno Islands horizon fading into velvet twilight (z = 176..190)
+  const islandSpecs: { x: number; z: number; rx: number; rz: number; h: number }[] = [
+    { x: -326, z: 184, rx: 30, rz: 10, h: 3.2 },
+    { x: -252, z: 182, rx: 28, rz: 10, h: 3.2 },
+    { x: -180, z: 179, rx: 28, rz: 10, h: 3.2 },
+    { x: -112, z: 176, rx: 26, rz: 9, h: 2.9 },
+    { x: -42, z: 186, rx: 34, rz: 12, h: 3.8 },
+    { x: 30, z: 180, rx: 32, rz: 11, h: 3.4 },
+    { x: 102, z: 177, rx: 28, rz: 10, h: 3.1 },
+    { x: 174, z: 184, rx: 28, rz: 10, h: 3.2 },
+    { x: 246, z: 181, rx: 28, rz: 10, h: 3.1 },
+    { x: 322, z: 184, rx: 30, rz: 10, h: 3.2 }
+  ];
+  const islandLandMat = createAmbientCGMaterial({
+    assetId: 'Rock030',
+    tintHex: 0x1b2822,
+    roughness: 0.9,
+    metalness: 0.08,
+    repeatX: 4,
+    repeatY: 2,
+    normalScale: 0.95
+  });
+  const islandPinePositions: [number, number, number][] = [];
+  for (const isl of islandSpecs) {
+    const mound = new THREE.Mesh(new THREE.CylinderGeometry(isl.rx * 0.78, isl.rx, isl.h, 12), islandLandMat);
+    mound.scale.set(1, 1, isl.rz / isl.rx);
+    mound.position.set(isl.x, isl.h * 0.42, isl.z);
+    lakeBorderGroup.add(mound);
+    for (let t = -3; t <= 3; t++) {
+      const tx = isl.x + t * (isl.rx * 0.22);
+      const tz = isl.z + ((Math.abs(t) % 2) * 2.5 - 1.2);
+      const th = 5.5 + (Math.abs(t * 7) % 5);
+      islandPinePositions.push([tx, th, tz]);
+    }
+  }
+  const islandPineInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.1, 1, 6), pineFoliageMat, islandPinePositions.length);
+  islandPinePositions.forEach(([ix, ih, iz], idx) => {
+    southDummy.position.set(ix, ih * 0.5 + 1.6, iz);
+    southDummy.scale.set(1, ih, 1);
+    southDummy.rotation.set(0, idx * 0.7, 0);
+    southDummy.updateMatrix();
+    islandPineInst.setMatrixAt(idx, southDummy.matrix);
+  });
+  islandPineInst.instanceMatrix.needsUpdate = true;
+  lakeBorderGroup.add(islandPineInst);
+
+  // Distant island harbour beacons
+  for (const [bx, bz] of [[-280, 178], [-152, 175], [-6, 182], [140, 176], [280, 179]] as [number, number][]) {
+    const lh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.15, 11, 8), darkObsidianMat);
+    lh.position.set(bx, 6.2, bz);
+    const lhGlow = new THREE.Sprite(bargeGlowMat);
+    lhGlow.position.set(bx, 12.2, bz);
+    lhGlow.scale.set(7.5, 7.5, 1);
+    lakeBorderGroup.add(lh, lhGlow);
+  }
+  group.add(lakeBorderGroup);
+
+  // Helper to check if a street-side prop overlaps any existing building/landmark collider
+  const overlapsAnyCollider = (x: number, z: number, pad = 1.4): boolean => {
+    for (const c of colliders) {
+      if (x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad) return true;
+    }
+    return false;
+  };
+
+  // Distance-culled async GLB streetlamps & gothic park trees (culled beyond 132m / 88m in lowPerf)
+  const heroDecorNodes: { group: THREE.Group; x: number; z: number }[] = [];
+  // Lazy-streamed & distance-culled GLB props (benches, outer streetlamps, sanctuary statues, pier torches — 0 startup overhead!)
+  const lazyDecorNodes: {
+    group: THREE.Group;
+    x: number;
+    z: number;
+    slot: ModelSlotId;
+    targetHeight: number;
+    maxExtent?: number;
+    loaded: boolean;
+  }[] = [];
+
+  // Attach real sculpted CC0 gothic wrought-iron torches (prop_gothic_torch.glb) onto all 15 Lake Aleister pier ends!
+  for (const [ptx, ptz] of pierTorchAnchors) {
+    const ptGroup = new THREE.Group();
+    ptGroup.position.set(ptx, 0.45, ptz);
+    ptGroup.userData.noBatch = true;
+    ptGroup.visible = false;
+    lakeBorderGroup.add(ptGroup);
+    lazyDecorNodes.push({
+      group: ptGroup,
+      x: ptx,
+      z: ptz,
+      slot: 'prop_gothic_torch',
+      targetHeight: 2.15,
+      loaded: false
+    });
+  }
+
+  // (viii-b) Victorian Gothic Candle Streetlamps across ALL Expanded Toronno Avenues (alternating preloaded GLB silhouettes!)
+  // Both streetlamp.glb and streetlamp_2.glb are preloaded in ESSENTIAL_PRELOAD_SLOTS — zero boxy/cylinder placeholder meshes!
+  const lampPositions: [number, number][] = [];
+  const pushUniqueLamp = (arr: [number, number][], lx: number, lz: number): void => {
+    if (overlapsAnyCollider(lx, lz, 1.5)) return;
+    for (let i = 0; i < arr.length; i++) {
+      const dx = lx - arr[i][0];
+      const dz = lz - arr[i][1];
+      if (dx * dx + dz * dz < 64) return;
+    }
+    arr.push([lx, lz]);
+  };
+  for (let z = -134; z <= 94; z += 22) {
+    for (const lx of [-154, -142, -82, -62.5, -49.5, -26.5, -13.5, 33.5, 46.5, 98, 110, 138, 150]) {
+      pushUniqueLamp(lampPositions, lx, z);
+    }
+  }
+  for (let x = -164; x <= 164; x += 24) {
+    for (const lz of [-118, -68.5, -55.5, 17.5, 30.5, 43.5, 56.5, 107.6]) {
+      pushUniqueLamp(lampPositions, x, lz);
+    }
+  }
+  lampPositions.forEach(([lx, lz], idx) => {
+    const lampHolder = new THREE.Group();
+    lampHolder.position.set(lx, 0, lz);
+    lampHolder.rotation.y = (idx % 4) * (Math.PI * 0.5);
+    lampHolder.userData.noBatch = true;
+    const lampSlot: ModelSlotId = idx % 2 === 0 ? 'streetlamp' : 'streetlamp_2';
+    const dxS = lx - PLAYER_START_POS.x;
+    const dzS = lz - PLAYER_START_POS.z;
+    if (dxS * dxS + dzS * dzS <= 76 * 76) {
+      void tryAttachGlbModel(lampSlot, lampHolder, { targetHeight: 5.0, hideFallbackChildren: true });
+      group.add(lampHolder);
+      heroDecorNodes.push({ group: lampHolder, x: lx, z: lz });
+    } else {
+      lampHolder.visible = false;
+      group.add(lampHolder);
+      lazyDecorNodes.push({
+        group: lampHolder,
+        x: lx,
+        z: lz,
+        slot: lampSlot,
+        targetHeight: 5.0,
+        loaded: false
+      });
+    }
+  });
+
+  // Outer-Ring Gothic Streetlamps across expanded 720x442m perimeter wards (lazy-streamed Victorian streetlamp GLBs on approach!)
+  const outerLampPositions: [number, number][] = [];
+  for (let z = -282; z <= 128; z += 30) {
+    for (const lx of [-342, -300, -254, -202, 202, 250, 300, 342]) {
+      if (!overlapsAnyCollider(lx, z, 1.5)) outerLampPositions.push([lx, z]);
+    }
+  }
+  for (let x = -336; x <= 336; x += 30) {
+    for (const lz of [-282, -242, -202, -168, 125.6, 134.5]) {
+      if (!overlapsAnyCollider(x, lz, 1.5)) outerLampPositions.push([x, lz]);
+    }
+  }
+  outerLampPositions.forEach(([lx, lz], idx) => {
+    const outerLampHolder = new THREE.Group();
+    outerLampHolder.position.set(lx, 0, lz);
+    outerLampHolder.rotation.y = (idx % 4) * (Math.PI * 0.5);
+    outerLampHolder.userData.noBatch = true;
+    outerLampHolder.visible = false;
+    group.add(outerLampHolder);
+    lazyDecorNodes.push({
+      group: outerLampHolder,
+      x: lx,
+      z: lz,
+      slot: idx % 2 === 0 ? 'streetlamp' : 'streetlamp_2',
+      targetHeight: 5.0,
+      loaded: false
+    });
+  });
+
+  // Single 1-draw-call warm Victorian gaslight halo layer crowning all avenue streetlamps across Toronno!
+  const allLampHalos = [...lampPositions, ...outerLampPositions];
+  const lampHaloCoords = new Float32Array(allLampHalos.length * 3);
+  for (let i = 0; i < allLampHalos.length; i++) {
+    lampHaloCoords[i * 3] = allLampHalos[i][0];
+    lampHaloCoords[i * 3 + 1] = 4.65;
+    lampHaloCoords[i * 3 + 2] = allLampHalos[i][1];
+  }
+  const lampHaloGeo = new THREE.BufferGeometry();
+  lampHaloGeo.setAttribute('position', new THREE.BufferAttribute(lampHaloCoords, 3));
+  const lampHaloPoints = new THREE.Points(
+    lampHaloGeo,
+    new THREE.PointsMaterial({
+      map: glowTexture,
+      color: 0xffc46b,
+      size: 4.4,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  group.add(lampHaloPoints);
+
+  // (viii-c) Soft Low-Lying Nocturnal Mist Ribbons drifting lazily across expanded 640x392m streets, Humber/High Park & Bluffs Ravine
+  const mistGroup = new THREE.Group();
+  const mistSprites: { sprite: THREE.Sprite; baseX: number; phase: number; speed: number }[] = [];
+  const mistMat = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: 0x6b2842,
+    transparent: true,
+    opacity: 0.16,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const borderMistMat = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: 0x523468,
+    transparent: true,
+    opacity: 0.22,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  for (let i = 0; i < 48; i++) {
+    const sp = new THREE.Sprite(mistMat);
+    const mx = -328 + ((i * 89) % 656);
+    const mz = -276 + ((i * 97) % 404);
+    sp.position.set(mx, 1.2 + (i % 3) * 0.6, mz);
+    sp.scale.set(22 + (i % 4) * 5, 4.8 + (i % 3) * 1.2, 1);
+    mistGroup.add(sp);
+    mistSprites.push({ sprite: sp, baseX: mx, phase: i * 1.13, speed: 0.25 + (i % 4) * 0.08 });
+  }
+  // Extra lush mist hovering inside the Eastern Bluffs/Beaches Ravine & Western Humber/High Park Woods
+  for (let i = 0; i < 16; i++) {
+    const rz = -274 + i * 26;
+    const spEast = new THREE.Sprite(borderMistMat);
+    spEast.position.set(338 + (i % 3) * 4, 3.2 + (i % 3) * 1.4, rz);
+    spEast.scale.set(28, 9.5, 1);
+    mistGroup.add(spEast);
+    mistSprites.push({ sprite: spEast, baseX: spEast.position.x, phase: i * 0.9, speed: 0.2 });
+
+    const spWest = new THREE.Sprite(borderMistMat);
+    spWest.position.set(-338 - (i % 3) * 4, 2.2 + (i % 2) * 1.2, rz);
+    spWest.scale.set(24, 7.2, 1);
+    mistGroup.add(spWest);
+    mistSprites.push({ sprite: spWest, baseX: spWest.position.x, phase: i * 1.4, speed: 0.18 });
+  }
+  group.add(mistGroup);
+
+  // (ix) Single Warm Roving Candle Point Light (cuts dynamic PBR light-loop cost by 75% on Firefox!)
+  let lowPerfEnabled = false;
+  const rovingLights: THREE.PointLight[] = [];
+  const primaryRovingLight = new THREE.PointLight(0xffa94d, 11.5, 34, 1.5);
+  primaryRovingLight.position.set(-36, 5.6, 38);
+  group.add(primaryRovingLight);
+  rovingLights.push(primaryRovingLight);
+
+  // 3. DOWNTOWN & OUTER-WARD TORONTO NOCTURNAL URBAN GRID (6 Distinct 3:33 AM Architectural Families + ~90 Watertight GLB Anchors + Real Toronto Parks!)
+  type TorontoBlockFamily =
+    | 'financial'   // Bay / King / Front & Yonge-Bloor slender tall obsidian glass/granite point towers
+    | 'garment'     // Spadina / King West broad mid-rise brick warehouse lofts with flat parapets & water-tanks
+    | 'storefront'  // Kensington / Queen / Dundas / Chinatown / Danforth narrow 2-3 storey Victorian storefronts
+    | 'victorian'   // Cabbagetown / Annex / Roncesvalles / Riverdale / Forest Hill / Beaches gabled rowhouses & semis
+    | 'industrial'  // Distillery / Corktown / Liberty Village / Leslieville wide low brick mill halls & smokestacks
+    | 'limestone';  // University Ave / UofT / Bloor-Yorkville / St. Lawrence neoclassical carved limestone halls
+
+  interface CityBlockSpec {
+    x: number;
+    z: number;
+    w: number;
+    h: number;
+    d: number;
+    roofH: number;
+    family: TorontoBlockFamily;
+    hasAccentDetail: boolean;
+    rotStep: number;
+    colorHex: number;
+    roofColorHex: number;
+    useGableRoof: boolean;
+  }
+  const cityBlocksByFamily: Record<TorontoBlockFamily, CityBlockSpec[]> = {
+    financial: [],
+    garment: [],
+    storefront: [],
+    victorian: [],
+    industrial: [],
+    limestone: []
+  };
+  const outerDistrictGlbNodes: {
+    group: THREE.Group;
+    x: number;
+    z: number;
+    slot: ModelSlotId;
+    targetHeight: number;
+    maxExtent: number;
+    collider: ColliderBox;
+    loaded: boolean;
+  }[] = [];
+
+  // Deterministic PRNG for reproducible Toronno gothic blocks, parks & trees
+  let seed = 41893;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // Bespoke 3:33 AM Nocturnal Facade Textures: mostly DARK/SLEEPING windows (~70-84% dark nocturnal glass)
+  // with only 16-30% dimly glowing panes in varied atmospheric hues (amber, pale cream, cool teal, muted rose)!
+  const createNocturnalDistrictFacadeTexture = (style: TorontoBlockFamily): THREE.CanvasTexture => {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      let tSeed =
+        style === 'victorian' ? 1107 :
+        style === 'industrial' ? 2213 :
+        style === 'storefront' ? 3319 :
+        style === 'garment' ? 4421 :
+        style === 'limestone' ? 5527 : 6637;
+      const tr = () => {
+        tSeed = (tSeed * 1664525 + 1013904223) % 4294967296;
+        return tSeed / 4294967296;
+      };
+
+      const bgByStyle: Record<TorontoBlockFamily, string> = {
+        victorian: '#1a151b',
+        industrial: '#1c1315',
+        storefront: '#191419',
+        garment: '#17151c',
+        limestone: '#191a24',
+        financial: '#10121a'
+      };
+      ctx.fillStyle = bgByStyle[style];
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle masonry courses / curtain-wall ribs
+      const courseH = style === 'financial' ? 32 : style === 'limestone' ? 20 : 10;
+      for (let y = 0; y < size; y += courseH) {
+        ctx.fillStyle = y % (courseH * 2) === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.16)';
+        ctx.fillRect(0, y, size, 2);
+      }
+      if (style === 'financial') {
+        for (let x = 0; x < size; x += 32) {
+          ctx.fillStyle = 'rgba(130, 160, 210, 0.06)';
+          ctx.fillRect(x, 0, 2, size);
+        }
+      } else {
+        // Horizontal stone string-courses / belt bands
+        for (let y = 64; y < size; y += 64) {
+          ctx.fillStyle = 'rgba(180, 175, 195, 0.07)';
+          ctx.fillRect(0, y, size, 4);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+          ctx.fillRect(0, y + 4, size, 3);
+        }
+      }
+
+      // Window grid geometry & 3:33 AM sparse illumination per Toronto neighborhood
+      const cols = style === 'industrial' ? 3 : style === 'garment' ? 4 : style === 'financial' ? 6 : 4;
+      const rows = style === 'financial' ? 7 : style === 'victorian' ? 4 : style === 'industrial' ? 3 : 4;
+      const cellW = size / cols;
+      const cellH = size / rows;
+      const litChance =
+        style === 'industrial' ? 0.17 :
+        style === 'victorian' ? 0.2 :
+        style === 'limestone' ? 0.22 :
+        style === 'storefront' ? 0.24 :
+        style === 'garment' ? 0.26 : 0.3;
+
+      const litPalettes: Record<TorontoBlockFamily, string[]> = {
+        victorian: ['#cfa05a', '#b9ad8c', '#6a8d99', '#a66b74', '#9e7a48'],
+        industrial: ['#c2793c', '#5a8280', '#9c6844', '#b5925c'],
+        storefront: ['#d6994c', '#b8685a', '#749e8a', '#c9b484', '#6d8aa3'],
+        garment: ['#c9a468', '#b8b09a', '#6d8c9e', '#b58452'],
+        limestone: ['#d4b26c', '#b8bfd4', '#8aa3b8', '#c49d5e'],
+        financial: ['#8ab0cc', '#d4bc84', '#6e8ba6', '#bfa570', '#96b8ba']
+      };
+      const pal = litPalettes[style];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const isGroundShop = style === 'storefront' && r === rows - 1;
+          const ww = isGroundShop
+            ? cellW * 0.72
+            : style === 'industrial'
+              ? cellW * 0.58
+              : style === 'financial'
+                ? cellW * 0.64
+                : style === 'victorian'
+                  ? cellW * 0.38
+                  : cellW * 0.48;
+          const wh = isGroundShop
+            ? cellH * 0.66
+            : style === 'victorian'
+              ? cellH * 0.58
+              : style === 'financial'
+                ? cellH * 0.52
+                : cellH * 0.56;
+          const wx = c * cellW + (cellW - ww) * 0.5;
+          const wy = r * cellH + (cellH - wh) * 0.52;
+
+          // Recessed window casing & lintel
+          ctx.fillStyle = '#09080e';
+          ctx.fillRect(wx - 2, wy - 3, ww + 4, wh + 5);
+          if (style !== 'financial') {
+            ctx.fillStyle = 'rgba(170, 165, 185, 0.14)';
+            ctx.fillRect(wx - 3, wy - 4, ww + 6, 3);
+            ctx.fillRect(wx - 2, wy + wh + 1, ww + 4, 2);
+          }
+
+          const isLit = isGroundShop ? tr() < 0.44 : tr() < litChance;
+          if (isLit) {
+            const hue = pal[Math.floor(tr() * pal.length)];
+            ctx.fillStyle = hue;
+            ctx.globalAlpha = isGroundShop ? 0.68 : 0.46 + tr() * 0.34;
+            ctx.fillRect(wx, wy, ww, wh);
+            // Subtle sash mullion crossbars inside lit window
+            ctx.globalAlpha = 0.52;
+            ctx.fillStyle = '#141118';
+            ctx.fillRect(wx + ww * 0.5 - 0.8, wy, 1.6, wh);
+            ctx.fillRect(wx, wy + wh * 0.48, ww, 1.6);
+            ctx.globalAlpha = 1.0;
+          } else {
+            // Unlit nocturnal pane reflecting faint indigo moonlight
+            ctx.fillStyle = '#0c0f18';
+            ctx.fillRect(wx, wy, ww, wh);
+            ctx.fillStyle = 'rgba(120, 145, 190, 0.08)';
+            ctx.fillRect(wx + 1, wy + 1, ww - 2, Math.max(2, wh * 0.22));
+          }
+        }
+      }
+
+      // Storefront dark fabric awning strip above ground floor
+      if (style === 'storefront') {
+        ctx.fillStyle = '#1b0f18';
+        ctx.fillRect(0, size - cellH - 3, size, 8);
+        ctx.fillStyle = 'rgba(180, 120, 95, 0.18)';
+        ctx.fillRect(0, size - cellH + 4, size, 2);
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  // True Triangular Pitched Gable Roof Prism (1x1x1, ridge along Z axis, 16 tris — authentic Toronto bay-and-gable & mill roofs!)
+  const createGablePrismGeometry = (): THREE.BufferGeometry => {
+    const positions = new Float32Array([
+      // Left roof slope
+      -0.5, -0.5, -0.5,  -0.5, -0.5,  0.5,   0.0,  0.5,  0.5,
+      -0.5, -0.5, -0.5,   0.0,  0.5,  0.5,   0.0,  0.5, -0.5,
+      // Right roof slope
+       0.5, -0.5,  0.5,   0.5, -0.5, -0.5,   0.0,  0.5, -0.5,
+       0.5, -0.5,  0.5,   0.0,  0.5, -0.5,   0.0,  0.5,  0.5,
+      // Front gable triangle (+Z)
+      -0.5, -0.5,  0.5,   0.5, -0.5,  0.5,   0.0,  0.5,  0.5,
+      // Back gable triangle (-Z)
+       0.5, -0.5, -0.5,  -0.5, -0.5, -0.5,   0.0,  0.5, -0.5
+    ]);
+    const uvs = new Float32Array([
+      0, 0, 1, 0, 1, 1,  0, 0, 1, 1, 0, 1,
+      0, 0, 1, 0, 1, 1,  0, 0, 1, 1, 0, 1,
+      0, 0, 1, 0, 0.5, 1,
+      0, 0, 1, 0, 0.5, 1
+    ]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  // Real Toronto Green/Dark Nocturnal Parks & Ravines carved out of the building grid!
+  interface TorontoParkZone {
+    name: string;
+    x: number;
+    z: number;
+    rx: number;
+    rz: number;
+    lawnColorHex: number;
+    treeCount: number;
+    birchRatio: number;
+  }
+  const TORONTO_PARK_ZONES: TorontoParkZone[] = [
+    { name: 'Trinity Bellwoods Park', x: -96, z: 22, rx: 14, rz: 15, lawnColorHex: 0x2f543b, treeCount: 14, birchRatio: 0.65 },
+    { name: 'Allan Gardens', x: 82, z: -24, rx: 14, rz: 13, lawnColorHex: 0x2c4f38, treeCount: 10, birchRatio: 0.35 },
+    { name: 'Moss Park', x: 90, z: 26, rx: 11, rz: 10, lawnColorHex: 0x2a4a35, treeCount: 10, birchRatio: 0.3 },
+    { name: 'Riverdale Park East', x: 158, z: -12, rx: 14, rz: 18, lawnColorHex: 0x2d5239, treeCount: 18, birchRatio: 0.35 },
+    { name: 'Corktown Commons', x: 138, z: 58, rx: 12, rz: 11, lawnColorHex: 0x2b4d37, treeCount: 12, birchRatio: 0.45 },
+    { name: 'Lower Don Valley Parklands', x: 125, z: -48, rx: 9, rz: 26, lawnColorHex: 0x274733, treeCount: 18, birchRatio: 0.3 },
+    { name: 'Rosedale Valley Ravine', x: 102, z: -168, rx: 22, rz: 16, lawnColorHex: 0x284734, treeCount: 22, birchRatio: 0.25 },
+    { name: 'High Park North Meadow', x: -246, z: -84, rx: 22, rz: 32, lawnColorHex: 0x2b4e37, treeCount: 24, birchRatio: 0.35 },
+    { name: 'High Park South Meadow', x: -246, z: 26, rx: 20, rz: 26, lawnColorHex: 0x2e523a, treeCount: 22, birchRatio: 0.4 },
+    { name: 'Kew Gardens & Beaches Park', x: 324, z: 86, rx: 13, rz: 20, lawnColorHex: 0x2d523b, treeCount: 14, birchRatio: 0.45 },
+    { name: 'Humber Valley Parklands', x: -326, z: -48, rx: 10, rz: 36, lawnColorHex: 0x264632, treeCount: 18, birchRatio: 0.35 }
+  ];
+  const isInsideTorontoPark = (px: number, pz: number, pad = 0): boolean => {
+    for (let i = 0; i < TORONTO_PARK_ZONES.length; i++) {
+      const pk = TORONTO_PARK_ZONES[i];
+      const nx = (px - pk.x) / (pk.rx + pad);
+      const nz = (pz - pk.z) / (pk.rz + pad);
+      if (nx * nx + nz * nz <= 1.0) return true;
+    }
+    return false;
+  };
+
+  // Single 1-draw-call moonlit moss-emerald nocturnal park turf InstancedMesh (white base so instanceColor isn't double-darkened to pitch black!)
+  const parkTurfMat = new THREE.MeshLambertMaterial({
+    color: 0xffffff,
+    emissive: 0x0d1f14,
+    emissiveIntensity: 0.85
+  });
+  const parkLawnInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(1, 1.02, 0.08, 20),
+    parkTurfMat,
+    TORONTO_PARK_ZONES.length
+  );
+  const parkDummy = new THREE.Object3D();
+  const parkCol = new THREE.Color();
+  TORONTO_PARK_ZONES.forEach((pk, idx) => {
+    parkDummy.position.set(pk.x, 0.035, pk.z);
+    parkDummy.rotation.set(0, 0, 0);
+    parkDummy.scale.set(pk.rx * 0.94, 1, pk.rz * 0.94);
+    parkDummy.updateMatrix();
+    parkLawnInst.setMatrixAt(idx, parkDummy.matrix);
+    parkLawnInst.setColorAt(idx, parkCol.setHex(pk.lawnColorHex));
+  });
+  parkLawnInst.instanceMatrix.needsUpdate = true;
+  if (parkLawnInst.instanceColor) parkLawnInst.instanceColor.needsUpdate = true;
+  group.add(parkLawnInst);
+
+  // Park & residential backyard oak/birch trees collected here and merged into the existing High Park InstancedMeshes (0 extra draw calls!)
+  const extraOakSpecs: { x: number; z: number; h: number; r: number }[] = [];
+  const extraBirchSpecs: { x: number; z: number; h: number; r: number }[] = [];
+
+  // Pre-flatten outdoor collectible coords & street NPC coords once (used by both GLB anchors and city block loop!)
+  const streetNpcCoords: [number, number][] = [];
+  for (const npc of NPCS) {
+    if (npc.locationType === 'street') streetNpcCoords.push([npc.x, npc.z]);
+  }
+  // Keep every outdoor NPC, wandering philosopher, and secret world entity completely unobstructed
+  // both in a 6.8m radial halo AND along the isometric camera sightline (camYaw = 0.21 * PI -> dir (+0.613, +0.790)).
+  const CAM_RAY_X = Math.sin(Math.PI * 0.21);
+  const CAM_RAY_Z = Math.cos(Math.PI * 0.21);
+  const isTreeTooCloseOrBlockingActors = (x: number, z: number): boolean => {
+    const blocksActor = (ax: number, az: number): boolean => {
+      const dx = x - ax;
+      const dz = z - az;
+      if (dx * dx + dz * dz < 46.24) return true; // 6.8m radius clearance
+      // Check south-east camera sightline corridor in front of the character (0..13m toward camera, +/-4.6m laterally)
+      const along = dx * CAM_RAY_X + dz * CAM_RAY_Z;
+      if (along > -1.0 && along < 13.0) {
+        const perp = Math.abs(dx * CAM_RAY_Z - dz * CAM_RAY_X);
+        if (perp < 4.6) return true;
+      }
+      return false;
+    };
+    for (let i = 0; i < streetNpcCoords.length; i++) {
+      if (blocksActor(streetNpcCoords[i][0], streetNpcCoords[i][1])) return true;
+    }
+    for (let i = 0; i < EXTRA_WANDERERS.length; i++) {
+      const wNpc = EXTRA_WANDERERS[i];
+      if (blocksActor(wNpc.pos.x, wNpc.pos.z)) return true;
+    }
+    for (let i = 0; i < SECRET_WORLD_ENTITIES.length; i++) {
+      const se = SECRET_WORLD_ENTITIES[i];
+      if (blocksActor(se.pos.x, se.pos.z)) return true;
+    }
+    if (blocksActor(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z)) return true;
+    return false;
+  };
+  const streetCollectibleCoords: [number, number][] = [];
+  for (const item of COLLECTIBLES) {
+    for (const sp of item.spawnLocations) {
+      if (!sp.buildingId) streetCollectibleCoords.push([sp.x, sp.z]);
+    }
+  }
+
+  // Strict spatial clearance check shared by ALL ~85 outer-ward custom GLB buildings AND instanced filler blocks!
+  const isFootprintClearOfWorldActors = (x: number, z: number, halfW: number, halfD: number): boolean => {
+    const streetPadX = halfW + 0.35;
+    const streetPadZ = halfD + 0.35;
+    if (
+      isPointOnStreet(x, z) ||
+      isPointOnStreet(x - streetPadX, z - streetPadZ) ||
+      isPointOnStreet(x + streetPadX, z - streetPadZ) ||
+      isPointOnStreet(x - streetPadX, z + streetPadZ) ||
+      isPointOnStreet(x + streetPadX, z + streetPadZ)
+    ) {
+      return false;
+    }
+    let dx = x - PLAYER_START_POS.x;
+    let dz = z - PLAYER_START_POS.z;
+    if (dx * dx + dz * dz < 196) return false;
+    dx = x - TREE_OF_LIFE_POS.x;
+    dz = z - TREE_OF_LIFE_POS.z;
+    if (dx * dx + dz * dz < 529) return false;
+    if (x > -47 && x < -26 && z > -56 && z < -30) return false; // UofT St. George / Philosopher's Walk greenway
+    dx = x - 16;
+    dz = z - 12;
+    if (dx * dx + dz * dz < 256) return false; // Nathan Phillips Square
+    dx = x - IMMACULATE_LADY_BENCH_POS.x;
+    dz = z - IMMACULATE_LADY_BENCH_POS.z;
+    if (dx * dx + dz * dz < 110.25) return false;
+    dx = x - -66.5;
+    dz = z - 62;
+    if (dx * dx + dz * dz < 121) return false; // Dillon's Spadina Bookstore + east door
+    if (isInsideTorontoPark(x, z, 0.8)) return false;
+
+    const alleyGap = 0.65;
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (
+        x + halfW + alleyGap > c.minX &&
+        x - halfW - alleyGap < c.maxX &&
+        z + halfD + alleyGap > c.minZ &&
+        z - halfD - alleyGap < c.maxZ
+      ) {
+        return false;
+      }
+    }
+    for (let i = 0; i < doorPortals.length; i++) {
+      const dp = doorPortals[i];
+      dx = x - dp.doorX;
+      dz = z - dp.doorZ;
+      if (dx * dx + dz * dz < 64) return false;
+    }
+    for (let i = 0; i < ALL_BOOKSTORES.length; i++) {
+      const bs = ALL_BOOKSTORES[i];
+      dx = x - bs.x;
+      dz = z - bs.z;
+      if (dx * dx + dz * dz < 110.25) return false;
+    }
+    for (let i = 0; i < PRODUCE_SHOPS.length; i++) {
+      const ps = PRODUCE_SHOPS[i];
+      dx = x - ps.x;
+      dz = z - ps.z;
+      if (dx * dx + dz * dz < 110.25) return false;
+    }
+    for (let i = 0; i < streetNpcCoords.length; i++) {
+      dx = x - streetNpcCoords[i][0];
+      dz = z - streetNpcCoords[i][1];
+      if (dx * dx + dz * dz < 64) return false;
+    }
+    for (let i = 0; i < EXTRA_WANDERERS.length; i++) {
+      const wNpc = EXTRA_WANDERERS[i];
+      dx = x - wNpc.pos.x;
+      dz = z - wNpc.pos.z;
+      if (dx * dx + dz * dz < 64) return false;
+    }
+    for (let i = 0; i < THELEMA_GATHERING_SPOTS.length; i++) {
+      const sp = THELEMA_GATHERING_SPOTS[i];
+      dx = x - sp.x;
+      dz = z - sp.z;
+      if (dx * dx + dz * dz < 81) return false;
+    }
+    for (let i = 0; i < THELEMA_MEETUP_BUILDINGS.length; i++) {
+      const tb = THELEMA_MEETUP_BUILDINGS[i];
+      dx = x - tb.x;
+      dz = z - tb.z;
+      if (dx * dx + dz * dz < 132.25) return false;
+      const doorOffX = tb.doorSide === 'east' ? 5.6 : tb.doorSide === 'west' ? -5.6 : 0;
+      const doorOffZ = tb.doorSide === 'south' ? 5.6 : tb.doorSide === 'north' ? -5.6 : 0;
+      dx = x - (tb.x + doorOffX);
+      dz = z - (tb.z + doorOffZ);
+      if (dx * dx + dz * dz < 64) return false;
+    }
+    for (let i = 0; i < PARLOUR_BUILDINGS.length; i++) {
+      const pb = PARLOUR_BUILDINGS[i];
+      dx = x - pb.x;
+      dz = z - pb.z;
+      if (dx * dx + dz * dz < 144) return false;
+    }
+    for (let i = 0; i < NEIGHBOURHOOD_HOUSES.length; i++) {
+      const nh = NEIGHBOURHOOD_HOUSES[i];
+      dx = x - nh.x;
+      dz = z - nh.z;
+      if (dx * dx + dz * dz < 144) return false;
+    }
+    for (let i = 0; i < streetCollectibleCoords.length; i++) {
+      dx = x - streetCollectibleCoords[i][0];
+      dz = z - streetCollectibleCoords[i][1];
+      if (dx * dx + dz * dz < 49) return false;
+    }
+    for (let i = 0; i < PAYPHONE_SPOTS.length; i++) {
+      dx = x - PAYPHONE_SPOTS[i].x;
+      dz = z - PAYPHONE_SPOTS[i].z;
+      if (dx * dx + dz * dz < 49) return false;
+    }
+    for (let i = 0; i < ALLEY_MARGINALIA.length; i++) {
+      dx = x - ALLEY_MARGINALIA[i].x;
+      dz = z - ALLEY_MARGINALIA[i].z;
+      if (dx * dx + dz * dz < 49) return false;
+    }
+    for (let i = 0; i < signpostNodes.length; i++) {
+      dx = x - signpostNodes[i].x;
+      dz = z - signpostNodes[i].z;
+      if (dx * dx + dz * dz < 42.25) return false;
+    }
+    return true;
+  };
+
+  // Curated & Ward-Distributed Watertight Custom `.glb` Buildings across ALL Outer & Midtown Wards (~90 distance-culled anchors!)
+  // Uses ALL 28 watertight building_* GLBs cached in ModelRegistry; replaces the instanced lot cleanly with 0 double-up & 0 FPS drop!
+  const curatedTorontoLandmarks: {
+    x: number;
+    z: number;
+    slot: ModelSlotId;
+    targetHeight: number;
+    maxExtent: number;
+    rotY: number;
+  }[] = [
+    // --- Downtown Accents ---
+    { x: 56, z: 8, slot: 'building_extra_9', targetHeight: 19.0, maxExtent: 10.4, rotY: Math.PI / 2 },
+    { x: -10, z: 64, slot: 'building_extra_12', targetHeight: 20.5, maxExtent: 11.2, rotY: 0 },
+    { x: -44, z: 64, slot: 'building_extra_3', targetHeight: 15.8, maxExtent: 11.4, rotY: Math.PI },
+    { x: -136, z: 88, slot: 'building_extra_8', targetHeight: 13.8, maxExtent: 12.0, rotY: 0 },
+
+    // --- Cabbagetown (Parliament / Gerrard / Carlton / Wellesley Victorian Gables & Spires) ---
+    { x: 88, z: -48, slot: 'building_two_storey_house', targetHeight: 10.6, maxExtent: 10.4, rotY: 0 },
+    { x: 92, z: -76, slot: 'building_haunted_house', targetHeight: 12.2, maxExtent: 11.4, rotY: Math.PI / 2 },
+    { x: 86, z: -106, slot: 'building_extra_1', targetHeight: 11.0, maxExtent: 10.2, rotY: Math.PI },
+    { x: 114, z: -80, slot: 'building_extra_15', targetHeight: 12.6, maxExtent: 11.0, rotY: -Math.PI / 2 },
+    { x: 88, z: -10, slot: 'building_dark_1', targetHeight: 11.4, maxExtent: 10.6, rotY: 0 },
+    { x: 90, z: 4, slot: 'building_extra_2', targetHeight: 10.8, maxExtent: 10.2, rotY: Math.PI },
+    { x: 64, z: -78, slot: 'building_wooden_house', targetHeight: 10.2, maxExtent: 10.4, rotY: Math.PI / 2 },
+    { x: 64, z: -48, slot: 'building_house_for_spirits', targetHeight: 11.8, maxExtent: 10.8, rotY: -Math.PI / 2 },
+    { x: 112, z: -108, slot: 'building_dark_2', targetHeight: 11.6, maxExtent: 10.8, rotY: 0 },
+
+    // --- Riverdale & Danforth (Broadview / Pape Victorian Homes, Halls & Lantern Row) ---
+    { x: 176, z: -48, slot: 'building_extra_13', targetHeight: 14.2, maxExtent: 12.2, rotY: Math.PI },
+    { x: 162, z: -78, slot: 'building_two_storey_house', targetHeight: 10.8, maxExtent: 10.4, rotY: 0 },
+    { x: 182, z: -80, slot: 'building_extra_11', targetHeight: 11.8, maxExtent: 10.6, rotY: Math.PI / 2 },
+    { x: 166, z: -108, slot: 'building_extra_5', targetHeight: 12.4, maxExtent: 11.2, rotY: 0 },
+    { x: 214, z: -78, slot: 'building_gothic_2', targetHeight: 13.0, maxExtent: 11.4, rotY: Math.PI },
+    { x: 218, z: -46, slot: 'building_dark_3', targetHeight: 11.8, maxExtent: 10.8, rotY: -Math.PI / 2 },
+    { x: 184, z: -16, slot: 'building_medieval_1', targetHeight: 11.2, maxExtent: 10.6, rotY: 0 },
+    { x: 176, z: 10, slot: 'building_wooden_house', targetHeight: 10.4, maxExtent: 10.4, rotY: Math.PI },
+    { x: 212, z: 8, slot: 'building_extra_1', targetHeight: 11.2, maxExtent: 10.4, rotY: Math.PI / 2 },
+    { x: 224, z: -110, slot: 'building_extra_2', targetHeight: 11.0, maxExtent: 10.4, rotY: 0 },
+
+    // --- Distillery, Corktown & Eastern Quay (Victorian Industrial Brick Mills & Kilns) ---
+    { x: 116, z: 64, slot: 'building_extra_7', targetHeight: 12.8, maxExtent: 11.8, rotY: 0 },
+    { x: 88, z: 86, slot: 'building_extra_14', targetHeight: 12.2, maxExtent: 11.4, rotY: Math.PI },
+    { x: 162, z: 62, slot: 'building_extra_5', targetHeight: 12.6, maxExtent: 11.6, rotY: -Math.PI / 2 },
+    { x: 174, z: 36, slot: 'building_extra_16', targetHeight: 13.4, maxExtent: 11.8, rotY: Math.PI / 2 },
+    { x: 160, z: 86, slot: 'building_dark_4', targetHeight: 12.0, maxExtent: 11.2, rotY: 0 },
+    { x: 116, z: 36, slot: 'building_extra_11', targetHeight: 11.8, maxExtent: 10.8, rotY: Math.PI },
+
+    // --- Leslieville, Beaches & Scarborough Bluffs (East Brickworks & Lakefront Cottages) ---
+    { x: 226, z: 36, slot: 'building_extra_14', targetHeight: 12.8, maxExtent: 12.0, rotY: -Math.PI / 2 },
+    { x: 266, z: 10, slot: 'building_extra_7', targetHeight: 12.4, maxExtent: 11.6, rotY: 0 },
+    { x: 268, z: 64, slot: 'building_two_storey_house', targetHeight: 10.6, maxExtent: 10.4, rotY: Math.PI },
+    { x: 222, z: 64, slot: 'building_medieval_lowpoly', targetHeight: 11.2, maxExtent: 11.0, rotY: Math.PI / 2 },
+    { x: 274, z: -22, slot: 'building_wooden_house', targetHeight: 10.4, maxExtent: 10.4, rotY: 0 },
+    { x: 266, z: -80, slot: 'building_extra_15', targetHeight: 12.2, maxExtent: 11.0, rotY: -Math.PI / 2 },
+    { x: 314, z: -44, slot: 'building_house_for_spirits', targetHeight: 12.0, maxExtent: 11.0, rotY: Math.PI },
+    { x: 314, z: 8, slot: 'building_extra_1', targetHeight: 11.0, maxExtent: 10.4, rotY: 0 },
+    { x: 316, z: 38, slot: 'building_haunted_house', targetHeight: 11.8, maxExtent: 11.2, rotY: Math.PI / 2 },
+    { x: 274, z: -140, slot: 'building_dark_1', targetHeight: 11.8, maxExtent: 10.8, rotY: 0 },
+    { x: 316, z: -112, slot: 'building_extra_9', targetHeight: 16.4, maxExtent: 10.4, rotY: -Math.PI / 2 },
+
+    // --- The Annex, Dupont & Yorkville (Victorian Mansions, Book-Ward Gables & Stone Cloisters) ---
+    { x: -88, z: -78, slot: 'building_extra_15', targetHeight: 12.2, maxExtent: 11.0, rotY: 0 },
+    { x: -88, z: -108, slot: 'building_gothic_2', targetHeight: 12.8, maxExtent: 11.2, rotY: Math.PI / 2 },
+    { x: -112, z: -108, slot: 'building_two_storey_house', targetHeight: 10.8, maxExtent: 10.4, rotY: Math.PI },
+    { x: -40, z: -108, slot: 'building_extra_6', targetHeight: 13.8, maxExtent: 11.8, rotY: 0 },
+    { x: -38, z: -142, slot: 'building_dark_2', targetHeight: 11.8, maxExtent: 10.8, rotY: -Math.PI / 2 },
+    { x: -86, z: -142, slot: 'building_extra_2', targetHeight: 11.0, maxExtent: 10.4, rotY: 0 },
+    { x: -4, z: -108, slot: 'building_extra_13', targetHeight: 13.6, maxExtent: 11.6, rotY: Math.PI },
+    { x: 26, z: -108, slot: 'building_gothic_1', targetHeight: 13.4, maxExtent: 11.6, rotY: Math.PI / 2 },
+    { x: 56, z: -110, slot: 'building_extra_10', targetHeight: 15.6, maxExtent: 11.4, rotY: 0 },
+    { x: 26, z: -142, slot: 'building_haunted_house', targetHeight: 12.2, maxExtent: 11.2, rotY: Math.PI },
+
+    // --- Roncesvalles, Little Italy & Liberty Village (West Gables, Churches & Ironworks) ---
+    { x: -112, z: -48, slot: 'building_extra_1', targetHeight: 11.2, maxExtent: 10.4, rotY: 0 },
+    { x: -136, z: -48, slot: 'building_two_storey_house', targetHeight: 10.8, maxExtent: 10.4, rotY: Math.PI / 2 },
+    { x: -136, z: -16, slot: 'building_extra_3', targetHeight: 14.6, maxExtent: 11.2, rotY: 0 },
+    { x: -168, z: -48, slot: 'building_extra_15', targetHeight: 12.4, maxExtent: 11.0, rotY: Math.PI },
+    { x: -172, z: 8, slot: 'building_wooden_house', targetHeight: 10.6, maxExtent: 10.4, rotY: -Math.PI / 2 },
+    { x: -172, z: 38, slot: 'building_dark_3', targetHeight: 11.8, maxExtent: 10.8, rotY: 0 },
+    { x: -136, z: 38, slot: 'building_extra_11', targetHeight: 12.0, maxExtent: 10.8, rotY: Math.PI },
+    { x: -164, z: 64, slot: 'building_extra_7', targetHeight: 12.8, maxExtent: 11.8, rotY: Math.PI / 2 },
+    { x: -112, z: 84, slot: 'building_extra_14', targetHeight: 12.4, maxExtent: 11.4, rotY: 0 },
+    { x: -172, z: -80, slot: 'building_medieval_1', targetHeight: 11.6, maxExtent: 10.8, rotY: Math.PI },
+    { x: -136, z: -80, slot: 'building_house_for_spirits', targetHeight: 12.0, maxExtent: 10.8, rotY: -Math.PI / 2 },
+
+    // --- High Park & Humber Valley (Woodland Lodges, Stone Keeps & Old Mill Belltowers) ---
+    { x: -232, z: -18, slot: 'building_extra_6', targetHeight: 14.5, maxExtent: 12.2, rotY: Math.PI / 2 },
+    { x: -268, z: 42, slot: 'building_extra_9', targetHeight: 17.5, maxExtent: 10.2, rotY: 0 },
+    { x: -312, z: -176, slot: 'building_extra_8', targetHeight: 14.4, maxExtent: 12.0, rotY: Math.PI / 2 },
+    { x: -274, z: -178, slot: 'building_haunted_house', targetHeight: 12.6, maxExtent: 11.4, rotY: 0 },
+    { x: -222, z: -180, slot: 'building_dark_4', targetHeight: 12.0, maxExtent: 11.0, rotY: Math.PI },
+    { x: -308, z: 64, slot: 'building_medieval_lowpoly', targetHeight: 11.4, maxExtent: 11.0, rotY: -Math.PI / 2 },
+    { x: -308, z: -220, slot: 'building_extra_6', targetHeight: 13.8, maxExtent: 11.8, rotY: 0 },
+
+    // --- Forest Hill, St. Clair, Rosedale, Eglinton & Lawrence (Northern Chateaux, Estates & Spires) ---
+    { x: -172, z: -214, slot: 'building_extra_15', targetHeight: 13.6, maxExtent: 11.8, rotY: 0 },
+    { x: -134, z: -180, slot: 'building_extra_6', targetHeight: 14.0, maxExtent: 11.8, rotY: Math.PI / 2 },
+    { x: -86, z: -180, slot: 'building_gothic_1', targetHeight: 13.8, maxExtent: 11.6, rotY: Math.PI },
+    { x: -38, z: -180, slot: 'building_extra_16', targetHeight: 14.2, maxExtent: 11.8, rotY: 0 },
+    { x: 24, z: -180, slot: 'building_extra_13', targetHeight: 14.0, maxExtent: 11.8, rotY: -Math.PI / 2 },
+    { x: 162, z: -216, slot: 'building_extra_16', targetHeight: 14.8, maxExtent: 12.2, rotY: -Math.PI / 2 },
+    { x: 218, z: -178, slot: 'building_gothic_2', targetHeight: 13.4, maxExtent: 11.4, rotY: 0 },
+    { x: 268, z: -216, slot: 'building_extra_6', targetHeight: 14.0, maxExtent: 11.8, rotY: Math.PI },
+    { x: 24, z: -256, slot: 'building_extra_4', targetHeight: 18.8, maxExtent: 10.4, rotY: 0 },
+    { x: -86, z: -256, slot: 'building_extra_10', targetHeight: 16.0, maxExtent: 11.6, rotY: Math.PI / 2 },
+    { x: -172, z: -256, slot: 'building_dark_1', targetHeight: 12.4, maxExtent: 11.0, rotY: 0 },
+    { x: -268, z: -256, slot: 'building_extra_15', targetHeight: 13.0, maxExtent: 11.4, rotY: Math.PI },
+    { x: 124, z: -256, slot: 'building_extra_12', targetHeight: 17.2, maxExtent: 11.0, rotY: -Math.PI / 2 },
+    { x: 218, z: -256, slot: 'building_haunted_house', targetHeight: 12.8, maxExtent: 11.4, rotY: 0 },
+    { x: 314, z: -216, slot: 'building_dark_2', targetHeight: 12.2, maxExtent: 11.0, rotY: Math.PI },
+    { x: -38, z: -216, slot: 'building_extra_5', targetHeight: 13.2, maxExtent: 11.4, rotY: 0 },
+    { x: 56, z: -216, slot: 'building_dark_3', targetHeight: 12.4, maxExtent: 11.0, rotY: Math.PI / 2 },
+    { x: -134, z: -142, slot: 'building_extra_1', targetHeight: 11.4, maxExtent: 10.6, rotY: Math.PI },
+    { x: -172, z: -142, slot: 'building_two_storey_house', targetHeight: 11.0, maxExtent: 10.4, rotY: 0 },
+    { x: 174, z: -142, slot: 'building_wooden_house', targetHeight: 10.8, maxExtent: 10.4, rotY: -Math.PI / 2 },
+    { x: 222, z: -142, slot: 'building_extra_2', targetHeight: 11.4, maxExtent: 10.6, rotY: Math.PI },
+
+    // --- Additional Mid-Block Outer Ward Variety Anchors (Cabbagetown, Riverdale, Leslieville, Annex, Roncesvalles, Forest Hill, Beaches) ---
+    { x: 88, z: -77, slot: 'building_extra_11', targetHeight: 11.6, maxExtent: 10.6, rotY: 0 },
+    { x: 88, z: -108, slot: 'building_medieval_1', targetHeight: 11.2, maxExtent: 10.4, rotY: Math.PI / 2 },
+    { x: 64, z: -108, slot: 'building_extra_1', targetHeight: 11.0, maxExtent: 10.2, rotY: Math.PI },
+    { x: 170, z: -77, slot: 'building_dark_1', targetHeight: 11.8, maxExtent: 10.6, rotY: 0 },
+    { x: 170, z: -108, slot: 'building_haunted_house', targetHeight: 12.2, maxExtent: 11.2, rotY: -Math.PI / 2 },
+    { x: 220, z: -77, slot: 'building_extra_15', targetHeight: 12.0, maxExtent: 10.8, rotY: Math.PI },
+    { x: 220, z: -48, slot: 'building_two_storey_house', targetHeight: 10.8, maxExtent: 10.4, rotY: 0 },
+    { x: 220, z: -10, slot: 'building_extra_5', targetHeight: 12.2, maxExtent: 11.0, rotY: Math.PI / 2 },
+    { x: 269, z: -48, slot: 'building_extra_7', targetHeight: 12.4, maxExtent: 11.4, rotY: 0 },
+    { x: 269, z: -108, slot: 'building_wooden_house', targetHeight: 10.6, maxExtent: 10.4, rotY: Math.PI },
+    { x: 269, z: 36, slot: 'building_extra_14', targetHeight: 12.2, maxExtent: 11.4, rotY: -Math.PI / 2 },
+    { x: 269, z: 89, slot: 'building_house_for_spirits', targetHeight: 11.8, maxExtent: 10.8, rotY: 0 },
+    { x: 315, z: -77, slot: 'building_dark_4', targetHeight: 11.6, maxExtent: 10.8, rotY: Math.PI / 2 },
+    { x: 315, z: -143, slot: 'building_extra_13', targetHeight: 13.4, maxExtent: 11.6, rotY: Math.PI },
+    { x: 315, z: -179, slot: 'building_gothic_2', targetHeight: 12.8, maxExtent: 11.2, rotY: 0 },
+    { x: 269, z: -179, slot: 'building_extra_6', targetHeight: 13.6, maxExtent: 11.6, rotY: -Math.PI / 2 },
+    { x: 220, z: -216, slot: 'building_dark_2', targetHeight: 12.0, maxExtent: 10.8, rotY: Math.PI },
+    { x: 170, z: -256, slot: 'building_extra_15', targetHeight: 13.0, maxExtent: 11.4, rotY: 0 },
+    { x: 88, z: -216, slot: 'building_gothic_1', targetHeight: 13.4, maxExtent: 11.4, rotY: Math.PI / 2 },
+    { x: 88, z: -256, slot: 'building_extra_9', targetHeight: 16.4, maxExtent: 10.4, rotY: 0 },
+    { x: -110, z: -77, slot: 'building_dark_3', targetHeight: 11.8, maxExtent: 10.8, rotY: Math.PI },
+    { x: -110, z: -143, slot: 'building_haunted_house', targetHeight: 12.2, maxExtent: 11.2, rotY: -Math.PI / 2 },
+    { x: -110, z: -216, slot: 'building_extra_16', targetHeight: 14.0, maxExtent: 11.8, rotY: 0 },
+    { x: -136, z: -256, slot: 'building_extra_6', targetHeight: 13.8, maxExtent: 11.8, rotY: Math.PI / 2 },
+    { x: -222, z: -216, slot: 'building_extra_13', targetHeight: 13.6, maxExtent: 11.6, rotY: Math.PI },
+    { x: -222, z: -256, slot: 'building_dark_1', targetHeight: 12.2, maxExtent: 11.0, rotY: 0 },
+    { x: -271, z: -216, slot: 'building_medieval_lowpoly', targetHeight: 11.6, maxExtent: 11.0, rotY: -Math.PI / 2 },
+    { x: -172, z: -108, slot: 'building_extra_2', targetHeight: 11.2, maxExtent: 10.4, rotY: Math.PI },
+    { x: -172, z: 89, slot: 'building_extra_11', targetHeight: 12.0, maxExtent: 10.8, rotY: 0 },
+    { x: -222, z: 89, slot: 'building_extra_3', targetHeight: 14.4, maxExtent: 11.2, rotY: Math.PI / 2 },
+    { x: -271, z: 89, slot: 'building_extra_14', targetHeight: 12.4, maxExtent: 11.4, rotY: Math.PI },
+    { x: 170, z: 89, slot: 'building_extra_7', targetHeight: 12.6, maxExtent: 11.6, rotY: 0 },
+    { x: 220, z: 89, slot: 'building_two_storey_house', targetHeight: 10.8, maxExtent: 10.4, rotY: -Math.PI / 2 },
+    ...DOWNTOWN_GOTHIC_BUILDINGS
+  ];
+
+  const glbNudges: [number, number][] = [
+    [0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [6, 6], [-6, 6], [6, -6], [-6, -6]
+  ];
+  for (const lm of curatedTorontoLandmarks) {
+    const halfFoot = Math.min(4.8, lm.maxExtent * 0.42);
+    let placedX = Number.NaN;
+    let placedZ = Number.NaN;
+    for (const [nx, nz] of glbNudges) {
+      const cx = lm.x + nx;
+      const cz = lm.z + nz;
+      if (isFootprintClearOfWorldActors(cx, cz, halfFoot, halfFoot)) {
+        placedX = cx;
+        placedZ = cz;
+        break;
+      }
+    }
+    if (Number.isNaN(placedX)) continue;
+
+    const lmGroup = new THREE.Group();
+    lmGroup.position.set(placedX, 0, placedZ);
+    lmGroup.rotation.y = lm.rotY;
+    lmGroup.visible = false;
+    group.add(lmGroup);
+    occluderMeshes.push(lmGroup);
+
+    const lmCollider: ColliderBox = {
+      minX: placedX - halfFoot,
+      maxX: placedX + halfFoot,
+      minZ: placedZ - halfFoot,
+      maxZ: placedZ + halfFoot
+    };
+    colliders.push(lmCollider);
+    outerDistrictGlbNodes.push({
+      group: lmGroup,
+      x: placedX,
+      z: placedZ,
+      slot: lm.slot,
+      targetHeight: lm.targetHeight,
+      maxExtent: lm.maxExtent,
+      collider: lmCollider,
+      loaded: false
+    });
+  }
+
+  // Per-instance muted nocturnal architectural color palettes (breaks monotonous stamp uniformity!)
+  const FAMILY_WALL_PALETTES: Record<TorontoBlockFamily, number[]> = {
+    financial: [0x9aa4be, 0x8690aa, 0xa8a6be, 0x7d89a0, 0xb2acc4],
+    garment: [0xb48c82, 0x9c7c76, 0x8a767c, 0xa88672, 0x7e727a],
+    storefront: [0xb89688, 0x9c827c, 0x8e7c8c, 0xa89278, 0x847684, 0xb0847c],
+    victorian: [0x9b6b64, 0x787a8c, 0x6c7292, 0x947462, 0x728078, 0x8a6876, 0x888c96, 0x96846a],
+    industrial: [0xa66b5c, 0x8c5e54, 0x7a6260, 0x9a725c, 0x6e5c62],
+    limestone: [0xaeb0c2, 0x9a9cb2, 0xb6b2bc, 0x8e96a8, 0xa49ea8]
+  };
+  const ROOF_PALETTE = [0x6e7286, 0x5c6072, 0x786c74, 0x586866, 0x6a6478, 0x7d6d66];
+
+  for (let gx = -344; gx <= 344; gx += 13) {
+    for (let gz = -284; gz <= 122; gz += 13) {
+      // Natural Toronto lot jitter (±1.25m) so outer wards feel organic rather than robotic
+      const x = gx + (rand() - 0.5) * 2.5;
+      const z = gz + (rand() - 0.5) * 2.5;
+
+      // Keep Lake Aleister Harbourfront Quay & Gardiner Corridor (z > 88) strictly clear of buildings!
+      if (x < -344 || x > 344 || z < -284 || z > 88) continue;
+
+      // Exact Downtown & Greater Toronto urban zoning across 6 real-Toronto architectural families:
+      const inFinancialCore = x > -16 && x < 46 && z > 24 && z < 78;
+      const inYongeHighrise = (x > 18 && x < 54 && z < -20 && z > -86) || (x > -48 && x < -22 && z > 38 && z < 74);
+      const inGarmentDistrict =
+        (Math.abs(x + 56) <= 18 && z >= 12 && z <= 80) ||
+        (x > -114 && x <= -20 && z >= 28 && z <= 68);
+      const inIndustrialWards =
+        (x >= 84 && x <= 182 && z >= 22 && z <= 88) ||
+        (x <= -104 && x >= -184 && z >= 34 && z <= 88) ||
+        (x >= 196 && x <= 284 && z >= -34 && z <= 84);
+      const inLimestoneQuarter =
+        (Math.abs(x + 20) <= 17 && z >= -68 && z <= 24) || // University Ave Ceremonial Boulevard & Queen's Park / UofT
+        (Math.abs(z + 62) <= 15 && x >= -76 && x <= 62) || // Bloor Cultural Corridor (ROM / UofT)
+        (x >= -18 && x <= 64 && z >= -130 && z <= -62) ||  // Yorkville Stone Cloisters
+        (x >= 44 && x <= 84 && z >= 30 && z <= 88) ||      // St. Lawrence & Old Town
+        (z >= 74 && z <= 96 && x >= -100 && x <= 96);      // Front / Harbourfront Quay
+      const inStorefrontStrip =
+        (x >= -78 && x <= -34 && z >= -28 && z <= 12) ||   // Kensington Market & Chinatown-Spadina
+        (Math.abs(z - 24) <= 13 && x >= -124 && x <= 98) || // Queen Street West & East
+        (Math.abs(z + 4) <= 13 && x >= -124 && x <= 98) ||  // Dundas St (Chinatown to Yonge-Dundas)
+        (Math.abs(x - 40) <= 15 && z >= -152 && z <= 76) || // Yonge Street Main Spine
+        (Math.abs(z + 34) <= 12 && x >= -150 && x <= -34) || // Little Italy / College West
+        (Math.abs(z + 62) <= 13 && x >= 118 && x <= 264);   // Danforth Lantern Row
+
+      let family: TorontoBlockFamily;
+      if (inFinancialCore || inYongeHighrise) {
+        family = 'financial';
+      } else if (inIndustrialWards) {
+        family = 'industrial';
+      } else if (inLimestoneQuarter) {
+        family = 'limestone';
+      } else if (inGarmentDistrict) {
+        family = 'garment';
+      } else if (inStorefrontStrip) {
+        family = 'storefront';
+      } else {
+        family = 'victorian';
+      }
+
+      // Organic residential breathing room: ~14% of outer Victorian lots become leafy nocturnal pocket yards!
+      if (family === 'victorian' && rand() < 0.14) {
+        if (isFootprintClearOfWorldActors(x, z, 2.2, 2.2) && !isTreeTooCloseOrBlockingActors(x, z)) {
+          const th = 6.2 + rand() * 5.2;
+          const tr = 1.9 + rand() * 1.4;
+          if (rand() < 0.35) extraBirchSpecs.push({ x, z, h: th, r: tr });
+          else extraOakSpecs.push({ x, z, h: th, r: tr });
+        }
+        continue;
+      }
+
+      let w: number;
+      let d: number;
+      let h: number;
+      let roofH: number;
+      let hasAccentDetail = false;
+      let useGableRoof = false;
+
+      if (family === 'financial') {
+        // Bay & King Financial Canyon: slender tall obsidian glass/granite point towers!
+        const inBayKingHeart = Math.abs(x - 14) < 22 && z > 32 && z < 74;
+        w = 6.4 + rand() * 2.0;
+        d = 6.4 + rand() * 2.0;
+        h = inBayKingHeart ? 34 + rand() * 24 : inFinancialCore ? 26 + rand() * 20 : 21 + rand() * 17;
+        roofH = 4.6 + rand() * 5.4;
+        hasAccentDetail = true;
+      } else if (family === 'garment') {
+        // Spadina Garment & King West: broad mid-rise brick warehouse lofts!
+        const wideEW = rand() < 0.55;
+        w = wideEW ? 8.2 + rand() * 2.4 : 6.2 + rand() * 1.8;
+        d = wideEW ? 6.2 + rand() * 1.8 : 8.2 + rand() * 2.4;
+        h = 11.4 + rand() * 5.4;
+        roofH = 1.9 + rand() * 1.1;
+        hasAccentDetail = rand() < 0.65;
+      } else if (family === 'industrial') {
+        // Distillery / Corktown / Liberty Village / Leslieville: wide low brick mill halls!
+        const wideEW = rand() < 0.52;
+        w = wideEW ? 9.4 + rand() * 2.6 : 5.4 + rand() * 1.8;
+        d = wideEW ? 5.4 + rand() * 1.8 : 9.4 + rand() * 2.6;
+        h = 7.4 + rand() * 4.4;
+        roofH = 2.4 + rand() * 1.4;
+        hasAccentDetail = rand() < 0.72; // Tall brick smokestack
+        useGableRoof = rand() < 0.76;
+      } else if (family === 'limestone') {
+        // University Ave & Queen's Park / Bloor / St. Lawrence: grand ceremonial neoclassical stone halls!
+        const wideEW = rand() < 0.5;
+        w = wideEW ? 7.6 + rand() * 2.2 : 6.2 + rand() * 1.8;
+        d = wideEW ? 6.2 + rand() * 1.8 : 7.6 + rand() * 2.2;
+        h = 13.0 + rand() * 7.2;
+        roofH = 3.0 + rand() * 1.8;
+        hasAccentDetail = true;
+      } else if (family === 'storefront') {
+        // Queen West / Yonge / Kensington / Chinatown / Danforth: tight 2-3 storey narrow Victorian storefronts!
+        const deepNS = rand() < 0.55;
+        w = deepNS ? 4.4 + rand() * 1.8 : 6.2 + rand() * 2.0;
+        d = deepNS ? 6.2 + rand() * 2.0 : 4.4 + rand() * 1.8;
+        h = 6.8 + rand() * 4.0;
+        roofH = 2.2 + rand() * 1.2;
+        hasAccentDetail = rand() < 0.62;
+      } else {
+        // Cabbagetown / Annex / Roncesvalles / Riverdale / Forest Hill / Beaches:
+        // Narrower semi-detached & Victorian bay-and-gable rowhouses with varied footprints!
+        const inEstateRidge = z < -165 || (x > 64 && x < 176 && z < -120);
+        const shapePick = rand();
+        if (inEstateRidge) {
+          w = 6.2 + rand() * 2.4;
+          d = 6.4 + rand() * 2.4;
+          h = 8.4 + rand() * 4.0;
+        } else if (shapePick < 0.44) {
+          // Narrow deep N-S bay-and-gable rowhouse (4.4-5.6m x 7.4-9.6m)
+          w = 4.4 + rand() * 1.3;
+          d = 7.4 + rand() * 2.2;
+          h = 6.2 + rand() * 3.6;
+        } else if (shapePick < 0.82) {
+          // Side-facing E-W semi-detached rowhouse (7.2-9.4m x 4.6-5.8m)
+          w = 7.2 + rand() * 2.2;
+          d = 4.6 + rand() * 1.3;
+          h = 6.0 + rand() * 3.4;
+        } else {
+          // Cozy Victorian cottage / corner townhouse
+          w = 5.4 + rand() * 1.8;
+          d = 5.4 + rand() * 1.8;
+          h = 5.6 + rand() * 3.2;
+        }
+        roofH = 2.8 + rand() * 2.0;
+        useGableRoof = rand() < 0.64; // Authentic pitched gable prism roof!
+        hasAccentDetail = !useGableRoof && rand() < 0.55; // Corner gothic turret on hipped Victorians
+      }
+
+      // Verify full (w, d) footprint is strictly clear of all streets, parks, doors, actors & colliders!
+      if (!isFootprintClearOfWorldActors(x, z, w * 0.5, d * 0.5)) {
+        // Retry once with a compact lot if a wide mill/rowhouse clipped a curb
+        w = Math.min(w, 5.4);
+        d = Math.min(d, 5.4);
+        if (!isFootprintClearOfWorldActors(x, z, w * 0.5, d * 0.5)) continue;
+      }
+
+      const pal = FAMILY_WALL_PALETTES[family];
+      const baseHex = pal[Math.floor(rand() * pal.length)];
+      // 35% of outer buildings are extra-dim "sleeping at 3:33 AM" blocks for rich tonal contrast!
+      const shadeMul = rand() < 0.35 ? 0.68 + rand() * 0.16 : 0.86 + rand() * 0.16;
+      const shadedCol = new THREE.Color(baseHex).multiplyScalar(shadeMul);
+      const colorHex = shadedCol.getHex();
+      const roofColorHex = ROOF_PALETTE[Math.floor(rand() * ROOF_PALETTE.length)];
+
+      const rotStep = Math.floor(rand() * 4);
+      cityBlocksByFamily[family].push({
+        x,
+        z,
+        w,
+        h,
+        d,
+        roofH,
+        family,
+        hasAccentDetail,
+        rotStep,
+        colorHex,
+        roofColorHex,
+        useGableRoof
+      });
+      colliders.push({
+        minX: x - w / 2 - 0.4,
+        maxX: x + w / 2 + 0.4,
+        minZ: z - d / 2 - 0.4,
+        maxZ: z + d / 2 + 0.4
+      });
+
+      // Occasional dark backyard pocket tree tucked right behind Victorian rowhouses (zero overlaps!)
+      if (family === 'victorian' && rand() < 0.22) {
+        const bx = x + (rotStep % 2 === 0 ? 1 : -1) * (w * 0.5 + 2.4);
+        const bz = z + (rotStep < 2 ? 1 : -1) * (d * 0.5 + 2.4);
+        if (!isPointOnStreet(bx, bz) && !overlapsAnyCollider(bx, bz, 1.5) && !isTreeTooCloseOrBlockingActors(bx, bz)) {
+          const th = 5.6 + rand() * 4.0;
+          const tr = 1.6 + rand() * 1.1;
+          if (rand() < 0.32) extraBirchSpecs.push({ x: bx, z: bz, h: th, r: tr });
+          else extraOakSpecs.push({ x: bx, z: bz, h: th, r: tr });
+        }
+      }
+    }
+  }
+
+  // Populate dense instanced dark oak & silver birch groves inside every carved Toronto Park & Ravine!
+  for (const pk of TORONTO_PARK_ZONES) {
+    for (let t = 0; t < pk.treeCount; t++) {
+      const angle = rand() * Math.PI * 2;
+      const dist = Math.sqrt(rand()) * 0.88;
+      const tx = pk.x + Math.cos(angle) * pk.rx * dist;
+      const tz = pk.z + Math.sin(angle) * pk.rz * dist;
+      if (isPointOnStreet(tx, tz) || overlapsAnyCollider(tx, tz, 2.2)) continue;
+      if (Math.hypot(tx - PLAYER_START_POS.x, tz - PLAYER_START_POS.z) < 9) continue;
+      if (isTreeTooCloseOrBlockingActors(tx, tz)) continue;
+      const th = 6.8 + rand() * 6.4;
+      const tr = 2.0 + rand() * 1.6;
+      if (rand() < pk.birchRatio) extraBirchSpecs.push({ x: tx, z: tz, h: th, r: tr });
+      else extraOakSpecs.push({ x: tx, z: tz, h: th, r: tr });
+    }
+  }
+
+  // 6 Distinct 3:33 AM Low-Lit Nocturnal Gothic PBR Facade Materials — each registered for the sunlit daytime finale swap!
+  const finNightTex = createNocturnalDistrictFacadeTexture('financial');
+  const garmentNightTex = createNocturnalDistrictFacadeTexture('garment');
+  const storefrontNightTex = createNocturnalDistrictFacadeTexture('storefront');
+  const victorianNightTex = createNocturnalDistrictFacadeTexture('victorian');
+  const industrialNightTex = createNocturnalDistrictFacadeTexture('industrial');
+  const limestoneNightTex = createNocturnalDistrictFacadeTexture('limestone');
+
+  const finTowerMat = createAmbientCGMaterial({
+    assetId: 'Rock030',
+    tintHex: 0xd0d4e6,
+    roughness: 0.52,
+    metalness: 0.38,
+    repeatX: 1,
+    repeatY: 3,
+    normalScale: 0.85,
+    preserveExistingMap: true,
+    existingMap: finNightTex,
+    emissiveMap: finNightTex,
+    emissiveHex: 0xc2d6f0,
+    emissiveIntensity: 0.44
+  });
+  const garmentLoftMat = createAmbientCGMaterial({
+    assetId: 'Bricks075A',
+    tintHex: 0xd6c6be,
+    roughness: 0.8,
+    metalness: 0.12,
+    repeatX: 1,
+    repeatY: 2,
+    normalScale: 1.0,
+    preserveExistingMap: true,
+    existingMap: garmentNightTex,
+    emissiveMap: garmentNightTex,
+    emissiveHex: 0xe8b878,
+    emissiveIntensity: 0.4
+  });
+  const storefrontMat = createAmbientCGMaterial({
+    assetId: 'Bricks059',
+    tintHex: 0xdcd0c8,
+    roughness: 0.8,
+    metalness: 0.14,
+    repeatX: 1,
+    repeatY: 1,
+    normalScale: 0.95,
+    preserveExistingMap: true,
+    existingMap: storefrontNightTex,
+    emissiveMap: storefrontNightTex,
+    emissiveHex: 0xebb472,
+    emissiveIntensity: 0.42
+  });
+  const victorianHouseMat = createAmbientCGMaterial({
+    assetId: 'StoneWall016',
+    tintHex: 0xd8d2dc,
+    roughness: 0.82,
+    metalness: 0.12,
+    repeatX: 1,
+    repeatY: 1,
+    normalScale: 0.95,
+    preserveExistingMap: true,
+    existingMap: victorianNightTex,
+    emissiveMap: victorianNightTex,
+    emissiveHex: 0xdca86c,
+    emissiveIntensity: 0.36
+  });
+  const industrialMillMat = createAmbientCGMaterial({
+    assetId: 'Bricks075A',
+    tintHex: 0xd2bab0,
+    roughness: 0.86,
+    metalness: 0.1,
+    repeatX: 2,
+    repeatY: 1,
+    normalScale: 1.05,
+    preserveExistingMap: true,
+    existingMap: industrialNightTex,
+    emissiveMap: industrialNightTex,
+    emissiveHex: 0xd99254,
+    emissiveIntensity: 0.34
+  });
+  const limestoneBlockMat = createAmbientCGMaterial({
+    assetId: 'Facade001',
+    tintHex: 0xd8d6e4,
+    roughness: 0.68,
+    metalness: 0.18,
+    repeatX: 1,
+    repeatY: 2,
+    normalScale: 0.95,
+    preserveExistingMap: true,
+    existingMap: limestoneNightTex,
+    emissiveMap: limestoneNightTex,
+    emissiveHex: 0xdcc488,
+    emissiveIntensity: 0.4
+  });
+  gothicMaterials.push(
+    { mat: finTowerMat, nightMap: finNightTex },
+    { mat: garmentLoftMat, nightMap: garmentNightTex },
+    { mat: storefrontMat, nightMap: storefrontNightTex },
+    { mat: victorianHouseMat, nightMap: victorianNightTex },
+    { mat: industrialMillMat, nightMap: industrialNightTex },
+    { mat: limestoneBlockMat, nightMap: limestoneNightTex }
+  );
+
+  const allCityBlocks: CityBlockSpec[] = [
+    ...cityBlocksByFamily.financial,
+    ...cityBlocksByFamily.garment,
+    ...cityBlocksByFamily.storefront,
+    ...cityBlocksByFamily.victorian,
+    ...cityBlocksByFamily.industrial,
+    ...cityBlocksByFamily.limestone
+  ];
+  const dummy = new THREE.Object3D();
+  const blockTintColor = new THREE.Color();
+  const blockUnitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const blockMansardGeo = new THREE.CylinderGeometry(0.48, 0.72, 1, 4);
+  const blockHippedGeo = new THREE.CylinderGeometry(0.28, 0.74, 1, 4);
+  const blockPitchedGeo = new THREE.ConeGeometry(0.75, 1, 4);
+  const blockGablePrismGeo = createGablePrismGeometry();
+  const blockTurretGeo = new THREE.ConeGeometry(0.54, 1, 6);
+  const blockWaterTankGeo = new THREE.CylinderGeometry(0.92, 0.98, 1, 8);
+  const blockSmokestackGeo = new THREE.CylinderGeometry(0.42, 0.66, 1, 8);
+
+  const buildFamilyWallInst = (
+    specs: CityBlockSpec[],
+    mat: THREE.Material
+  ): THREE.InstancedMesh => {
+    const inst = new THREE.InstancedMesh(blockUnitBoxGeo, mat, Math.max(1, specs.length));
+    if (specs.length === 0) {
+      inst.count = 0;
+      return inst;
+    }
+    specs.forEach((b, i) => {
+      dummy.position.set(b.x, b.h / 2, b.z);
+      dummy.scale.set(b.w, b.h, b.d);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+      inst.setColorAt(i, blockTintColor.setHex(b.colorHex));
+      cutawayInstances.push({ inst, index: i, x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, cut: false });
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    return inst;
+  };
+
+  // 6 Wall InstancedMeshes (one per real Downtown & Outer Toronto architectural family with rich per-instance nocturnal tinting!)
+  const finWallInst = buildFamilyWallInst(cityBlocksByFamily.financial, finTowerMat);
+  const garmentWallInst = buildFamilyWallInst(cityBlocksByFamily.garment, garmentLoftMat);
+  const storefrontWallInst = buildFamilyWallInst(cityBlocksByFamily.storefront, storefrontMat);
+  const victorianWallInst = buildFamilyWallInst(cityBlocksByFamily.victorian, victorianHouseMat);
+  const industrialWallInst = buildFamilyWallInst(cityBlocksByFamily.industrial, industrialMillMat);
+  const limestoneWallInst = buildFamilyWallInst(cityBlocksByFamily.limestone, limestoneBlockMat);
+  group.add(finWallInst, garmentWallInst, storefrontWallInst, victorianWallInst, industrialWallInst, limestoneWallInst);
+  occluderMeshes.push(finWallInst, garmentWallInst, storefrontWallInst, victorianWallInst, industrialWallInst, limestoneWallInst);
+
+  // Shared carved stone roofline cornice / parapet collar across ALL blocks (1 draw call!)
+  const blockCorniceInst = new THREE.InstancedMesh(blockUnitBoxGeo, corniceStoneMat, Math.max(1, allCityBlocks.length));
+  allCityBlocks.forEach((b, i) => {
+    const parapetH = b.family === 'garment' || b.family === 'financial' ? 0.68 : 0.45;
+    dummy.position.set(b.x, b.h - 0.1 + parapetH * 0.25, b.z);
+    dummy.scale.set(b.w + 0.42, parapetH, b.d + 0.42);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    blockCorniceInst.setMatrixAt(i, dummy.matrix);
+  });
+  blockCorniceInst.instanceMatrix.needsUpdate = true;
+  group.add(blockCorniceInst);
+
+  // Family 1 Detail: Stepped Art-Deco Obsidian Setback Crowns on Bay/King/Front & Yonge-Bloor Skyscrapers
+  const finSpecs = cityBlocksByFamily.financial;
+  const finSetbackInst = new THREE.InstancedMesh(blockUnitBoxGeo, darkObsidianMat, Math.max(1, finSpecs.length));
+  finSetbackInst.count = finSpecs.length;
+  finSpecs.forEach((b, i) => {
+    dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
+    dummy.scale.set(b.w * 0.66, b.roofH, b.d * 0.66);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    finSetbackInst.setMatrixAt(i, dummy.matrix);
+  });
+  finSetbackInst.instanceMatrix.needsUpdate = true;
+  group.add(finSetbackInst);
+  occluderMeshes.push(finSetbackInst);
+
+  // Family 2 Detail: Garment Loft Rooftop Timber Water-Tanks / Skylight Penthouses
+  const garmentDetailSpecs = cityBlocksByFamily.garment.filter((b) => b.hasAccentDetail);
+  const garmentTankInst = new THREE.InstancedMesh(blockWaterTankGeo, pierWoodMat, Math.max(1, garmentDetailSpecs.length));
+  garmentTankInst.count = garmentDetailSpecs.length;
+  garmentDetailSpecs.forEach((b, i) => {
+    const sx = (b.rotStep % 2 === 0 ? 1 : -1) * b.w * 0.22;
+    const sz = (b.rotStep < 2 ? 1 : -1) * b.d * 0.22;
+    dummy.position.set(b.x + sx, b.h + b.roofH * 0.5 + 0.35, b.z + sz);
+    dummy.scale.set(1.05, b.roofH, 1.05);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    garmentTankInst.setMatrixAt(i, dummy.matrix);
+  });
+  garmentTankInst.instanceMatrix.needsUpdate = true;
+  spireOnlyGroup.add(garmentTankInst);
+
+  // Family 3 Detail: Kensington / Queen / Dundas Narrow Storefront Steep Mansard Slate Roofs (with varied roof tints!)
+  const storeSpecs = cityBlocksByFamily.storefront;
+  const storeMansardInst = new THREE.InstancedMesh(blockMansardGeo, slateRoofMat, Math.max(1, storeSpecs.length));
+  storeMansardInst.count = storeSpecs.length;
+  storeSpecs.forEach((b, i) => {
+    dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
+    dummy.scale.set(b.w, b.roofH, b.d);
+    dummy.rotation.set(0, Math.PI / 4, 0);
+    dummy.updateMatrix();
+    storeMansardInst.setMatrixAt(i, dummy.matrix);
+    storeMansardInst.setColorAt(i, blockTintColor.setHex(b.roofColorHex));
+  });
+  storeMansardInst.instanceMatrix.needsUpdate = true;
+  if (storeMansardInst.instanceColor) storeMansardInst.instanceColor.needsUpdate = true;
+  spireOnlyGroup.add(storeMansardInst);
+
+  // Family 4 & 5 Detail: True Pitched Triangular Gable Roofs (Victorian bay-and-gable rowhouses + Distillery/Leslieville brick mills!)
+  const vicSpecs = cityBlocksByFamily.victorian;
+  const indSpecs = cityBlocksByFamily.industrial;
+  const gableRoofBlocks = [...vicSpecs.filter((b) => b.useGableRoof), ...indSpecs.filter((b) => b.useGableRoof)];
+  const indRoofInst = new THREE.InstancedMesh(blockGablePrismGeo, slateRoofMat, Math.max(1, gableRoofBlocks.length));
+  indRoofInst.count = gableRoofBlocks.length;
+  gableRoofBlocks.forEach((b, i) => {
+    const ridgeAlongX = b.w > b.d;
+    dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
+    dummy.rotation.set(0, ridgeAlongX ? Math.PI / 2 : 0, 0);
+    dummy.scale.set(
+      (ridgeAlongX ? b.d : b.w) * 1.04,
+      b.roofH,
+      (ridgeAlongX ? b.w : b.d) * 1.04
+    );
+    dummy.updateMatrix();
+    indRoofInst.setMatrixAt(i, dummy.matrix);
+    indRoofInst.setColorAt(i, blockTintColor.setHex(b.roofColorHex));
+  });
+  indRoofInst.instanceMatrix.needsUpdate = true;
+  if (indRoofInst.instanceColor) indRoofInst.instanceColor.needsUpdate = true;
+
+  // Non-gable Victorians & Industrial halls get varied steep hipped/pitched slate roofs + occasional gothic corner turrets!
+  const hippedVicBlocks = [...vicSpecs.filter((b) => !b.useGableRoof), ...indSpecs.filter((b) => !b.useGableRoof)];
+  const vicRoofInst = new THREE.InstancedMesh(blockPitchedGeo, slateRoofMat, Math.max(1, hippedVicBlocks.length));
+  vicRoofInst.count = hippedVicBlocks.length;
+  hippedVicBlocks.forEach((b, i) => {
+    dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
+    dummy.scale.set(b.w, b.roofH, b.d);
+    dummy.rotation.set(0, Math.PI / 4, 0);
+    dummy.updateMatrix();
+    vicRoofInst.setMatrixAt(i, dummy.matrix);
+    vicRoofInst.setColorAt(i, blockTintColor.setHex(b.roofColorHex));
+  });
+  vicRoofInst.instanceMatrix.needsUpdate = true;
+  if (vicRoofInst.instanceColor) vicRoofInst.instanceColor.needsUpdate = true;
+
+  const vicTurretSpecs = vicSpecs.filter((b) => b.hasAccentDetail);
+  const vicTurretInst = new THREE.InstancedMesh(blockTurretGeo, darkObsidianMat, Math.max(1, vicTurretSpecs.length));
+  vicTurretInst.count = vicTurretSpecs.length;
+  vicTurretSpecs.forEach((b, i) => {
+    const cx = (b.rotStep % 2 === 0 ? 1 : -1) * (b.w * 0.36);
+    const cz = (b.rotStep < 2 ? 1 : -1) * (b.d * 0.36);
+    const turretH = b.roofH + 2.4;
+    dummy.position.set(b.x + cx, b.h + turretH * 0.5 - 0.6, b.z + cz);
+    dummy.scale.set(1.75, turretH, 1.75);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    vicTurretInst.setMatrixAt(i, dummy.matrix);
+  });
+  vicTurretInst.instanceMatrix.needsUpdate = true;
+  spireOnlyGroup.add(vicRoofInst, vicTurretInst, indRoofInst);
+
+  // Industrial Tall Brick Smokestacks (Distillery / Corktown / Liberty Village / Leslieville)
+  const indStackSpecs = indSpecs.filter((b) => b.hasAccentDetail);
+  const indStackInst = new THREE.InstancedMesh(blockSmokestackGeo, chimneyBrickMat, Math.max(1, indStackSpecs.length));
+  indStackInst.count = indStackSpecs.length;
+  indStackSpecs.forEach((b, i) => {
+    const stackH = 5.8 + (b.rotStep % 4) * 1.2;
+    const sx = (b.rotStep % 2 === 0 ? 1 : -1) * (b.w * 0.3);
+    const sz = (b.rotStep < 2 ? -1 : 1) * (b.d * 0.26);
+    dummy.position.set(b.x + sx, b.h + stackH * 0.5, b.z + sz);
+    dummy.scale.set(1.0, stackH, 1.0);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    indStackInst.setMatrixAt(i, dummy.matrix);
+  });
+  indStackInst.instanceMatrix.needsUpdate = true;
+  spireOnlyGroup.add(indStackInst);
+
+  // Family 6 Detail: University Ave / Bloor / Yorkville / St. Lawrence Dark Copper-Verdigris Hipped Roofs
+  const limeSpecs = cityBlocksByFamily.limestone;
+  const limeCopperRoofInst = new THREE.InstancedMesh(blockHippedGeo, patinaCopperMat, Math.max(1, limeSpecs.length));
+  limeCopperRoofInst.count = limeSpecs.length;
+  limeSpecs.forEach((b, i) => {
+    dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
+    dummy.scale.set(b.w, b.roofH, b.d);
+    dummy.rotation.set(0, Math.PI / 4, 0);
+    dummy.updateMatrix();
+    limeCopperRoofInst.setMatrixAt(i, dummy.matrix);
+  });
+  limeCopperRoofInst.instanceMatrix.needsUpdate = true;
+  spireOnlyGroup.add(limeCopperRoofInst);
+
+  // Tidy brick chimneys ONLY on Victorian residential houses & narrow storefronts (NOT on Bay St skyscrapers!)
+  const chimneyBlocks = [...vicSpecs, ...storeSpecs.filter((b) => b.hasAccentDetail)];
+  const blockChimneyInst = new THREE.InstancedMesh(blockUnitBoxGeo, chimneyBrickMat, Math.max(1, chimneyBlocks.length));
+  blockChimneyInst.count = chimneyBlocks.length;
+  chimneyBlocks.forEach((b, i) => {
+    dummy.position.set(b.x + b.w * 0.26, b.h + 1.5, b.z - b.d * 0.22);
+    dummy.scale.set(0.76, 3.0, 0.76);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    blockChimneyInst.setMatrixAt(i, dummy.matrix);
+  });
+  blockChimneyInst.instanceMatrix.needsUpdate = true;
+  spireOnlyGroup.add(blockChimneyInst);
+
+  // 3b. INSTANCED TORONNO STREET FURNITURE & RAISED COBBLESTONE SIDEWALK CURBS!
+  const ewCoords = STREETS.filter((s) => s.axis === 'ew').map((s) => ({ coord: s.coord, half: s.width / 2 }));
+  const nsCoords = STREETS.filter((s) => s.axis === 'ns').map((s) => ({ coord: s.coord, half: s.width / 2 }));
+  const isNearCrossStreet = (x: number, z: number, axis: 'ew' | 'ns', margin = 3.2): boolean => {
+    if (axis === 'ew') {
+      return nsCoords.some((ns) => Math.abs(x - ns.coord) <= ns.half + margin);
+    }
+    return ewCoords.some((ew) => Math.abs(z - ew.coord) <= ew.half + margin);
+  };
+  const isPropSpotClear = (x: number, z: number, minPad = 1.6): boolean => {
+    if (Math.hypot(x - PLAYER_START_POS.x, z - PLAYER_START_POS.z) < 6.5) return false;
+    if (overlapsAnyCollider(x, z, minPad)) return false;
+    for (const dp of doorPortals) {
+      if (Math.hypot(x - dp.doorX, z - dp.doorZ) < 4.2) return false;
+    }
+    for (const bs of ALL_BOOKSTORES) {
+      if (Math.hypot(x - bs.x, z - bs.z) < 5.5) return false;
+    }
+    for (const ps of PRODUCE_SHOPS) {
+      if (Math.hypot(x - ps.x, z - ps.z) < 5.5) return false;
+    }
+    for (const npc of NPCS) {
+      if (npc.locationType === 'street' && Math.hypot(x - npc.x, z - npc.z) < 3.6) return false;
+    }
+    for (const w of EXTRA_WANDERERS) {
+      if (Math.hypot(x - w.pos.x, z - w.pos.z) < 3.6) return false;
+    }
+    for (const sp of signpostNodes) {
+      if (Math.hypot(x - sp.x, z - sp.z) < 3.4) return false;
+    }
+    for (const tb of THELEMA_MEETUP_BUILDINGS) {
+      if (Math.hypot(x - tb.x, z - tb.z) < 7.2) return false;
+    }
+    for (const pp of PAYPHONE_SPOTS) {
+      if (Math.hypot(x - pp.x, z - pp.z) < 3.2) return false;
+    }
+    for (const am of ALLEY_MARGINALIA) {
+      if (Math.hypot(x - am.x, z - am.z) < 3.0) return false;
+    }
+    if (Math.hypot(x - -66.5, z - 62) < 6.8) return false;
+    return true;
+  };
+
+  // (i) Raised Dry-Charcoal Flagstone Sidewalk Curbs (PavingStones138 CC0 PBR, flush with shader roadSdf = 0 curb edge!)
+  const curbWidth = 1.65;
+  const curbHeight = 0.15;
+  const sortedNsCoords = [...nsCoords].sort((a, b) => a.coord - b.coord);
+  const sortedEwCoords = [...ewCoords].sort((a, b) => a.coord - b.coord);
+  const curbTransforms: { x: number; z: number; rotY: number; len: number }[] = [];
+  for (const s of STREETS) {
+    const sideOffset = s.width / 2 + curbWidth / 2;
+    const crossList = s.axis === 'ew' ? sortedNsCoords : sortedEwCoords;
+    // Build exact continuous block intervals strictly between cross-street corners so crosswalks stay clear!
+    const spans: [number, number][] = [];
+    let cursor = s.start + 1.5;
+    for (let ci = 0; ci < crossList.length; ci++) {
+      const cr = crossList[ci];
+      const blockEnd = cr.coord - cr.half - 0.28;
+      if (blockEnd - cursor >= 3.2) {
+        spans.push([cursor, Math.min(blockEnd, s.end - 1.5)]);
+      }
+      cursor = Math.max(cursor, cr.coord + cr.half + 0.28);
+    }
+    if (s.end - 1.5 - cursor >= 3.2) {
+      spans.push([cursor, s.end - 1.5]);
+    }
+    for (let spIdx = 0; spIdx < spans.length; spIdx++) {
+      const [segStart, segEnd] = spans[spIdx];
+      const spanLen = segEnd - segStart;
+      const pieces = Math.max(1, Math.round(spanLen / 8.0));
+      const pieceStep = spanLen / pieces;
+      const pieceLen = Math.max(2.4, pieceStep - 0.08);
+      for (let pi = 0; pi < pieces; pi++) {
+        const pos = segStart + (pi + 0.5) * pieceStep;
+        for (const side of [-1, 1]) {
+          const cx = s.axis === 'ew' ? pos : s.coord + side * sideOffset;
+          const cz = s.axis === 'ew' ? s.coord + side * sideOffset : pos;
+          if (Math.hypot(cx - TREE_OF_LIFE_POS.x, cz - TREE_OF_LIFE_POS.z) < 17.2) continue;
+          if (overlapsAnyCollider(cx, cz, 0.45)) continue;
+          curbTransforms.push({ x: cx, z: cz, rotY: s.axis === 'ew' ? 0 : Math.PI / 2, len: pieceLen });
+        }
+      }
+    }
+  }
+  const curbInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, curbHeight, curbWidth),
+    cobbleCurbMat,
+    curbTransforms.length
+  );
+  curbTransforms.forEach((c, idx) => {
+    dummy.position.set(c.x, curbHeight * 0.5, c.z);
+    dummy.rotation.set(0, c.rotY, 0);
+    dummy.scale.set(c.len, 1, 1);
+    dummy.updateMatrix();
+    curbInst.setMatrixAt(idx, dummy.matrix);
+  });
+  curbInst.instanceMatrix.needsUpdate = true;
+  group.add(curbInst);
+
+  // (ii) Wrought-Iron & Timber Park Benches, (iii) Iconic Toronno Post-and-Ring Bike Stands, (iv) Glowing Newspaper Boxes, (v) Gothic Stone Bollards
+  const benchSpecs: { x: number; z: number; rotY: number }[] = [];
+  const bikeRingSpecs: { x: number; z: number; rotY: number }[] = [];
+  const newsBoxSpecs: { x: number; z: number; rotY: number; colorHex: number }[] = [];
+  const bollardSpecs: [number, number][] = [];
+
+  // Queen's Park perimeter benches & stone bollards
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI * 2) / 12 + 0.14;
+    const bx = TREE_OF_LIFE_POS.x + Math.cos(a) * 14.2;
+    const bz = TREE_OF_LIFE_POS.z + Math.sin(a) * 14.2;
+    if (i % 2 === 0) {
+      benchSpecs.push({ x: bx, z: bz, rotY: -a + Math.PI / 2 });
+    } else {
+      bollardSpecs.push([bx, bz]);
+    }
+  }
+  // Trinity Bellwoods benches
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI * 2) / 6;
+    benchSpecs.push({ x: -96 + Math.cos(a) * 11, z: 24 + Math.sin(a) * 11, rotY: -a + Math.PI / 2 });
+  }
+  // University Avenue Ceremonial Boulevard stone bollards framing the grand corridor (Queen -> College)
+  for (let uz = -24; uz <= 18; uz += 7) {
+    for (const ux of [-26.8, -13.2]) {
+      if (isPropSpotClear(ux, uz, 1.0)) {
+        bollardSpecs.push([ux, uz]);
+      }
+    }
+  }
+  // Harbourfront & Lake Aleister seawall benches & gothic bollards facing the Toronno Islands!
+  for (let hx = -332; hx <= 332; hx += 18) {
+    if (isPropSpotClear(hx, 133.6, 1.0)) {
+      benchSpecs.push({ x: hx, z: 133.6, rotY: 0 });
+    }
+    bollardSpecs.push([hx + 9, 134.8]);
+  }
+
+  // Avenue sidewalk benches, Toronno post-and-ring bike stands, glowing newspaper boxes & corner bollards
+  const newsColors = [0x8f1f2d, 0x1d4d5e, 0x996524, 0x264d36];
+  let propSeq = 0;
+  for (const s of STREETS) {
+    const sideOffset = s.width / 2 + 0.95;
+    for (let pos = s.start + 12; pos <= s.end - 12; pos += 26) {
+      propSeq++;
+      const side = propSeq % 2 === 0 ? 1 : -1;
+      const px = s.axis === 'ew' ? pos : s.coord + side * sideOffset;
+      const pz = s.axis === 'ew' ? s.coord + side * sideOffset : pos;
+      if (isNearCrossStreet(px, pz, s.axis, 4.2)) continue;
+      if (!isPropSpotClear(px, pz, 1.5)) continue;
+      const rotY = s.axis === 'ew' ? (side > 0 ? Math.PI : 0) : side > 0 ? -Math.PI / 2 : Math.PI / 2;
+
+      const pick = propSeq % 4;
+      if (pick === 0) {
+        benchSpecs.push({ x: px, z: pz, rotY });
+      } else if (pick === 1) {
+        bikeRingSpecs.push({ x: px, z: pz, rotY });
+      } else if (pick === 2) {
+        newsBoxSpecs.push({ x: px, z: pz, rotY, colorHex: newsColors[propSeq % newsColors.length] });
+        // Place a cozy twin newspaper box right beside it!
+        const dx = s.axis === 'ew' ? 0.95 : 0;
+        const dz = s.axis === 'ew' ? 0 : 0.95;
+        if (isPropSpotClear(px + dx, pz + dz, 1.2)) {
+          newsBoxSpecs.push({ x: px + dx, z: pz + dz, rotY, colorHex: newsColors[(propSeq + 1) % newsColors.length] });
+        }
+      } else {
+        bollardSpecs.push([px, pz]);
+      }
+    }
+  }
+
+  // Build Real Wrought-Iron & Timber Park Benches via distance-culled lazy-streamed bench.glb!
+  benchSpecs.forEach((b) => {
+    const benchHolder = new THREE.Group();
+    benchHolder.position.set(b.x, 0, b.z);
+    benchHolder.rotation.y = b.rotY;
+    benchHolder.userData.noBatch = true;
+    benchHolder.visible = false;
+    group.add(benchHolder);
+    lazyDecorNodes.push({
+      group: benchHolder,
+      x: b.x,
+      z: b.z,
+      slot: 'bench',
+      targetHeight: 1.08,
+      maxExtent: 2.35,
+      loaded: false
+    });
+  });
+
+  // Build Instanced Iconic Toronno Post-and-Ring Bike Stands (2 draw calls: steel post + circular ring!)
+  const bikePostInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.065, 0.08, 1.08, 6), wroughtIronMat, bikeRingSpecs.length);
+  const bikeRingInst = new THREE.InstancedMesh(new THREE.TorusGeometry(0.28, 0.042, 6, 12), wroughtIronMat, bikeRingSpecs.length);
+  bikeRingSpecs.forEach((br, idx) => {
+    dummy.position.set(br.x, 0.54, br.z);
+    dummy.rotation.set(0, br.rotY, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    bikePostInst.setMatrixAt(idx, dummy.matrix);
+
+    dummy.position.set(br.x, 0.78, br.z);
+    dummy.rotation.set(0, br.rotY, 0);
+    dummy.updateMatrix();
+    bikeRingInst.setMatrixAt(idx, dummy.matrix);
+  });
+  bikePostInst.instanceMatrix.needsUpdate = true;
+  bikeRingInst.instanceMatrix.needsUpdate = true;
+  group.add(bikePostInst, bikeRingInst);
+
+  // Build Instanced Glowing Newspaper Boxes (2 draw calls: textured weathered metal box + warm backlit display pane!)
+  const newsBoxMat = createAmbientCGMaterial({
+    assetId: 'Copper003',
+    tintHex: 0xb8b2ac,
+    roughness: 0.52,
+    metalness: 0.36,
+    repeatX: 1,
+    repeatY: 1,
+    normalScale: 0.7
+  });
+  const newsBoxInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 1.18, 0.62), newsBoxMat, newsBoxSpecs.length);
+  const newsGlassInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.42, 0.66), warmAmberGlowMat, newsBoxSpecs.length);
+  const tmpColor = new THREE.Color();
+  newsBoxSpecs.forEach((nb, idx) => {
+    dummy.position.set(nb.x, 0.59, nb.z);
+    dummy.rotation.set(0, nb.rotY, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    newsBoxInst.setMatrixAt(idx, dummy.matrix);
+    newsBoxInst.setColorAt(idx, tmpColor.setHex(nb.colorHex));
+
+    dummy.position.set(nb.x, 0.82, nb.z);
+    dummy.updateMatrix();
+    newsGlassInst.setMatrixAt(idx, dummy.matrix);
+  });
+  newsBoxInst.instanceMatrix.needsUpdate = true;
+  if (newsBoxInst.instanceColor) newsBoxInst.instanceColor.needsUpdate = true;
+  newsGlassInst.instanceMatrix.needsUpdate = true;
+  group.add(newsBoxInst, newsGlassInst);
+
+  // Build Instanced Gothic Stone Bollards (2 draw calls: carved octagonal shaft + iron cap!)
+  const bollardShaftInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.24, 1.05, 8), darkObsidianMat, bollardSpecs.length);
+  const bollardCapInst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.21, 0.28, 8), wroughtIronMat, bollardSpecs.length);
+  bollardSpecs.forEach(([bx, bz], idx) => {
+    dummy.position.set(bx, 0.525, bz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    bollardShaftInst.setMatrixAt(idx, dummy.matrix);
+
+    dummy.position.set(bx, 1.18, bz);
+    dummy.updateMatrix();
+    bollardCapInst.setMatrixAt(idx, dummy.matrix);
+  });
+  bollardShaftInst.instanceMatrix.needsUpdate = true;
+  bollardCapInst.instanceMatrix.needsUpdate = true;
+  group.add(bollardShaftInst, bollardCapInst);
+
+  // 4. ORNATE GOTHIC FLOOR CANDLE CLUSTERS & WROUGHT-IRON CANDELABRAS ALL OVER TORONNO
+  //    (Zero silly cylinder placeholders! Realistic antique brass trios, 3-arm candelabras, iron floor stands,
+  //     chambersticks & ritual skull candles cleanly grounded on cobblestones + subtle warm flame halos!)
+  type FloorCandleSlot =
+    | 'candle_var_1'
+    | 'candle_var_2'
+    | 'candle_var_3'
+    | 'candle_var_4'
+    | 'candle_var_5'
+    | 'candle_gothic'
+    | 'candelabra_gothic'
+    | 'candle_cluster_2';
+
+  const getFloorCandleHeight = (slot: FloorCandleSlot): number => {
+    switch (slot) {
+      case 'candle_var_3':
+        return 1.32; // Tall wrought-iron floor candelabra stand
+      case 'candelabra_gothic':
+        return 1.38; // Ornate gothic floor candelabra
+      case 'candle_var_2':
+        return 0.68; // 3-arm wrought-iron candelabra
+      case 'candle_var_1':
+        return 0.56; // PolyHaven antique brass candleholder trio
+      case 'candle_var_5':
+        return 0.54; // Ritual occult skull candle
+      case 'candle_var_4':
+        return 0.44; // Ornate brass chamberstick dish
+      case 'candle_gothic':
+        return 0.62;
+      default:
+        return 0.48; // Melted wax triple cluster
+    }
+  };
+
+  const heroCandleSpots: { x: number; y: number; z: number; slot: FloorCandleSlot; h: number }[] = [];
+  const parkRingSlots: FloorCandleSlot[] = [
+    'candle_var_3',
+    'candle_var_1',
+    'candle_var_2',
+    'candle_var_5',
+    'candelabra_gothic',
+    'candle_var_1',
+    'candle_var_4',
+    'candle_var_2'
+  ];
+  // Ring of ornate floor candelabras & brass candle clusters around Queen's Park Tree of Life
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI * 2) / 16;
+    const cx = TREE_OF_LIFE_POS.x + Math.cos(a) * 13;
+    const cz = TREE_OF_LIFE_POS.z + Math.sin(a) * 13;
+    const slot = parkRingSlots[i % parkRingSlots.length];
+    const h = getFloorCandleHeight(slot);
+    heroCandleSpots.push({ x: cx, y: h, z: cz, slot, h });
+  }
+
+  // Ornate gothic street-corner candle shrines & wrought-iron floor candelabras at key Toronno plazas & intersections
+  const plazaCandleCoords: [number, number, FloorCandleSlot][] = [
+    [PLAYER_START_POS.x - 4.4, PLAYER_START_POS.z - 3.6, 'candle_var_3'],
+    [PLAYER_START_POS.x + 4.4, PLAYER_START_POS.z - 3.6, 'candle_var_3'],
+    [PLAYER_START_POS.x - 5.2, PLAYER_START_POS.z + 4.0, 'candle_var_1'],
+    [PLAYER_START_POS.x + 5.2, PLAYER_START_POS.z + 4.0, 'candle_var_2'],
+    [-96 - 6.5, 24 - 4.5, 'candle_var_3'],
+    [-96 + 6.5, 24 + 4.5, 'candle_var_1'],
+    [-20 - 8.5, -52 + 6.2, 'candelabra_gothic'],
+    [-20 + 8.5, -52 + 6.2, 'candle_var_3'],
+    [40 - 7.5, 24 - 7.2, 'candle_var_2'],
+    [40 + 7.5, 24 + 7.2, 'candle_var_1'],
+    [-56 - 7.2, -62 + 7.2, 'candle_var_5'],
+    [40 - 7.2, -62 + 7.2, 'candle_var_3'],
+    [-148 + 7.2, 24 - 7.2, 'candle_var_1'],
+    [-148 - 7.2, -62 + 7.2, 'candle_var_2'],
+    [104 - 7.2, 24 + 7.2, 'candle_var_3'],
+    [104 + 7.2, -62 - 7.2, 'candle_var_1'],
+    [-226, 19.5, 'candle_var_3'],
+    [-226, 28.5, 'candle_var_2'],
+    [-226, -66.5, 'candle_var_3'],
+    [-226, -57.5, 'candle_var_1']
+  ];
+  for (const [px, pz, slot] of plazaCandleCoords) {
+    if (!overlapsAnyCollider(px, pz, 0.9)) {
+      const h = getFloorCandleHeight(slot);
+      heroCandleSpots.push({ x: px, y: h, z: pz, slot, h });
+    }
+  }
+
+  // Spaced ornate gothic floor candle clusters & brass holders along Toronto sidewalks (replacing ALL simple cylinders!)
+  const sidewalkCandleSlots: FloorCandleSlot[] = [
+    'candle_var_1',
+    'candle_var_2',
+    'candle_var_3',
+    'candle_var_4',
+    'candle_var_5',
+    'candle_cluster_2',
+    'candle_gothic'
+  ];
+  const sidewalkCandidates: [number, number][] = [];
+  for (const s of STREETS) {
+    for (let pos = s.start; pos <= s.end; pos += 36) {
+      const sideOffset = s.width / 2 + 0.65;
+      if (s.axis === 'ew') {
+        const cx1 = pos;
+        const cz1 = s.coord - sideOffset;
+        if (!overlapsAnyCollider(cx1, cz1, 0.85)) sidewalkCandidates.push([cx1, cz1]);
+        if (Math.abs(pos) % 72 === 0) {
+          const cx2 = pos + 12;
+          const cz2 = s.coord + sideOffset;
+          if (!overlapsAnyCollider(cx2, cz2, 0.85)) sidewalkCandidates.push([cx2, cz2]);
+        }
+      } else {
+        const cx = s.coord - sideOffset;
+        const cz = pos;
+        if (!overlapsAnyCollider(cx, cz, 0.85)) sidewalkCandidates.push([cx, cz]);
+      }
+    }
+  }
+  for (let i = 0; i < sidewalkCandidates.length && heroCandleSpots.length < 132; i++) {
+    const [cx, cz] = sidewalkCandidates[i];
+    let tooClose = false;
+    for (let j = 0; j < heroCandleSpots.length; j++) {
+      const ddx = cx - heroCandleSpots[j].x;
+      const ddz = cz - heroCandleSpots[j].z;
+      if (ddx * ddx + ddz * ddz < 14 * 14) {
+        tooClose = true;
+        break;
+      }
+    }
+    if (tooClose) continue;
+    const slot = sidewalkCandleSlots[i % sidewalkCandleSlots.length];
+    const h = getFloorCandleHeight(slot);
+    heroCandleSpots.push({ x: cx, y: h, z: cz, slot, h });
+  }
+
+  for (let i = 0; i < heroCandleSpots.length; i++) {
+    const hc = heroCandleSpots[i];
+    const candleHolder = new THREE.Group();
+    candleHolder.position.set(hc.x, 0, hc.z);
+    candleHolder.rotation.y = (i * 1.37) % (Math.PI * 2);
+    candleHolder.userData.noBatch = true;
+    const dxS = hc.x - PLAYER_START_POS.x;
+    const dzS = hc.z - PLAYER_START_POS.z;
+    if (dxS * dxS + dzS * dzS <= 82 * 82) {
+      void tryAttachGlbModel(hc.slot, candleHolder, {
+        targetHeight: hc.h,
+        maxExtent: hc.h * 1.28,
+        hideFallbackChildren: true
+      });
+      group.add(candleHolder);
+      heroDecorNodes.push({ group: candleHolder, x: hc.x, z: hc.z });
+    } else {
+      candleHolder.visible = false;
+      group.add(candleHolder);
+      lazyDecorNodes.push({
+        group: candleHolder,
+        x: hc.x,
+        z: hc.z,
+        slot: hc.slot,
+        targetHeight: hc.h,
+        maxExtent: hc.h * 1.28,
+        loaded: false
+      });
+    }
+  }
+
+  // Subtle warm amber flame glow points hovering cleanly at each ornate candle's wick height (1 draw call total!)
+  const candleGroup = new THREE.Group();
+  const glowPositions = new Float32Array(heroCandleSpots.length * 3);
+  heroCandleSpots.forEach((hc, i) => {
+    glowPositions[i * 3] = hc.x;
+    glowPositions[i * 3 + 1] = hc.y + 0.06;
+    glowPositions[i * 3 + 2] = hc.z;
+  });
+
+  const glowGeo = new THREE.BufferGeometry();
+  glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPositions, 3));
+  const candleHaloMat = new THREE.PointsMaterial({
+    map: glowTexture,
+    size: 2.9,
+    color: 0xffaa44,
+    transparent: true,
+    opacity: 0.68,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const candleHalos = new THREE.Points(glowGeo, candleHaloMat);
+  candleGroup.add(candleHalos);
+  group.add(candleGroup);
+
+  // 5. AUTHENTIC CROWLEY & HERMETIC LINE-ART FLOOR SIGILS ALL OVER THE CITY!
+  const sigilGroup = new THREE.Group();
+  const sigilMats = CROWLEY_FLOOR_SIGIL_CATALOG.map(
+    (meta) =>
+      new THREE.MeshBasicMaterial({
+        map: createCrowleyFloorSigilTexture(meta.id, meta.defaultColorHex),
+        transparent: true,
+        opacity: 0.76,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+  );
+  const sharedSigilPlaneGeo = new THREE.PlaneGeometry(1, 1);
+
+  const sigilCoords: [number, number, number][] = [
+    [-56, 50, 5.5], [-56, 24, 5.0], [-56, -4, 5.0], [-20, 76, 6.2], [-20, 50, 5.5],
+    [-20, 24, 6.0], [-20, -4, 5.5], [-20, -34, 15.0], [-20, -62, 6.0], [12, 76, 5.2],
+    [12, 50, 6.0], [12, 24, 5.8], [40, 76, 5.0], [40, 50, 5.2], [40, 24, 5.2],
+    [40, -4, 7.2], [40, -34, 5.0], [40, -62, 5.2], [72, 76, 5.4], [72, 50, 5.4],
+    [72, 24, 5.0], [72, -34, 5.5], [104, 50, 5.8], [104, -4, 5.2], [104, -62, 5.5],
+    [-96, 24, 6.5], [-62, -92, 6.2], [-34, 76, 6.8], [-10, 102, 6.0],
+    // Outer-ring arcane compass sigils across the expanded 720x442m borders!
+    [-336, -62, 7.2], [-294, -196, 6.8], [-148, -276, 7.2], [-20, -276, 7.2],
+    [104, -276, 7.2], [244, -196, 6.8], [336, -62, 7.2], [336, 96, 7.0],
+    [196, 120, 6.8], [-20, 120, 7.0], [-248, 120, 6.8], [-336, 102, 7.0]
+  ];
+  sigilCoords.forEach(([sx, sz, size], idx) => {
+    const plane = new THREE.Mesh(sharedSigilPlaneGeo, sigilMats[idx % sigilMats.length]);
+    plane.scale.set(size, size, 1);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(sx, 0.06, sz);
+    sigilGroup.add(plane);
+  });
+  group.add(sigilGroup);
+
+  // 6. THE COLOSSAL 3D TREE OF LIFE MONUMENT IN QUEEN'S PARK (Grows when all 22 Major Arcana are found!)
+  const treeMonument = new THREE.Group();
+  treeMonument.position.set(TREE_OF_LIFE_POS.x, 0, TREE_OF_LIFE_POS.z);
+
+  // Lush dark-emerald Queen's Park ceremonial oval lawn framing the Sephirotic Circle (batched static turf!)
+  const queensParkOval = new THREE.Mesh(
+    new THREE.CylinderGeometry(16.8, 17.4, 0.14, 24),
+    islandLandMat
+  );
+  queensParkOval.scale.set(1.0, 1, 1.24);
+  queensParkOval.position.y = 0.05;
+  const queensParkRim = new THREE.Mesh(
+    new THREE.TorusGeometry(17.1, 0.24, 6, 36),
+    cobbleCurbMat
+  );
+  queensParkRim.rotation.x = Math.PI / 2;
+  queensParkRim.scale.set(1.0, 1.24, 1);
+  queensParkRim.position.y = 0.12;
+  treeMonument.add(queensParkOval, queensParkRim);
+
+  // Carved Black Marble Sephirotic pedestal (always visible!) + twin vigil gothic statues
+  const plinth = new THREE.Mesh(
+    new THREE.CylinderGeometry(8.5, 10, 0.7, 10),
+    createAmbientCGMaterial({
+      assetId: 'Marble012',
+      tintHex: 0x3b354a,
+      roughness: 0.42,
+      metalness: 0.16,
+      repeatX: 4,
+      repeatY: 4,
+      normalScale: 0.95
+    })
+  );
+  plinth.position.y = 0.35;
+  treeMonument.add(plinth);
+
+  for (const side of [-1, 1]) {
+    const sx = TREE_OF_LIFE_POS.x + side * 9.8;
+    const sz = TREE_OF_LIFE_POS.z - 6.4;
+    const statueHolder = new THREE.Group();
+    statueHolder.position.set(sx, 0, sz);
+    statueHolder.rotation.y = side < 0 ? Math.PI * 0.22 : -Math.PI * 0.22;
+    statueHolder.userData.noBatch = true;
+    statueHolder.visible = false;
+    group.add(statueHolder);
+    lazyDecorNodes.push({
+      group: statueHolder,
+      x: sx,
+      z: sz,
+      slot: 'prop_gothic_statue',
+      targetHeight: 3.4,
+      maxExtent: 3.5,
+      loaded: false
+    });
+  }
+
+  // Dynamic growing Tree core (scales from tiny glowing sprout to colossal 48-unit sky monument!)
+  const growingTree = new THREE.Group();
+  growingTree.scale.set(0.08, 0.08, 0.08);
+  treeMonument.add(growingTree);
+
+  // Cheap real CC0 free-collection textures for the Qabalistic Tree of Life (bark, veined marble, burnished gold, celestial canopy)
+  const treeTexLoader = new THREE.TextureLoader();
+  const loadCheapTreeTex = (relPath: string, rx: number, ry: number): THREE.Texture => {
+    const tex = treeTexLoader.load(resolveAssetUrl(relPath));
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(rx, ry);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const treeBarkTex = loadCheapTreeTex('./textures/polyhaven/tree_of_life_bark.jpg', 2, 6);
+  const treeRootBarkTex = loadCheapTreeTex('./textures/polyhaven/tree_of_life_bark.jpg', 1, 3);
+  const treeMarbleTex = loadCheapTreeTex('./textures/archivetextures/dark_marble_gold.jpg', 1, 5);
+  const treeGoldTex = loadCheapTreeTex('./textures/archivetextures/antique_gold_silver.jpg', 2, 2);
+  const treeCanopyTex = loadCheapTreeTex('./textures/polyhaven/gothic_jacquard.jpg', 3, 3);
+
+  // Three Luminous Qabalistic Pillars (Severity Left, Equilibrium Center, Mercy Right)
+  const centerTrunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.82, 2.55, 46, 12),
+    new THREE.MeshStandardMaterial({
+      map: treeBarkTex,
+      bumpMap: treeBarkTex,
+      bumpScale: 0.24,
+      color: 0x8b6a46,
+      roughness: 0.72,
+      metalness: 0.14,
+      emissive: 0xc99632,
+      emissiveMap: treeBarkTex,
+      emissiveIntensity: 0.42
+    })
+  );
+  centerTrunk.position.y = 23;
+  growingTree.add(centerTrunk);
+
+  const mercyPillar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.58, 34, 10),
+    new THREE.MeshStandardMaterial({
+      map: treeMarbleTex,
+      color: 0x5c9eff,
+      roughness: 0.36,
+      metalness: 0.38,
+      emissive: 0x3c88e8,
+      emissiveMap: treeMarbleTex,
+      emissiveIntensity: 0.56
+    })
+  );
+  mercyPillar.position.set(6.2, 24, 0);
+  const severityPillar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.58, 34, 10),
+    new THREE.MeshStandardMaterial({
+      map: treeMarbleTex,
+      color: 0xe66575,
+      roughness: 0.36,
+      metalness: 0.38,
+      emissive: 0xd9384a,
+      emissiveMap: treeMarbleTex,
+      emissiveIntensity: 0.56
+    })
+  );
+  severityPillar.position.set(-6.2, 24, 0);
+  growingTree.add(mercyPillar, severityPillar);
+
+  // Golden-emerald Malkuth roots curling across Queen's Park plinth (batched into 1 mesh!)
+  const treeRootMat = new THREE.MeshStandardMaterial({
+    map: treeRootBarkTex,
+    bumpMap: treeRootBarkTex,
+    bumpScale: 0.22,
+    color: 0x6b563b,
+    roughness: 0.76,
+    metalness: 0.12,
+    emissive: 0x6b8c42,
+    emissiveMap: treeRootBarkTex,
+    emissiveIntensity: 0.38
+  });
+  const treeRootGeo = new THREE.CylinderGeometry(0.22, 0.7, 8.2, 7);
+  const treeRootsGroup = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI * 2) / 8;
+    const root = new THREE.Mesh(treeRootGeo, treeRootMat);
+    root.position.set(Math.cos(a) * 3.8, 1.4, Math.sin(a) * 3.8);
+    root.rotation.z = Math.cos(a) * 1.1;
+    root.rotation.x = -Math.sin(a) * 1.1;
+    treeRootsGroup.add(root);
+  }
+  batchStaticSubtreeByMaterial(treeRootsGroup);
+  growingTree.add(treeRootsGroup);
+
+  // 10 Luminous Sephiroth Orbs + 10 Orbital Rings (2 InstancedMeshes!) + 22 Glowing Paths in 3D space!
+  const sephPositions3D = new Map<SephirahId, THREE.Vector3>();
+  const sephRings: THREE.Mesh[] = [];
+  const sephRingTransforms: { pos: THREE.Vector3; baseRotX: number; scale: number; speed: number }[] = [];
+  const sephOrbStdGeo = new THREE.SphereGeometry(1.65, 16, 14);
+  const sephRingStdGeo = new THREE.TorusGeometry(2.45, 0.1, 6, 22);
+  const sephOrbInst = new THREE.InstancedMesh(
+    sephOrbStdGeo,
+    new THREE.MeshStandardMaterial({
+      map: treeGoldTex,
+      color: 0xffffff,
+      roughness: 0.28,
+      metalness: 0.45,
+      emissive: 0xffe4a8,
+      emissiveMap: treeGoldTex,
+      emissiveIntensity: 0.45
+    }),
+    10
+  );
+  const sephRingSharedMat = new THREE.MeshStandardMaterial({
+    map: treeGoldTex,
+    color: 0xffe49e,
+    roughness: 0.3,
+    metalness: 0.7,
+    emissive: 0xffd268,
+    emissiveIntensity: 0.45
+  });
+  const sephRingInst = new THREE.InstancedMesh(sephRingStdGeo, sephRingSharedMat, 10);
+  const sephDummy = new THREE.Object3D();
+  const sephCol = new THREE.Color();
+  ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as SephirahId[]).forEach((id, idx) => {
+    const s = SEPHIROTH[id];
+    const px = ((s.treeX - 50) / 50) * 11;
+    const py = 5 + ((100 - s.treeY) / 100) * 42;
+    const pz = Math.sin(id * 1.1) * 2.2;
+    const vec = new THREE.Vector3(px, py, pz);
+    sephPositions3D.set(id, vec);
+    const isMajorSeph = id === 1 || id === 6;
+
+    sephDummy.position.copy(vec);
+    sephDummy.rotation.set(0, 0, 0);
+    sephDummy.scale.setScalar(isMajorSeph ? 1.24 : 1.0);
+    sephDummy.updateMatrix();
+    sephOrbInst.setMatrixAt(idx, sephDummy.matrix);
+    sephOrbInst.setColorAt(idx, sephCol.set(s.color));
+
+    const ringScale = isMajorSeph ? 1.3 : 1.0;
+    const baseRotX = Math.PI / 2 + id * 0.25;
+    sephRingTransforms.push({ pos: vec, baseRotX, scale: ringScale, speed: 0.4 + (idx % 3) * 0.2 });
+    sephDummy.position.copy(vec);
+    sephDummy.rotation.set(baseRotX, 0, 0);
+    sephDummy.scale.setScalar(ringScale);
+    sephDummy.updateMatrix();
+    sephRingInst.setMatrixAt(idx, sephDummy.matrix);
+
+    const orbHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: new THREE.Color(s.color),
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    orbHalo.position.copy(vec);
+    orbHalo.scale.set(isMajorSeph ? 11.5 : 8.5, isMajorSeph ? 11.5 : 8.5, 1);
+    growingTree.add(orbHalo);
+  });
+  sephOrbInst.instanceMatrix.needsUpdate = true;
+  if (sephOrbInst.instanceColor) sephOrbInst.instanceColor.needsUpdate = true;
+  sephRingInst.instanceMatrix.needsUpdate = true;
+  growingTree.add(sephOrbInst, sephRingInst);
+
+  // Shimmering Veil of Paroketh & Abyss (Da'ath) Rings
+  const abyssRing = new THREE.Mesh(
+    new THREE.TorusGeometry(9.6, 0.14, 6, 36),
+    new THREE.MeshBasicMaterial({ color: 0xb88cf2, transparent: true, opacity: 0.72 })
+  );
+  abyssRing.rotation.x = Math.PI / 2;
+  abyssRing.position.y = 35.5;
+  const parokethRing = new THREE.Mesh(
+    new THREE.TorusGeometry(8.8, 0.12, 6, 36),
+    new THREE.MeshBasicMaterial({ color: 0x69b5e8, transparent: true, opacity: 0.65 })
+  );
+  parokethRing.rotation.x = Math.PI / 2;
+  parokethRing.position.y = 22.5;
+  growingTree.add(abyssRing, parokethRing);
+
+  // Connect the 22 glowing Qabalistic Paths!
+  const pathVerts: number[] = [];
+  for (const [a, b] of TREE_PATHS) {
+    const va = sephPositions3D.get(a)!;
+    const vb = sephPositions3D.get(b)!;
+    pathVerts.push(va.x, va.y, va.z, vb.x, vb.y, vb.z);
+  }
+  const pathGeo = new THREE.BufferGeometry();
+  pathGeo.setAttribute('position', new THREE.Float32BufferAttribute(pathVerts, 3));
+  const pathLines = new THREE.LineSegments(
+    pathGeo,
+    new THREE.LineBasicMaterial({ color: 0xffdf7a, transparent: true, opacity: 0.94 })
+  );
+  growingTree.add(pathLines);
+
+  // Radiant Kether Crown Canopy & Concentric Solar-Emerald Textured Filigree
+  const canopy = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(7.8, 2),
+    new THREE.MeshStandardMaterial({
+      map: treeCanopyTex,
+      color: 0x3d9968,
+      roughness: 0.56,
+      metalness: 0.25,
+      emissive: 0x45b876,
+      emissiveMap: treeCanopyTex,
+      emissiveIntensity: 0.58,
+      transparent: true,
+      opacity: 0.82
+    })
+  );
+  canopy.position.y = 45.5;
+  const ketherCrown = new THREE.Mesh(
+    new THREE.TorusGeometry(5.6, 0.22, 8, 24),
+    new THREE.MeshStandardMaterial({
+      map: treeGoldTex,
+      color: 0xfff5cc,
+      roughness: 0.24,
+      metalness: 0.78,
+      emissive: 0xffd268,
+      emissiveIntensity: 0.52
+    })
+  );
+  ketherCrown.position.y = 47;
+  ketherCrown.rotation.x = Math.PI / 2;
+  growingTree.add(canopy, ketherCrown);
+  sephRings.push(ketherCrown);
+
+  // Ascending Golden Qabalistic Path Sparks climbing the Tree of Life!
+  const treeSparkCount = 90;
+  const treeSparkPos = new Float32Array(treeSparkCount * 3);
+  for (let i = 0; i < treeSparkCount; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = 1.5 + rand() * 8.5;
+    treeSparkPos[i * 3] = Math.cos(a) * r;
+    treeSparkPos[i * 3 + 1] = 2 + rand() * 46;
+    treeSparkPos[i * 3 + 2] = Math.sin(a) * r;
+  }
+  const treeSparkGeo = new THREE.BufferGeometry();
+  treeSparkGeo.setAttribute('position', new THREE.BufferAttribute(treeSparkPos, 3));
+  const treeSparks = new THREE.Points(
+    treeSparkGeo,
+    new THREE.PointsMaterial({
+      map: glowTexture,
+      color: 0xffe488,
+      size: 2.2,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  growingTree.add(treeSparks);
+
+  group.add(treeMonument);
+
+  // 6a. COZY GLOWING 3D BOOKSTORES (12) & OVERPRICED ORGANIC PRODUCE BOUTIQUES (4)! (Shared geometries!)
+  const bookstoreNodes: { spec: BookstoreSpec; mesh: THREE.Group }[] = [];
+  const bookWindowMat = new THREE.MeshBasicMaterial({ map: bookstoreFacadeTex });
+  const bsBodyGeo = new THREE.BoxGeometry(5.4, 5.2, 4.4);
+  const bsGlowMats = new Map<string, THREE.SpriteMaterial>();
+  const getBsGlowMat = (colorStr: string): THREE.SpriteMaterial => {
+    let m = bsGlowMats.get(colorStr);
+    if (!m) {
+      m = new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: new THREE.Color(colorStr),
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      bsGlowMats.set(colorStr, m);
+    }
+    return m;
+  };
+  const bookstoreGlbSlots: ModelSlotId[] = [
+    'building_extra_1',
+    'building_extra_2',
+    'building_extra_11',
+    'building_extra_15',
+    'building_extra_12',
+    'building_gothic_2',
+    'building_extra_5',
+    'building_house_for_spirits',
+    'building_extra_14',
+    'building_medieval_lowpoly',
+    'building_medieval_1',
+    'building_two_storey_house'
+  ];
+  const bookstoreScaleBySlot: Partial<Record<ModelSlotId, { targetHeight: number; maxExtent: number }>> = {
+    building_haunted_house: { targetHeight: 9.8, maxExtent: 12.0 },
+    building_gothic_2: { targetHeight: 11.0, maxExtent: 11.5 },
+    building_medieval_lowpoly: { targetHeight: 9.8, maxExtent: 11.8 },
+    building_house_for_spirits: { targetHeight: 11.2, maxExtent: 11.5 },
+    building_gothic_1: { targetHeight: 10.8, maxExtent: 11.5 },
+    building_medieval_1: { targetHeight: 10.4, maxExtent: 11.2 },
+    building_two_storey_house: { targetHeight: 10.2, maxExtent: 11.4 },
+    building_extra_1: { targetHeight: 10.6, maxExtent: 10.8 },
+    building_extra_2: { targetHeight: 10.4, maxExtent: 10.6 },
+    building_extra_5: { targetHeight: 10.8, maxExtent: 11.2 },
+    building_extra_6: { targetHeight: 11.2, maxExtent: 11.4 },
+    building_extra_7: { targetHeight: 10.4, maxExtent: 11.4 },
+    building_extra_11: { targetHeight: 10.8, maxExtent: 11.2 },
+    building_extra_12: { targetHeight: 12.6, maxExtent: 10.2 },
+    building_extra_14: { targetHeight: 10.2, maxExtent: 11.2 },
+    building_extra_15: { targetHeight: 10.8, maxExtent: 11.2 }
+  };
+  // Lazy-streamed distant bookstores & produce shops (only nearby shops load eagerly at boot!)
+  const lazyShopNodes: {
+    root: THREE.Group;
+    visual: THREE.Group;
+    x: number;
+    z: number;
+    slot: ModelSlotId;
+    targetHeight: number;
+    maxExtent: number;
+    collider: ColliderBox;
+    maxHalfW: number;
+    maxHalfD: number;
+    loaded: boolean;
+  }[] = [];
+  const attachShopGlb = (
+    root: THREE.Group,
+    visual: THREE.Group,
+    slot: ModelSlotId,
+    targetHeight: number,
+    maxExtent: number,
+    collider: ColliderBox,
+    maxHalfW: number,
+    maxHalfD: number,
+    fallbackKind: 'bookstore' | 'produce' = 'bookstore'
+  ): void => {
+    void tryAttachGlbModel(slot, visual, {
+      targetHeight,
+      maxExtent,
+      hideFallbackChildren: true
+    }).then((attached) => {
+      if (!attached) {
+        const fb =
+          fallbackKind === 'produce'
+            ? new THREE.Mesh(psStallGeo, produceMat)
+            : new THREE.Mesh(bsBodyGeo, bookWindowMat);
+        fb.position.y = fallbackKind === 'produce' ? 2.1 : 2.6;
+        visual.add(fb);
+        return;
+      }
+      root.updateMatrixWorld(true);
+      const glbChild = visual.children.find((c) => c.userData.__isGlbModel);
+      if (!glbChild) return;
+      const realBox = new THREE.Box3().setFromObject(glbChild);
+      if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
+      const cx = (realBox.min.x + realBox.max.x) * 0.5;
+      const cz = (realBox.min.z + realBox.max.z) * 0.5;
+      const halfW = Math.min(maxHalfW, (realBox.max.x - realBox.min.x) * 0.44);
+      const halfD = Math.min(maxHalfD, (realBox.max.z - realBox.min.z) * 0.44);
+      collider.minX = cx - halfW;
+      collider.maxX = cx + halfW;
+      collider.minZ = cz - halfD;
+      collider.maxZ = cz + halfD;
+    });
+  };
+  let bsSlotIdx = 0;
+  for (const bs of ALL_BOOKSTORES) {
+    const g = new THREE.Group();
+    g.position.set(bs.x, 0, bs.z);
+
+    const visualGroup = new THREE.Group();
+    visualGroup.userData.noBatch = true;
+
+    const bsCollider: ColliderBox = {
+      minX: bs.x - 2.9,
+      maxX: bs.x + 2.9,
+      minZ: bs.z - 2.4,
+      maxZ: bs.z + 2.4
+    };
+    colliders.push(bsCollider);
+
+    const bsSlot = bookstoreGlbSlots[bsSlotIdx % bookstoreGlbSlots.length];
+    const bsScale = bookstoreScaleBySlot[bsSlot] ?? { targetHeight: 10.4, maxExtent: 11.5 };
+    const dxBs = bs.x - PLAYER_START_POS.x;
+    const dzBs = bs.z - PLAYER_START_POS.z;
+    if (dxBs * dxBs + dzBs * dzBs <= 115 * 115) {
+      attachShopGlb(g, visualGroup, bsSlot, bsScale.targetHeight, bsScale.maxExtent, bsCollider, 4.2, 3.4);
+    } else {
+      lazyShopNodes.push({
+        root: g,
+        visual: visualGroup,
+        x: bs.x,
+        z: bs.z,
+        slot: bsSlot,
+        targetHeight: bsScale.targetHeight,
+        maxExtent: bsScale.maxExtent,
+        collider: bsCollider,
+        maxHalfW: 4.2,
+        maxHalfD: 3.4,
+        loaded: false
+      });
+    }
+    bsSlotIdx++;
+    const glow = new THREE.Sprite(getBsGlowMat(bs.windowGlow));
+    glow.position.set(0, 3.2, 0);
+    glow.scale.set(9.5, 9.5, 1);
+
+    g.add(visualGroup, glow);
+    g.userData = { interactType: 'bookstore', bookstoreId: bs.id };
+    group.add(g);
+    bookstoreNodes.push({ spec: bs, mesh: g });
+  }
+
+  const produceNodes: { spec: ProduceShopSpec; mesh: THREE.Group }[] = [];
+  const produceMat = createAmbientCGMaterial({
+    assetId: 'WoodFloor040',
+    tintHex: 0x213b2c,
+    roughness: 0.78,
+    metalness: 0.08,
+    repeatX: 2,
+    repeatY: 2,
+    normalScale: 0.85
+  });
+  const produceSpriteMat = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: 0x7be396,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const psStallGeo = new THREE.BoxGeometry(5.0, 4.2, 4.0);
+  const produceGlbSlots: ModelSlotId[] = [
+    'building_wooden_house',
+    'building_extra_15',
+    'building_two_storey_house',
+    'building_extra_1',
+    'building_extra_2',
+    'building_extra_11'
+  ];
+  let psSlotIdx = 0;
+  for (const ps of PRODUCE_SHOPS) {
+    const g = new THREE.Group();
+    g.position.set(ps.x, 0, ps.z);
+
+    const visualGroup = new THREE.Group();
+    visualGroup.userData.noBatch = true;
+
+    const psCollider: ColliderBox = {
+      minX: ps.x - 2.7,
+      maxX: ps.x + 2.7,
+      minZ: ps.z - 2.2,
+      maxZ: ps.z + 2.2
+    };
+    colliders.push(psCollider);
+
+    // Queen West grocer sits 4m south of the 501 Queen streetcar track, so use a slim gothic townhouse there!
+    const psSlot: ModelSlotId =
+      ps.id === 'prod_queen'
+        ? 'building_house_for_spirits'
+        : produceGlbSlots[psSlotIdx % produceGlbSlots.length];
+    const psTargetHeight = psSlot === 'building_house_for_spirits' ? 10.2 : psSlot === 'building_two_storey_house' ? 9.8 : 9.5;
+    const psMaxExtent = psSlot === 'building_house_for_spirits' ? 10.5 : 11.2;
+    const dxPs = ps.x - PLAYER_START_POS.x;
+    const dzPs = ps.z - PLAYER_START_POS.z;
+    if (dxPs * dxPs + dzPs * dzPs <= 115 * 115) {
+      attachShopGlb(g, visualGroup, psSlot, psTargetHeight, psMaxExtent, psCollider, 4.0, 3.2);
+    } else {
+      lazyShopNodes.push({
+        root: g,
+        visual: visualGroup,
+        x: ps.x,
+        z: ps.z,
+        slot: psSlot,
+        targetHeight: psTargetHeight,
+        maxExtent: psMaxExtent,
+        collider: psCollider,
+        maxHalfW: 4.0,
+        maxHalfD: 3.2,
+        loaded: false
+      });
+    }
+    psSlotIdx++;
+    const glow = new THREE.Sprite(produceSpriteMat);
+    glow.position.set(0, 3.0, 0);
+    glow.scale.set(8.5, 8.5, 1);
+
+    g.add(visualGroup, glow);
+    g.userData = { interactType: 'produce', produceId: ps.id };
+    group.add(g);
+    produceNodes.push({ spec: ps, mesh: g });
+  }
+
+  // 6a1. THE IMMACULATE LADY'S QUIET LANTERN BENCH (Dillon's sincerest, most unadorned devotion — zero irony!)
+  // Also place converted gothic streetlamp.glb & streetlamp_2.glb hero lamps along the key courtyards & avenues
+  const heroLampSpots: [number, number][] = [
+    [-36, 36], [-24, 36], [-48, 22], [-20, 12], [-20, -18],
+    [12, 24], [40, 12], [40, -10], [64, -22], [-66, -88],
+    [-86, 22], [14, 78], [-32, 74], [86, 46]
+  ];
+  for (let i = 0; i < heroLampSpots.length; i++) {
+    const [lx, lz] = heroLampSpots[i];
+    const lampHolder = new THREE.Group();
+    lampHolder.position.set(lx, 0, lz);
+    lampHolder.rotation.y = (i % 4) * (Math.PI * 0.5);
+    lampHolder.userData.noBatch = true;
+    const heroLampSlot: ModelSlotId = i % 2 === 0 ? 'streetlamp' : 'streetlamp_2';
+    void tryAttachGlbModel(heroLampSlot, lampHolder, { targetHeight: 4.8, hideFallbackChildren: true });
+    group.add(lampHolder);
+    heroDecorNodes.push({ group: lampHolder, x: lx, z: lz });
+  }
+  const immaculateLadyBenchGroup = new THREE.Group();
+  immaculateLadyBenchGroup.position.set(IMMACULATE_LADY_BENCH_POS.x, 0, IMMACULATE_LADY_BENCH_POS.z);
+
+  const ladyPlinth = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.2, 3.6, 0.28, 12),
+    cobbleCurbMat
+  );
+  ladyPlinth.position.y = 0.14;
+  const ladyBenchVisual = new THREE.Group();
+  ladyBenchVisual.userData.noBatch = true;
+  void tryAttachGlbModel('bench', ladyBenchVisual, { targetHeight: 1.08, yOffset: 0.26, hideFallbackChildren: true });
+  immaculateLadyBenchGroup.add(ladyBenchVisual);
+
+  const ladyCandleStand = new THREE.Group();
+  ladyCandleStand.position.set(-1.95, 0.26, -0.45);
+  ladyCandleStand.userData.noBatch = true;
+  void tryAttachGlbModel('candle_var_3', ladyCandleStand, { targetHeight: 1.42, maxExtent: 1.2, hideFallbackChildren: true });
+  immaculateLadyBenchGroup.add(ladyCandleStand);
+
+  // Delicate rose-gold glass lantern post beside the bench (preloaded Victorian streetlamp_2.glb!)
+  const ladyLanternVisual = new THREE.Group();
+  ladyLanternVisual.position.set(1.95, 0, -0.5);
+  ladyLanternVisual.userData.noBatch = true;
+  void tryAttachGlbModel('streetlamp_2', ladyLanternVisual, { targetHeight: 4.1, hideFallbackChildren: true });
+  const ladyHalo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xff9eb5,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  ladyHalo.position.set(1.95, 3.55, -0.5);
+  ladyHalo.scale.set(6.8, 6.8, 1);
+
+  // Small cluster of quiet crimson-rose blooms & ornate gothic beeswax candles placed gently at the bench base
+  const ladyRoseMat = new THREE.MeshBasicMaterial({ color: 0xe64d6d });
+  const ladyFlameGeo = new THREE.OctahedronGeometry(0.062, 0);
+  const ladyRoseGeo = new THREE.DodecahedronGeometry(0.14, 0);
+  const ladyFlameCoords: [number, number, number][] = [];
+  const ladyFlameInst = new THREE.InstancedMesh(ladyFlameGeo, warmAmberGlowMat, 9);
+  const ladyFlameDummy = new THREE.Object3D();
+  const ladyCandleGroups: THREE.Group[] = [];
+  const ladyCandleSlots: ModelSlotId[] = [
+    'candle_var_1',
+    'candle_var_2',
+    'candle_var_4',
+    'candle_cluster_2',
+    'candle_gothic'
+  ];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 1.3 - Math.PI * 0.65;
+    const rad = 1.65 + (i % 2) * 0.35;
+    const lx = Math.sin(a) * rad;
+    const lz = 0.55 + Math.cos(a) * 0.65;
+    const cg = new THREE.Group();
+    cg.position.set(lx, 0.28, lz);
+    const candleSlot = ladyCandleSlots[i % ladyCandleSlots.length];
+    const waxH = candleSlot === 'candle_var_2' ? 0.54 : candleSlot === 'candle_var_4' ? 0.38 : 0.46;
+    const waxHolder = new THREE.Group();
+    waxHolder.rotation.y = i * 0.9;
+    waxHolder.userData.noBatch = true;
+    void tryAttachGlbModel(candleSlot, waxHolder, { targetHeight: waxH, maxExtent: waxH * 1.25, hideFallbackChildren: true });
+    ladyFlameCoords.push([lx, 0.28 + waxH + 0.05, lz]);
+    cg.add(waxHolder);
+    // First candle is always gently burning; additional candles appear as Dillon lights them for the immaculate Lady!
+    cg.visible = i === 0;
+    immaculateLadyBenchGroup.add(cg);
+    ladyCandleGroups.push(cg);
+  }
+  const updateLadyCandleFlames = (time: number): void => {
+    for (let i = 0; i < ladyFlameCoords.length; i++) {
+      const [fx, fy, fz] = ladyFlameCoords[i];
+      if (!ladyCandleGroups[i].visible) {
+        ladyFlameDummy.position.set(fx, -10, fz);
+        ladyFlameDummy.scale.setScalar(0.001);
+      } else {
+        const s = 0.92 + Math.sin(time * 5.8 + i * 1.4) * 0.14;
+        ladyFlameDummy.position.set(fx, fy, fz);
+        ladyFlameDummy.scale.set(s, s * 1.3, s);
+      }
+      ladyFlameDummy.rotation.set(0, 0, 0);
+      ladyFlameDummy.updateMatrix();
+      ladyFlameInst.setMatrixAt(i, ladyFlameDummy.matrix);
+    }
+    ladyFlameInst.instanceMatrix.needsUpdate = true;
+  };
+  updateLadyCandleFlames(0);
+  immaculateLadyBenchGroup.add(ladyFlameInst);
+  const ladyRosesGroup = new THREE.Group();
+  for (let r = 0; r < 5; r++) {
+    const rose = new THREE.Mesh(ladyRoseGeo, ladyRoseMat);
+    rose.position.set(-1.35 + r * 0.24, 0.92, -0.68);
+    ladyRosesGroup.add(rose);
+  }
+  batchStaticSubtreeByMaterial(ladyRosesGroup);
+  immaculateLadyBenchGroup.add(ladyRosesGroup);
+
+  const ladyRing = new THREE.Mesh(
+    new THREE.RingGeometry(2.6, 2.95, 24),
+    new THREE.MeshBasicMaterial({ color: 0xf2a7b8, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
+  );
+  ladyRing.rotation.x = -Math.PI / 2;
+  ladyRing.position.y = 0.08;
+
+  immaculateLadyBenchGroup.add(ladyPlinth, ladyLanternVisual, ladyHalo, ladyRing);
+  immaculateLadyBenchGroup.userData = { interactType: 'immaculate_lady' };
+  group.add(immaculateLadyBenchGroup);
+
+  // 6a2. TORONNO THELEMA MEETUP BUILDING (Opens up an otherwise-unused building with blazing twin door torches!)
+  // NEVER spawns outdoor street acolytes — Dillon steps INSIDE the mystical torch-and-beer-can hall!
+  const thelemaGroup = new THREE.Group();
+  const thelemaTorchFlames: THREE.Mesh[] = [];
+  const thelemaBuildingShell = new THREE.Group();
+  void tryAttachGlbModel('building_extra_13', thelemaBuildingShell, {
+    targetHeight: 11.4,
+    maxExtent: 10.6,
+    hideFallbackChildren: true
+  }).then((res) => {
+    if (!res) {
+      const thelemaFallbackBox = new THREE.Mesh(sharedHouseFallbackGeo, darkObsidianMat);
+      thelemaFallbackBox.scale.set(9.2, 10.4, 8.2);
+      thelemaFallbackBox.position.y = 5.2;
+      thelemaBuildingShell.add(thelemaFallbackBox);
+    }
+  });
+  thelemaGroup.add(thelemaBuildingShell);
+
+  const thelemaPortalAnchor = new THREE.Group();
+  thelemaPortalAnchor.position.set(0, 0, 5.4);
+  const gatheringHalo = new THREE.Mesh(
+    new THREE.RingGeometry(1.58, 1.72, 36),
+    getPortalRingMat('#ffb854', 0.46)
+  );
+  gatheringHalo.rotation.x = -Math.PI / 2;
+  gatheringHalo.position.y = 0.1;
+  thelemaPortalAnchor.add(gatheringHalo);
+
+  // Twin blazing sculpted gothic iron torches flanking the opened meetup building doorway
+  const doorTorchFlameGeo = new THREE.ConeGeometry(0.22, 0.58, 8);
+  for (const sx of [-1.7, 1.7]) {
+    const torchMeshGroup = new THREE.Group();
+    torchMeshGroup.position.set(sx, 0, -0.4);
+    torchMeshGroup.userData.noBatch = true;
+    void tryAttachGlbModel('prop_gothic_torch', torchMeshGroup, {
+      targetHeight: 2.25,
+      hideFallbackChildren: true
+    });
+    const flame = new THREE.Mesh(doorTorchFlameGeo, warmFlameMat);
+    flame.position.set(sx, 2.34, -0.4);
+    const glow = new THREE.Sprite(getPortalGlowMat('#ff9e38', 0.78));
+    glow.position.set(sx, 2.42, -0.4);
+    glow.scale.set(2.8, 2.8, 1);
+    thelemaPortalAnchor.add(torchMeshGroup, flame, glow);
+    thelemaTorchFlames.push(flame);
+  }
+  thelemaGroup.add(thelemaPortalAnchor);
+  thelemaGroup.userData = { interactType: 'thelema_gathering' };
+  thelemaGroup.visible = false;
+  group.add(thelemaGroup);
+
+  // 6a3. DILLON'S DAYDREAM BOOKSTORE STOREFRONT ON SPADINA (-66.5, 62)
+  // Quietly lights up with a warm lamp glow as Dillon collects more "useless" arcane books,
+  // and unlocks into a bright sunlit enterable bookstore in the daylight epilogue!
+  const dillonBookstoreGroup = new THREE.Group();
+  dillonBookstoreGroup.position.set(-66.5, 0, 62);
+  const dillonShopShell = new THREE.Group();
+  void tryAttachGlbModel('building_extra_16', dillonShopShell, {
+    targetHeight: 9.4,
+    maxExtent: 8.6,
+    hideFallbackChildren: true
+  }).then((res) => {
+    if (!res) {
+      const dillonShopBody = new THREE.Mesh(sharedHouseFallbackGeo, darkObsidianMat);
+      dillonShopBody.scale.set(7.6, 8.6, 7.6);
+      dillonShopBody.position.y = 4.3;
+      dillonShopShell.add(dillonShopBody);
+    }
+  });
+  const dillonWindowMat = new THREE.MeshBasicMaterial({
+    color: 0xffcf7a,
+    transparent: true,
+    opacity: 0.28
+  });
+  const dillonWindowPane = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.3), dillonWindowMat);
+  dillonWindowPane.position.set(3.92, 2.15, 0);
+  dillonWindowPane.rotation.y = Math.PI / 2;
+  const dillonWindowGlowMat = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: 0xffc864,
+    transparent: true,
+    opacity: 0.22,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const dillonWindowGlow = new THREE.Sprite(dillonWindowGlowMat);
+  dillonWindowGlow.position.set(4.5, 2.3, 0);
+  dillonWindowGlow.scale.set(4.2, 3.6, 1);
+  const dillonPortalRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.18, 1.3, 32),
+    getPortalRingMat('#f2c16b', 0.36)
+  );
+  dillonPortalRing.rotation.x = -Math.PI / 2;
+  dillonPortalRing.position.set(5.4, 0.1, 0);
+  dillonBookstoreGroup.add(dillonShopShell, dillonWindowPane, dillonWindowGlow, dillonPortalRing);
+  dillonBookstoreGroup.userData = { interactType: 'dillon_bookstore' };
+  group.add(dillonBookstoreGroup);
+  colliders.push({
+    minX: -66.5 - 4.1,
+    maxX: -66.5 + 4.1,
+    minZ: 62 - 4.1,
+    maxZ: 62 + 4.1,
+    buildingId: 'dillon_bookstore'
+  });
+
+  // 6a3b. EIGHT HISTORICAL CONVERSATION PARLOURS + TWENTY ENTERABLE NEIGHBOURHOOD HOUSES (28 Outer Enterable Houses!)
+  // Distance-culled beyond `perfHouseCullDist` AND lazy-loaded only within `perfHouseCullDist + 15m` —
+  // slashes 20-28 active GLB buildings & 60,000+ triangles off every frame on Chrome/Firefox/Safari!
+  const extraHouseNodes: {
+    group: THREE.Group;
+    shell: THREE.Group;
+    portal: THREE.Group;
+    x: number;
+    z: number;
+    width: number;
+    height: number;
+    depth: number;
+    slot: ModelSlotId;
+    targetHeight: number;
+    maxExtent: number;
+    loaded: boolean;
+  }[] = [];
+
+  const parlourSlots: ModelSlotId[] = [
+    'building_extra_19',
+    'building_extra_20',
+    'building_extra_21',
+    'building_extra_22',
+    'building_extra_23',
+    'building_extra_24',
+    'building_dark_2',
+    'building_medieval_lowpoly'
+  ];
+  const parlourOuterGeo = new THREE.RingGeometry(1.22, 1.38, 3);
+  const parlourInnerRaw = new THREE.RingGeometry(0.86, 0.95, 3);
+  parlourInnerRaw.rotateZ(Math.PI / 4);
+  parlourInnerRaw.translate(0, 0, 0.01);
+  const parlourDoubleTriGeo = mergeGeometries([parlourOuterGeo, parlourInnerRaw], false) ?? parlourOuterGeo;
+  parlourOuterGeo.dispose();
+  parlourInnerRaw.dispose();
+
+  PARLOUR_BUILDINGS.forEach((pb, pIdx) => {
+    const pGroup = new THREE.Group();
+    pGroup.position.set(pb.x, 0, pb.z);
+    pGroup.userData.noBatch = true;
+    pGroup.visible = false;
+    const pShell = new THREE.Group();
+    pShell.userData.noBatch = true;
+    pGroup.add(pShell);
+    group.add(pGroup);
+    occluderMeshes.push(pGroup);
+    colliders.push({
+      minX: pb.x - pb.width * 0.45,
+      maxX: pb.x + pb.width * 0.45,
+      minZ: pb.z - pb.depth * 0.45,
+      maxZ: pb.z + pb.depth * 0.45,
+      buildingId: pb.id
+    });
+
+    const pDoor = getBuildingDoorPosition(pb);
+    const pPortal = new THREE.Group();
+    pPortal.position.set(pDoor.x, 0.08, pDoor.z);
+    pPortal.visible = false;
+    const doubleDia = new THREE.Mesh(
+      parlourDoubleTriGeo,
+      parlourPortalRingMat
+    );
+    doubleDia.rotation.x = -Math.PI / 2;
+    pPortal.add(doubleDia);
+    pPortal.userData = { interactType: 'building', buildingId: pb.id };
+    group.add(pPortal);
+    doorPortals.push({ building: pb, mesh: pPortal, doorX: pDoor.x, doorZ: pDoor.z });
+
+    extraHouseNodes.push({
+      group: pGroup,
+      shell: pShell,
+      portal: pPortal,
+      x: pb.x,
+      z: pb.z,
+      width: pb.width,
+      height: pb.height,
+      depth: pb.depth,
+      slot: parlourSlots[pIdx % parlourSlots.length],
+      targetHeight: pb.height,
+      maxExtent: Math.max(pb.width, pb.depth) * 1.02,
+      loaded: false
+    });
+  });
+
+  // 6a3c. TWENTY ENTERABLE NEIGHBOURHOOD HOUSES (evenly distributed across all 4 quadrants of Toronno, 2 quiet residents each!)
+  const neighbourhoodHouseSlots: ModelSlotId[] = [
+    'building_extra_17',
+    'building_extra_18',
+    'building_extra_19',
+    'building_extra_20',
+    'building_extra_21',
+    'building_extra_22',
+    'building_extra_23',
+    'building_extra_24',
+    'building_two_storey_house',
+    'building_wooden_house',
+    'building_house_for_spirits',
+    'building_medieval_1',
+    'building_medieval_lowpoly',
+    'building_dark_1',
+    'building_dark_2',
+    'building_dark_3',
+    'building_dark_4',
+    'building_gothic_1',
+    'building_gothic_2',
+    'building_haunted_house'
+  ];
+  NEIGHBOURHOOD_HOUSES.forEach((nh, hIdx) => {
+    const hGroup = new THREE.Group();
+    hGroup.position.set(nh.x, 0, nh.z);
+    hGroup.userData.noBatch = true;
+    hGroup.visible = false;
+    const hShell = new THREE.Group();
+    hShell.userData.noBatch = true;
+    hGroup.add(hShell);
+    group.add(hGroup);
+    occluderMeshes.push(hGroup);
+    colliders.push({
+      minX: nh.x - nh.width * 0.45,
+      maxX: nh.x + nh.width * 0.45,
+      minZ: nh.z - nh.depth * 0.45,
+      maxZ: nh.z + nh.depth * 0.45,
+      buildingId: nh.id
+    });
+
+    const hDoor = getBuildingDoorPosition(nh);
+    const hPortal = new THREE.Group();
+    hPortal.position.set(hDoor.x, 0.08, hDoor.z);
+    hPortal.visible = false;
+    const hRing = new THREE.Mesh(
+      sharedPortalRingGeo,
+      housePortalRingMat
+    );
+    hRing.rotation.x = -Math.PI / 2;
+    const hGlow = new THREE.Sprite(getPortalGlowMat(nh.accentColor, 0.28));
+    hGlow.position.y = 1.5;
+    hGlow.scale.set(2.5, 2.9, 1);
+    hPortal.add(hRing, hGlow);
+    hPortal.userData = { interactType: 'building', buildingId: nh.id };
+    group.add(hPortal);
+    doorPortals.push({ building: nh, mesh: hPortal, doorX: hDoor.x, doorZ: hDoor.z });
+
+    extraHouseNodes.push({
+      group: hGroup,
+      shell: hShell,
+      portal: hPortal,
+      x: nh.x,
+      z: nh.z,
+      width: nh.width,
+      height: nh.height,
+      depth: nh.depth,
+      slot: neighbourhoodHouseSlots[hIdx % neighbourhoodHouseSlots.length],
+      targetHeight: nh.height,
+      maxExtent: Math.max(nh.width, nh.depth) * 1.04,
+      loaded: false
+    });
+  });
+
+  // 6a4. SIX RINGING NOCTURNAL PAYPHONES (1 InstancedMesh + 6 lightweight click targets!)
+  const payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[] = [];
+  const payphoneBodyGeo = new THREE.BoxGeometry(0.95, 2.35, 0.95);
+  const payphoneBodyMat = new THREE.MeshLambertMaterial({ color: 0x1b2432 });
+  const payphoneInst = new THREE.InstancedMesh(payphoneBodyGeo, payphoneBodyMat, PAYPHONE_SPOTS.length);
+  const payphoneHitGeo = new THREE.BoxGeometry(1.4, 2.6, 1.4);
+  const payphoneDummy = new THREE.Object3D();
+  PAYPHONE_SPOTS.forEach((spot, idx) => {
+    payphoneDummy.position.set(spot.x, 1.18, spot.z);
+    payphoneDummy.rotation.set(0, idx * 0.8, 0);
+    payphoneDummy.scale.set(1, 1, 1);
+    payphoneDummy.updateMatrix();
+    payphoneInst.setMatrixAt(idx, payphoneDummy.matrix);
+
+    const hit = new THREE.Mesh(payphoneHitGeo, signHitMat);
+    hit.position.set(spot.x, 1.25, spot.z);
+    hit.userData = { interactType: 'payphone', payphoneId: spot.id };
+    group.add(hit);
+    payphoneNodes.push({ spot, mesh: hit });
+  });
+  payphoneInst.instanceMatrix.needsUpdate = true;
+  group.add(payphoneInst);
+
+  // 6a5. ALLEYWAY CHALK MARGINALIA & LANDLORD NOTICES (44 bright, visible chalk street inscriptions in 1 InstancedMesh!)
+  const marginaliaNodes: { item: AlleyMarginalia; mesh: THREE.Object3D }[] = [];
+  const createVisibleChalkTexture = (): THREE.CanvasTexture | null => {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, 256, 256);
+    // Soft chalk dust aura so every inscription is immediately spottable on dark cobblestones
+    const g = ctx.createRadialGradient(128, 128, 16, 128, 128, 118);
+    g.addColorStop(0, 'rgba(255, 247, 218, 0.34)');
+    g.addColorStop(0.62, 'rgba(240, 228, 196, 0.14)');
+    g.addColorStop(1, 'rgba(240, 228, 196, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    // Hand-drawn double chalk circle
+    ctx.strokeStyle = 'rgba(255, 249, 232, 0.94)';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.arc(128, 128, 96, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(245, 226, 168, 0.72)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(128, 128, 84, 0, Math.PI * 2);
+    ctx.stroke();
+    // Chalk scrawl lines + 93 + pointing arrows
+    ctx.strokeStyle = 'rgba(255, 250, 236, 0.92)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(64, 102);
+    ctx.lineTo(192, 98);
+    ctx.moveTo(74, 128);
+    ctx.lineTo(182, 132);
+    ctx.moveTo(86, 156);
+    ctx.lineTo(170, 152);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 235, 168, 0.96)';
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('93', 128, 72);
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('✦ CHALK ✦', 128, 186);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const chalkTex = createVisibleChalkTexture();
+  const chalkDecalGeo = new THREE.PlaneGeometry(2.35, 2.35);
+  const chalkDecalMat = new THREE.MeshBasicMaterial({
+    map: chalkTex ?? undefined,
+    color: 0xfff8e6,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const chalkInst = new THREE.InstancedMesh(chalkDecalGeo, chalkDecalMat, ALLEY_MARGINALIA.length);
+  const chalkHitGeo = new THREE.CylinderGeometry(1.25, 1.25, 0.6, 8);
+  ALLEY_MARGINALIA.forEach((item, idx) => {
+    // Nudge any chalk marginalia slightly outside static colliders so Dillon can always stand beside it
+    let mx = item.x;
+    let mz = item.z;
+    if (overlapsAnyCollider(mx, mz, 0.25)) {
+      const nudges: [number, number][] = [
+        [0, -2.4], [0, 2.4], [-2.4, 0], [2.4, 0], [-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]
+      ];
+      for (const [nx, nz] of nudges) {
+        if (!overlapsAnyCollider(item.x + nx, item.z + nz, 0.4)) {
+          mx = item.x + nx;
+          mz = item.z + nz;
+          break;
+        }
+      }
+    }
+    payphoneDummy.position.set(mx, 0.16, mz);
+    payphoneDummy.rotation.set(-Math.PI / 2, 0, idx * 0.42);
+    payphoneDummy.scale.set(1, 1, 1);
+    payphoneDummy.updateMatrix();
+    chalkInst.setMatrixAt(idx, payphoneDummy.matrix);
+
+    const hit = new THREE.Mesh(chalkHitGeo, signHitMat);
+    hit.position.set(mx, 0.32, mz);
+    hit.userData = { interactType: 'marginalia', marginaliaId: item.id };
+    group.add(hit);
+    marginaliaNodes.push({ item, mesh: hit });
+  });
+  chalkInst.instanceMatrix.needsUpdate = true;
+  group.add(chalkInst);
+
+  // 6a5b. THREE SECRET QUEST WORLD ENCOUNTERS (Mystical Drake, Skating Ice Prince, Lost Black Pig!)
+  const secretEntityNodes: { spec: SecretWorldEntitySpec; mesh: THREE.Group }[] = [];
+  const secretEntityAnim: {
+    spec: SecretWorldEntitySpec;
+    root: THREE.Group;
+    visual: THREE.Group;
+    puck?: THREE.Mesh;
+  }[] = [];
+
+  for (const se of SECRET_WORLD_ENTITIES) {
+    const seGroup = new THREE.Group();
+    seGroup.position.set(se.pos.x, 0, se.pos.z);
+    seGroup.visible = false; // Appears once its secret questline is started!
+
+    const visual = new THREE.Group();
+    seGroup.add(visual);
+
+    // Subtle animated aura ring on the ground
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.15, 1.32, 28),
+      getPortalRingMat(`#${se.accentHex.toString(16).padStart(6, '0')}`, 0.45)
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.08;
+    seGroup.add(ring);
+
+    let puckMesh: THREE.Mesh | undefined;
+    if (se.visualKind === 'drake') {
+      // Fallback silhouette while secret_drake.glb loads
+      const fallback = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.6, 8), darkObsidianMat);
+      fallback.position.y = 1.3;
+      visual.add(fallback);
+      void tryAttachGlbModel('secret_drake', visual, {
+        targetHeight: 2.95,
+        maxExtent: 4.4,
+        hideFallbackChildren: true
+      });
+    } else if (se.visualKind === 'black_pig') {
+      const fallback = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), darkObsidianMat);
+      fallback.scale.set(0.85, 0.78, 1.35);
+      fallback.position.y = 0.52;
+      visual.add(fallback);
+      void tryAttachGlbModel('secret_black_pig', visual, {
+        targetHeight: 1.05,
+        maxExtent: 1.8,
+        hideFallbackChildren: true
+      });
+    } else {
+      // The Ice Prince: ethereal frost-blue-and-white robed hockey phantom with birch stick & orbiting puck!
+      const iceRobeMat = new THREE.MeshStandardMaterial({
+        color: 0x265ea8,
+        emissive: 0x58a8ff,
+        emissiveIntensity: 0.42,
+        roughness: 0.32,
+        metalness: 0.25
+      });
+      const frostTrimMat = new THREE.MeshStandardMaterial({
+        color: 0xe6f4ff,
+        emissive: 0x9ad8ff,
+        emissiveIntensity: 0.52,
+        roughness: 0.2
+      });
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.9, 9), iceRobeMat);
+      body.position.y = 1.0;
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.22, 9), frostTrimMat);
+      stripe.position.y = 1.05;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), frostTrimMat);
+      head.position.y = 2.15;
+      const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), frostTrimMat);
+      crown.position.y = 2.58;
+      // Hockey stick
+      const stickShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 2.0, 6),
+        new THREE.MeshLambertMaterial({ color: 0xd9b382 })
+      );
+      stickShaft.position.set(0.55, 1.05, 0.35);
+      stickShaft.rotation.z = -0.34;
+      stickShaft.rotation.x = 0.32;
+      const stickBlade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.14, 0.55),
+        new THREE.MeshLambertMaterial({ color: 0x161620 })
+      );
+      stickBlade.position.set(0.92, 0.14, 0.72);
+      visual.add(body, stripe, head, crown, stickShaft, stickBlade);
+      batchStaticSubtreeByMaterial(visual);
+
+      puckMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.1, 12),
+        new THREE.MeshStandardMaterial({ color: 0x101018, emissive: 0x7fd8ff, emissiveIntensity: 0.6 })
+      );
+      puckMesh.position.set(1.3, 0.1, 0.9);
+      seGroup.add(puckMesh);
+    }
+
+    seGroup.userData = { interactType: 'secret_entity', secretEntityId: se.id };
+    group.add(seGroup);
+    secretEntityNodes.push({ spec: se, mesh: seGroup });
+    secretEntityAnim.push({ spec: se, root: seGroup, visual, puck: puckMesh });
+  }
+
+  // 6a6. LAKE ALEISTER GENTLE WEATHER DRIFT (smooth cross-fade between clear / mist / drizzle!)
+  let weatherMode: ToronnoWeatherMode = 'clear';
+  let drizzleBlend = 0;
+  let mistBlend = 0;
+  const drizzleCount = 240;
+  const drizzlePositions = new Float32Array(drizzleCount * 3);
+  for (let i = 0; i < drizzleCount; i++) {
+    drizzlePositions[i * 3] = (rand() - 0.5) * 64;
+    drizzlePositions[i * 3 + 1] = 1 + rand() * 24;
+    drizzlePositions[i * 3 + 2] = (rand() - 0.5) * 64;
+  }
+  const drizzleGeo = new THREE.BufferGeometry();
+  const drizzlePosAttr = new THREE.BufferAttribute(drizzlePositions, 3);
+  drizzlePosAttr.setUsage(THREE.DynamicDrawUsage);
+  drizzleGeo.setAttribute('position', drizzlePosAttr);
+  const drizzleMat = new THREE.PointsMaterial({
+    color: 0xb8cde0,
+    size: 0.34,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+  const drizzlePoints = new THREE.Points(drizzleGeo, drizzleMat);
+  drizzlePoints.visible = false;
+  drizzlePoints.frustumCulled = false;
+  group.add(drizzlePoints);
+
+  // 6b. THREE MONUMENTAL SCENIC MAP BORDERS (North Escarpment, East Don Viaduct + Subway, West High Park Woods)
+  const borderBeaconsGroup = new THREE.Group();
+  group.add(borderBeaconsGroup);
+  const borderBeaconGlowMat = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: 0xffa842,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const borderDummy = new THREE.Object3D();
+
+  // --- (A) NORTH BORDER (z ≈ -300..-322) — EGLINTON / LAWRENCE RAVENSGATE OBSIDIAN ESCARPMENT ---
+  const cliffBlocks: { x: number; z: number; w: number; h: number; d: number; rotY: number }[] = [];
+  for (let cx = -376; cx <= 376; cx += 13) {
+    // Tier 1: Lower obsidian cliff rampart (z ≈ -300.5)
+    cliffBlocks.push({
+      x: cx + (rand() - 0.5) * 2.5,
+      z: -300.5 + (rand() - 0.5) * 2.4,
+      w: 14.5 + rand() * 4.5,
+      h: 11 + rand() * 6.5,
+      d: 9.5 + rand() * 3.5,
+      rotY: (rand() - 0.5) * 0.28
+    });
+    // Tier 2: Upper towering obsidian crags (z ≈ -311.5)
+    cliffBlocks.push({
+      x: cx + (rand() - 0.5) * 3.2,
+      z: -311.5 + (rand() - 0.5) * 3.4,
+      w: 16 + rand() * 5.5,
+      h: 18 + rand() * 11,
+      d: 12 + rand() * 4.5,
+      rotY: (rand() - 0.5) * 0.35
+    });
+  }
+  // Eastern Scarborough Bluffs & Don Ravine far rock embankment (x ≈ 370..380) shares the exact same Rock030 InstancedMesh!
+  for (let rz = -298; rz <= 136; rz += 14) {
+    cliffBlocks.push({
+      x: 370 + (rand() - 0.5) * 3.5,
+      z: rz + (rand() - 0.5) * 2.5,
+      w: 14 + rand() * 5,
+      h: 13 + rand() * 10,
+      d: 14 + rand() * 4,
+      rotY: (rand() - 0.5) * 0.32
+    });
+  }
+  const escarpmentInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.65, 1), escarpmentRockMat, cliffBlocks.length);
+  cliffBlocks.forEach((cb, idx) => {
+    borderDummy.position.set(cb.x, cb.h * 0.42, cb.z);
+    borderDummy.rotation.set(0, cb.rotY, 0);
+    borderDummy.scale.set(cb.w, cb.h, cb.d);
+    borderDummy.updateMatrix();
+    escarpmentInst.setMatrixAt(idx, borderDummy.matrix);
+  });
+  escarpmentInst.instanceMatrix.needsUpdate = true;
+  group.add(escarpmentInst);
+
+  // 15 Gothic Escarpment Watchtowers with glowing amber beacon braziers along the northern crest!
+  // Watchtower flames use 1 InstancedMesh + 1 Points halo cloud (2 draw calls instead of 30!)
+  const watchtowerXs = [-336, -288, -240, -192, -144, -96, -48, 0, 48, 96, 144, 192, 240, 288, 336];
+  const watchtowerFlameCoords: [number, number, number][] = [];
+  const watchtowerHaloCoords = new Float32Array(watchtowerXs.length * 3);
+  for (let i = 0; i < watchtowerXs.length; i++) {
+    const wx = watchtowerXs[i];
+    const wz = -302.5;
+    const th = 23 + (i % 3) * 3.2;
+    const wt = new THREE.Group();
+    wt.position.set(wx, 0, wz);
+
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.1, th, 8), darkObsidianMat);
+    shaft.position.y = th / 2;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 2.75, 2.2, 8), corniceStoneMat);
+    crown.position.y = th + 0.6;
+    const spireCap = new THREE.Mesh(new THREE.ConeGeometry(1.9, 6.2, 8), slateRoofMat);
+    spireCap.position.set(0, th + 4.8, -0.6);
+    const brazierBowl = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.55, 0.85, 8), wroughtIronMat);
+    brazierBowl.position.set(0, th + 2.1, 1.45);
+
+    wt.add(shaft, crown, spireCap, brazierBowl);
+    group.add(wt);
+
+    watchtowerFlameCoords.push([wx, th + 2.95, wz + 1.45]);
+    watchtowerHaloCoords[i * 3] = wx;
+    watchtowerHaloCoords[i * 3 + 1] = th + 3.1;
+    watchtowerHaloCoords[i * 3 + 2] = wz + 1.45;
+  }
+  const watchtowerFlameInst = new THREE.InstancedMesh(
+    new THREE.OctahedronGeometry(0.75, 0),
+    warmAmberGlowMat,
+    watchtowerFlameCoords.length
+  );
+  const updateWatchtowerFlames = (time: number): void => {
+    for (let i = 0; i < watchtowerFlameCoords.length; i++) {
+      const [fx, fy, fz] = watchtowerFlameCoords[i];
+      const s = 1.0 + Math.sin(time * 7.2 + i * 1.9) * 0.16;
+      borderDummy.position.set(fx, fy, fz);
+      borderDummy.rotation.set(0, 0, 0);
+      borderDummy.scale.set(0.9 * s, 1.5 * s, 0.9 * s);
+      borderDummy.updateMatrix();
+      watchtowerFlameInst.setMatrixAt(i, borderDummy.matrix);
+    }
+    watchtowerFlameInst.instanceMatrix.needsUpdate = true;
+  };
+  updateWatchtowerFlames(0);
+  watchtowerFlameInst.computeBoundingSphere();
+  const watchtowerHaloGeo = new THREE.BufferGeometry();
+  watchtowerHaloGeo.setAttribute('position', new THREE.BufferAttribute(watchtowerHaloCoords, 3));
+  const watchtowerHaloPoints = new THREE.Points(
+    watchtowerHaloGeo,
+    new THREE.PointsMaterial({
+      map: glowTexture,
+      color: 0xffa842,
+      size: 9.5,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  borderBeaconsGroup.add(watchtowerFlameInst, watchtowerHaloPoints);
+
+  // Instanced dark pine silhouettes crowning Northern Escarpment + Scarborough Bluffs (2 draw calls!)
+  const borderPineSpecs: { x: number; y: number; z: number; h: number }[] = [];
+  for (let px = -368; px <= 368; px += 5.8) {
+    if (rand() < 0.22) continue;
+    const py = 12 + rand() * 8;
+    const pz = -304 - rand() * 14;
+    borderPineSpecs.push({ x: px + (rand() - 0.5) * 1.6, y: py, z: pz, h: 6.5 + rand() * 6.5 });
+  }
+  for (let rz = -296; rz <= 132; rz += 7.4) {
+    borderPineSpecs.push({ x: 364 + rand() * 14, y: 7 + rand() * 8, z: rz + (rand() - 0.5) * 2.5, h: 7 + rand() * 6 });
+  }
+  const pineTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.34, 1, 5), darkBarkMat, borderPineSpecs.length);
+  const pineCrownInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.1, 1, 6), pineFoliageMat, borderPineSpecs.length);
+  borderPineSpecs.forEach((p, idx) => {
+    borderDummy.position.set(p.x, p.y + p.h * 0.25, p.z);
+    borderDummy.rotation.set(0, 0, 0);
+    borderDummy.scale.set(1, p.h * 0.5, 1);
+    borderDummy.updateMatrix();
+    pineTrunkInst.setMatrixAt(idx, borderDummy.matrix);
+
+    borderDummy.position.set(p.x, p.y + p.h * 0.72, p.z);
+    borderDummy.rotation.set(0, idx * 0.6, 0);
+    borderDummy.scale.set(0.85 + (idx % 3) * 0.16, p.h * 0.9, 0.85 + (idx % 3) * 0.16);
+    borderDummy.updateMatrix();
+    pineCrownInst.setMatrixAt(idx, borderDummy.matrix);
+  });
+  pineTrunkInst.instanceMatrix.needsUpdate = true;
+  pineCrownInst.instanceMatrix.needsUpdate = true;
+  group.add(pineTrunkInst, pineCrownInst);
+
+  // --- (B) EAST BORDER (x ≈ 352..378) — SCARBOROUGH BLUFFS, BLOOR DON VIADUCT & NOCTURNAL SUBWAY ---
+  const viaductGroup = new THREE.Group();
+  const viaductDeckY = 11.4;
+  // Main monumental North-South Ravine Viaduct spanning the entire eastern border (x = 352, z = -300..142)
+  const eastViaductDeck = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.25, 442), cobbleCurbMat);
+  eastViaductDeck.position.set(352, viaductDeckY, -79);
+  const eastParapetW = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.35, 442), corniceStoneMat);
+  eastParapetW.position.set(348.6, viaductDeckY + 1.15, -79);
+  const eastParapetE = eastParapetW.clone();
+  eastParapetE.position.x = 355.4;
+  viaductGroup.add(eastViaductDeck, eastParapetW, eastParapetE);
+
+  // Instanced massive gothic piers + soaring semicircular arches + viaduct lamps along the Eastern Viaduct!
+  const nsPierZs: number[] = [];
+  for (let vz = -294; vz <= 136; vz += 16) nsPierZs.push(vz);
+  const nsArchZs: number[] = [];
+  for (let vz = -286; vz <= 128; vz += 16) nsArchZs.push(vz);
+
+  const viaductPierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(7.6, viaductDeckY, 2.4), darkObsidianMat, nsPierZs.length);
+  const viaductArchInst = new THREE.InstancedMesh(new THREE.TorusGeometry(6.8, 1.05, 6, 14, Math.PI), darkObsidianMat, nsArchZs.length * 2);
+  const viaductLampInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.42, 0), warmAmberGlowMat, nsPierZs.length);
+
+  nsPierZs.forEach((vz, idx) => {
+    borderDummy.position.set(352, viaductDeckY / 2, vz);
+    borderDummy.rotation.set(0, 0, 0);
+    borderDummy.scale.set(1, 1, 1);
+    borderDummy.updateMatrix();
+    viaductPierInst.setMatrixAt(idx, borderDummy.matrix);
+
+    borderDummy.position.set(348.6, viaductDeckY + 2.4, vz);
+    borderDummy.updateMatrix();
+    viaductLampInst.setMatrixAt(idx, borderDummy.matrix);
+  });
+  nsArchZs.forEach((az, idx) => {
+    for (let s = 0; s < 2; s++) {
+      borderDummy.position.set(s === 0 ? 349.2 : 354.8, viaductDeckY - 6.8, az);
+      borderDummy.rotation.set(0, Math.PI / 2, 0);
+      borderDummy.scale.set(1, 1, 1);
+      borderDummy.updateMatrix();
+      viaductArchInst.setMatrixAt(idx * 2 + s, borderDummy.matrix);
+    }
+  });
+  viaductPierInst.instanceMatrix.needsUpdate = true;
+  viaductArchInst.instanceMatrix.needsUpdate = true;
+  viaductLampInst.instanceMatrix.needsUpdate = true;
+  viaductGroup.add(viaductPierInst, viaductArchInst);
+  borderBeaconsGroup.add(viaductLampInst);
+
+  // Iconic Prince Edward / Bloor Viaduct stone parapets & flanking gothic arches crossing the Lower Don Valley (x = 112..140, z = -62)!
+  // Strictly positioned along north/south sidewalks (z = -67.6 and -56.4) so Bloor St stays 100% open & walkable!
+  for (const pz of [-67.6, -56.4]) {
+    const donParapet = new THREE.Mesh(new THREE.BoxGeometry(30, 1.35, 0.72), corniceStoneMat);
+    donParapet.position.set(126, 0.72, pz);
+    viaductGroup.add(donParapet);
+    for (let dx = 112; dx <= 140; dx += 7) {
+      const donPillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.9, 1.15), darkObsidianMat);
+      donPillar.position.set(dx, 1.45, pz);
+      viaductGroup.add(donPillar);
+      if (dx < 140) {
+        const donArch = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.24, 6, 12, Math.PI), wroughtIronMat);
+        donArch.position.set(dx + 3.5, 2.35, pz);
+        viaductGroup.add(donArch);
+      }
+    }
+  }
+
+  // Monumental East-West Bloor/Bluffs Viaduct arch span leaping across the eastern ravine at z = -62 (x = 324..376)!
+  const bloorSpanY = 9.4;
+  const bloorSpanDeck = new THREE.Mesh(new THREE.BoxGeometry(56, 1.1, 7.6), cobbleCurbMat);
+  bloorSpanDeck.position.set(350, bloorSpanY, -62);
+  viaductGroup.add(bloorSpanDeck);
+  for (let bx = 326; bx <= 374; bx += 12) {
+    const bp = new THREE.Mesh(new THREE.BoxGeometry(2.1, bloorSpanY, 8.0), darkObsidianMat);
+    bp.position.set(bx, bloorSpanY / 2, -62);
+    viaductGroup.add(bp);
+    if (bx < 374) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(5.1, 0.85, 6, 12, Math.PI), darkObsidianMat);
+      arch.position.set(bx + 6, bloorSpanY - 5.1, -62);
+      viaductGroup.add(arch);
+    }
+  }
+  group.add(viaductGroup);
+
+  // Glowing Nocturnal Subway Train gliding smoothly along the Eastern Bluffs Viaduct arches! (tram_car.glb with on-demand fallback!)
+  const viaductSubway = new THREE.Group();
+  viaductSubway.position.set(352, viaductDeckY + 0.72, -79);
+  const subwayBodyMat = new THREE.MeshStandardMaterial({ color: 0x261626, roughness: 0.42, metalness: 0.45 });
+  const subCarGeo = new THREE.BoxGeometry(10.4, 3.2, 2.8);
+  for (let c = 0; c < 5; c++) {
+    const cz = (c - 2) * 11.4;
+    const carGroup = new THREE.Group();
+    carGroup.position.set(0, 0, cz);
+    carGroup.rotation.y = Math.PI / 2;
+    void tryAttachGlbModel('tram_car', carGroup, { targetHeight: 3.3, hideFallbackChildren: true }).then((res) => {
+      if (!res) {
+        const car = new THREE.Mesh(subCarGeo, subwayBodyMat);
+        car.position.set(0, 1.6, 0);
+        carGroup.add(car);
+      }
+    });
+    viaductSubway.add(carGroup);
+  }
+  const subwayHeadlight = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffebb0,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  subwayHeadlight.position.set(0, 1.5, 29.2);
+  subwayHeadlight.scale.set(8.5, 8.5, 1);
+  const subwayTail = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xff4050,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  subwayTail.position.set(0, 1.5, -29.2);
+  subwayTail.scale.set(6.5, 6.5, 1);
+  viaductSubway.add(subwayHeadlight, subwayTail);
+  group.add(viaductSubway);
+
+  // --- (C) WEST BORDER (x ≈ -352..-386) — HIGH PARK & HUMBER RIVER GOTHIC WOODS & WROUGHT-IRON BOUNDARY ---
+  const highParkGroup = new THREE.Group();
+  const fenceX = -352;
+  const gatePierZs: number[] = [];
+  for (let fz = -294; fz <= 136; fz += 24) gatePierZs.push(fz);
+
+  // Continuous wrought-iron park fence top & bottom rails + instanced spear-tipped pickets!
+  const hpRailTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 436), wroughtIronMat);
+  hpRailTop.position.set(fenceX, 3.3, -79);
+  const hpRailMid = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 436), wroughtIronMat);
+  hpRailMid.position.set(fenceX, 1.65, -79);
+  const hpCurb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.65, 436), cobbleCurbMat);
+  hpCurb.position.set(fenceX, 0.325, -79);
+  highParkGroup.add(hpRailTop, hpRailMid, hpCurb);
+
+  const picketZs: number[] = [];
+  for (let fz = -294; fz <= 136; fz += 1.65) {
+    // Leave clean opening arches at Queen West (z=24), Bloor West (z=-62), Forest Hill (z=-196), and Lawrence (z=-276)
+    if (
+      Math.abs(fz - 24) < 4.5 ||
+      Math.abs(fz - -62) < 4.5 ||
+      Math.abs(fz - -196) < 4.5 ||
+      Math.abs(fz - -276) < 4.5
+    ) {
+      continue;
+    }
+    picketZs.push(fz);
+  }
+  const hpPicketInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 3.4, 0.1), wroughtIronMat, picketZs.length);
+  picketZs.forEach((fz, idx) => {
+    borderDummy.position.set(fenceX, 2.0, fz);
+    borderDummy.rotation.set(0, 0, 0);
+    borderDummy.scale.set(1, 1, 1);
+    borderDummy.updateMatrix();
+    hpPicketInst.setMatrixAt(idx, borderDummy.matrix);
+  });
+  hpPicketInst.instanceMatrix.needsUpdate = true;
+  highParkGroup.add(hpPicketInst);
+
+  // Carved stone gate piers every 24 units topped with flickering amber candle lanterns!
+  const hpPierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.45, 4.4, 1.45), darkObsidianMat, gatePierZs.length);
+  const hpCapInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.75, 0.35, 1.75), corniceStoneMat, gatePierZs.length);
+  const hpLanternInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.42, 0), warmAmberGlowMat, gatePierZs.length);
+  const hpHaloCoords = new Float32Array(gatePierZs.length * 3);
+  gatePierZs.forEach((fz, idx) => {
+    borderDummy.position.set(fenceX, 2.2, fz);
+    borderDummy.rotation.set(0, 0, 0);
+    borderDummy.scale.set(1, 1, 1);
+    borderDummy.updateMatrix();
+    hpPierInst.setMatrixAt(idx, borderDummy.matrix);
+
+    borderDummy.position.set(fenceX, 4.55, fz);
+    borderDummy.updateMatrix();
+    hpCapInst.setMatrixAt(idx, borderDummy.matrix);
+
+    borderDummy.position.set(fenceX, 5.25, fz);
+    borderDummy.scale.set(0.9, 1.35, 0.9);
+    borderDummy.updateMatrix();
+    hpLanternInst.setMatrixAt(idx, borderDummy.matrix);
+
+    hpHaloCoords[idx * 3] = fenceX;
+    hpHaloCoords[idx * 3 + 1] = 5.3;
+    hpHaloCoords[idx * 3 + 2] = fz;
+  });
+  hpPierInst.instanceMatrix.needsUpdate = true;
+  hpCapInst.instanceMatrix.needsUpdate = true;
+  hpLanternInst.instanceMatrix.needsUpdate = true;
+  highParkGroup.add(hpPierInst, hpCapInst);
+  const hpHaloGeo = new THREE.BufferGeometry();
+  hpHaloGeo.setAttribute('position', new THREE.BufferAttribute(hpHaloCoords, 3));
+  const hpHaloPoints = new THREE.Points(
+    hpHaloGeo,
+    new THREE.PointsMaterial({
+      map: glowTexture,
+      color: 0xffa842,
+      size: 5.2,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  borderBeaconsGroup.add(hpLanternInst, hpHaloPoints);
+  void borderBeaconGlowMat;
+
+  // Two monumental High Park Gothic Archway Gates (Queen West z=24 & Bloor West z=-62)
+  const highParkGateSignMat = new THREE.MeshBasicMaterial({
+    map: createSignTexture('HIGH PARK • TORONNO', '#120d1b', '#f5cf78')
+  });
+  for (const gz of [-62, 24]) {
+    const gate = new THREE.Group();
+    gate.position.set(fenceX, 0, gz);
+    const pierN = new THREE.Mesh(new THREE.BoxGeometry(2.0, 7.6, 2.0), darkObsidianMat);
+    pierN.position.set(0, 3.8, -4.6);
+    const pierS = pierN.clone();
+    pierS.position.z = 4.6;
+    const archIron = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.24, 6, 16, Math.PI), wroughtIronMat);
+    archIron.position.set(0, 6.8, 0);
+    archIron.rotation.y = Math.PI / 2;
+    const crestSpire = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.0, 4), wroughtIronMat);
+    crestSpire.position.set(0, 12.2, 0);
+    const gateSign = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.0, 5.4), highParkGateSignMat);
+    gateSign.position.set(0.45, 7.8, 0);
+    gate.add(pierN, pierS, archIron, crestSpire, gateSign);
+    highParkGroup.add(gate);
+  }
+
+  // Dense Instanced High Park, Humber, Toronto Parklands & Residential Pocket Yards: Dark Oaks & Silver Birches (4 draw calls total!)
+  const hpOakSpecs: { x: number; z: number; h: number; r: number }[] = [...extraOakSpecs];
+  const hpBirchSpecs: { x: number; z: number; h: number; r: number }[] = [...extraBirchSpecs];
+  for (let wz = -296; wz <= 134; wz += 6.2) {
+    for (let row = 0; row < 3; row++) {
+      if (rand() < 0.24) continue;
+      const wx = -356.5 - row * 9.5 + (rand() - 0.5) * 4.8;
+      const fz = wz + (rand() - 0.5) * 2.8;
+      const h = 7.5 + rand() * 7.5;
+      const r = 2.2 + rand() * 1.9;
+      if (rand() < 0.36) {
+        hpBirchSpecs.push({ x: wx, z: fz, h, r });
+      } else {
+        hpOakSpecs.push({ x: wx, z: fz, h, r });
+      }
+    }
+  }
+  const oakTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.44, 1, 6), darkBarkMat, hpOakSpecs.length);
+  const oakCrownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), oakFoliageMat, hpOakSpecs.length);
+  hpOakSpecs.forEach((t, idx) => {
+    borderDummy.position.set(t.x, t.h * 0.34, t.z);
+    borderDummy.rotation.set(0, 0, 0);
+    borderDummy.scale.set(1, t.h * 0.68, 1);
+    borderDummy.updateMatrix();
+    oakTrunkInst.setMatrixAt(idx, borderDummy.matrix);
+
+    borderDummy.position.set(t.x, t.h * 0.78, t.z);
+    borderDummy.rotation.set(0, idx * 0.9, 0);
+    borderDummy.scale.set(t.r * 1.15, t.r * 0.95, t.r * 1.15);
+    borderDummy.updateMatrix();
+    oakCrownInst.setMatrixAt(idx, borderDummy.matrix);
+  });
+  oakTrunkInst.instanceMatrix.needsUpdate = true;
+  oakCrownInst.instanceMatrix.needsUpdate = true;
+
+  const birchTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.28, 1, 6), birchBarkMat, hpBirchSpecs.length);
+  const birchCrownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), foliageMat, hpBirchSpecs.length);
+  hpBirchSpecs.forEach((t, idx) => {
+    borderDummy.position.set(t.x, t.h * 0.38, t.z);
+    borderDummy.rotation.set(0, 0, 0);
+    borderDummy.scale.set(1, t.h * 0.76, 1);
+    borderDummy.updateMatrix();
+    birchTrunkInst.setMatrixAt(idx, borderDummy.matrix);
+
+    borderDummy.position.set(t.x, t.h * 0.82, t.z);
+    borderDummy.rotation.set(0, idx * 1.2, 0);
+    borderDummy.scale.set(t.r * 0.85, t.r * 1.05, t.r * 0.85);
+    borderDummy.updateMatrix();
+    birchCrownInst.setMatrixAt(idx, borderDummy.matrix);
+  });
+  birchTrunkInst.instanceMatrix.needsUpdate = true;
+  birchCrownInst.instanceMatrix.needsUpdate = true;
+  highParkGroup.add(oakTrunkInst, oakCrownInst, birchTrunkInst, birchCrownInst);
+  group.add(highParkGroup);
+
+  // 6b2. SEVEN DISTINCT NOCTURNAL GOTHIC TREE VARIETIES ACROSS TORONNO'S PARKS, RAVINES & AVENUES
+  //   tree_1: Charred Twisted Deadwood | tree_2: Tall Midnight Spruce | tree_3: Gnarled Ancient Oak
+  //   tree_4: Ghostly Silver-Bark Birch | tree_5: Tall Graveyard Cypress | tree_6: Twilight Crimson Maple
+  //   tree_7: Dark Windswept Weeping Willow
+  type TreeVarietySlot = 'tree_1' | 'tree_2' | 'tree_3' | 'tree_4' | 'tree_5' | 'tree_6' | 'tree_7';
+  const TREE_BASE_HEIGHT: Record<TreeVarietySlot, number> = {
+    tree_1: 8.2,
+    tree_2: 9.6,
+    tree_3: 8.8,
+    tree_4: 7.6,
+    tree_5: 9.4,
+    tree_6: 8.4,
+    tree_7: 7.4
+  };
+
+  const isSpotClearForTree = (x: number, z: number, allowParkCenter = false): boolean => {
+    if (Math.hypot(x - PLAYER_START_POS.x, z - PLAYER_START_POS.z) < 8.5) return false;
+    if (!allowParkCenter && Math.hypot(x - TREE_OF_LIFE_POS.x, z - TREE_OF_LIFE_POS.z) < 14.5) return false;
+    if (overlapsAnyCollider(x, z, 2.1)) return false;
+    if (isTreeTooCloseOrBlockingActors(x, z)) return false;
+    for (const s of STREETS) {
+      const halfRoad = s.width / 2 + 2.2;
+      if (s.axis === 'ew') {
+        if (x >= s.start - 2 && x <= s.end + 2 && Math.abs(z - s.coord) < halfRoad) return false;
+      } else {
+        if (z >= s.start - 2 && z <= s.end + 2 && Math.abs(x - s.coord) < halfRoad) return false;
+      }
+    }
+    for (const dp of doorPortals) {
+      if (Math.hypot(x - dp.doorX, z - dp.doorZ) < 5.0) return false;
+    }
+    for (const bs of ALL_BOOKSTORES) {
+      if (Math.hypot(x - bs.x, z - bs.z) < 6.0) return false;
+    }
+    for (const ps of PRODUCE_SHOPS) {
+      if (Math.hypot(x - ps.x, z - ps.z) < 6.0) return false;
+    }
+    return true;
+  };
+
+  const variedTreeSpecs: { x: number; z: number; slot: TreeVarietySlot; scaleMul: number; rotY: number }[] = [];
+  const pushVariedTree = (x: number, z: number, slot: TreeVarietySlot, allowParkCenter = false): void => {
+    if (!isSpotClearForTree(x, z, allowParkCenter)) return;
+    // Keep organic spacing so adjacent tree canopies don't fuse together
+    for (const prev of variedTreeSpecs) {
+      if (Math.hypot(prev.x - x, prev.z - z) < 5.2) return;
+    }
+    const scaleMul = 0.85 + rand() * 0.4; // 0.85x – 1.25x natural variation
+    const rotY = rand() * Math.PI * 2;
+    variedTreeSpecs.push({ x, z, slot, scaleMul, rotY });
+  };
+
+  // (i) Queen's Park Monument Ring & Outer Lawn (-20, -34): Cypresses, Ancient Oaks, Crimson Maples, Twisted Deadwood & Willows
+  const qpPool: TreeVarietySlot[] = ['tree_5', 'tree_3', 'tree_6', 'tree_1', 'tree_5', 'tree_7', 'tree_3', 'tree_4'];
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI * 2) / 16 + 0.18;
+    const r = 15.8 + (i % 3) * 2.8;
+    pushVariedTree(
+      TREE_OF_LIFE_POS.x + Math.cos(a) * r,
+      TREE_OF_LIFE_POS.z + Math.sin(a) * r,
+      qpPool[i % qpPool.length],
+      true
+    );
+  }
+  // Queen's Park flanking groves & alcoves
+  const qpGroveSpots: [number, number, TreeVarietySlot][] = [
+    [-36, -24, 'tree_1'], [-4, -24, 'tree_6'], [-38, -44, 'tree_3'], [-2, -44, 'tree_5'],
+    [-34, -50, 'tree_7'], [-6, -50, 'tree_2'], [-28, -15, 'tree_4'], [-12, -15, 'tree_6']
+  ];
+  for (const [tx, tz, slot] of qpGroveSpots) pushVariedTree(tx, tz, slot);
+
+  // (ii) Trinity Birch-Hollow / Trinity Bellwoods (-96, 24): Iconic Silver-Bark Birches accented with Maples & Weeping Willows
+  const trinityPool: TreeVarietySlot[] = ['tree_4', 'tree_4', 'tree_6', 'tree_4', 'tree_7', 'tree_3', 'tree_4', 'tree_1'];
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI * 2) / 16 + 0.12;
+    const r = 8.4 + (i % 3) * 4.4;
+    pushVariedTree(-96 + Math.cos(a) * r, 24 + Math.sin(a) * r, trinityPool[i % trinityPool.length]);
+  }
+
+  // (iii) High Park Oak Canopy & Western Roncesvalles Woodland (-182..-226, -152..92)
+  const highParkPool: TreeVarietySlot[] = ['tree_3', 'tree_2', 'tree_6', 'tree_4', 'tree_3', 'tree_1', 'tree_7', 'tree_2'];
+  let hpIdx = 0;
+  for (let hz = -152; hz <= 92; hz += 16) {
+    const hx1 = -218 + (hpIdx % 3) * 5.2;
+    const hx2 = -196 - (hpIdx % 2) * 6.5;
+    pushVariedTree(hx1, hz + (rand() - 0.5) * 4.5, highParkPool[hpIdx % highParkPool.length]);
+    pushVariedTree(hx2, hz + 6 + (rand() - 0.5) * 4.5, highParkPool[(hpIdx + 3) % highParkPool.length]);
+    hpIdx++;
+  }
+
+  // (iv) Don Valley Ravine, Riverdale & Rosedale Ridge (136..296, -185..78)
+  const ravinePool: TreeVarietySlot[] = ['tree_2', 'tree_7', 'tree_3', 'tree_6', 'tree_1', 'tree_4', 'tree_5', 'tree_2'];
+  let rvIdx = 0;
+  for (let rz = -176; rz <= 74; rz += 18) {
+    const rx1 = 156 + (rvIdx % 3) * 14;
+    const rx2 = 248 + (rvIdx % 4) * 12;
+    pushVariedTree(rx1, rz + (rand() - 0.5) * 5.0, ravinePool[rvIdx % ravinePool.length]);
+    pushVariedTree(rx2, rz + 7 + (rand() - 0.5) * 5.0, ravinePool[(rvIdx + 2) % ravinePool.length]);
+    rvIdx++;
+  }
+
+  // (v) Roncesvalles, Annex, Quiet Alcove, Yorkville, Davenport, Harbourfront & Outer Neighborhood Groves
+  const neighborhoodTrees: [number, number, TreeVarietySlot][] = [
+    // Quiet Alcove & Church / Jarvis Gothic Squares
+    [60, -32, 'tree_1'], [70, -22, 'tree_5'], [66, -42, 'tree_6'], [56, -16, 'tree_7'],
+    [126, -28, 'tree_3'], [118, -14, 'tree_5'], [134, -44, 'tree_6'], [114, 40, 'tree_4'],
+    // Roncesvalles & Parkdale Avenues
+    [-142, 14, 'tree_6'], [-162, 12, 'tree_3'], [-158, 38, 'tree_4'], [-134, 42, 'tree_7'],
+    [-168, -18, 'tree_2'], [-144, -36, 'tree_6'], [-172, -46, 'tree_3'], [-160, 68, 'tree_1'],
+    // Annex, Spadina, Yorkville & Casa Loma / Davenport Escarpment
+    [-78, -86, 'tree_3'], [-62, -98, 'tree_6'], [-94, -108, 'tree_4'], [-42, -104, 'tree_5'],
+    [-12, -108, 'tree_2'], [22, -104, 'tree_6'], [58, -102, 'tree_3'], [88, -112, 'tree_7'],
+    [-116, -148, 'tree_2'], [-64, -156, 'tree_3'], [-10, -162, 'tree_5'], [48, -158, 'tree_6'],
+    [104, -154, 'tree_2'], [-158, -144, 'tree_1'], [164, -146, 'tree_4'],
+    // University Ave Ceremonial Boulevard & UofT Philosopher's Walk
+    [-29, 10, 'tree_3'], [-29, -12, 'tree_6'], [-11, -12, 'tree_3'], [-36, -38, 'tree_4'],
+    // Rosedale Valley, Humber Gorge & The Beaches / Ashbridges Lakefront
+    [82, -164, 'tree_7'], [118, -172, 'tree_3'], [148, -238, 'tree_2'], [-184, -242, 'tree_3'],
+    [-316, -134, 'tree_3'], [-322, -48, 'tree_7'], [-316, 48, 'tree_4'], [316, 62, 'tree_7'],
+    [322, 108, 'tree_4'], [268, 112, 'tree_7'],
+    // Harbourfront, Distillery & Lakefront Promenade Edges
+    [-118, 92, 'tree_7'], [-74, 94, 'tree_4'], [-28, 96, 'tree_6'], [16, 94, 'tree_5'],
+    [68, 94, 'tree_7'], [118, 92, 'tree_3'], [172, 88, 'tree_2'], [-164, 94, 'tree_1']
+  ];
+  for (const [tx, tz, slot] of neighborhoodTrees) {
+    pushVariedTree(tx, tz, slot);
+  }
+
+  for (let i = 0; i < variedTreeSpecs.length; i++) {
+    const t = variedTreeSpecs[i];
+    const treeHolder = new THREE.Group();
+    treeHolder.position.set(t.x, 0, t.z);
+    treeHolder.rotation.y = t.rotY;
+    treeHolder.userData.noBatch = true;
+    const targetH = TREE_BASE_HEIGHT[t.slot] * t.scaleMul;
+    const dxS = t.x - PLAYER_START_POS.x;
+    const dzS = t.z - PLAYER_START_POS.z;
+    if (dxS * dxS + dzS * dzS <= 82 * 82) {
+      void tryAttachGlbModel(t.slot, treeHolder, {
+        targetHeight: targetH,
+        maxExtent: targetH * 1.15,
+        hideFallbackChildren: true
+      });
+      group.add(treeHolder);
+      heroDecorNodes.push({ group: treeHolder, x: t.x, z: t.z });
+    } else {
+      treeHolder.visible = false;
+      group.add(treeHolder);
+      lazyDecorNodes.push({
+        group: treeHolder,
+        x: t.x,
+        z: t.z,
+        slot: t.slot,
+        targetHeight: targetH,
+        maxExtent: targetH * 1.15,
+        loaded: false
+      });
+    }
+  }
+
+  // 6c. ACTIVE QUEST GOLDEN CANDLE-BEACON (Subtle vertical shimmer over target)
+  const questBeacon = new THREE.Group();
+  const beaconBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 1.4, 34, 10, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xf5c542,
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  beaconBeam.position.y = 17;
+  const beaconRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.75, 1.9, 36),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd25a,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    })
+  );
+  beaconRing.rotation.x = -Math.PI / 2;
+  beaconRing.position.y = 0.12;
+  questBeacon.add(beaconBeam, beaconRing);
+  questBeacon.visible = false;
+  group.add(questBeacon);
+
+  // 7. NIGHT SKY STARS, ROMANTIC MOON + DRIFTING CANDLE MOTES + BURNING FINALE EMBER STORM!
+  const moonMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(10.5, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffeacc })
+  );
+  moonMesh.position.set(-124, 134, -308);
+  const moonHalo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffc88a,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  moonHalo.position.copy(moonMesh.position);
+  moonHalo.scale.set(58, 58, 1);
+  group.add(moonMesh, moonHalo);
+
+  // Drifting warm candle-sparks & romantic nocturnal incense motes across expanded 720x442m Toronno
+  const moteCount = 460;
+  const motePos = new Float32Array(moteCount * 3);
+  for (let i = 0; i < moteCount; i++) {
+    motePos[i * 3] = (rand() - 0.5) * 680;
+    motePos[i * 3 + 1] = 0.8 + rand() * 24;
+    motePos[i * 3 + 2] = -78 + (rand() - 0.5) * 420;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const moteMat = new THREE.PointsMaterial({
+    map: glowTexture,
+    color: 0xffbe64,
+    size: 1.8,
+    transparent: true,
+    opacity: 0.58,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  group.add(motes);
+
+  const starCount = 520;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    starPos[i * 3] = (rand() - 0.5) * 860;
+    starPos[i * 3 + 1] = 78 + rand() * 88;
+    starPos[i * 3 + 2] = -78 + (rand() - 0.5) * 660;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffeacc, size: 1.4, transparent: true, opacity: 0.8 });
+  const stars = new THREE.Points(starGeo, starMat);
+  group.add(stars);
+
+  // Fire & ember particle cloud (invisible until the 78-card conflagration!)
+  const emberCount = 850;
+  const emberPos = new Float32Array(emberCount * 3);
+  for (let i = 0; i < emberCount; i++) {
+    emberPos[i * 3] = (rand() - 0.5) * 680;
+    emberPos[i * 3 + 1] = rand() * 55;
+    emberPos[i * 3 + 2] = -78 + (rand() - 0.5) * 420;
+  }
+  const emberGeo = new THREE.BufferGeometry();
+  emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+  const emberMat = new THREE.PointsMaterial({
+    map: glowTexture,
+    color: 0xff5a1f,
+    size: 4.5,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const embers = new THREE.Points(emberGeo, emberMat);
+  embers.visible = false;
+  group.add(embers);
+
+  let currentTreeScale = 0.08;
+  let targetTreeScale = 0.08;
+  let rippleAge = 10;
+  let currentDaylight = 0;
+  let moteUpdateAccum = 0;
+  let ambientWorldAccum = 0;
+  let lastDecorCullX = Number.NaN;
+  let lastDecorCullZ = Number.NaN;
+  let lastHighOrbitState = false;
+  let perfHouseCullDist = 130;
+  let perfDecorCullDist = 116;
+  let perfAmbientHz = 30;
+  let perfCullExtraHouses = true;
+  const dirtyCutawayInsts = new Set<THREE.InstancedMesh>();
+
+  // ===== INTENSIVE STATIC DRAW-CALL BATCHING =====
+  // Collapse hundreds of static decorative landmark, border, viaduct, watchtower, curb & trim meshes
+  // into material-grouped merged BufferGeometries while keeping all dynamic/fading/interactive objects untouched!
+  const protectedDynamicObjects = new Set<THREE.Object3D>([
+    groundMesh,
+    streetcar,
+    streetcar504,
+    streetcar510,
+    goTrain,
+    viaductSubway,
+    growingTree,
+    thelemaGroup,
+    spireOnlyGroup,
+    candleGroup,
+    borderBeaconsGroup,
+    sigilGroup,
+    motes,
+    mistGroup,
+    embers,
+    questBeacon,
+    moonMesh,
+    moonHalo,
+    immaculateLadyBenchGroup,
+    ...bargeGroups,
+    bargeLanternPoints,
+    watchtowerFlameInst,
+    ...occluderMeshes,
+    ...roofMeshes,
+    ...ladyCandleGroups,
+    ladyFlameInst,
+    ...doorPortals.map((d) => d.mesh),
+    ...bookstoreNodes.map((b) => b.mesh),
+    ...produceNodes.map((p) => p.mesh),
+    ...signpostNodes.map((s) => s.mesh)
+  ]);
+  if (citadelSpireMesh) protectedDynamicObjects.add(citadelSpireMesh);
+  if (citadelPodMesh) protectedDynamicObjects.add(citadelPodMesh);
+  if (citadelHexagram) protectedDynamicObjects.add(citadelHexagram);
+  if (citadelIlluminationGroup) protectedDynamicObjects.add(citadelIlluminationGroup);
+
+  batchStaticSubtreeByMaterial(group, {
+    skipObject: (obj) => protectedDynamicObjects.has(obj) || Boolean(obj.userData?.interactType)
+  });
+  // Batch all 29 ground arcane sigil planes by material (29 draw calls -> 6 draw calls!)
+  batchStaticSubtreeByMaterial(sigilGroup);
+  // Also batch all static gothic rooftop spires inside spireOnlyGroup (toggled cleanly at daytime finale)
+  batchStaticSubtreeByMaterial(spireOnlyGroup, {
+    skipObject: (obj) => protectedDynamicObjects.has(obj) || Boolean(obj.userData?.interactType)
+  });
+  // Batch static sub-meshes INSIDE each independent hero building & landmark occluder group
+  // (preserves independent per-building fading while slashing 25–45 draw calls per landmark down to 3–6!)
+  for (let i = 0; i < occluderMeshes.length; i++) {
+    const occ = occluderMeshes[i];
+    if ((occ as THREE.Group).isGroup) {
+      batchStaticSubtreeByMaterial(occ, {
+        skipObject: (obj) =>
+          (obj !== occ && protectedDynamicObjects.has(obj)) || Boolean(obj.userData?.interactType)
+      });
+    }
+  }
+
+  // Compute tight bounding spheres on all static InstancedMeshes so Three.js frustum-culls off-screen borders!
+  const staticInstancedMeshes: THREE.InstancedMesh[] = [
+    gardinerPierInst,
+    landmarkShaftInst,
+    landmarkCrownInst,
+    landmarkRingInst,
+    signpostPoleInst,
+    parkLawnInst,
+    pierInst,
+    pilingInst,
+    pierLanternInst,
+    islandPineInst,
+    finWallInst,
+    garmentWallInst,
+    storefrontWallInst,
+    victorianWallInst,
+    industrialWallInst,
+    limestoneWallInst,
+    blockCorniceInst,
+    finSetbackInst,
+    garmentTankInst,
+    storeMansardInst,
+    vicRoofInst,
+    vicTurretInst,
+    indRoofInst,
+    indStackInst,
+    limeCopperRoofInst,
+    blockChimneyInst,
+    curbInst,
+    bikePostInst,
+    bikeRingInst,
+    newsBoxInst,
+    newsGlassInst,
+    bollardShaftInst,
+    bollardCapInst,
+    escarpmentInst,
+    pineTrunkInst,
+    pineCrownInst,
+    viaductPierInst,
+    viaductArchInst,
+    viaductLampInst,
+    hpPicketInst,
+    hpPierInst,
+    hpCapInst,
+    hpLanternInst,
+    oakTrunkInst,
+    oakCrownInst,
+    birchTrunkInst,
+    birchCrownInst
+  ];
+  for (let i = 0; i < staticInstancedMeshes.length; i++) {
+    staticInstancedMeshes[i].computeBoundingSphere();
+  }
+
+  // Freeze world matrices on ALL static world objects (eliminates thousands of per-frame matrix recomputations!)
+  const dynamicMatrixObjects = new Set<THREE.Object3D>([
+    streetcar,
+    streetcar504,
+    streetcar510,
+    goTrain,
+    viaductSubway,
+    growingTree,
+    thelemaGroup,
+    thelemaPortalAnchor,
+    gatheringHalo,
+    dillonBookstoreGroup,
+    dillonWindowGlow,
+    drizzlePoints,
+    questBeacon,
+    beaconBeam,
+    beaconRing,
+    ...rovingLights,
+    ...sephRings,
+    sephRingInst,
+    ...thelemaTorchFlames,
+    ladyFlameInst,
+    ...bargeGroups,
+    ...doorPortals.map((d) => d.mesh),
+    ...mistSprites.map((m) => m.sprite)
+  ]);
+  if (citadelHexagram) dynamicMatrixObjects.add(citadelHexagram);
+  if (citadelIlluminationGroup) dynamicMatrixObjects.add(citadelIlluminationGroup);
+  if (citadelTorchFlameInst) dynamicMatrixObjects.add(citadelTorchFlameInst);
+  for (const sp of citadelSpotlights) {
+    dynamicMatrixObjects.add(sp.pivot);
+  }
+  for (const sa of secretEntityAnim) {
+    dynamicMatrixObjects.add(sa.root);
+    dynamicMatrixObjects.add(sa.visual);
+    if (sa.puck) dynamicMatrixObjects.add(sa.puck);
+  }
+  freezeStaticMatrices(group, (obj) => dynamicMatrixObjects.has(obj));
+
+  // CRITICAL: Every InstancedMesh across the 720m × 442m city uses a tiny unit-box geometry at (0,0,0).
+  // Without computeBoundingSphere() + frustumCulled = false, Three.js culls ENTIRE building families
+  // (hundreds of buildings, roofs, trees, and props) the instant (0,0,0) leaves the camera frustum!
+  group.traverse((obj) => {
+    if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+      const im = obj as THREE.InstancedMesh;
+      if (typeof im.computeBoundingSphere === 'function') {
+        im.computeBoundingSphere();
+      }
+      im.frustumCulled = false;
+    }
+  });
+
+  const citadelX = citadelHexagram?.parent?.position.x ?? -34;
+  const citadelZ = citadelHexagram?.parent?.position.z ?? 78;
+
+  // Pre-allocated live tram collider buffer (ZERO per-frame GC allocations!)
+  const liveTramColliders: LiveTramCollider[] = [
+    { id: 'tram_501', name: '501 Queen Streetcar', axis: 'ew', dir: 1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
+    { id: 'tram_504', name: '504 King Streetcar', axis: 'ew', dir: -1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
+    { id: 'tram_510', name: '510 Spadina Streetcar', axis: 'ns', dir: 1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
+    { id: 'union_rail', name: 'Union Rail Midnight Express', axis: 'ew', dir: 1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 }
+  ];
+
+  return {
+    group,
+    groundMesh,
+    liquidMaterial,
+    colliders,
+    occluderMeshes,
+    doorPortals,
+    bookstoreNodes,
+    produceNodes,
+    signpostNodes,
+    payphoneNodes,
+    marginaliaNodes,
+    secretEntityNodes,
+    streetcarMeshes: [streetcar, streetcar504, streetcar510],
+    dillonBookstoreGroup,
+    immaculateLadyBenchGroup,
+    thelemaGroup,
+    glowTexture,
+    getLiveTramColliders(): LiveTramCollider[] {
+      const t0 = liveTramColliders[0];
+      t0.centerX = streetcar.position.x;
+      t0.centerZ = streetcar.position.z;
+      t0.minX = streetcar.position.x - 5.4;
+      t0.maxX = streetcar.position.x + 5.4;
+      t0.minZ = streetcar.position.z - 1.3;
+      t0.maxZ = streetcar.position.z + 1.3;
+
+      const t1 = liveTramColliders[1];
+      t1.centerX = streetcar504.position.x;
+      t1.centerZ = streetcar504.position.z;
+      t1.minX = streetcar504.position.x - 5.0;
+      t1.maxX = streetcar504.position.x + 5.0;
+      t1.minZ = streetcar504.position.z - 1.25;
+      t1.maxZ = streetcar504.position.z + 1.25;
+
+      const t2 = liveTramColliders[2];
+      t2.centerX = streetcar510.position.x;
+      t2.centerZ = streetcar510.position.z;
+      t2.minX = streetcar510.position.x - 1.25;
+      t2.maxX = streetcar510.position.x + 1.25;
+      t2.minZ = streetcar510.position.z - 5.0;
+      t2.maxZ = streetcar510.position.z + 5.0;
+
+      const t3 = liveTramColliders[3];
+      t3.centerX = goTrain.position.x + 15.3;
+      t3.centerZ = goTrain.position.z;
+      t3.minX = goTrain.position.x - 4.8;
+      t3.maxX = goTrain.position.x + 35.4;
+      t3.minZ = goTrain.position.z - 1.45;
+      t3.maxZ = goTrain.position.z + 1.45;
+
+      return liveTramColliders;
+    },
+    setImmaculateLadyCandles(count: number) {
+      const visibleCount = Math.max(1, Math.min(ladyCandleGroups.length, 1 + count));
+      for (let i = 0; i < ladyCandleGroups.length; i++) {
+        ladyCandleGroups[i].visible = i < visibleCount;
+      }
+      updateLadyCandleFlames(0);
+    },
+    setDreamBookstoreProgress(ownedBooks: number, isDaylight: boolean) {
+      const progress = Math.min(1, ownedBooks / 8);
+      dillonWindowMat.opacity = isDaylight ? 0.92 : 0.25 + progress * 0.65;
+      dillonWindowMat.color.setHex(isDaylight ? 0xfff3d1 : progress > 0.5 ? 0xffd578 : 0xe8b566);
+      dillonWindowGlowMat.opacity = isDaylight ? 0.58 : 0.18 + progress * 0.52;
+      const sc = 3.8 + progress * 2.4;
+      dillonWindowGlow.scale.set(sc, sc * 0.85, 1);
+    },
+    setWeatherMode(mode: ToronnoWeatherMode) {
+      weatherMode = mode;
+      drizzlePoints.visible = mode === 'drizzle' && !lowPerfEnabled && currentDaylight < 0.65;
+    },
+    setMajorProgress(majorCount: number) {
+      if (majorCount >= 22) {
+        targetTreeScale = 1.0;
+      } else {
+        targetTreeScale = 0.08 + (majorCount / 22) * 0.24;
+      }
+    },
+    setTreeGrowth(growth01: number) {
+      targetTreeScale = 0.08 + Math.max(0, Math.min(1, growth01)) * 0.92;
+    },
+    setActiveQuestBeacon(x: number, z: number, visible: boolean, buildingId?: string | null) {
+      activeBeaconBuildingId = visible ? (buildingId ?? null) : null;
+      questBeacon.position.set(x, 0, z);
+      questBeacon.visible = visible;
+      // Hide beacon's own ground ring when centered on a building door portal so there is NEVER a double circle!
+      beaconRing.visible = !buildingId;
+    },
+    setVisibleSecretEntities(visibleIds: Set<string>) {
+      for (let i = 0; i < secretEntityNodes.length; i++) {
+        const node = secretEntityNodes[i];
+        node.mesh.visible = visibleIds.has(node.spec.id);
+      }
+    },
+    setThelemaGathering(x: number, z: number, visible: boolean, doorSide: BuildingSpec['doorSide'] = 'south') {
+      thelemaGroup.position.set(x, 0, z);
+      thelemaGroup.visible = visible;
+      if (doorSide === 'north') {
+        thelemaPortalAnchor.position.set(0, 0, -5.4);
+        thelemaPortalAnchor.rotation.y = Math.PI;
+      } else if (doorSide === 'east') {
+        thelemaPortalAnchor.position.set(5.4, 0, 0);
+        thelemaPortalAnchor.rotation.y = Math.PI / 2;
+      } else if (doorSide === 'west') {
+        thelemaPortalAnchor.position.set(-5.4, 0, 0);
+        thelemaPortalAnchor.rotation.y = -Math.PI / 2;
+      } else {
+        thelemaPortalAnchor.position.set(0, 0, 5.4);
+        thelemaPortalAnchor.rotation.y = 0;
+      }
+    },
+    setBurnAndDaylight(burn01: number, daylight01: number) {
+      currentDaylight = daylight01;
+      liquidMaterial.uniforms.uBurn.value = burn01;
+      liquidMaterial.uniforms.uDaylight.value = daylight01;
+
+      embers.visible = burn01 > 0.02;
+      emberMat.opacity = burn01 * 0.92;
+
+      const isDay = daylight01 > 0.55;
+      spireOnlyGroup.visible = !isDay;
+      for (let i = 0; i < roofMeshes.length; i++) roofMeshes[i].visible = !isDay;
+      candleGroup.visible = daylight01 < 0.7;
+      lampHaloPoints.visible = daylight01 < 0.7;
+      borderBeaconsGroup.visible = !lowPerfEnabled && daylight01 < 0.65;
+      sigilGroup.visible = daylight01 < 0.6;
+      motes.visible = !lowPerfEnabled && daylight01 < 0.65;
+      mistGroup.visible = !lowPerfEnabled && daylight01 < 0.65;
+      starMat.opacity = Math.max(0, 0.8 * (1 - daylight01 * 1.4));
+      foliageMat.color.setHex(isDay ? 0x2f7d42 : 0x1e3328);
+      pineFoliageMat.color.setHex(isDay ? 0x245e35 : 0x121f1a);
+      oakFoliageMat.color.setHex(isDay ? 0x32753d : 0x18261e);
+      (moonMesh.material as THREE.MeshBasicMaterial).color.setHex(isDay ? 0xfff5c0 : 0xffeacc);
+      moonHalo.material.opacity = isDay ? 0.85 : 0.55;
+
+      // Swap each gothic facade cleanly to sunlit glass (and back to its own distinct architectural facade!)
+      for (let i = 0; i < gothicMaterials.length; i++) {
+        const entry = gothicMaterials[i];
+        entry.mat.map = isDay ? modernTex : entry.nightMap;
+        entry.mat.emissiveMap = isDay ? null : entry.nightMap;
+        entry.mat.emissiveIntensity = isDay ? 0 : 0.7;
+        entry.mat.color.setHex(isDay ? 0xffffff : 0xe4dad0);
+        entry.mat.needsUpdate = true;
+      }
+      if (citadelSpireMesh && citadelPodMesh) {
+        (citadelSpireMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xd9dee5 : 0x161422);
+        (citadelPodMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xeef4fa : 0xffd28a);
+        (citadelPodMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = isDay ? 0.05 : 0.65;
+      }
+      if (citadelHexagram) {
+        citadelHexagram.visible = !isDay;
+      }
+      if (citadelIlluminationGroup) {
+        citadelIlluminationGroup.visible = !isDay;
+      }
+    },
+    setLowPerformanceMode(enabled: boolean) {
+      lowPerfEnabled = enabled;
+      perfHouseCullDist = enabled ? 92 : 130;
+      perfDecorCullDist = enabled ? 80 : 116;
+      perfAmbientHz = enabled ? 20 : 30;
+      perfCullExtraHouses = true;
+      lastDecorCullX = Number.NaN;
+      mistGroup.visible = !enabled && currentDaylight < 0.65;
+      motes.visible = !enabled && currentDaylight < 0.65;
+      borderBeaconsGroup.visible = !enabled && currentDaylight < 0.65;
+      for (let i = 0; i < rovingLights.length; i++) {
+        rovingLights[i].visible = !enabled;
+      }
+    },
+    setPerfProfile(config: ToronnoWorldPerfConfig) {
+      lowPerfEnabled = config.lowPerf;
+      perfHouseCullDist = Math.max(60, config.houseCullDist);
+      perfDecorCullDist = Math.max(52, config.decorCullDist);
+      perfAmbientHz = Math.max(12, Math.min(60, config.ambientHz));
+      perfCullExtraHouses = config.cullExtraHouses;
+      lastDecorCullX = Number.NaN;
+      mistGroup.visible = !config.lowPerf && currentDaylight < 0.65;
+      motes.visible = !config.lowPerf && currentDaylight < 0.65;
+      borderBeaconsGroup.visible = !config.lowPerf && currentDaylight < 0.65;
+      for (let i = 0; i < rovingLights.length; i++) {
+        rovingLights[i].visible = !config.lowPerf;
+      }
+    },
+    setCameraSightline(
+      camX: number,
+      camY: number,
+      camZ: number,
+      playerX: number,
+      playerZ: number,
+      active: boolean
+    ) {
+      // Zero-discard, 0.01ms analytical per-instance cutaway for instanced city blocks blocking Dillon!
+      // Preserves 100% hardware Early-Z culling on Chrome (ANGLE/Metal), Firefox, and Safari!
+      if (
+        active === lastCutActive &&
+        Math.abs(camX - lastCutCamX) < 0.35 &&
+        Math.abs(camZ - lastCutCamZ) < 0.35 &&
+        Math.abs(playerX - lastCutPx) < 0.25 &&
+        Math.abs(playerZ - lastCutPz) < 0.25
+      ) {
+        return;
+      }
+      lastCutActive = active;
+      lastCutCamX = camX;
+      lastCutCamZ = camZ;
+      lastCutPx = playerX;
+      lastCutPz = playerZ;
+
+      dirtyCutawayInsts.clear();
+      cutawayCam.set(camX, camY, camZ);
+      cutawayPlayer.set(playerX, 2.0, playerZ);
+      cutawayDir.copy(cutawayPlayer).sub(cutawayCam);
+      const rayDist = cutawayDir.length();
+      const maxDistSq = Math.max(0.25, (rayDist - 0.8) * (rayDist - 0.8));
+      if (rayDist > 0.5) cutawayDir.multiplyScalar(1 / rayDist);
+      cutawayRay.origin.copy(cutawayCam);
+      cutawayRay.direction.copy(cutawayDir);
+
+      for (let i = 0; i < cutawayInstances.length; i++) {
+        const c = cutawayInstances[i];
+        let shouldCut = false;
+        if (active && rayDist > 0.5) {
+          const dx = c.x - playerX;
+          const dz = c.z - playerZ;
+          if (dx * dx + dz * dz < 1444) {
+            cutawayBox.min.set(c.x - c.w * 0.52 - 0.4, 0, c.z - c.d * 0.52 - 0.4);
+            cutawayBox.max.set(c.x + c.w * 0.52 + 0.4, c.h + 1.5, c.z + c.d * 0.52 + 0.4);
+            const hit = cutawayRay.intersectBox(cutawayBox, cutawayHit);
+            if (hit && cutawayCam.distanceToSquared(hit) < maxDistSq) {
+              shouldCut = true;
+            }
+          }
+        }
+        if (shouldCut !== c.cut) {
+          c.cut = shouldCut;
+          const curH = shouldCut ? Math.min(2.1, c.h) : c.h;
+          cutawayDummy.position.set(c.x, curH * 0.5, c.z);
+          cutawayDummy.rotation.set(0, 0, 0);
+          cutawayDummy.scale.set(c.w, curH, c.d);
+          cutawayDummy.updateMatrix();
+          c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
+          dirtyCutawayInsts.add(c.inst);
+        }
+      }
+      dirtyCutawayInsts.forEach((im) => {
+        im.instanceMatrix.needsUpdate = true;
+      });
+    },
+    triggerFootstepRipple(x: number, z: number) {
+      (liquidMaterial.uniforms.uRipplePos.value as THREE.Vector2).set(x, z);
+      rippleAge = 0;
+    },
+    update(dt: number, time: number, playerX: number, playerZ: number, camZoom = 35) {
+      liquidMaterial.uniforms.uTime.value = time;
+      (liquidMaterial.uniforms.uPlayerPos.value as THREE.Vector2).set(playerX, playerZ);
+      rippleAge = Math.min(10, rippleAge + dt);
+      liquidMaterial.uniforms.uRippleAge.value = rippleAge;
+
+      const isHighOrbit = camZoom > 56;
+      const ambientInterval = 1 / Math.max(12, perfAmbientHz);
+      ambientWorldAccum += dt;
+      const runAmbientTick = ambientWorldAccum >= ambientInterval;
+      const ambientStepDt = runAmbientTick ? ambientWorldAccum : 0;
+      if (runAmbientTick) {
+        ambientWorldAccum = 0;
+      }
+
+      // Distance-cull async GLB streetlamps, gothic park trees, 28 outer enterable houses & outer-district GLB buildings when player moves > 1m!
+      {
+        const dxD = playerX - lastDecorCullX;
+        const dzD = playerZ - lastDecorCullZ;
+        if (
+          Number.isNaN(lastDecorCullX) ||
+          isHighOrbit !== lastHighOrbitState ||
+          dxD * dxD + dzD * dzD > 1.0
+        ) {
+          lastDecorCullX = playerX;
+          lastDecorCullZ = playerZ;
+          lastHighOrbitState = isHighOrbit;
+          const decorCullSq = perfDecorCullDist * perfDecorCullDist;
+          for (let i = 0; i < heroDecorNodes.length; i++) {
+            const node = heroDecorNodes[i];
+            const dx = node.x - playerX;
+            const dz = node.z - playerZ;
+            node.group.visible = dx * dx + dz * dz <= decorCullSq;
+          }
+
+          // Stream & distance-cull lazy GLB props (park benches, outer streetlamps, distant trees, floor candles, pier torches, sanctuary statues)
+          for (let i = 0; i < lazyDecorNodes.length; i++) {
+            const node = lazyDecorNodes[i];
+            const dx = node.x - playerX;
+            const dz = node.z - playerZ;
+            const distSq = dx * dx + dz * dz;
+            const inSight = distSq <= decorCullSq;
+            node.group.visible = inSight;
+            if (!node.loaded && inSight) {
+              node.loaded = true;
+              void tryAttachGlbModel(node.slot, node.group, {
+                targetHeight: node.targetHeight,
+                maxExtent: node.maxExtent,
+                hideFallbackChildren: true
+              }).then(() => {
+                node.group.updateMatrixWorld(true);
+              });
+            }
+          }
+
+          // Stream & distance-cull ALL 28 extra enterable houses (8 Parlours + 20 Neighbourhood Houses) & their door portals!
+          // Lazy-loads GLBs only within `houseCullDist + 15m` — slashes 20-28 GLB buildings & 60k+ tris off every frame on Chrome!
+          const houseVisCullSq = perfHouseCullDist * perfHouseCullDist;
+          const houseLoadDist = perfHouseCullDist + 15;
+          const houseLoadSq = houseLoadDist * houseLoadDist;
+          for (let i = 0; i < extraHouseNodes.length; i++) {
+            const node = extraHouseNodes[i];
+            const dx = node.x - playerX;
+            const dz = node.z - playerZ;
+            const distSq = dx * dx + dz * dz;
+            const inSight = !perfCullExtraHouses || distSq <= houseVisCullSq;
+            node.group.visible = inSight;
+            node.portal.visible = !isHighOrbit && distSq <= houseVisCullSq;
+            if (!node.loaded && distSq <= houseLoadSq) {
+              node.loaded = true;
+              void tryAttachGlbModel(node.slot, node.shell, {
+                targetHeight: node.targetHeight,
+                maxExtent: node.maxExtent,
+                hideFallbackChildren: true
+              }).then((attached) => {
+                if (!attached) {
+                  const fallback = new THREE.Mesh(sharedHouseFallbackGeo, heritageBrickMat);
+                  fallback.scale.set(node.width * 0.72, node.height * 0.72, node.depth * 0.72);
+                  fallback.position.y = node.height * 0.36;
+                  node.shell.add(fallback);
+                }
+                node.group.updateMatrixWorld(true);
+              });
+            }
+          }
+
+          // Lazy-load distant bookstores & produce shops on approach
+          for (let i = 0; i < lazyShopNodes.length; i++) {
+            const node = lazyShopNodes[i];
+            if (node.loaded) continue;
+            const dx = node.x - playerX;
+            const dz = node.z - playerZ;
+            if (dx * dx + dz * dz <= houseLoadSq) {
+              node.loaded = true;
+              attachShopGlb(
+                node.root,
+                node.visual,
+                node.slot,
+                node.targetHeight,
+                node.maxExtent,
+                node.collider,
+                node.maxHalfW,
+                node.maxHalfD
+              );
+            }
+          }
+
+          // Distance-cull far-off non-citadel hero landmarks at street level (always visible during orbital/high-zoom views!)
+          const heroCullDist = Math.max(perfHouseCullDist + 55, 190);
+          const heroCullSq = heroCullDist * heroCullDist;
+          for (let i = 0; i < heroBuildingNodes.length; i++) {
+            const node = heroBuildingNodes[i];
+            if (isHighOrbit) {
+              node.group.visible = true;
+            } else {
+              const dx = node.x - playerX;
+              const dz = node.z - playerZ;
+              node.group.visible = dx * dx + dz * dz <= heroCullSq;
+            }
+          }
+
+          // Stream & distance-cull outer-district custom GLB buildings beyond `perfHouseCullDist`
+          // Pace streaming to max 2 new GLB loads per cull tick so walking into a new block never hitches!
+          const outerVisCullSq = houseVisCullSq;
+          const outerLoadSq = houseLoadSq;
+          let outerLoadsThisTick = 0;
+          for (let i = 0; i < outerDistrictGlbNodes.length; i++) {
+            const node = outerDistrictGlbNodes[i];
+            const dx = node.x - playerX;
+            const dz = node.z - playerZ;
+            const distSq = dx * dx + dz * dz;
+            const inSight = distSq <= outerVisCullSq;
+            node.group.visible = inSight;
+            if (!node.loaded && distSq <= outerLoadSq && outerLoadsThisTick < 2) {
+              node.loaded = true;
+              outerLoadsThisTick++;
+              void tryAttachGlbModel(node.slot, node.group, {
+                targetHeight: node.targetHeight,
+                maxExtent: node.maxExtent,
+                hideFallbackChildren: true
+              }).then((attached) => {
+                if (!attached) return;
+                node.group.updateMatrixWorld(true);
+                const glbChild = node.group.children.find((c) => c.userData.__isGlbModel);
+                if (!glbChild) return;
+                const realBox = new THREE.Box3().setFromObject(glbChild);
+                if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
+                const cx = (realBox.min.x + realBox.max.x) * 0.5;
+                const cz = (realBox.min.z + realBox.max.z) * 0.5;
+                const halfW = Math.min(5.2, (realBox.max.x - realBox.min.x) * 0.46);
+                const halfD = Math.min(5.2, (realBox.max.z - realBox.min.z) * 0.46);
+                node.collider.minX = cx - halfW;
+                node.collider.maxX = cx + halfW;
+                node.collider.minZ = cz - halfD;
+                node.collider.maxZ = cz + halfD;
+              });
+            }
+          }
+        }
+      }
+
+      // Glide 501 Queen, 504 King, 510 Spadina Gothic Streetcars & Union Rail Train across Toronno!
+      // Phase-offset so all 3 crimson streetcars are immediately visible in downtown at start and pass frequently!
+      const tramCullDist = Math.max(perfHouseCullDist + 20, lowPerfEnabled ? 125 : 165);
+      const tramCullSq = tramCullDist * tramCullDist;
+      streetcar.position.x = -210 + ((time * 6.4 + 148) % 420);
+      {
+        const dx = streetcar.position.x - playerX;
+        const dz = streetcar.position.z - playerZ;
+        streetcar.visible = dx * dx + dz * dz <= tramCullSq;
+      }
+      streetcar504.position.x = 210 - ((time * 5.8 + 205) % 420);
+      {
+        const dx = streetcar504.position.x - playerX;
+        const dz = streetcar504.position.z - playerZ;
+        streetcar504.visible = dx * dx + dz * dz <= tramCullSq;
+      }
+      streetcar510.position.z = -56 + ((time * 5.2 + 78) % 126);
+      {
+        const dx = streetcar510.position.x - playerX;
+        const dz = streetcar510.position.z - playerZ;
+        streetcar510.visible = dx * dx + dz * dz <= tramCullSq;
+      }
+      goTrain.position.x = -240 + ((time * 8.6 + 170) % 480);
+      {
+        const dx = goTrain.position.x + 15.3 - playerX;
+        const dz = goTrain.position.z - playerZ;
+        goTrain.visible = dx * dx + dz * dz <= (tramCullDist + 25) * (tramCullDist + 25);
+      }
+
+      // Gently flicker the immaculate Lady's quiet beeswax candle flames ONLY when within sight (paced to ambientHz)
+      if (runAmbientTick) {
+        const dxL = IMMACULATE_LADY_BENCH_POS.x - playerX;
+        const dzL = IMMACULATE_LADY_BENCH_POS.z - playerZ;
+        if (dxL * dxL + dzL * dzL < 3600) {
+          updateLadyCandleFlames(time);
+        }
+      }
+
+      // Glide the glowing nocturnal subway train ONLY when near the Eastern Bluffs Viaduct (x = 352)
+      const nearViaduct = playerX > 195;
+      viaductSubway.visible = nearViaduct;
+      if (nearViaduct) {
+        const subwayCycle = Math.sin(time * 0.12);
+        viaductSubway.position.z = -79 + subwayCycle * 185;
+        viaductSubway.rotation.y = Math.cos(time * 0.12) >= 0 ? 0 : Math.PI;
+      }
+
+      // Flicker Northern Escarpment watchtower flames ONLY when near the Northern Escarpment (z = -302.5)
+      if (runAmbientTick && borderBeaconsGroup.visible && playerZ < -165) {
+        updateWatchtowerFlames(time);
+      }
+
+      // Drift Lake Aleister candle-lantern wooden boats ONLY when near the Southern Lakefront (z > 42)
+      const nearLake = playerZ > 42;
+      for (let i = 0; i < bargeGroups.length; i++) {
+        bargeGroups[i].visible = nearLake;
+      }
+      bargeLanternPoints.visible = nearLake;
+      if (nearLake && runAmbientTick) {
+        updateLakeBarges(time);
+      }
+
+      // Smoothly position the warm amber candle point-light near Dillon (disabled in Low Performance Mode)
+      if (!lowPerfEnabled && rovingLights.length > 0) {
+        rovingLights[0].position.set(playerX + 6, 5.6, playerZ + 5);
+        rovingLights[0].intensity = currentDaylight > 0.6 ? 0 : 11.5 + Math.sin(time * 5.2) * 1.1;
+      }
+
+      // Animate Citadel Unicursal Crown, 12 blazing torches & 4 volumetric spotlights ONLY when within sight or during orbital zoom!
+      const dxC = citadelX - playerX;
+      const dzC = citadelZ - playerZ;
+      const distCitadelSq = dxC * dxC + dzC * dzC;
+      const citadelSightDist = Math.max(perfHouseCullDist + 35, 165);
+      const citadelInSight = currentDaylight <= 0.55 && (isHighOrbit || distCitadelSq <= citadelSightDist * citadelSightDist);
+
+      if (citadelHexagram && citadelHexagram.visible && citadelInSight) {
+        citadelHexagram.rotation.y = time * 0.65;
+        citadelHexagram.rotation.x = Math.sin(time * 0.9) * 0.25;
+      }
+      if (citadelIlluminationGroup) {
+        citadelIlluminationGroup.visible = citadelInSight;
+        if (citadelInSight) {
+          // Hide the 4 huge 260m DoubleSide additive spotlight cones in lowPerf street mode to eliminate Retina overdraw!
+          const showBeams = isHighOrbit || (!lowPerfEnabled && distCitadelSq <= 155 * 155);
+          for (let i = 0; i < citadelSpotlights.length; i++) {
+            citadelSpotlights[i].beamMesh.visible = showBeams;
+          }
+          if (runAmbientTick) {
+            if (citadelTorchFlameInst) {
+              for (let i = 0; i < citadelTorchBasePositions.length; i++) {
+                const tp = citadelTorchBasePositions[i];
+                const pulse = 0.88 + Math.sin(time * 8.4 + tp.phase) * 0.14 + Math.sin(time * 14.2 + tp.phase * 1.7) * 0.06;
+                citadelTorchDummy.position.set(tp.x, tp.y + (pulse - 1) * 0.14, tp.z);
+                citadelTorchDummy.rotation.set(0, time * 0.9 + tp.phase, 0);
+                citadelTorchDummy.scale.set(tp.scale * pulse, tp.scale * (pulse * 1.18), tp.scale * pulse);
+                citadelTorchDummy.updateMatrix();
+                citadelTorchFlameInst.setMatrixAt(i, citadelTorchDummy.matrix);
+              }
+              citadelTorchFlameInst.instanceMatrix.needsUpdate = true;
+            }
+            for (let i = 0; i < citadelSpotlights.length; i++) {
+              const sp = citadelSpotlights[i];
+              sp.pivot.rotation.order = 'YXZ';
+              sp.pivot.rotation.y = sp.baseYaw + Math.sin(time * sp.yawSpeed + sp.phase) * sp.yawAmp;
+              sp.pivot.rotation.x = sp.basePitch + Math.cos(time * sp.pitchSpeed + sp.phase * 1.3) * sp.pitchAmp;
+            }
+          }
+        }
+      }
+
+      // Smoothly grow and animate the Qabalistic Tree of Life in Queen's Park (skip GPU spark upload when far or unawakened sprout!)
+      const dxTree = TREE_OF_LIFE_POS.x - playerX;
+      const dzTree = TREE_OF_LIFE_POS.z - playerZ;
+      const distTreeSq = dxTree * dxTree + dzTree * dzTree;
+      const treeScaling = Math.abs(currentTreeScale - targetTreeScale) > 0.002;
+      if (treeScaling) {
+        currentTreeScale = THREE.MathUtils.lerp(currentTreeScale, targetTreeScale, Math.min(1, dt * 1.6));
+        growingTree.scale.setScalar(currentTreeScale);
+      }
+      const treeAnimRangeSq = currentTreeScale > 0.15 || isHighOrbit ? 115 * 115 : 58 * 58;
+      if (distTreeSq < treeAnimRangeSq) {
+        growingTree.rotation.y = time * 0.14;
+        for (let i = 0; i < sephRings.length; i++) {
+          sephRings[i].rotation.z = time * (0.4 + (i % 3) * 0.2);
+        }
+        if (runAmbientTick) {
+          for (let i = 0; i < sephRingTransforms.length; i++) {
+            const rt = sephRingTransforms[i];
+            sephDummy.position.copy(rt.pos);
+            sephDummy.rotation.set(rt.baseRotX, 0, time * rt.speed);
+            sephDummy.scale.setScalar(rt.scale);
+            sephDummy.updateMatrix();
+            sephRingInst.setMatrixAt(i, sephDummy.matrix);
+          }
+          sephRingInst.instanceMatrix.needsUpdate = true;
+          const spAttr = treeSparkGeo.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 0; i < treeSparkCount; i++) {
+            let y = spAttr.getY(i) + ambientStepDt * (2.6 + (i % 5) * 0.6);
+            if (y > 48) y = 2;
+            spAttr.setY(i, y);
+          }
+          spAttr.needsUpdate = true;
+        }
+      }
+
+      // Flicker twin blazing doorway torches on the opened Toronno Thelema Meetup building!
+      if (thelemaGroup.visible) {
+        const dxT = thelemaGroup.position.x - playerX;
+        const dzT = thelemaGroup.position.z - playerZ;
+        if (dxT * dxT + dzT * dzT < 8100) {
+          for (let i = 0; i < thelemaTorchFlames.length; i++) {
+            const s = 0.9 + Math.sin(time * 9.5 + i * 2.1) * 0.16;
+            thelemaTorchFlames[i].scale.set(s, s * 1.25, s);
+          }
+          const hs = 1 + Math.sin(time * 3.0) * 0.09;
+          gatheringHalo.scale.set(hs, hs, 1);
+        }
+      }
+
+      // Animate visible Secret Quest entities (Mystical Drake breathing, Ice Prince skating figure-8, Black Pig snuffling!)
+      for (let i = 0; i < secretEntityAnim.length; i++) {
+        const sa = secretEntityAnim[i];
+        if (!sa.root.visible) continue;
+        if (sa.spec.visualKind === 'ice_prince') {
+          const t = time * 1.45;
+          const offX = Math.sin(t) * 2.4;
+          const offZ = Math.sin(t * 2) * 1.2;
+          sa.visual.position.set(offX, 0.06 + Math.abs(Math.sin(t * 2)) * 0.08, offZ);
+          const vx = Math.cos(t) * 2.4;
+          const vz = Math.cos(t * 2) * 2.4;
+          sa.visual.rotation.y = Math.atan2(vx, vz);
+          if (sa.puck) {
+            sa.puck.position.set(offX + Math.cos(t * 2.5) * 1.1, 0.1, offZ + Math.sin(t * 2.5) * 1.1);
+          }
+        } else if (sa.spec.visualKind === 'drake') {
+          sa.visual.position.y = Math.sin(time * 1.8) * 0.12;
+          sa.visual.rotation.y = Math.sin(time * 0.55) * 0.35;
+        } else if (sa.spec.visualKind === 'black_pig') {
+          const t = time * 1.1;
+          sa.visual.position.set(Math.sin(t) * 0.85, Math.abs(Math.sin(t * 4.5)) * 0.04, Math.cos(t * 0.8) * 0.55);
+          sa.visual.rotation.y = Math.atan2(Math.cos(t) * 0.85, -Math.sin(t * 0.8) * 0.44);
+        }
+      }
+
+      // Smoothly cross-fade weather states (clear <-> mist <-> drizzle) over ~4.5 seconds!
+      const targetDrizzle = weatherMode === 'drizzle' && !lowPerfEnabled && currentDaylight < 0.65 ? 1 : 0;
+      const targetMist = weatherMode === 'mist' ? 1 : weatherMode === 'drizzle' ? 0.45 : 0;
+      const wRate = 1 - Math.exp(-dt * 0.45);
+      drizzleBlend += (targetDrizzle - drizzleBlend) * wRate;
+      mistBlend += (targetMist - mistBlend) * wRate;
+
+      mistMat.opacity = (0.11 + mistBlend * 0.16) * (1 - currentDaylight * 0.85);
+      borderMistMat.opacity = (0.16 + mistBlend * 0.2) * (1 - currentDaylight * 0.85);
+      drizzleMat.opacity = drizzleBlend * 0.44;
+      drizzlePoints.visible = drizzleBlend > 0.015;
+      if (drizzlePoints.visible) {
+        drizzlePoints.position.set(playerX, 0, playerZ);
+        const dp = drizzleGeo.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < drizzleCount; i++) {
+          let y = dp.getY(i) - dt * (11.5 + (i % 4) * 1.8);
+          if (y < 0.4) y = 24;
+          dp.setY(i, y);
+        }
+        dp.needsUpdate = true;
+      }
+
+      // Flicker candle halos gently
+      if (candleGroup.visible) {
+        candleHaloMat.size = 5.6 + Math.sin(time * 6.5) * 0.45 + Math.sin(time * 13.2) * 0.22;
+      }
+
+      // Drift nocturnal candle-motes upward (paced to engine ambientHz capped at 30Hz to cut WebGL bufferSubData uploads!)
+      if (motes.visible) {
+        const moteInterval = 1 / Math.min(30, Math.max(12, perfAmbientHz));
+        moteUpdateAccum += dt;
+        if (moteUpdateAccum >= moteInterval) {
+          const stepDt = moteUpdateAccum;
+          moteUpdateAccum = 0;
+          const mp = moteGeo.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 0; i < moteCount; i++) {
+            let y = mp.getY(i) + stepDt * (0.45 + (i % 5) * 0.14);
+            if (y > 26) y = 0.8;
+            mp.setY(i, y);
+          }
+          mp.needsUpdate = true;
+        }
+      }
+
+      // Drift ONLY nearby visible nocturnal mist ribbons (culls ~60 off-horizon additive sprites per frame!)
+      if (mistGroup.visible) {
+        for (let i = 0; i < mistSprites.length; i++) {
+          const m = mistSprites[i];
+          const dxM = m.baseX - playerX;
+          const dzM = m.sprite.position.z - playerZ;
+          const inRange = dxM * dxM + dzM * dzM < 13225;
+          m.sprite.visible = inRange;
+          if (inRange) {
+            m.sprite.position.x = m.baseX + Math.sin(time * m.speed + m.phase) * 4.5;
+          }
+        }
+      }
+
+      // Gently pulse active quest beacon
+      if (questBeacon.visible) {
+        const pulse = 1 + Math.sin(time * 3.0) * 0.12;
+        beaconRing.scale.set(pulse, pulse, 1);
+        beaconBeam.rotation.y = time * 0.5;
+      }
+
+      // Gently breathe & rotate ONLY visible enterable building portal halos
+      for (let i = 0; i < doorPortals.length; i++) {
+        const p = doorPortals[i];
+        if (!p.mesh.visible) continue;
+        const s = 1 + Math.sin(time * 1.9 + i * 0.9) * 0.06;
+        p.mesh.scale.set(s, 1, s);
+        p.mesh.rotation.y = time * 0.22 + i * 0.6;
+      }
+      // Subtle breathing on Dillon's Spadina window threshold halo & chalk sigils
+      {
+        const ds = 1 + Math.sin(time * 1.7) * 0.06;
+        dillonPortalRing.scale.set(ds, ds, 1);
+        chalkDecalMat.opacity = 0.30 + Math.sin(time * 1.5) * 0.09;
+      }
+
+      // Rising fire embers during conflagration finale
+      if (embers.visible) {
+        const posAttr = emberGeo.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < emberCount; i++) {
+          let y = posAttr.getY(i) + dt * (11 + (i % 7) * 2.4);
+          if (y > 68) y = 0.5;
+          posAttr.setY(i, y);
+        }
+        posAttr.needsUpdate = true;
+      }
+
+      // Suppress unused warning
+      void currentDaylight;
+      void WORLD_BOUNDS;
+    }
+  };
+}

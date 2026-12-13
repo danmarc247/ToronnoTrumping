@@ -1,0 +1,1709 @@
+import { MAJOR_ARCANA } from '../data/majorArcana';
+import { MINOR_ARCANA } from '../data/minorArcana';
+import { COLLECTIBLES } from '../data/collectibles';
+import { NPCS } from '../data/npcs';
+import { COALBUCKET_ENTRIES } from '../data/coalbucket';
+import { BOOK_PURCHASE_SIGHS, EDGY_BOOKS, ORGANIC_PRODUCE, POULTRY_SIDE_MISSIONS, SWEATSHOP_LAMENTS } from '../data/shopsAndEvents';
+import { EXTRA_BOOK_PURCHASE_SIGHS, EXTRA_EDGY_BOOKS } from '../data/bookstoreExpanded';
+import { EXTRA_ORGANIC_PRODUCE } from '../data/streetVignettesExpanded';
+import { EXTRA_POULTRY_MISSIONS } from '../data/toronnoDetails';
+import { IMMACULATE_LADY_DEVOTIONS } from '../data/immaculateLady';
+import { getNextCrowleyHypnotistThought } from '../data/crowleyHypnotistLoop';
+import {
+  SECRET_QUESTS,
+  getSecretQuestById,
+  getSecretWorldEntityById,
+  type SecretQuestId,
+  type SecretQuestRewardBook,
+  type SecretWorldEntityId
+} from '../data/secretQuests';
+import { BUILDINGS, PLAYER_START_POS, WORLD_BOUNDS, getBuildingById, getDistrictAt } from '../data/worldMap';
+import type {
+  BrowserEngineMode,
+  BuildingId,
+  CoalbucketEntry,
+  CollectibleItem,
+  GamePhase,
+  NpcSpec,
+  OccultAspect,
+  QualityTier,
+  SaveState,
+  SephirahId,
+  SpottedCatPhoto,
+  TarotCard
+} from '../types/game';
+
+const SAVE_KEY = 'toronno_trumping_save_v1';
+const SAVE_SLOTS_KEY = 'toronno_trumping_slots_v1';
+
+export const SAVE_SLOT_IDS = ['slot_1', 'slot_2', 'slot_3', 'slot_4', 'slot_5', 'slot_6'] as const;
+export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number];
+
+export interface SaveSlotRecord {
+  slotId: SaveSlotId;
+  label: string;
+  savedAt: string;
+  majorCount: number;
+  totalCards: number;
+  districtName: string;
+  phase: GamePhase;
+  state: SaveState;
+}
+
+export interface SerializedSaveFile {
+  format: 'toronno-trumping-save';
+  schemaVersion: 1;
+  exportedAt: string;
+  label: string;
+  summary: {
+    majorCount: number;
+    totalCards: number;
+    districtName: string;
+    phase: GamePhase;
+  };
+  state: SaveState;
+}
+
+const VALID_CARD_IDS = new Set<string>([...MAJOR_ARCANA, ...MINOR_ARCANA].map((c) => c.id));
+
+function isQualityTier(value: unknown): value is QualityTier {
+  return value === 'low' || value === 'medium' || value === 'high';
+}
+
+function isBrowserEngineMode(value: unknown): value is BrowserEngineMode {
+  return (
+    value === 'auto' ||
+    value === 'chromium' ||
+    value === 'firefox' ||
+    value === 'webkit' ||
+    value === 'electron'
+  );
+}
+
+function isGamePhase(value: unknown): value is GamePhase {
+  return (
+    value === 'title' ||
+    value === 'exploring_night' ||
+    value === 'tree_awakened' ||
+    value === 'burning_finale' ||
+    value === 'modern_toronto'
+  );
+}
+
+function clampNonNegInt(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.floor(value));
+}
+
+function clampUnitFloat(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(1, value));
+}
+
+function sanitizeUniqueStrings(value: unknown, fallback: string[], allow?: Set<string>): string[] {
+  if (!Array.isArray(value)) return [...fallback];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || item.length === 0) continue;
+    if (allow && !allow.has(item)) continue;
+    if (seen.has(item)) continue;
+    seen.add(item);
+    out.push(item);
+  }
+  return out;
+}
+
+function sanitizeNumberRecord(value: unknown, fallback: Record<string, number>, minVal = 0): Record<string, number> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ...fallback };
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= minVal) {
+      out[k] = Math.floor(v);
+    }
+  }
+  return out;
+}
+
+export function normalizeSaveState(parsed: unknown): SaveState | null {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const p = parsed as Partial<SaveState>;
+  if (p.version !== 1) return null;
+  const defaults = createInitialSaveState();
+  const rawSettings = (
+    p.settings && typeof p.settings === 'object' && !Array.isArray(p.settings) ? p.settings : {}
+  ) as Partial<SaveState['settings']>;
+  const lowPerf =
+    typeof rawSettings.lowPerformanceMode === 'boolean'
+      ? rawSettings.lowPerformanceMode
+      : Boolean(defaults.settings.lowPerformanceMode);
+  const fallbackTier: QualityTier = lowPerf ? 'low' : 'medium';
+  const textureQuality: QualityTier = isQualityTier(rawSettings.textureQuality)
+    ? rawSettings.textureQuality
+    : fallbackTier;
+  const detailQuality: QualityTier = isQualityTier(rawSettings.detailQuality)
+    ? rawSettings.detailQuality
+    : fallbackTier;
+  const browserEngineMode: BrowserEngineMode = isBrowserEngineMode(rawSettings.browserEngineMode)
+    ? rawSettings.browserEngineMode
+    : 'auto';
+
+  const rawX = typeof p.playerX === 'number' && Number.isFinite(p.playerX) ? p.playerX : defaults.playerX;
+  const rawZ = typeof p.playerZ === 'number' && Number.isFinite(p.playerZ) ? p.playerZ : defaults.playerZ;
+  const playerX = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, rawX));
+  const playerZ = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.lakeStartZ - 3, rawZ));
+
+  const currentBuildingId: BuildingId | null =
+    typeof p.currentBuildingId === 'string' && getBuildingById(p.currentBuildingId)
+      ? (p.currentBuildingId as BuildingId)
+      : null;
+
+  const activeQuestCardId: string | null =
+    p.activeQuestCardId === null
+      ? null
+      : typeof p.activeQuestCardId === 'string' && VALID_CARD_IDS.has(p.activeQuestCardId)
+        ? p.activeQuestCardId
+        : defaults.activeQuestCardId;
+
+  return {
+    version: 1,
+    phase: isGamePhase(p.phase) ? p.phase : defaults.phase,
+    playerX,
+    playerZ,
+    currentBuildingId,
+    collectedCardIds: sanitizeUniqueStrings(p.collectedCardIds, defaults.collectedCardIds, VALID_CARD_IDS),
+    activeQuestCardId,
+    discoveredQuestCardIds: sanitizeUniqueStrings(
+      p.discoveredQuestCardIds,
+      defaults.discoveredQuestCardIds,
+      VALID_CARD_IDS
+    ),
+    collectedWorldSpawnKeys: sanitizeUniqueStrings(p.collectedWorldSpawnKeys, defaults.collectedWorldSpawnKeys),
+    inventory: sanitizeNumberRecord(p.inventory, defaults.inventory, 1),
+    chickenCount: clampNonNegInt(p.chickenCount, defaults.chickenCount),
+    dollars: clampNonNegInt(p.dollars, defaults.dollars),
+    totalStepsInBlood: clampNonNegInt(p.totalStepsInBlood, defaults.totalStepsInBlood),
+    unlockedCoalbucketIds: sanitizeUniqueStrings(p.unlockedCoalbucketIds, defaults.unlockedCoalbucketIds),
+    readCoalbucketIds: sanitizeUniqueStrings(p.readCoalbucketIds, defaults.readCoalbucketIds),
+    coalbucketRepliesChosen: sanitizeNumberRecord(p.coalbucketRepliesChosen, defaults.coalbucketRepliesChosen, 0),
+    sweatshopShiftsLogged: clampNonNegInt(p.sweatshopShiftsLogged, defaults.sweatshopShiftsLogged),
+    miraclesPerformed: sanitizeUniqueStrings(p.miraclesPerformed, defaults.miraclesPerformed),
+    ownedBookIds: sanitizeUniqueStrings(p.ownedBookIds, defaults.ownedBookIds),
+    ownedProduceIds: sanitizeUniqueStrings(p.ownedProduceIds, defaults.ownedProduceIds),
+    thelemaBeersDrunk: clampNonNegInt(p.thelemaBeersDrunk, defaults.thelemaBeersDrunk),
+    bookstoresSighedAt: sanitizeUniqueStrings(p.bookstoresSighedAt, defaults.bookstoresSighedAt),
+    candlesLitForImmaculateLady: clampNonNegInt(p.candlesLitForImmaculateLady, 0),
+    immaculateLadyDevotionIdx: clampNonNegInt(p.immaculateLadyDevotionIdx, 0),
+    hypnotistDoubtCount: clampNonNegInt(p.hypnotistDoubtCount, 0),
+    organicNourishment:
+      typeof p.organicNourishment === 'number' && Number.isFinite(p.organicNourishment)
+        ? Math.max(0, Math.min(100, Math.round(p.organicNourishment)))
+        : defaults.organicNourishment,
+    spottedCats: Array.isArray(p.spottedCats)
+      ? p.spottedCats
+          .filter(
+            (c): c is SpottedCatPhoto =>
+              Boolean(c) &&
+              typeof c === 'object' &&
+              typeof c.catId === 'string' &&
+              typeof c.name === 'string'
+          )
+          .slice(0, 40)
+      : [],
+    dreamBookstoreName:
+      typeof p.dreamBookstoreName === 'string' && p.dreamBookstoreName.trim().length > 0
+        ? p.dreamBookstoreName.trim().slice(0, 64)
+        : defaults.dreamBookstoreName,
+    pirateRadioOn: typeof p.pirateRadioOn === 'boolean' ? p.pirateRadioOn : defaults.pirateRadioOn,
+    answeredPayphoneIds: sanitizeUniqueStrings(p.answeredPayphoneIds, []),
+    readMarginaliaIds: sanitizeUniqueStrings(p.readMarginaliaIds, []),
+    activeSecretQuestId:
+      typeof p.activeSecretQuestId === 'string' && getSecretQuestById(p.activeSecretQuestId)
+        ? p.activeSecretQuestId
+        : null,
+    startedSecretQuestIds: sanitizeUniqueStrings(p.startedSecretQuestIds, []),
+    metSecretEntityIds: sanitizeUniqueStrings(p.metSecretEntityIds, []),
+    completedSecretQuestIds: sanitizeUniqueStrings(p.completedSecretQuestIds, []),
+    unlockedSecretBookIds: sanitizeUniqueStrings(p.unlockedSecretBookIds, []),
+    exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
+    discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
+    mapFogRevealed: typeof p.mapFogRevealed === 'boolean' ? p.mapFogRevealed : false,
+    treeAwakenedSeen: typeof p.treeAwakenedSeen === 'boolean' ? p.treeAwakenedSeen : defaults.treeAwakenedSeen,
+    endingSeen: typeof p.endingSeen === 'boolean' ? p.endingSeen : defaults.endingSeen,
+    settings: {
+      musicVolume: clampUnitFloat(rawSettings.musicVolume, defaults.settings.musicVolume),
+      sfxVolume: clampUnitFloat(rawSettings.sfxVolume, defaults.settings.sfxVolume),
+      muted: typeof rawSettings.muted === 'boolean' ? rawSettings.muted : defaults.settings.muted,
+      lowPerformanceMode: lowPerf,
+      textureQuality,
+      detailQuality,
+      browserEngineMode,
+      removeChickenReferences:
+        typeof rawSettings.removeChickenReferences === 'boolean'
+          ? rawSettings.removeChickenReferences
+          : false
+    }
+  };
+}
+
+export type GameEvent =
+  | { type: 'state_changed' }
+  | { type: 'item_collected'; item: CollectibleItem }
+  | { type: 'card_unlocked'; card: TarotCard }
+  | { type: 'disbar_new_message'; entry: CoalbucketEntry }
+  | { type: 'tree_awakened' }
+  | { type: 'full_deck_finale' }
+  | { type: 'toast'; title: string; body: string; tone?: 'gold' | 'crimson' | 'info' };
+
+type Listener = (event: GameEvent) => void;
+
+export function createInitialSaveState(): SaveState {
+  const isFirefox = typeof navigator !== 'undefined' && navigator.userAgent.includes('Firefox');
+  const defaultTier: QualityTier = isFirefox ? 'low' : 'medium';
+  return {
+    version: 1,
+    phase: 'title',
+    playerX: PLAYER_START_POS.x,
+    playerZ: PLAYER_START_POS.z,
+    currentBuildingId: null,
+    collectedCardIds: [],
+    // Do NOT start with an active quest — Dillon discovers & picks up his first quest organically!
+    activeQuestCardId: null,
+    discoveredQuestCardIds: [],
+    collectedWorldSpawnKeys: [],
+    inventory: {},
+    chickenCount: 0, // Nothing prefilled — Dillon gathers everything organically!
+    dollars: 0,
+    totalStepsInBlood: 0,
+    unlockedCoalbucketIds: [],
+    readCoalbucketIds: [],
+    coalbucketRepliesChosen: {},
+    sweatshopShiftsLogged: 147, // Shifts Dillon constantly laments (we never see him actually working!)
+    miraclesPerformed: [],
+    ownedBookIds: [],
+    ownedProduceIds: [],
+    thelemaBeersDrunk: 0,
+    bookstoresSighedAt: [],
+    candlesLitForImmaculateLady: 0,
+    immaculateLadyDevotionIdx: 0,
+    hypnotistDoubtCount: 0,
+    organicNourishment: 68,
+    spottedCats: [],
+    dreamBookstoreName: "Dillon's Quiet Pages",
+    pirateRadioOn: false,
+    answeredPayphoneIds: [],
+    readMarginaliaIds: [],
+    activeSecretQuestId: null,
+    startedSecretQuestIds: [],
+    metSecretEntityIds: [],
+    completedSecretQuestIds: [],
+    unlockedSecretBookIds: [],
+    exploredCells: [
+      `${Math.floor(PLAYER_START_POS.x / 32)},${Math.floor(PLAYER_START_POS.z / 32)}`,
+      `${Math.floor((PLAYER_START_POS.x + 32) / 32)},${Math.floor(PLAYER_START_POS.z / 32)}`,
+      `${Math.floor((PLAYER_START_POS.x - 32) / 32)},${Math.floor(PLAYER_START_POS.z / 32)}`,
+      `${Math.floor(PLAYER_START_POS.x / 32)},${Math.floor((PLAYER_START_POS.z + 32) / 32)}`,
+      `${Math.floor(PLAYER_START_POS.x / 32)},${Math.floor((PLAYER_START_POS.z - 32) / 32)}`
+    ],
+    discoveredDistrictIds: [getDistrictAt(PLAYER_START_POS.x, PLAYER_START_POS.z).id],
+    mapFogRevealed: false,
+    treeAwakenedSeen: false,
+    endingSeen: false,
+    settings: {
+      musicVolume: 0.30,
+      sfxVolume: 0.68,
+      muted: false,
+      lowPerformanceMode: isFirefox,
+      textureQuality: defaultTier,
+      detailQuality: defaultTier,
+      browserEngineMode: 'auto',
+      removeChickenReferences: false
+    }
+  };
+}
+
+export class GameStore {
+  public state: SaveState;
+  private listeners = new Set<Listener>();
+
+  public readonly allCards: TarotCard[];
+  public readonly majorCards: TarotCard[];
+  public readonly minorCards: TarotCard[];
+  public readonly cardMap: Map<string, TarotCard>;
+  public readonly itemMap: Map<string, CollectibleItem>;
+  public readonly npcMap: Map<string, NpcSpec>;
+  public readonly coalbucketMap: Map<string, CoalbucketEntry>;
+
+  constructor(initialState?: SaveState) {
+    this.majorCards = [...MAJOR_ARCANA].sort((a, b) => (a.mainOrder ?? 99) - (b.mainOrder ?? 99));
+    this.minorCards = [...MINOR_ARCANA];
+    this.allCards = [...this.majorCards, ...this.minorCards];
+    this.cardMap = new Map(this.allCards.map((c) => [c.id, c]));
+    this.itemMap = new Map(COLLECTIBLES.map((i) => [i.id, i]));
+    this.npcMap = new Map(NPCS.map((n) => [n.id, n]));
+    this.coalbucketMap = new Map(COALBUCKET_ENTRIES.map((e) => [e.id, e]));
+
+    if (initialState) {
+      this.state = initialState;
+    } else {
+      const saved = this.loadFromStorage();
+      this.state = saved ? { ...saved, phase: 'title' } : createInitialSaveState();
+    }
+  }
+
+  public subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private emit(event: GameEvent): void {
+    for (const l of this.listeners) l(event);
+  }
+
+  public saveToStorage(): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+      }
+    } catch {
+      // Ignore storage quota / private mode issues
+    }
+  }
+
+  public loadFromStorage(): SaveState | null {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      return normalizeSaveState(JSON.parse(raw));
+    } catch {
+      return null;
+    }
+  }
+
+  private readAllSlotRecords(): Partial<Record<SaveSlotId, SaveSlotRecord>> {
+    try {
+      if (typeof localStorage === 'undefined') return {};
+      const raw = localStorage.getItem(SAVE_SLOTS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Partial<Record<SaveSlotId, SaveSlotRecord>>;
+      if (!parsed || typeof parsed !== 'object') return {};
+      return parsed;
+    } catch {
+      return {};
+    }
+  }
+
+  private writeAllSlotRecords(records: Partial<Record<SaveSlotId, SaveSlotRecord>>): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(records));
+      }
+    } catch {
+      // Ignore storage quota / private mode issues
+    }
+  }
+
+  public listSaveSlots(): { slotId: SaveSlotId; record: SaveSlotRecord | null }[] {
+    const all = this.readAllSlotRecords();
+    return SAVE_SLOT_IDS.map((slotId) => {
+      const rec = all[slotId];
+      if (!rec || !normalizeSaveState(rec.state)) {
+        return { slotId, record: null };
+      }
+      return { slotId, record: rec };
+    });
+  }
+
+  private resolveActivePhase(state: SaveState): GamePhase {
+    if (state.phase === 'title' || (state.phase === 'burning_finale' && state.endingSeen)) {
+      if (state.endingSeen) return 'modern_toronto';
+      const majorCount = this.majorCards.filter((c) => state.collectedCardIds.includes(c.id)).length;
+      return majorCount >= 22 || state.treeAwakenedSeen ? 'tree_awakened' : 'exploring_night';
+    }
+    return state.phase;
+  }
+
+  public saveToSlot(slotId: SaveSlotId, customLabel?: string): SaveSlotRecord {
+    const clonedState = JSON.parse(JSON.stringify(this.state)) as SaveState;
+    clonedState.phase = this.resolveActivePhase(clonedState);
+    const districtName = clonedState.currentBuildingId
+      ? (getBuildingById(clonedState.currentBuildingId)?.name ?? getDistrictAt(clonedState.playerX, clonedState.playerZ).name)
+      : getDistrictAt(clonedState.playerX, clonedState.playerZ).name;
+    const slotNum = SAVE_SLOT_IDS.indexOf(slotId) + 1;
+    const record: SaveSlotRecord = {
+      slotId,
+      label: customLabel?.trim() || `Save Slot ${slotNum} — ${districtName}`,
+      savedAt: new Date().toISOString(),
+      majorCount: this.getMajorCollectedCount(),
+      totalCards: this.getTotalCollectedCount(),
+      districtName,
+      phase: clonedState.phase,
+      state: clonedState
+    };
+    const all = this.readAllSlotRecords();
+    all[slotId] = record;
+    this.writeAllSlotRecords(all);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return record;
+  }
+
+  public loadFromSlot(slotId: SaveSlotId): boolean {
+    const all = this.readAllSlotRecords();
+    const rec = all[slotId];
+    if (!rec) return false;
+    const normalized = normalizeSaveState(rec.state);
+    if (!normalized) return false;
+    this.state = normalized;
+    this.state.phase = this.resolveActivePhase(this.state);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public deleteSaveSlot(slotId: SaveSlotId): boolean {
+    const all = this.readAllSlotRecords();
+    if (!all[slotId]) return false;
+    delete all[slotId];
+    this.writeAllSlotRecords(all);
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public exportSaveToJson(label?: string): string {
+    const clonedState = JSON.parse(JSON.stringify(this.state)) as SaveState;
+    clonedState.phase = this.resolveActivePhase(clonedState);
+    const districtName = clonedState.currentBuildingId
+      ? (getBuildingById(clonedState.currentBuildingId)?.name ?? getDistrictAt(clonedState.playerX, clonedState.playerZ).name)
+      : getDistrictAt(clonedState.playerX, clonedState.playerZ).name;
+    const payload: SerializedSaveFile = {
+      format: 'toronno-trumping-save',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      label: label?.trim() || `Toronno Trumping — ${districtName}`,
+      summary: {
+        majorCount: this.getMajorCollectedCount(),
+        totalCards: this.getTotalCollectedCount(),
+        districtName,
+        phase: clonedState.phase
+      },
+      state: clonedState
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  public importSaveFromJson(jsonText: string): { ok: boolean; message: string; state?: SaveState } {
+    try {
+      const parsed = JSON.parse(jsonText) as unknown;
+      if (!parsed || typeof parsed !== 'object') {
+        return { ok: false, message: 'Invalid save file: expected a JSON object.' };
+      }
+      const obj = parsed as Record<string, unknown>;
+      let candidateState: unknown = parsed;
+      if (obj.format === 'toronno-trumping-save') {
+        if (obj.schemaVersion !== 1 || !obj.state || typeof obj.state !== 'object') {
+          return { ok: false, message: 'Unsupported or incomplete Toronno save file schema.' };
+        }
+        candidateState = obj.state;
+      }
+      const normalized = normalizeSaveState(candidateState);
+      if (!normalized) {
+        return { ok: false, message: 'This JSON file is not a valid Toronno Trumping savegame.' };
+      }
+      this.state = normalized;
+      this.state.phase = this.resolveActivePhase(this.state);
+      this.saveToStorage();
+      this.emit({ type: 'state_changed' });
+      return {
+        ok: true,
+        message: `Loaded savegame (${this.getMajorCollectedCount()}/22 Major, ${this.getTotalCollectedCount()}/78 Total Arcana).`,
+        state: this.state
+      };
+    } catch {
+      return { ok: false, message: 'Could not read save file: malformed JSON.' };
+    }
+  }
+
+  public hasSavedGame(): boolean {
+    const anySlot = this.listSaveSlots().some((s) => s.record !== null);
+    if (anySlot) return true;
+    const saved = this.loadFromStorage();
+    if (!saved) return false;
+    return (
+      saved.collectedCardIds.length > 0 ||
+      saved.collectedWorldSpawnKeys.length > 0 ||
+      saved.totalStepsInBlood > 0 ||
+      saved.ownedBookIds.length > 0 ||
+      saved.ownedProduceIds.length > 0 ||
+      saved.chickenCount > 0 ||
+      saved.dollars > 0 ||
+      (saved.candlesLitForImmaculateLady ?? 0) > 0 ||
+      saved.phase !== 'title'
+    );
+  }
+
+  public loadSavedGame(): boolean {
+    let saved = this.loadFromStorage();
+    if (!saved) {
+      // Fall back to the most recently saved valid slot so Continue never fails when slots exist
+      const latestSlot = this.listSaveSlots()
+        .map((s) => s.record)
+        .filter((r): r is SaveSlotRecord => r !== null)
+        .sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))[0];
+      if (!latestSlot) return false;
+      saved = normalizeSaveState(latestSlot.state);
+      if (!saved) return false;
+    }
+    this.state = saved;
+    this.state.phase = this.resolveActivePhase(this.state);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public returnToMainMenu(): void {
+    this.saveToStorage();
+    this.state.phase = 'title';
+    this.emit({ type: 'state_changed' });
+  }
+
+  public resetGame(): void {
+    this.state = createInitialSaveState();
+    this.state.phase = 'exploring_night';
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public startGame(): void {
+    this.state.phase = this.resolveActivePhase(this.state);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public setPhase(phase: GamePhase): void {
+    this.state.phase = phase;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public setPlayerPosition(x: number, z: number): void {
+    this.state.playerX = x;
+    this.state.playerZ = z;
+    this.markAreaExplored(x, z);
+    const dist = getDistrictAt(x, z);
+    this.markDistrictDiscovered(dist.id, dist.name);
+  }
+
+  public markDistrictDiscovered(districtId: string, districtName?: string): boolean {
+    if (!this.state.discoveredDistrictIds) {
+      this.state.discoveredDistrictIds = [];
+    }
+    if (this.state.discoveredDistrictIds.includes(districtId)) return false;
+    this.state.discoveredDistrictIds.push(districtId);
+    if (districtName && this.state.phase !== 'title') {
+      this.emit({
+        type: 'toast',
+        title: `New Ward Charted: ${districtName}`,
+        body: `Toronno Cartography updated (${this.getExploredPercent()}% explored).`,
+        tone: 'gold'
+      });
+    }
+    return true;
+  }
+
+  public markAreaExplored(x: number, z: number): void {
+    if (!this.state.exploredCells) {
+      this.state.exploredCells = [];
+    }
+    const cx = Math.floor(x / 32);
+    const cz = Math.floor(z / 32);
+    const key = `${cx},${cz}`;
+    if (!this.state.exploredCells.includes(key)) {
+      this.state.exploredCells.push(key);
+    }
+  }
+
+  public isPositionExplored(x: number, z: number): boolean {
+    if (this.state.mapFogRevealed) return true;
+    const dxCur = x - this.state.playerX;
+    const dzCur = z - this.state.playerZ;
+    if (dxCur * dxCur + dzCur * dzCur <= 54 * 54) return true;
+    const cells = this.state.exploredCells;
+    if (!cells || cells.length === 0) return false;
+    for (let i = 0; i < cells.length; i++) {
+      const sep = cells[i].indexOf(',');
+      if (sep < 0) continue;
+      const gx = Number(cells[i].slice(0, sep)) * 32 + 16;
+      const gz = Number(cells[i].slice(sep + 1)) * 32 + 16;
+      const dx = x - gx;
+      const dz = z - gz;
+      if (dx * dx + dz * dz <= 56 * 56) return true;
+    }
+    return false;
+  }
+
+  public toggleMapFogRevealed(): boolean {
+    this.state.mapFogRevealed = !this.state.mapFogRevealed;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return Boolean(this.state.mapFogRevealed);
+  }
+
+  public getExploredPercent(): number {
+    if (this.state.mapFogRevealed) return 100;
+    const count = (this.state.exploredCells ?? []).length;
+    return Math.min(100, Math.max(1, Math.round((count / 190) * 100)));
+  }
+
+  public recordWetStep(): void {
+    this.state.totalStepsInBlood += 1;
+    // Gently wind down organic produce nourishment as Dillon walks (zero-fail, only slows boots & increases sweatshop laments)
+    if (this.state.totalStepsInBlood % 12 === 0) {
+      const cur = this.state.organicNourishment ?? 68;
+      if (cur > 8) {
+        this.state.organicNourishment = Math.max(8, cur - 1);
+      }
+    }
+    if (this.state.totalStepsInBlood === 48) {
+      this.emit({
+        type: 'toast',
+        title: 'Phone Buzzed',
+        body: 'Your phone is now ready in the bottom bar. Check Disbar when you want to read messages.',
+        tone: 'info'
+      });
+      this.emit({ type: 'state_changed' });
+    } else if (this.state.totalStepsInBlood === 12) {
+      this.emit({ type: 'state_changed' });
+    }
+  }
+
+  public getOrganicNourishment(): number {
+    return Math.max(0, Math.min(100, Math.round(this.state.organicNourishment ?? 68)));
+  }
+
+  public getWalkSpeedMultiplier(): number {
+    const n = this.getOrganicNourishment();
+    if (n < 25) return 0.78;
+    if (n < 48) return 0.88;
+    return 1.0;
+  }
+
+  public isHungryForProduce(): boolean {
+    return this.getOrganicNourishment() < 42;
+  }
+
+  public getMoodLabel(): string {
+    const n = this.getOrganicNourishment();
+    if (n >= 75) return 'Well-Fed & Calm';
+    if (n >= 48) return 'Steady Stride';
+    if (n >= 25) return 'Low on Greens';
+    return 'Hungry & Slower';
+  }
+
+  public setDreamBookstoreName(name: string): void {
+    const clean = name.trim().slice(0, 64);
+    if (!clean) return;
+    this.state.dreamBookstoreName = clean;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public togglePirateRadio(): boolean {
+    this.state.pirateRadioOn = !this.state.pirateRadioOn;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return Boolean(this.state.pirateRadioOn);
+  }
+
+  public markPayphoneAnswered(spotId: string): void {
+    const list = this.state.answeredPayphoneIds ?? [];
+    if (!list.includes(spotId)) {
+      this.state.answeredPayphoneIds = [...list, spotId];
+      this.saveToStorage();
+      this.emit({ type: 'state_changed' });
+    }
+  }
+
+  public markMarginaliaRead(id: string): void {
+    const list = this.state.readMarginaliaIds ?? [];
+    if (!list.includes(id)) {
+      this.state.readMarginaliaIds = [...list, id];
+      this.saveToStorage();
+      this.emit({ type: 'state_changed' });
+    }
+  }
+
+  public spotCatOnFinstergram(catId: string, name: string, locationLabel: string, caption: string): SpottedCatPhoto {
+    const existing = (this.state.spottedCats ?? []).find((c) => c.catId === catId);
+    const photo: SpottedCatPhoto = {
+      catId,
+      name: name.trim().slice(0, 32) || 'Midnight',
+      locationLabel,
+      caption,
+      spottedAt: new Date().toISOString(),
+      fed: existing?.fed ?? false
+    };
+    const rest = (this.state.spottedCats ?? []).filter((c) => c.catId !== catId);
+    this.state.spottedCats = [photo, ...rest].slice(0, 40);
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: 'Posted to FinsterGram',
+      body: `Snapped ${photo.name} near ${locationLabel}.`,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return photo;
+  }
+
+  public feedSpottedCat(catId: string, name: string, locationLabel: string, thankNote: string): { ok: boolean; message: string; bonusDollars: number } {
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+    if (curChicken < 1) {
+      return {
+        ok: false,
+        message: 'No poultry scraps in your pocket right now. You still give the cat a quiet scratch behind the ears.',
+        bonusDollars: 0
+      };
+    }
+    this.state.chickenCount = curChicken - 1;
+    const bonusDollars = 8;
+    this.state.dollars = (this.state.dollars ?? 0) + bonusDollars;
+    const existing = (this.state.spottedCats ?? []).find((c) => c.catId === catId);
+    if (existing) {
+      existing.fed = true;
+    } else {
+      this.state.spottedCats = [
+        {
+          catId,
+          name,
+          locationLabel,
+          caption: thankNote,
+          spottedAt: new Date().toISOString(),
+          fed: true
+        },
+        ...(this.state.spottedCats ?? [])
+      ].slice(0, 40);
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message: `${thankNote} The cat nudges a shiny $${bonusDollars} antique coin toward your boot.`,
+      bonusDollars
+    };
+  }
+
+  public debugSetNourishment(value: number): void {
+    this.state.organicNourishment = Math.max(0, Math.min(100, Math.round(value)));
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public enterBuilding(buildingId: BuildingId): void {
+    this.state.currentBuildingId = buildingId;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public exitBuilding(): void {
+    this.state.currentBuildingId = null;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public getCollectedSet(): Set<string> {
+    return new Set(this.state.collectedCardIds);
+  }
+
+  public getMajorCollectedCount(): number {
+    return this.majorCards.filter((c) => this.state.collectedCardIds.includes(c.id)).length;
+  }
+
+  public getMinorCollectedCount(): number {
+    return this.minorCards.filter((c) => this.state.collectedCardIds.includes(c.id)).length;
+  }
+
+  public getTotalCollectedCount(): number {
+    return this.getMajorCollectedCount() + this.getMinorCollectedCount();
+  }
+
+  public getNextMajorArcana(): TarotCard | null {
+    for (const c of this.majorCards) {
+      if (!this.state.collectedCardIds.includes(c.id)) return c;
+    }
+    return null;
+  }
+
+  public isMajorUnlockedForQuest(card: TarotCard): boolean {
+    if (card.kind !== 'major') return true;
+    const next = this.getNextMajorArcana();
+    return next !== null && next.id === card.id;
+  }
+
+  /**
+   * The Citadel (home of Atu I: The Magus) remains sealed until Dillon reaches Arcana #1
+   * on the strict XXI -> 0 ascent (i.e. all 20 lower Trumps XXI..II bound), or after awakening/daytime.
+   */
+  public isCitadelUnlocked(): boolean {
+    if (
+      this.state.phase === 'modern_toronto' ||
+      this.state.phase === 'tree_awakened' ||
+      this.state.treeAwakenedSeen ||
+      this.state.endingSeen
+    ) {
+      return true;
+    }
+    if (this.state.collectedCardIds.includes('major_1')) return true;
+    const next = this.getNextMajorArcana();
+    return next === null || next.number <= 1;
+  }
+
+  /**
+   * Smart progressive reveal gates: keep Tarot Deck & Tree of Qabalah hidden until earned!
+   * - Grimoire / Tarot Deck awakens after claiming the 1st card
+   * - Tree of Qabalah awakens once Dillon has bound >= 2 Major Arcana (or >= 3 total cards)
+   * - Minor Arcana tab awakens once Dillon claims a Minor Arcana (or >= 3 Major Arcana)
+   * - Unified System (0 = 2) awakens once Dillon has bound >= 5 cards
+   */
+  public isGrimoireRevealed(): boolean {
+    return this.state.collectedCardIds.length >= 1;
+  }
+
+  public isTreeOfQabalahRevealed(): boolean {
+    return this.getMajorCollectedCount() >= 2 || this.state.collectedCardIds.length >= 3;
+  }
+
+  public isMinorArcanaTabRevealed(): boolean {
+    return this.getMinorCollectedCount() >= 1 || this.getMajorCollectedCount() >= 3;
+  }
+
+  public isUnifiedSystemRevealed(): boolean {
+    return this.state.collectedCardIds.length >= 5 || this.state.treeAwakenedSeen;
+  }
+
+  public getCurrentMajorStepDestination(): {
+    card: TarotCard;
+    keeperName: string;
+    locationName: string;
+    stepNumber: number;
+  } | null {
+    const next = this.getNextMajorArcana();
+    if (!next) return null;
+    const keeper = this.npcMap.get(next.quest.giverNpcId);
+    const bld = next.quest.locationType === 'building' ? getBuildingById(next.quest.locationId) : null;
+    const locationName = bld ? bld.name : getDistrictAt(next.quest.x, next.quest.z).name;
+    return {
+      card: next,
+      keeperName: keeper?.name ?? 'the next keeper',
+      locationName,
+      stepNumber: next.mainOrder ?? 1
+    };
+  }
+
+  public getCardsForNpc(npcId: string): TarotCard[] {
+    return this.allCards.filter((c) => c.quest.giverNpcId === npcId);
+  }
+
+  public getMinorCardsBySephirah(sephirah: SephirahId): TarotCard[] {
+    return this.minorCards.filter((c) => c.sephirah === sephirah);
+  }
+
+  public getPlayerAspects(): Record<OccultAspect, number> {
+    const totals: Record<OccultAspect, number> = {
+      will: 0,
+      fluid: 0,
+      fascination: 0,
+      matter: 0,
+      silence: 0
+    };
+
+    // Contributions from unique collectibles owned
+    for (const [itemId, count] of Object.entries(this.state.inventory)) {
+      if (count <= 0) continue;
+      const item = this.itemMap.get(itemId);
+      if (!item) continue;
+      for (const [asp, val] of Object.entries(item.aspects) as [OccultAspect, number][]) {
+        totals[asp] += val;
+      }
+    }
+
+    // Chicken prima-materia baseline bonus (every 3 unfeathered chicken pieces grants +1 Matter, up to +3)
+    const safeChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, this.state.chickenCount) : 0;
+    totals.matter += Math.min(3, Math.floor(safeChicken / 3));
+
+    // Contributions from collected Major & Minor Arcana
+    let wandMinors = 0;
+    let cupMinors = 0;
+    let swordMinors = 0;
+    let diskMinors = 0;
+    for (const cid of this.state.collectedCardIds) {
+      const card = this.cardMap.get(cid);
+      if (!card) continue;
+      if (card.kind === 'major') {
+        totals[card.primaryAspect] += 1;
+      } else {
+        if (card.suit === 'wands') wandMinors++;
+        else if (card.suit === 'cups') cupMinors++;
+        else if (card.suit === 'swords') swordMinors++;
+        else if (card.suit === 'disks') diskMinors++;
+      }
+    }
+    totals.will += Math.floor(wandMinors / 2);
+    totals.fluid += Math.floor(cupMinors / 2);
+    totals.fascination += Math.floor(swordMinors / 2);
+    totals.matter += Math.floor(diskMinors / 2);
+
+    // Contributions from invented edgy books (semiotics, religion, mysticism)
+    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+    for (const bookId of this.state.ownedBookIds ?? []) {
+      const book = allBooks.find((b) => b.id === bookId);
+      if (!book) continue;
+      for (const [asp, val] of Object.entries(book.aspects) as [OccultAspect, number][]) {
+        totals[asp] += val;
+      }
+    }
+
+    // Contributions from Secret Quest mystical books
+    for (const sBookId of this.state.unlockedSecretBookIds ?? []) {
+      const sq = SECRET_QUESTS.find((q) => q.rewardBook.id === sBookId);
+      if (!sq) continue;
+      for (const [asp, val] of Object.entries(sq.rewardBook.aspectBonus) as [OccultAspect, number][]) {
+        totals[asp] += val;
+      }
+    }
+
+    // Contributions from outrageously overpriced organic produce
+    const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
+    for (const prodId of this.state.ownedProduceIds ?? []) {
+      const prod = allProduce.find((p) => p.id === prodId);
+      if (!prod) continue;
+      for (const [asp, val] of Object.entries(prod.aspects) as [OccultAspect, number][]) {
+        totals[asp] += val;
+      }
+    }
+
+    // Permanent bonus resonance from performed sanctuary miracles across Toronno's 14 buildings
+    for (const bid of this.state.miraclesPerformed ?? []) {
+      const b = getBuildingById(bid);
+      if (b?.miracleBonus) {
+        totals[b.miracleBonus] += 1;
+      }
+    }
+
+    // Building miracle sanctuary bonus if inside a blessed interior
+    if (this.state.currentBuildingId) {
+      const b = getBuildingById(this.state.currentBuildingId);
+      if (b?.miracleBonus) {
+        totals[b.miracleBonus] += 1;
+      }
+    }
+
+    return totals;
+  }
+
+  public collectWorldItem(spawnKey: string, itemId: string): CollectibleItem | null {
+    if (this.state.collectedWorldSpawnKeys.includes(spawnKey)) return null;
+    const item = this.itemMap.get(itemId);
+    if (!item) return null;
+
+    this.state.collectedWorldSpawnKeys.push(spawnKey);
+    this.state.inventory[itemId] = (this.state.inventory[itemId] ?? 0) + 1;
+    if (item.category === 'chicken') {
+      this.state.chickenCount += 1;
+    }
+
+    this.saveToStorage();
+    this.emit({ type: 'item_collected', item });
+    this.emit({ type: 'state_changed' });
+    return item;
+  }
+
+  public buyShopItem(itemId: string): { ok: boolean; message: string } {
+    const item = this.itemMap.get(itemId);
+    // Dillon NEVER buys poultry — only picks it up on the street or earns it via errands!
+    if (!item || !item.isShopItem || item.category === 'chicken') {
+      return { ok: false, message: 'Not available for barter.' };
+    }
+    if ((this.state.inventory[itemId] ?? 0) > 0) {
+      return { ok: false, message: `You already carry ${item.name} in your shroud.` };
+    }
+    const price = Math.max(1, Math.floor(item.chickenPrice ?? 1));
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+    if (curChicken < price) {
+      return {
+        ok: false,
+        message: `Requires ${price} unfeathered chicken piece${price > 1 ? 's' : ''}. You have ${curChicken}.`
+      };
+    }
+    this.state.chickenCount = curChicken - price;
+    this.state.inventory[itemId] = (this.state.inventory[itemId] ?? 0) + 1;
+    this.saveToStorage();
+    this.emit({ type: 'item_collected', item });
+    this.emit({ type: 'state_changed' });
+    return { ok: true, message: `Acquired ${item.name} for ${price} chicken offering${price > 1 ? 's' : ''}!` };
+  }
+
+  public sellPoultryForCash(count = 1): { ok: boolean; earned: number; message: string } {
+    if (!Number.isFinite(count) || count <= 0 || !Number.isInteger(count)) {
+      return { ok: false, earned: 0, message: 'Invalid poultry amount.' };
+    }
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+    if (curChicken < count) {
+      return { ok: false, earned: 0, message: 'No unfeathered poultry in your shroud right now.' };
+    }
+    const earned = count * 14;
+    const curDollars = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    this.state.chickenCount = curChicken - count;
+    this.state.dollars = curDollars + earned;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      earned,
+      message: `Sold ${count} unfeathered poultry piece${count > 1 ? 's' : ''} for $${earned} CAD. Almost enough for a paperback—or half a jar of activated almonds.`
+    };
+  }
+
+  public buyEdgyBook(bookId: string): { ok: boolean; message: string; sigh?: string } {
+    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+    const allSighs = [...BOOK_PURCHASE_SIGHS, ...EXTRA_BOOK_PURCHASE_SIGHS];
+    const book = allBooks.find((b) => b.id === bookId);
+    if (!book) return { ok: false, message: 'Book out of print.' };
+    if (this.state.ownedBookIds.includes(bookId)) return { ok: false, message: 'Already in Dillon’s stack.' };
+    const parsedDollar = parseFloat(book.dollarDisplay.replace(/[^0-9.]/g, ''));
+    const dollarCost = Math.max(1, Math.round(Number.isFinite(parsedDollar) && parsedDollar > 0 ? parsedDollar : 20));
+    const chickenCost = Math.max(1, Math.floor(book.chickenPrice || 1));
+    const curDollars = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+
+    if (curDollars >= dollarCost) {
+      this.state.dollars = curDollars - dollarCost;
+    } else if (curChicken >= chickenCost) {
+      this.state.chickenCount = curChicken - chickenCost;
+    } else {
+      return {
+        ok: false,
+        message: `Costs ${book.dollarDisplay} (or 🍗 ${chickenCost} poultry). You have $${curDollars} and 🍗 ${curChicken}. Try a Midnight Poultry Errand or sell poultry!`
+      };
+    }
+    this.state.ownedBookIds.push(bookId);
+    const sigh = allSighs[(this.state.ownedBookIds.length - 1) % allSighs.length];
+    this.saveToStorage();
+    this.emit({ type: 'toast', title: `Book Acquired: ${book.title}`, body: sigh, tone: 'gold' });
+    this.emit({ type: 'state_changed' });
+    return { ok: true, message: `${book.dillonComment} — ${sigh}`, sigh };
+  }
+
+  public completePoultryMission(missionId: string, choiceIdx: number): { ok: boolean; reward: number; message: string } {
+    const allMissions = [...POULTRY_SIDE_MISSIONS, ...EXTRA_POULTRY_MISSIONS];
+    const mission = allMissions.find((m) => m.id === missionId);
+    if (!mission || mission.choices.length === 0) {
+      return { ok: false, reward: 0, message: 'The errand vanished into the midnight mist.' };
+    }
+    const ch = mission.choices[choiceIdx] ?? mission.choices[0];
+    const reward = Math.max(0, Math.floor(ch.rewardChicken || 0));
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+    this.state.chickenCount = curChicken + reward;
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `Poultry Errand Complete (+${reward} 🍗)`,
+      body: ch.outcome,
+      tone: 'crimson'
+    });
+    this.emit({ type: 'state_changed' });
+    return { ok: true, reward, message: ch.outcome };
+  }
+
+  public buyOrganicProduce(produceId: string): { ok: boolean; message: string } {
+    const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
+    const prod = allProduce.find((p) => p.id === produceId);
+    if (!prod) return { ok: false, message: 'Sold out of biodynamic stock.' };
+    if (this.state.ownedProduceIds.includes(produceId)) return { ok: false, message: 'Already in Dillon’s tote bag.' };
+    const parsedDollar = parseFloat(prod.priceTag.replace(/[^0-9.]/g, ''));
+    const dollarCost = Math.max(1, Math.round(Number.isFinite(parsedDollar) && parsedDollar > 0 ? parsedDollar : 22));
+    const chickenCost = Math.max(1, Math.floor(prod.chickenPrice || 1));
+    const curDollars = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+
+    if (curDollars >= dollarCost) {
+      this.state.dollars = curDollars - dollarCost;
+    } else if (curChicken >= chickenCost) {
+      this.state.chickenCount = curChicken - chickenCost;
+    } else {
+      return {
+        ok: false,
+        message: `Costs ${prod.priceTag} (or 🍗 ${chickenCost} poultry). You have $${curDollars} and 🍗 ${curChicken}.`
+      };
+    }
+    this.state.ownedProduceIds.push(produceId);
+    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 38);
+    const feelBetterNotes = [
+      'You feel a little better. Warm organic vegetables take the edge off the wet Toronno night.',
+      'You feel noticeably steadier. Expensive, yes, yet somehow worth it after twelve hours on Spadina.',
+      'You feel calmer. Simple vegetarian food and cold air off Lake Aleister clear the head.',
+      'You feel quietly restored. There is no rush tonight and nothing you can get wrong.',
+      'You feel better already. Even the red cobblestones seem a bit friendlier after a decent snack.'
+    ];
+    const feelBetter = feelBetterNotes[(this.state.ownedProduceIds.length - 1) % feelBetterNotes.length];
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `Feeling Better (${prod.name})`,
+      body: `${feelBetter} ${prod.dillonOutrage}`,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return { ok: true, message: `${feelBetter} ${prod.dillonOutrage}` };
+  }
+
+  public drinkThelemaBeer(): { message: string } {
+    const cur = Number.isFinite(this.state.thelemaBeersDrunk) ? Math.max(0, Math.floor(this.state.thelemaBeersDrunk)) : 0;
+    this.state.thelemaBeersDrunk = cur + 1;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return {
+      message: `Darron, Dirron, Duroon, Dollon, Dellon, and Dorron all clink bottles over your head while shouting six contradictory definitions of 93. (Beers endured: ${this.state.thelemaBeersDrunk})`
+    };
+  }
+
+  public lightCandleForImmaculateLady(): { count: number; devotion: (typeof IMMACULATE_LADY_DEVOTIONS)[number] } {
+    const nextCount = (this.state.candlesLitForImmaculateLady ?? 0) + 1;
+    const idx = (this.state.immaculateLadyDevotionIdx ?? 0) % IMMACULATE_LADY_DEVOTIONS.length;
+    const devotion = IMMACULATE_LADY_DEVOTIONS[idx];
+    this.state.candlesLitForImmaculateLady = nextCount;
+    this.state.immaculateLadyDevotionIdx = (idx + 1) % IMMACULATE_LADY_DEVOTIONS.length;
+    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 15);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return { count: nextCount, devotion };
+  }
+
+  public getNextHypnotistDoubtThought(): string {
+    const idx = this.state.hypnotistDoubtCount ?? 0;
+    this.state.hypnotistDoubtCount = idx + 1;
+    return getNextCrowleyHypnotistThought(idx, this.getTotalCollectedCount());
+  }
+
+  public logSweatshopShift(): { message: string; bonusChicken: boolean } {
+    // We NEVER see Dillon working — he watches his coworkers hectically sewing wizard garments and laments!
+    const safeShifts = Number.isFinite(this.state.sweatshopShiftsLogged)
+      ? Math.max(0, Math.floor(this.state.sweatshopShiftsLogged))
+      : 0;
+    const lament = SWEATSHOP_LAMENTS[safeShifts % SWEATSHOP_LAMENTS.length];
+    this.state.sweatshopShiftsLogged = safeShifts + 1;
+    const curChicken = Number.isFinite(this.state.chickenCount) ? Math.max(0, Math.floor(this.state.chickenCount)) : 0;
+    this.state.chickenCount = curChicken + 1;
+    const sweatItem = COLLECTIBLES.find((i) => i.category === 'sweatshop' && !(this.state.inventory[i.id] > 0));
+    if (sweatItem) {
+      this.state.inventory[sweatItem.id] = 1;
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return {
+      message: `${lament} (You didn’t touch a needle, yet somehow salvaged 1 break-room unfeathered chicken piece.)`,
+      bonusChicken: true
+    };
+  }
+
+  public performBuildingMiracle(buildingId: BuildingId): { ok: boolean; message: string } {
+    const b = getBuildingById(buildingId);
+    if (!b) return { ok: false, message: 'Unknown sanctuary.' };
+    if (this.state.miraclesPerformed.includes(buildingId)) {
+      return { ok: false, message: `You have already drawn the resonance of ${b.name}.` };
+    }
+    this.state.miraclesPerformed.push(buildingId);
+    // Grant an unowned miracle/arcane supply item if available
+    const reward = COLLECTIBLES.find(
+      (i) => (i.category === 'miracle' || i.category === 'magnetism') && !(this.state.inventory[i.id] > 0)
+    );
+    if (reward) {
+      this.state.inventory[reward.id] = 1;
+      this.emit({ type: 'item_collected', item: reward });
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message: reward
+        ? `Mesmeric alignment achieved at ${b.name}! Received ${reward.name}.`
+        : `Magnetic polarity harmonized at ${b.name}!`
+    };
+  }
+
+  public discoverQuest(cardId: string): void {
+    const card = this.cardMap.get(cardId);
+    if (!card) return;
+    if (!this.state.discoveredQuestCardIds.includes(cardId)) {
+      this.state.discoveredQuestCardIds.push(cardId);
+    }
+    // Unlock hint silently so talking to a character NEVER spams an unsolicited Coalbucket DM
+    this.unlockCoalbucketHint(card.quest.coalbucketHintId, true);
+    this.state.activeQuestCardId = cardId;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public setActiveQuest(cardId: string | null): void {
+    this.state.activeQuestCardId = cardId;
+    if (cardId) {
+      const card = this.cardMap.get(cardId);
+      if (card) this.unlockCoalbucketHint(card.quest.coalbucketHintId, true);
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public unlockCoalbucketHint(hintId: string, silent = false): void {
+    if (this.state.unlockedCoalbucketIds.includes(hintId)) return;
+    const entry = this.coalbucketMap.get(hintId);
+    if (!entry) return;
+    this.state.unlockedCoalbucketIds.unshift(hintId);
+    if (silent) {
+      if (!this.state.readCoalbucketIds.includes(hintId)) {
+        this.state.readCoalbucketIds.push(hintId);
+      }
+      return;
+    }
+    this.emit({ type: 'disbar_new_message', entry });
+  }
+
+  public markCoalbucketRead(hintId: string): void {
+    if (!this.state.readCoalbucketIds.includes(hintId)) {
+      this.state.readCoalbucketIds.push(hintId);
+      this.saveToStorage();
+      this.emit({ type: 'state_changed' });
+    }
+  }
+
+  public chooseCoalbucketReply(hintId: string, replyIndex: number): void {
+    this.state.coalbucketRepliesChosen[hintId] = replyIndex;
+    this.markCoalbucketRead(hintId);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public getUnreadCoalbucketCount(): number {
+    return this.state.unlockedCoalbucketIds.filter((id) => !this.state.readCoalbucketIds.includes(id)).length;
+  }
+
+  public checkRitualRequirements(cardId: string): {
+    ready: boolean;
+    missingAspects: { aspect: OccultAspect; have: number; need: number }[];
+    missingChicken: number;
+    blockedByMajorOrder: boolean;
+    nextMajorTitle?: string;
+  } {
+    const card = this.cardMap.get(cardId);
+    if (!card) {
+      return { ready: false, missingAspects: [], missingChicken: 0, blockedByMajorOrder: false };
+    }
+    const blockedByMajorOrder = card.kind === 'major' && !this.isMajorUnlockedForQuest(card);
+    const nextMajor = this.getNextMajorArcana();
+
+    const aspects = this.getPlayerAspects();
+    const missingAspects: { aspect: OccultAspect; have: number; need: number }[] = [];
+    for (const [asp, need] of Object.entries(card.quest.requiredAspects) as [OccultAspect, number][]) {
+      const have = aspects[asp] ?? 0;
+      if (have < need) missingAspects.push({ aspect: asp, have, need });
+    }
+    const chickenCost = card.quest.chickenCost ?? 0;
+    const missingChicken = Math.max(0, chickenCost - this.state.chickenCount);
+
+    return {
+      ready: !blockedByMajorOrder && missingAspects.length === 0 && missingChicken === 0,
+      missingAspects,
+      missingChicken,
+      blockedByMajorOrder,
+      nextMajorTitle: nextMajor ? `${nextMajor.romanOrRank} ${nextMajor.title}` : undefined
+    };
+  }
+
+  public attemptCardRitual(
+    cardId: string,
+    choiceIndex: number
+  ): { ok: boolean; response: string; card?: TarotCard; triggeredTree?: boolean; triggeredEnding?: boolean } {
+    const card = this.cardMap.get(cardId);
+    if (!card) return { ok: false, response: 'Arcana not found in the Liber.' };
+    if (this.state.collectedCardIds.includes(cardId)) {
+      return { ok: false, response: 'You have already bound this Arcana into your deck.' };
+    }
+
+    const req = this.checkRitualRequirements(cardId);
+    if (req.blockedByMajorOrder) {
+      return {
+        ok: false,
+        response: `The Path of Return ascends strictly XXI → 0. First complete ${req.nextMajorTitle ?? 'the preceding Trump'}.`
+      };
+    }
+    if (!req.ready) {
+      return {
+        ok: false,
+        response: 'Your occult aspects or unfeathered poultry offerings are not yet sufficient for this synthesis.'
+      };
+    }
+
+    const choice = card.quest.riddleChoices[choiceIndex];
+    if (!choice) return { ok: false, response: 'Select a valid invocation.' };
+    if (!choice.correct) {
+      return { ok: false, response: choice.response };
+    }
+
+    // Consume chicken cost if any
+    if (card.quest.chickenCost && card.quest.chickenCost > 0) {
+      this.state.chickenCount = Math.max(0, this.state.chickenCount - card.quest.chickenCost);
+    }
+
+    // Bind the Tarot Card!
+    this.state.collectedCardIds.push(card.id);
+    if (!this.state.discoveredQuestCardIds.includes(card.id)) {
+      this.state.discoveredQuestCardIds.push(card.id);
+    }
+
+    // Advance active quest & unlock Coalbucket's hint for the next Trump
+    const nextMajor = this.getNextMajorArcana();
+    const majorCountNow = this.getMajorCollectedCount();
+    // Keep unsolicited Coalbucket DMs rare: only ping on every 4th Major Arcana milestone!
+    const shouldPingCoalbucket = card.kind === 'major' && majorCountNow > 0 && majorCountNow % 4 === 0;
+    if (nextMajor) {
+      this.state.activeQuestCardId = nextMajor.id;
+      if (!this.state.discoveredQuestCardIds.includes(nextMajor.id)) {
+        this.state.discoveredQuestCardIds.push(nextMajor.id);
+      }
+      this.unlockCoalbucketHint(nextMajor.quest.coalbucketHintId, !shouldPingCoalbucket);
+    } else {
+      const nextMinor = this.minorCards.find((m) => !this.state.collectedCardIds.includes(m.id));
+      this.state.activeQuestCardId = nextMinor ? nextMinor.id : null;
+      if (nextMinor) {
+        if (!this.state.discoveredQuestCardIds.includes(nextMinor.id)) {
+          this.state.discoveredQuestCardIds.push(nextMinor.id);
+        }
+        this.unlockCoalbucketHint(nextMinor.quest.coalbucketHintId, true);
+      }
+    }
+
+    let triggeredTree = false;
+    let triggeredEnding = false;
+
+    // Check Milestone 1: ALL 22 Major Arcana collected!
+    if (this.getMajorCollectedCount() >= 22 && !this.state.treeAwakenedSeen) {
+      this.state.treeAwakenedSeen = true;
+      this.state.phase = 'tree_awakened';
+      triggeredTree = true;
+    }
+
+    // Check Milestone 2: ALL 78 Cards collected!
+    if (this.getTotalCollectedCount() >= 78 && !this.state.endingSeen) {
+      this.state.endingSeen = true;
+      this.state.phase = 'burning_finale';
+      triggeredEnding = true;
+    }
+
+    this.saveToStorage();
+    this.emit({ type: 'card_unlocked', card });
+    if (triggeredTree) this.emit({ type: 'tree_awakened' });
+    if (triggeredEnding) this.emit({ type: 'full_deck_finale' });
+    this.emit({ type: 'state_changed' });
+
+    return { ok: true, response: choice.response, card, triggeredTree, triggeredEnding };
+  }
+
+  public getShopItems(): CollectibleItem[] {
+    return COLLECTIBLES.filter((i) => i.isShopItem);
+  }
+
+  public getBuildingList() {
+    return BUILDINGS;
+  }
+
+  public updateAudioSettings(musicVolume: number, sfxVolume: number, muted: boolean): void {
+    this.state.settings = { ...this.state.settings, musicVolume, sfxVolume, muted };
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public setLowPerformanceMode(enabled: boolean): void {
+    const tier: QualityTier = enabled ? 'low' : 'medium';
+    this.state.settings = {
+      ...this.state.settings,
+      lowPerformanceMode: enabled,
+      textureQuality: tier,
+      detailQuality: tier
+    };
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public updateGraphicsQuality(
+    textureQuality: QualityTier,
+    detailQuality: QualityTier,
+    lowPerformanceMode?: boolean
+  ): void {
+    const nextLowPerf =
+      typeof lowPerformanceMode === 'boolean'
+        ? lowPerformanceMode
+        : textureQuality === 'low' && detailQuality === 'low';
+    this.state.settings = {
+      ...this.state.settings,
+      textureQuality,
+      detailQuality,
+      lowPerformanceMode: nextLowPerf
+    };
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public setBrowserEngineMode(mode: BrowserEngineMode): void {
+    const nextMode: BrowserEngineMode = isBrowserEngineMode(mode) ? mode : 'auto';
+    this.state.settings = {
+      ...this.state.settings,
+      browserEngineMode: nextMode
+    };
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public setRemoveChickenReferences(enabled: boolean): void {
+    this.state.settings = {
+      ...this.state.settings,
+      removeChickenReferences: Boolean(enabled)
+    };
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  // ===== DEBUG HELPERS (Active while finishing & testing the game) =====
+  public debugBoostResources(): void {
+    this.state.chickenCount += 25;
+    this.state.dollars += 250;
+    for (const b of BUILDINGS) {
+      if (!this.state.miraclesPerformed.includes(b.id)) {
+        this.state.miraclesPerformed.push(b.id);
+      }
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public debugGrantAllArcana(): void {
+    const allIds = this.allCards.map((c) => c.id);
+    this.state.collectedCardIds = Array.from(new Set([...this.state.collectedCardIds, ...allIds]));
+    this.state.discoveredQuestCardIds = Array.from(new Set([...this.state.discoveredQuestCardIds, ...allIds]));
+    this.state.treeAwakenedSeen = true;
+    this.state.activeQuestCardId = null;
+    this.state.chickenCount = Math.max(this.state.chickenCount, 20);
+    this.state.dollars = Math.max(this.state.dollars, 250);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public debugTriggerAll22Majors(): void {
+    const majorIds = this.majorCards.map((c) => c.id);
+    this.state.collectedCardIds = Array.from(new Set([...this.state.collectedCardIds, ...majorIds]));
+    this.state.discoveredQuestCardIds = Array.from(new Set([...this.state.discoveredQuestCardIds, ...majorIds]));
+    this.state.treeAwakenedSeen = true;
+    this.state.phase = 'tree_awakened';
+    const nextMinor = this.minorCards.find((m) => !this.state.collectedCardIds.includes(m.id));
+    this.state.activeQuestCardId = nextMinor ? nextMinor.id : null;
+    if (nextMinor && !this.state.discoveredQuestCardIds.includes(nextMinor.id)) {
+      this.state.discoveredQuestCardIds.push(nextMinor.id);
+    }
+    this.saveToStorage();
+    this.emit({ type: 'tree_awakened' });
+    this.emit({ type: 'state_changed' });
+  }
+
+  public debugTriggerTrueEnding(instantDaylight = false): void {
+    const allIds = this.allCards.map((c) => c.id);
+    this.state.collectedCardIds = Array.from(new Set([...this.state.collectedCardIds, ...allIds]));
+    this.state.discoveredQuestCardIds = Array.from(new Set([...this.state.discoveredQuestCardIds, ...allIds]));
+    this.state.treeAwakenedSeen = true;
+    this.state.endingSeen = true;
+    this.state.activeQuestCardId = null;
+    this.state.phase = instantDaylight ? 'modern_toronto' : 'burning_finale';
+    this.saveToStorage();
+    if (!instantDaylight) {
+      this.emit({ type: 'full_deck_finale' });
+    }
+    this.emit({ type: 'state_changed' });
+  }
+
+  // ===== SECRET TORONNO QUESTLINES (T-Dot, The Six, The Leaflet, Hogtown, Yorkie) =====
+  public startSecretQuest(questId: SecretQuestId): boolean {
+    const q = getSecretQuestById(questId);
+    if (!q) return false;
+    const started = this.state.startedSecretQuestIds ?? [];
+    const completed = this.state.completedSecretQuestIds ?? [];
+    if (completed.includes(questId)) return false;
+    if (!started.includes(questId)) {
+      this.state.startedSecretQuestIds = [...started, questId];
+    }
+    this.state.activeSecretQuestId = questId;
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `✦ Secret Quest Started: ${q.shortTitle}`,
+      body: q.steps[1].objective,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public setActiveSecretQuest(questId: SecretQuestId | null): void {
+    this.state.activeSecretQuestId = questId;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public interactSecretWorldEntity(entityId: SecretWorldEntityId): { ok: boolean; message: string } {
+    const entity = getSecretWorldEntityById(entityId);
+    if (!entity) return { ok: false, message: 'Nothing responds here.' };
+    const met = this.state.metSecretEntityIds ?? [];
+    if (met.includes(entityId)) {
+      return { ok: true, message: entity.completedReply };
+    }
+    if (entity.poultryCost && this.state.chickenCount < entity.poultryCost) {
+      return {
+        ok: false,
+        message: `You need ${entity.poultryCost} unfeathered poultry first (currently carrying ${this.state.chickenCount}).`
+      };
+    }
+    if (entity.produceCost && this.state.ownedProduceIds.length < entity.produceCost) {
+      return {
+        ok: false,
+        message: `Pick up at least ${entity.produceCost} organic produce item from any Toronno produce shop first.`
+      };
+    }
+    if (entity.poultryCost) {
+      this.state.chickenCount = Math.max(0, this.state.chickenCount - entity.poultryCost);
+    }
+    this.state.metSecretEntityIds = [...met, entityId];
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `✦ Secret Encounter: ${entity.name}`,
+      body: 'Return to the quest giver to claim your mystical book.',
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return { ok: true, message: entity.completedReply };
+  }
+
+  public checkSecretQuestReady(questId: SecretQuestId): { ready: boolean; missingReason: string | null } {
+    const q = getSecretQuestById(questId);
+    if (!q) return { ready: false, missingReason: 'Unknown secret quest.' };
+    const completed = this.state.completedSecretQuestIds ?? [];
+    if (completed.includes(questId)) return { ready: false, missingReason: 'Already completed.' };
+    const err = q.errand;
+    if (err.requiresWorldEntity) {
+      const met = this.state.metSecretEntityIds ?? [];
+      if (!met.includes(err.requiresWorldEntity)) {
+        return {
+          ready: false,
+          missingReason: `First find ${q.worldEntity?.name ?? 'the secret figure'} at ${q.worldEntity?.locationLabel ?? 'Toronno'}.`
+        };
+      }
+    }
+    if (err.minOwnedBooks && this.state.ownedBookIds.length < err.minOwnedBooks) {
+      return {
+        ready: false,
+        missingReason: `Buy at least ${err.minOwnedBooks} book from any Toronno bookstore (currently own ${this.state.ownedBookIds.length}).`
+      };
+    }
+    if (err.produceCost && !err.requiresWorldEntity && this.state.ownedProduceIds.length < err.produceCost) {
+      return {
+        ready: false,
+        missingReason: `Buy at least ${err.produceCost} organic produce item from a Toronno produce shop first.`
+      };
+    }
+    if (err.poultryCost && !err.requiresWorldEntity && this.state.chickenCount < err.poultryCost) {
+      return {
+        ready: false,
+        missingReason: `Carry at least ${err.poultryCost} unfeathered poultry (currently have ${this.state.chickenCount}).`
+      };
+    }
+    return { ready: true, missingReason: null };
+  }
+
+  public completeSecretQuest(
+    questId: SecretQuestId,
+    bypassRequirements = false
+  ): { ok: boolean; message: string; rewardBook?: SecretQuestRewardBook } {
+    const q = getSecretQuestById(questId);
+    if (!q) return { ok: false, message: 'Unknown secret quest.' };
+    const completed = this.state.completedSecretQuestIds ?? [];
+    if (completed.includes(questId)) {
+      return { ok: true, message: `You already own ${q.rewardBook.title}.`, rewardBook: q.rewardBook };
+    }
+    if (!bypassRequirements) {
+      const check = this.checkSecretQuestReady(questId);
+      if (!check.ready) {
+        return { ok: false, message: check.missingReason ?? q.inProgressReminder };
+      }
+      if (q.errand.poultryCost && !q.errand.requiresWorldEntity) {
+        this.state.chickenCount = Math.max(0, this.state.chickenCount - q.errand.poultryCost);
+      }
+    }
+    const started = this.state.startedSecretQuestIds ?? [];
+    if (!started.includes(questId)) {
+      this.state.startedSecretQuestIds = [...started, questId];
+    }
+    if (q.errand.requiresWorldEntity) {
+      const met = this.state.metSecretEntityIds ?? [];
+      if (!met.includes(q.errand.requiresWorldEntity)) {
+        this.state.metSecretEntityIds = [...met, q.errand.requiresWorldEntity];
+      }
+    }
+    this.state.completedSecretQuestIds = [...completed, questId];
+    const unlockedBooks = this.state.unlockedSecretBookIds ?? [];
+    if (!unlockedBooks.includes(q.rewardBook.id)) {
+      this.state.unlockedSecretBookIds = [...unlockedBooks, q.rewardBook.id];
+    }
+    if (!this.state.ownedBookIds.includes(q.rewardBook.id)) {
+      this.state.ownedBookIds.push(q.rewardBook.id);
+    }
+    if (this.state.activeSecretQuestId === questId) {
+      this.state.activeSecretQuestId = null;
+    }
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `📖 Mystical Book Earned: ${q.rewardBook.title}`,
+      body: `Added to Dillon's Book Stash with 3 rare Crowley quotations.`,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return { ok: true, message: q.completionRevelation, rewardBook: q.rewardBook };
+  }
+
+  public getSecretQuestStatus(questId: SecretQuestId): 'not_started' | 'active' | 'completed' {
+    if ((this.state.completedSecretQuestIds ?? []).includes(questId)) return 'completed';
+    if ((this.state.startedSecretQuestIds ?? []).includes(questId)) return 'active';
+    return 'not_started';
+  }
+
+  public getActiveSecretQuestStep(questId: SecretQuestId): 1 | 2 | 3 {
+    const status = this.getSecretQuestStatus(questId);
+    if (status === 'not_started') return 1;
+    if (status === 'completed') return 3;
+    const ready = this.checkSecretQuestReady(questId).ready;
+    return ready ? 3 : 2;
+  }
+
+  public debugForceCoalbucketMessage(): CoalbucketEntry | null {
+    const all = Array.from(this.coalbucketMap.values());
+    const unread = all.find((e) => !this.state.unlockedCoalbucketIds.includes(e.id));
+    const pick = unread ?? all[Math.floor(Math.random() * all.length)];
+    if (!pick) return null;
+    if (!this.state.unlockedCoalbucketIds.includes(pick.id)) {
+      this.state.unlockedCoalbucketIds.unshift(pick.id);
+    }
+    this.state.readCoalbucketIds = this.state.readCoalbucketIds.filter((id) => id !== pick.id);
+    this.saveToStorage();
+    this.emit({ type: 'disbar_new_message', entry: pick });
+    this.emit({ type: 'state_changed' });
+    return pick;
+  }
+}

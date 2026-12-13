@@ -1,0 +1,34 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  base: './',
+  test: {
+    testTimeout: 20000
+  },
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'three';
+          if (id.includes('/src/audio/')) return 'audio';
+          if (id.includes('/src/ui/')) return 'ui';
+          if (id.includes('/src/scene/')) return 'scene';
+          if (id.includes('/src/data/minorArcana')) return 'lore-minor';
+          if (id.includes('/src/data/majorArcana') || id.includes('/src/data/coalbucket')) return 'lore-major';
+          if (id.includes('/src/data/crowleySalonNpcs')) return 'lore-world';
+          if (id.includes('/src/data/crowley')) return 'lore-crowley';
+          if (id.includes('/src/data/dillonDialogues') || id.includes('/src/data/thelema') || id.includes('/src/data/disbar')) return 'lore-dialogues';
+          if (id.includes('/src/data/extraWanderers') || id.includes('/src/data/indoorResidents') || id.includes('/src/data/streetVignettes') || id.includes('/src/data/npcs')) return 'lore-npcs';
+          if (id.includes('/src/data/')) return 'lore-world';
+        }
+      }
+    }
+  },
+  server: {
+    port: 5173,
+    strictPort: false
+  }
+});

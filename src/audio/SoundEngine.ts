@@ -1,0 +1,3008 @@
+import {
+  BURNING_SECTIONS,
+  CITADEL_SECTIONS,
+  DAYTIME_SECTIONS,
+  INDOOR_BALLADS,
+  STREET_SONGS,
+  TITLE_NOCTURNE_SECTIONS,
+  flattenSongBars,
+  type FlattenedSongBar,
+  type StreetMood,
+  type StringTimbre
+} from './ToronnoSongbook';
+
+import { EerieSfxBank, type EerieSfxCategory } from './EerieSfxBank';
+import { GuitarSampleDeck } from './GuitarSampleDeck';
+import { resolveAssetUrl } from '../utils/assetUrl';
+
+export type { StreetMood, EerieSfxCategory };
+export type MusicMode = 'title_nocturne' | 'streets' | 'indoor_traditional' | 'citadel' | 'burning' | 'daytime_toronto' | 'silent';
+
+export type GothicSubtleCue =
+  | 'bell_distant'
+  | 'door_creak'
+  | 'page_turn'
+  | 'owl_distant'
+  | 'candle_whoosh'
+  | 'water_drip'
+  | 'wind_sigh'
+  | 'iron_chime'
+  | 'wet_step'
+  | 'glass_harmonic'
+  | 'clock_tick'
+  | 'harbour_horn'
+  | 'raven_wings'
+  | 'organ_breath'
+  | 'iron_gate'
+  | 'cathedral_chime'
+  | 'midnight_clock'
+  | 'night_wings'
+  | 'cobble_rain'
+  | 'cellar_drip'
+  | 'door_latch'
+  | 'lake_foghorn'
+  | 'choir_pad'
+  | 'arch_wind'
+  | 'cloak_rustle'
+  | 'tram_bell'
+  | 'cobble_steps'
+  | 'lonely_crow'
+  | 'floor_creak'
+  | 'lantern_clink'
+  | 'vesper_toll'
+  | 'vault_drip'
+  | 'timber_creak'
+  | 'breeze_chime'
+  | 'harbour_buoy'
+  | 'distant_thunder'
+  | 'organ_chord'
+  | 'iron_chains'
+  | 'gutter_rain'
+  | 'pendulum_chime'
+  | 'torch_crackle'
+  | 'crypt_draft'
+  | 'bowed_swell'
+  | 'distant_howl'
+  | 'oak_thud'
+  | 'quill_scratch'
+  | 'bronze_bowl';
+
+export type AmbientNocturnalZone =
+  | 'harbour'
+  | 'cistern'
+  | 'cathedral'
+  | 'park_ravine'
+  | 'high_ridge'
+  | 'street';
+
+export interface GothicSubtleSpec {
+  url: string;
+  /** Low, non-intrusive base gain strictly within 0.04..0.14 */
+  gain: number;
+  /** Soft attack fade-in in seconds (never sudden pops) */
+  fadeInSec: number;
+  /** Gentle release fade-out in seconds */
+  fadeOutSec: number;
+  /** Extra send level into the lush nocturnal hall reverb */
+  reverbSend: number;
+  /** Generous per-cue cooldown in milliseconds */
+  cooldownMs: number;
+  /** Subtle playback pitch variation [min, max] */
+  pitchRange: [number, number];
+}
+
+export const GOTHIC_SUBTLE_SFX: Readonly<Record<GothicSubtleCue, GothicSubtleSpec>> = {
+  bell_distant: {
+    url: './audio/sfx/gothic_bell_distant.mp3',
+    gain: 0.095,
+    fadeInSec: 0.34,
+    fadeOutSec: 0.95,
+    reverbSend: 0.56,
+    cooldownMs: 22000,
+    pitchRange: [0.93, 1.03]
+  },
+  door_creak: {
+    url: './audio/sfx/gothic_door_creak.mp3',
+    gain: 0.085,
+    fadeInSec: 0.16,
+    fadeOutSec: 0.48,
+    reverbSend: 0.36,
+    cooldownMs: 2600,
+    pitchRange: [0.92, 1.06]
+  },
+  page_turn: {
+    url: './audio/sfx/gothic_page_turn.mp3',
+    gain: 0.068,
+    fadeInSec: 0.10,
+    fadeOutSec: 0.30,
+    reverbSend: 0.24,
+    cooldownMs: 900,
+    pitchRange: [0.94, 1.08]
+  },
+  owl_distant: {
+    url: './audio/sfx/gothic_owl_distant.mp3',
+    gain: 0.084,
+    fadeInSec: 0.20,
+    fadeOutSec: 0.46,
+    reverbSend: 0.52,
+    cooldownMs: 24000,
+    pitchRange: [0.92, 1.05]
+  },
+  candle_whoosh: {
+    url: './audio/sfx/gothic_candle_whoosh.mp3',
+    gain: 0.082,
+    fadeInSec: 0.18,
+    fadeOutSec: 0.50,
+    reverbSend: 0.38,
+    cooldownMs: 3200,
+    pitchRange: [0.93, 1.07]
+  },
+  water_drip: {
+    url: './audio/sfx/gothic_water_drip.mp3',
+    gain: 0.074,
+    fadeInSec: 0.24,
+    fadeOutSec: 0.62,
+    reverbSend: 0.54,
+    cooldownMs: 18000,
+    pitchRange: [0.90, 1.10]
+  },
+  wind_sigh: {
+    url: './audio/sfx/gothic_wind_sigh.mp3',
+    gain: 0.072,
+    fadeInSec: 0.55,
+    fadeOutSec: 0.95,
+    reverbSend: 0.48,
+    cooldownMs: 22000,
+    pitchRange: [0.90, 1.04]
+  },
+  iron_chime: {
+    url: './audio/sfx/gothic_iron_chime.mp3',
+    gain: 0.068,
+    fadeInSec: 0.24,
+    fadeOutSec: 0.76,
+    reverbSend: 0.50,
+    cooldownMs: 20000,
+    pitchRange: [0.94, 1.06]
+  },
+  wet_step: {
+    url: './audio/sfx/gothic_wet_step.mp3',
+    gain: 0.056,
+    fadeInSec: 0.08,
+    fadeOutSec: 0.22,
+    reverbSend: 0.22,
+    cooldownMs: 420,
+    pitchRange: [0.88, 1.12]
+  },
+  glass_harmonic: {
+    url: './audio/sfx/gothic_glass_harmonic.mp3',
+    gain: 0.064,
+    fadeInSec: 0.42,
+    fadeOutSec: 0.85,
+    reverbSend: 0.58,
+    cooldownMs: 4500,
+    pitchRange: [0.94, 1.06]
+  },
+  clock_tick: {
+    url: './audio/sfx/gothic_clock_tick.mp3',
+    gain: 0.048,
+    fadeInSec: 0.09,
+    fadeOutSec: 0.24,
+    reverbSend: 0.22,
+    cooldownMs: 850,
+    pitchRange: [0.96, 1.05]
+  },
+  harbour_horn: {
+    url: './audio/sfx/gothic_harbour_horn.mp3',
+    gain: 0.086,
+    fadeInSec: 0.65,
+    fadeOutSec: 1.10,
+    reverbSend: 0.62,
+    cooldownMs: 28000,
+    pitchRange: [0.92, 1.02]
+  },
+  raven_wings: {
+    url: './audio/sfx/gothic_raven_wings.mp3',
+    gain: 0.066,
+    fadeInSec: 0.20,
+    fadeOutSec: 0.48,
+    reverbSend: 0.44,
+    cooldownMs: 18000,
+    pitchRange: [0.92, 1.08]
+  },
+  organ_breath: {
+    url: './audio/sfx/gothic_organ_breath.mp3',
+    gain: 0.076,
+    fadeInSec: 0.44,
+    fadeOutSec: 0.82,
+    reverbSend: 0.58,
+    cooldownMs: 18000,
+    pitchRange: [0.95, 1.04]
+  },
+  iron_gate: {
+    url: './audio/sfx/gothic_iron_gate.mp3',
+    gain: 0.074,
+    fadeInSec: 0.24,
+    fadeOutSec: 0.72,
+    reverbSend: 0.52,
+    cooldownMs: 22000,
+    pitchRange: [0.92, 1.05]
+  },
+  cathedral_chime: {
+    url: './audio/sfx/gothic_cathedral_chime.mp3',
+    gain: 0.088,
+    fadeInSec: 0.34,
+    fadeOutSec: 1.05,
+    reverbSend: 0.62,
+    cooldownMs: 26000,
+    pitchRange: [0.94, 1.03]
+  },
+  midnight_clock: {
+    url: './audio/sfx/gothic_midnight_clock.mp3',
+    gain: 0.082,
+    fadeInSec: 0.26,
+    fadeOutSec: 0.92,
+    reverbSend: 0.58,
+    cooldownMs: 28000,
+    pitchRange: [0.95, 1.03]
+  },
+  night_wings: {
+    url: './audio/sfx/gothic_night_wings.mp3',
+    gain: 0.064,
+    fadeInSec: 0.16,
+    fadeOutSec: 0.46,
+    reverbSend: 0.44,
+    cooldownMs: 18000,
+    pitchRange: [0.90, 1.08]
+  },
+  cobble_rain: {
+    url: './audio/sfx/gothic_cobble_rain.mp3',
+    gain: 0.062,
+    fadeInSec: 0.65,
+    fadeOutSec: 1.05,
+    reverbSend: 0.46,
+    cooldownMs: 24000,
+    pitchRange: [0.92, 1.04]
+  },
+  cellar_drip: {
+    url: './audio/sfx/gothic_cellar_drip.mp3',
+    gain: 0.072,
+    fadeInSec: 0.24,
+    fadeOutSec: 0.68,
+    reverbSend: 0.56,
+    cooldownMs: 18000,
+    pitchRange: [0.90, 1.10]
+  },
+  door_latch: {
+    url: './audio/sfx/gothic_door_latch.mp3',
+    gain: 0.076,
+    fadeInSec: 0.10,
+    fadeOutSec: 0.36,
+    reverbSend: 0.32,
+    cooldownMs: 2200,
+    pitchRange: [0.93, 1.07]
+  },
+  lake_foghorn: {
+    url: './audio/sfx/gothic_lake_foghorn.mp3',
+    gain: 0.082,
+    fadeInSec: 0.72,
+    fadeOutSec: 1.15,
+    reverbSend: 0.64,
+    cooldownMs: 30000,
+    pitchRange: [0.92, 1.02]
+  },
+  choir_pad: {
+    url: './audio/sfx/gothic_choir_pad.mp3',
+    gain: 0.068,
+    fadeInSec: 0.85,
+    fadeOutSec: 1.20,
+    reverbSend: 0.64,
+    cooldownMs: 28000,
+    pitchRange: [0.96, 1.03]
+  },
+  arch_wind: {
+    url: './audio/sfx/gothic_arch_wind.mp3',
+    gain: 0.066,
+    fadeInSec: 0.72,
+    fadeOutSec: 1.10,
+    reverbSend: 0.52,
+    cooldownMs: 22000,
+    pitchRange: [0.90, 1.04]
+  },
+  cloak_rustle: {
+    url: './audio/sfx/gothic_cloak_rustle.mp3',
+    gain: 0.056,
+    fadeInSec: 0.14,
+    fadeOutSec: 0.38,
+    reverbSend: 0.26,
+    cooldownMs: 3200,
+    pitchRange: [0.92, 1.08]
+  },
+  tram_bell: {
+    url: './audio/sfx/gothic_tram_bell.mp3',
+    gain: 0.072,
+    fadeInSec: 0.14,
+    fadeOutSec: 0.65,
+    reverbSend: 0.50,
+    cooldownMs: 16000,
+    pitchRange: [0.94, 1.05]
+  },
+  cobble_steps: {
+    url: './audio/sfx/gothic_cobble_steps.mp3',
+    gain: 0.054,
+    fadeInSec: 0.12,
+    fadeOutSec: 0.34,
+    reverbSend: 0.28,
+    cooldownMs: 1800,
+    pitchRange: [0.90, 1.10]
+  },
+  lonely_crow: {
+    url: './audio/sfx/gothic_lonely_crow.mp3',
+    gain: 0.074,
+    fadeInSec: 0.20,
+    fadeOutSec: 0.58,
+    reverbSend: 0.54,
+    cooldownMs: 22000,
+    pitchRange: [0.92, 1.06]
+  },
+  floor_creak: {
+    url: './audio/sfx/gothic_floor_creak.mp3',
+    gain: 0.066,
+    fadeInSec: 0.14,
+    fadeOutSec: 0.42,
+    reverbSend: 0.36,
+    cooldownMs: 5500,
+    pitchRange: [0.91, 1.07]
+  },
+  lantern_clink: {
+    url: './audio/sfx/gothic_lantern_clink.mp3',
+    gain: 0.058,
+    fadeInSec: 0.10,
+    fadeOutSec: 0.38,
+    reverbSend: 0.34,
+    cooldownMs: 4200,
+    pitchRange: [0.93, 1.08]
+  },
+  vesper_toll: {
+    url: './audio/sfx/gothic_vesper_toll.mp3',
+    gain: 0.092,
+    fadeInSec: 0.42,
+    fadeOutSec: 1.15,
+    reverbSend: 0.64,
+    cooldownMs: 28000,
+    pitchRange: [0.94, 1.03]
+  },
+  vault_drip: {
+    url: './audio/sfx/gothic_vault_drip.mp3',
+    gain: 0.084,
+    fadeInSec: 0.28,
+    fadeOutSec: 0.85,
+    reverbSend: 0.58,
+    cooldownMs: 20000,
+    pitchRange: [0.90, 1.08]
+  },
+  timber_creak: {
+    url: './audio/sfx/gothic_timber_creak.mp3',
+    gain: 0.082,
+    fadeInSec: 0.16,
+    fadeOutSec: 0.62,
+    reverbSend: 0.42,
+    cooldownMs: 7500,
+    pitchRange: [0.91, 1.06]
+  },
+  breeze_chime: {
+    url: './audio/sfx/gothic_breeze_chime.mp3',
+    gain: 0.086,
+    fadeInSec: 0.46,
+    fadeOutSec: 1.05,
+    reverbSend: 0.60,
+    cooldownMs: 24000,
+    pitchRange: [0.95, 1.04]
+  },
+  harbour_buoy: {
+    url: './audio/sfx/gothic_harbour_buoy.mp3',
+    gain: 0.094,
+    fadeInSec: 0.78,
+    fadeOutSec: 1.25,
+    reverbSend: 0.66,
+    cooldownMs: 32000,
+    pitchRange: [0.93, 1.02]
+  },
+  distant_thunder: {
+    url: './audio/sfx/gothic_distant_thunder.mp3',
+    gain: 0.090,
+    fadeInSec: 0.55,
+    fadeOutSec: 1.15,
+    reverbSend: 0.62,
+    cooldownMs: 34000,
+    pitchRange: [0.92, 1.03]
+  },
+  organ_chord: {
+    url: './audio/sfx/gothic_organ_chord.mp3',
+    gain: 0.082,
+    fadeInSec: 0.65,
+    fadeOutSec: 1.20,
+    reverbSend: 0.64,
+    cooldownMs: 30000,
+    pitchRange: [0.96, 1.03]
+  },
+  iron_chains: {
+    url: './audio/sfx/gothic_iron_chains.mp3',
+    gain: 0.072,
+    fadeInSec: 0.18,
+    fadeOutSec: 0.72,
+    reverbSend: 0.52,
+    cooldownMs: 22000,
+    pitchRange: [0.92, 1.06]
+  },
+  gutter_rain: {
+    url: './audio/sfx/gothic_gutter_rain.mp3',
+    gain: 0.068,
+    fadeInSec: 0.68,
+    fadeOutSec: 1.10,
+    reverbSend: 0.48,
+    cooldownMs: 26000,
+    pitchRange: [0.92, 1.04]
+  },
+  pendulum_chime: {
+    url: './audio/sfx/gothic_pendulum_chime.mp3',
+    gain: 0.086,
+    fadeInSec: 0.16,
+    fadeOutSec: 1.00,
+    reverbSend: 0.60,
+    cooldownMs: 28000,
+    pitchRange: [0.95, 1.03]
+  },
+  torch_crackle: {
+    url: './audio/sfx/gothic_torch_crackle.mp3',
+    gain: 0.070,
+    fadeInSec: 0.50,
+    fadeOutSec: 0.90,
+    reverbSend: 0.40,
+    cooldownMs: 22000,
+    pitchRange: [0.93, 1.06]
+  },
+  crypt_draft: {
+    url: './audio/sfx/gothic_crypt_draft.mp3',
+    gain: 0.072,
+    fadeInSec: 0.75,
+    fadeOutSec: 1.20,
+    reverbSend: 0.58,
+    cooldownMs: 24000,
+    pitchRange: [0.90, 1.04]
+  },
+  bowed_swell: {
+    url: './audio/sfx/gothic_bowed_swell.mp3',
+    gain: 0.076,
+    fadeInSec: 0.72,
+    fadeOutSec: 1.25,
+    reverbSend: 0.64,
+    cooldownMs: 30000,
+    pitchRange: [0.96, 1.03]
+  },
+  distant_howl: {
+    url: './audio/sfx/gothic_distant_howl.mp3',
+    gain: 0.078,
+    fadeInSec: 0.52,
+    fadeOutSec: 1.15,
+    reverbSend: 0.66,
+    cooldownMs: 36000,
+    pitchRange: [0.93, 1.04]
+  },
+  oak_thud: {
+    url: './audio/sfx/gothic_oak_thud.mp3',
+    gain: 0.084,
+    fadeInSec: 0.12,
+    fadeOutSec: 0.72,
+    reverbSend: 0.46,
+    cooldownMs: 6500,
+    pitchRange: [0.91, 1.06]
+  },
+  quill_scratch: {
+    url: './audio/sfx/gothic_quill_scratch.mp3',
+    gain: 0.066,
+    fadeInSec: 0.20,
+    fadeOutSec: 0.55,
+    reverbSend: 0.28,
+    cooldownMs: 2800,
+    pitchRange: [0.93, 1.07]
+  },
+  bronze_bowl: {
+    url: './audio/sfx/gothic_bronze_bowl.mp3',
+    gain: 0.082,
+    fadeInSec: 0.52,
+    fadeOutSec: 1.20,
+    reverbSend: 0.66,
+    cooldownMs: 28000,
+    pitchRange: [0.95, 1.04]
+  }
+};
+
+const CROW_CAW_SAMPLE_URLS: readonly string[] = [
+  './audio/sfx/crow_caw_1.mp3',
+  './audio/sfx/crow_caw_2.mp3',
+  './audio/sfx/crow_caw_3.mp3',
+  './audio/sfx/crow_caw_4.mp3',
+  './audio/sfx/crow_caw_5.mp3'
+];
+
+interface SampleAnchor {
+  note: string;
+  midi: number;
+}
+
+interface SampleBankSpec {
+  soundfontInst: string;
+  anchors: SampleAnchor[];
+}
+
+const SAMPLE_SOUNDFONT_BASE = 'https://gleitz.github.io/midi-js-soundfonts/MusyngKite';
+
+const SAMPLE_BANKS: Record<StringTimbre, SampleBankSpec> = {
+  electric_clean: {
+    soundfontInst: 'electric_guitar_clean-mp3',
+    anchors: [
+      { note: 'E2', midi: 40 },
+      { note: 'A2', midi: 45 },
+      { note: 'D3', midi: 50 },
+      { note: 'G3', midi: 55 },
+      { note: 'B3', midi: 59 },
+      { note: 'E4', midi: 64 },
+      { note: 'A4', midi: 69 },
+      { note: 'D5', midi: 74 }
+    ]
+  },
+  nylon_acoustic: {
+    soundfontInst: 'acoustic_guitar_nylon-mp3',
+    anchors: [
+      { note: 'E2', midi: 40 },
+      { note: 'A2', midi: 45 },
+      { note: 'D3', midi: 50 },
+      { note: 'G3', midi: 55 },
+      { note: 'B3', midi: 59 },
+      { note: 'E4', midi: 64 },
+      { note: 'A4', midi: 69 }
+    ]
+  },
+  steel_acoustic: {
+    soundfontInst: 'acoustic_guitar_steel-mp3',
+    anchors: [
+      { note: 'E2', midi: 40 },
+      { note: 'A2', midi: 45 },
+      { note: 'D3', midi: 50 },
+      { note: 'G3', midi: 55 },
+      { note: 'B3', midi: 59 },
+      { note: 'E4', midi: 64 },
+      { note: 'A4', midi: 69 }
+    ]
+  },
+  muted_electric: {
+    soundfontInst: 'electric_guitar_muted-mp3',
+    anchors: [
+      { note: 'E2', midi: 40 },
+      { note: 'A2', midi: 45 },
+      { note: 'D3', midi: 50 },
+      { note: 'G3', midi: 55 },
+      { note: 'B3', midi: 59 },
+      { note: 'E4', midi: 64 }
+    ]
+  },
+  lead_overdrive: {
+    soundfontInst: 'electric_guitar_jazz-mp3',
+    anchors: [
+      { note: 'A2', midi: 45 },
+      { note: 'D3', midi: 50 },
+      { note: 'G3', midi: 55 },
+      { note: 'B3', midi: 59 },
+      { note: 'E4', midi: 64 },
+      { note: 'A4', midi: 69 },
+      { note: 'D5', midi: 74 }
+    ]
+  },
+  warm_bass: {
+    soundfontInst: 'electric_bass_finger-mp3',
+    anchors: [
+      { note: 'E1', midi: 28 },
+      { note: 'A1', midi: 33 },
+      { note: 'D2', midi: 38 },
+      { note: 'G2', midi: 43 },
+      { note: 'C3', midi: 48 }
+    ]
+  },
+  acoustic_bass: {
+    soundfontInst: 'acoustic_bass-mp3',
+    anchors: [
+      { note: 'E1', midi: 28 },
+      { note: 'A1', midi: 33 },
+      { note: 'D2', midi: 38 },
+      { note: 'G2', midi: 43 },
+      { note: 'C3', midi: 48 }
+    ]
+  },
+  cello: {
+    soundfontInst: 'cello-mp3',
+    anchors: [
+      { note: 'C2', midi: 36 },
+      { note: 'G2', midi: 43 },
+      { note: 'D3', midi: 50 },
+      { note: 'A3', midi: 57 }
+    ]
+  },
+  viola: {
+    soundfontInst: 'viola-mp3',
+    anchors: [
+      { note: 'C3', midi: 48 },
+      { note: 'G3', midi: 55 },
+      { note: 'D4', midi: 62 },
+      { note: 'A4', midi: 69 }
+    ]
+  }
+};
+
+const FLAT_STREET_SONGS: FlattenedSongBar[][] = STREET_SONGS.map((s) => flattenSongBars(s.sections));
+const FLAT_TITLE_BARS = flattenSongBars(TITLE_NOCTURNE_SECTIONS);
+const FLAT_INDOOR_BALLADS = INDOOR_BALLADS.map((b) => flattenSongBars(b.sections));
+const FLAT_CITADEL_BARS = flattenSongBars(CITADEL_SECTIONS);
+const FLAT_BURNING_BARS = flattenSongBars(BURNING_SECTIONS);
+const FLAT_DAYTIME_BARS = flattenSongBars(DAYTIME_SECTIONS);
+
+export class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private modeFadeGain: GainNode | null = null;
+  private guitarBus: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private reverbNode: ConvolverNode | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
+  private stringCache = new Map<string, AudioBuffer>();
+  private modeTransitionTimer: number | null = null;
+  private realSamples: Record<StringTimbre, { midi: number; buffer: AudioBuffer }[]> = {
+    electric_clean: [],
+    nylon_acoustic: [],
+    steel_acoustic: [],
+    muted_electric: [],
+    lead_overdrive: [],
+    warm_bass: [],
+    acoustic_bass: [],
+    cello: [],
+    viola: []
+  };
+  private sampleLoadStarted = false;
+  private loadedTimbres = new Set<StringTimbre>();
+
+  private mode: MusicMode = 'silent';
+  private musicVolume = 0.30;
+  private sfxVolume = 0.68;
+  private muted = false;
+  private started = false;
+
+  private stepTimer: number | null = null;
+  private barStep = 0;
+  private chordIndex = 0;
+  private moodIndex = 0;
+  private indoorBalladIndex = 0;
+  private stepToggle = false;
+  private streetShuffleBag: number[] = [];
+  private indoorShuffleBag: number[] = [];
+  private activeVoiceCount = 0;
+  private readonly maxConcurrentVoices = 24;
+  private eerieSfx = new EerieSfxBank(0.11, './sfx/eerie');
+  private guitarDeck = new GuitarSampleDeck();
+  private sfxReverbSend: GainNode | null = null;
+  private gothicSfxBus: BiquadFilterNode | null = null;
+  private readonly gothicSfxCache = new Map<GothicSubtleCue, AudioBuffer>();
+  private readonly gothicSfxLoading = new Map<GothicSubtleCue, Promise<AudioBuffer | null>>();
+  private readonly gothicSfxFailed = new Set<GothicSubtleCue>();
+  private readonly gothicSfxLastPlayed = new Map<GothicSubtleCue, number>();
+  private readonly crowCawCache = new Map<number, AudioBuffer>();
+  private readonly crowCawLoading = new Map<number, Promise<AudioBuffer | null>>();
+  private readonly crowCawFailed = new Set<number>();
+  private lastCrowCawIdx = -1;
+  private gothicAmbientLastPlayed = 0;
+  private activeGothicVoices = 0;
+  private readonly maxConcurrentGothicVoices = 3;
+  /** True only during an occasional hushed MIDI interlude substituted INSTEAD of recorded guitar */
+  private midiInterludeActive = false;
+  private midiInterludeBarsLeft = 0;
+  private midiInterludeBreakTimer: number | null = null;
+  private phrasesUntilMidiInterlude = 2;
+
+  constructor() {
+    this.streetShuffleBag = this.createShuffledBag(STREET_SONGS.length, 0, true);
+    this.indoorShuffleBag = this.createShuffledBag(INDOOR_BALLADS.length, 0, true);
+  }
+
+  private createShuffledBag(total: number, avoidIndex: number, excludeAvoid = false): number[] {
+    const bag: number[] = [];
+    for (let i = 0; i < total; i++) {
+      if (excludeAvoid && i === avoidIndex && total > 1) continue;
+      bag.push(i);
+    }
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = bag[i];
+      bag[i] = bag[j];
+      bag[j] = tmp;
+    }
+    if (bag.length > 1 && bag[bag.length - 1] === avoidIndex) {
+      const swapIdx = Math.floor(Math.random() * (bag.length - 1));
+      const tmp = bag[bag.length - 1];
+      bag[bag.length - 1] = bag[swapIdx];
+      bag[swapIdx] = tmp;
+    }
+    return bag;
+  }
+
+  private drawNextFromBag(bag: number[], total: number, currentIndex: number): number {
+    if (total <= 1) return 0;
+    if (bag.length === 0) {
+      bag.push(...this.createShuffledBag(total, currentIndex, false));
+    }
+    const next = bag.pop();
+    if (next === undefined) return (currentIndex + 1) % total;
+    if (next === currentIndex && total > 1) {
+      return (next + 1) % total;
+    }
+    return next;
+  }
+
+  private canPlayVoice(isSfx = false): boolean {
+    const cap = isSfx ? this.maxConcurrentVoices + 6 : this.maxConcurrentVoices;
+    return this.activeVoiceCount < cap;
+  }
+
+  private attachVoiceCleanup(
+    source: AudioScheduledSourceNode,
+    nodes: AudioNode[],
+    onAfterEnd?: () => void
+  ): () => void {
+    this.activeVoiceCount++;
+    let cleaned = false;
+    const cleanup = (): void => {
+      if (cleaned) return;
+      cleaned = true;
+      this.activeVoiceCount = Math.max(0, this.activeVoiceCount - 1);
+      source.onended = null;
+      try {
+        source.disconnect();
+      } catch {
+        // Already disconnected or context closed
+      }
+      for (const node of nodes) {
+        try {
+          node.disconnect();
+        } catch {
+          // Already disconnected or context closed
+        }
+      }
+      if (onAfterEnd) onAfterEnd();
+    };
+    source.onended = cleanup;
+    return cleanup;
+  }
+
+  public unlock(): void {
+    if (this.started && this.ctx) {
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      return;
+    }
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    this.ctx = new AudioCtx();
+    this.masterGain = this.ctx.createGain();
+    this.musicGain = this.ctx.createGain();
+    this.modeFadeGain = this.ctx.createGain();
+    this.guitarBus = this.ctx.createGain();
+    this.sfxGain = this.ctx.createGain();
+
+    this.masterGain.gain.value = this.muted ? 0 : 1;
+    this.musicGain.gain.value = this.musicVolume;
+    this.modeFadeGain.gain.value = 1;
+    this.sfxGain.gain.value = this.sfxVolume;
+
+    // Warm Fender-style Tube Amp Cabinet EQ + Soft Saturation + Tape Delay + Stereo Hall Reverb!
+    const ampCabLow = this.ctx.createBiquadFilter();
+    ampCabLow.type = 'peaking';
+    ampCabLow.frequency.value = 210;
+    ampCabLow.Q.value = 0.9;
+    ampCabLow.gain.value = 3.2;
+
+    const ampCabHigh = this.ctx.createBiquadFilter();
+    ampCabHigh.type = 'lowpass';
+    ampCabHigh.frequency.value = 2900;
+    ampCabHigh.Q.value = 0.7;
+
+    const tubeWarmth = this.ctx.createWaveShaper();
+    tubeWarmth.curve = this.createSoftTubeCurve();
+
+    // Dotted-eighth analog tape echo (390ms)
+    const tapeDelay = this.ctx.createDelay(1.0);
+    tapeDelay.delayTime.value = 0.39;
+    const tapeFeedback = this.ctx.createGain();
+    tapeFeedback.gain.value = 0.28;
+    const tapeTone = this.ctx.createBiquadFilter();
+    tapeTone.type = 'lowpass';
+    tapeTone.frequency.value = 1450;
+    const tapeWet = this.ctx.createGain();
+    tapeWet.gain.value = 0.26;
+
+    this.guitarBus.connect(ampCabLow);
+    ampCabLow.connect(tubeWarmth);
+    tubeWarmth.connect(ampCabHigh);
+    ampCabHigh.connect(this.musicGain);
+
+    // Tape delay loop
+    ampCabHigh.connect(tapeDelay);
+    tapeDelay.connect(tapeTone);
+    tapeTone.connect(tapeFeedback);
+    tapeFeedback.connect(tapeDelay);
+    tapeTone.connect(tapeWet);
+    tapeWet.connect(this.musicGain);
+
+    // Lush dark stereo concert-hall reverb
+    this.reverbNode = this.createLushReverb(3.45, 2.15);
+    this.noiseBuffer = this.createNoiseBuffer(2.0);
+
+    const reverbWet = this.ctx.createGain();
+    reverbWet.gain.value = 0.48;
+    this.musicGain.connect(this.modeFadeGain);
+    this.modeFadeGain.connect(this.reverbNode);
+    this.reverbNode.connect(reverbWet);
+    reverbWet.connect(this.masterGain);
+
+    // Subtle master glue compressor
+    const comp = this.ctx.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.knee.value = 18;
+    comp.ratio.value = 3;
+    this.modeFadeGain.connect(comp);
+    comp.connect(this.masterGain);
+
+    // Richer nocturnal stone-street reverb send on ALL sound effects (footsteps, bells, critters, UI)
+    this.sfxReverbSend = this.ctx.createGain();
+    this.sfxReverbSend.gain.value = 0.34;
+    this.sfxGain.connect(this.sfxReverbSend);
+    this.sfxReverbSend.connect(this.reverbNode);
+
+    // Dedicated warm lowpass bus for our subtle gothic SFX cues (sits gently behind calm guitar!)
+    this.gothicSfxBus = this.ctx.createBiquadFilter();
+    this.gothicSfxBus.type = 'lowpass';
+    this.gothicSfxBus.frequency.value = 2850;
+    this.gothicSfxBus.Q.value = 0.6;
+    this.gothicSfxBus.connect(this.sfxGain);
+
+    this.sfxGain.connect(this.masterGain);
+    this.masterGain.connect(this.ctx.destination);
+
+    this.eerieSfx.attach(this.ctx, this.sfxGain, this.reverbNode);
+    this.guitarDeck.setMasterGain(0.32);
+    this.guitarDeck.setOnPhraseBreak((phrasesPlayed) => this.maybeBeginSubtleMidiInterlude(phrasesPlayed));
+
+    this.started = true;
+    void this.preloadRealStringSamples();
+    if (this.mode !== 'silent') {
+      this.startActiveMusicEngine();
+    }
+  }
+
+  private async ensureTimbreLoaded(timbre: StringTimbre): Promise<void> {
+    if (this.loadedTimbres.has(timbre) || !this.ctx || typeof fetch !== 'function') return;
+    this.loadedTimbres.add(timbre);
+    const ctx = this.ctx;
+    const spec = SAMPLE_BANKS[timbre];
+    if (!spec) return;
+
+    await Promise.all(
+      spec.anchors.map(async (anchor) => {
+        try {
+          const url = `${SAMPLE_SOUNDFONT_BASE}/${spec.soundfontInst}/${anchor.note}.mp3`;
+          const resp = await fetch(url, { mode: 'cors' });
+          if (!resp.ok) return;
+          const arr = await resp.arrayBuffer();
+          if (!this.ctx || this.ctx !== ctx) return;
+          const decoded = await ctx.decodeAudioData(arr);
+          this.realSamples[timbre].push({ midi: anchor.midi, buffer: decoded });
+        } catch {
+          // Offline or blocked: seamlessly uses physical Karplus-Strong fallback
+        }
+      })
+    );
+  }
+
+  private async preloadRealStringSamples(): Promise<void> {
+    if (this.sampleLoadStarted || !this.ctx || typeof fetch !== 'function') return;
+    this.sampleLoadStarted = true;
+    // Defer heavy secondary instruments until a song actually needs them!
+    // Only warm the two core guitar timbres initially.
+    await Promise.all([
+      this.ensureTimbreLoaded('nylon_acoustic'),
+      this.ensureTimbreLoaded('electric_clean')
+    ]);
+  }
+
+  public getLoadedSampleCount(): number {
+    return (Object.values(this.realSamples) as { midi: number; buffer: AudioBuffer }[][]).reduce(
+      (sum, arr) => sum + arr.length,
+      0
+    );
+  }
+
+  private clearMidiInterludeTimer(): void {
+    if (this.midiInterludeBreakTimer !== null) {
+      window.clearTimeout(this.midiInterludeBreakTimer);
+      this.midiInterludeBreakTimer = null;
+    }
+  }
+
+  /**
+   * Called by GuitarSampleDeck ONLY during a silent break after a slow guitar phrase has
+   * completely faded out. Every 2-3 phrases, subtly substitutes 1 slow, drumless, hushed
+   * nocturnal MIDI/SoundFont interlude INSTEAD of the next guitar recording (never overlapping!).
+   */
+  private maybeBeginSubtleMidiInterlude(phrasesPlayed: number): boolean {
+    if (!this.started || !this.ctx || !this.musicGain || !this.usesSampleDeckForMode(this.mode)) {
+      return false;
+    }
+    if (phrasesPlayed < this.phrasesUntilMidiInterlude) {
+      return false;
+    }
+
+    // Stop guitar deck cleanly during the silence before fading in the slow MIDI interlude
+    this.guitarDeck.stop(0.35);
+    this.clearMidiInterludeTimer();
+    this.midiInterludeActive = true;
+    this.midiInterludeBarsLeft = 10 + Math.floor(Math.random() * 5); // 10-14 serene bars
+    this.phrasesUntilMidiInterlude = 2 + Math.floor(Math.random() * 2); // 2-3 guitar phrases next time
+
+    // Pick only from the slowest, calmest arrangements (stepMs >= 430)
+    const slowIndices = STREET_SONGS.map((s, idx) => ({ s, idx }))
+      .filter((x) => x.s.stepMs >= 430)
+      .map((x) => x.idx);
+    if (slowIndices.length > 0) {
+      this.moodIndex = slowIndices[Math.floor(Math.random() * slowIndices.length)];
+    }
+    this.chordIndex = 0;
+    this.barStep = 0;
+
+    // Slow gentle swell into the hushed MIDI interlude
+    this.swellMusicGain(this.ctx.currentTime, 2.4, 0.52);
+    this.startSequencer();
+    return true;
+  }
+
+  private finishSubtleMidiInterlude(): void {
+    this.midiInterludeActive = false;
+    this.stopSequencer();
+    this.clearMidiInterludeTimer();
+
+    if (!this.started || !this.ctx || !this.musicGain) return;
+    const now = this.ctx.currentTime;
+    const g = this.musicGain.gain;
+    const cur = Math.max(0.001, g.value);
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(cur, now);
+    g.exponentialRampToValueAtTime(0.0005, now + 2.6);
+
+    // Leave a calm silent breathing break (4.5-7.5s) before softly drifting back to slowed guitar
+    const breakMs = 4500 + Math.round(Math.random() * 3000);
+    this.midiInterludeBreakTimer = window.setTimeout(() => {
+      this.midiInterludeBreakTimer = null;
+      if (!this.started || !this.ctx || !this.musicGain || this.mode === 'silent') return;
+      if (this.usesSampleDeckForMode(this.mode)) {
+        this.swellMusicGain(this.ctx.currentTime, 2.2, 1.0);
+        this.guitarDeck.start(this.ctx, this.musicGain);
+      }
+    }, 2650 + breakMs);
+  }
+
+  private swellMusicGain(fromNow: number, durationSec = 1.6, scale = 1.0): void {
+    if (!this.ctx || !this.musicGain) return;
+    const g = this.musicGain.gain;
+    const target = this.musicVolume * scale;
+    g.cancelScheduledValues(fromNow);
+    if (target <= 0.0015) {
+      g.setValueAtTime(0.0001, fromNow);
+      g.linearRampToValueAtTime(target, fromNow + 0.12);
+      return;
+    }
+    const mid = Math.max(0.002, target * 0.28);
+    g.setValueAtTime(0.0005, fromNow);
+    g.exponentialRampToValueAtTime(mid, fromNow + durationSec * 0.4);
+    g.linearRampToValueAtTime(target, fromNow + durationSec);
+  }
+
+  private usesSampleDeckForMode(mode: MusicMode): boolean {
+    // Strictly mutually exclusive: real recorded CC0 guitar stems play on streets, title & interiors
+    // (with occasional non-overlapping hushed MIDI interludes during natural silent breaks).
+    return mode === 'streets' || mode === 'title_nocturne' || mode === 'indoor_traditional';
+  }
+
+  private startActiveMusicEngine(): void {
+    this.clearMidiInterludeTimer();
+    this.midiInterludeActive = false;
+    if (!this.ctx || !this.musicGain || this.mode === 'silent') {
+      this.stopSequencer();
+      this.guitarDeck.stop(0.6);
+      return;
+    }
+    if (this.usesSampleDeckForMode(this.mode)) {
+      // STRICTLY stop generated MIDI sequencer so two songs NEVER overlap!
+      this.stopSequencer();
+      this.guitarDeck.start(this.ctx, this.musicGain);
+    } else {
+      this.guitarDeck.stop(0.8);
+      this.startSequencer();
+    }
+  }
+
+  private smoothCrossfadeSwitch(onAtDip: () => void): void {
+    if (this.modeTransitionTimer !== null) {
+      window.clearTimeout(this.modeTransitionTimer);
+      this.modeTransitionTimer = null;
+    }
+    this.stopSequencer();
+
+    if (!this.started || !this.ctx || !this.musicGain) {
+      onAtDip();
+      return;
+    }
+
+    const now = this.ctx.currentTime;
+    const g = this.musicGain.gain;
+    const cur = Math.max(0.001, g.value);
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(cur, now);
+    g.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+    this.modeTransitionTimer = window.setTimeout(() => {
+      this.modeTransitionTimer = null;
+      onAtDip();
+      if (this.mode !== 'silent' && this.ctx && this.musicGain) {
+        const t = this.ctx.currentTime;
+        this.swellMusicGain(t, 0.5);
+        this.startActiveMusicEngine();
+      } else {
+        this.stopSequencer();
+        this.guitarDeck.stop(0.5);
+      }
+    }, 510);
+  }
+
+  public setMode(mode: MusicMode): void {
+    if (this.mode === mode) return;
+    if (this.modeTransitionTimer !== null) {
+      window.clearTimeout(this.modeTransitionTimer);
+      this.modeTransitionTimer = null;
+    }
+
+    const prevMode = this.mode;
+    this.mode = mode;
+
+    if (!this.started || !this.ctx || !this.musicGain) {
+      this.barStep = 0;
+      this.chordIndex = 0;
+      return;
+    }
+
+    const now = this.ctx.currentTime;
+    // Silky-smooth musical crossfade between tracks/scenes (never an abrupt cut, never overlapping!)
+    if (prevMode === 'silent' && mode !== 'silent') {
+      this.barStep = 0;
+      this.chordIndex = 0;
+      this.swellMusicGain(now, 0.5);
+      this.startActiveMusicEngine();
+      return;
+    }
+
+    // If both old & new mode use GuitarSampleDeck (e.g. Title -> Streets or Streets -> Indoor),
+    // keep the calm nocturnal flow without abrupt cuts or overlap!
+    if (this.usesSampleDeckForMode(prevMode) && this.usesSampleDeckForMode(mode)) {
+      if (this.midiInterludeActive) {
+        this.finishSubtleMidiInterlude();
+      } else {
+        this.stopSequencer();
+        this.guitarDeck.crossfadeToNext(2.4);
+      }
+      return;
+    }
+
+    this.smoothCrossfadeSwitch(() => {
+      this.barStep = 0;
+      this.chordIndex = 0;
+    });
+  }
+
+  public getMode(): MusicMode {
+    return this.mode;
+  }
+
+  public getCurrentStreetMood(): StreetMood {
+    return STREET_SONGS[this.moodIndex % STREET_SONGS.length].name;
+  }
+
+  public getCurrentSongSummary(): {
+    title: string;
+    subtitle: string;
+    section: string;
+    trackIndex: number;
+    totalTracks: number;
+  } {
+    if (this.usesSampleDeckForMode(this.mode) && this.started && !this.midiInterludeActive) {
+      const deckTrack = this.guitarDeck.getCurrentTrack();
+      return {
+        title: deckTrack.title,
+        subtitle: `Slow Nocturnal Guitar • ${deckTrack.mood}`,
+        section: 'Ambient Fade',
+        trackIndex: deckTrack.index + 1,
+        totalTracks: deckTrack.total
+      };
+    }
+    if (this.mode === 'title_nocturne') {
+      const slot = FLAT_TITLE_BARS[this.chordIndex % FLAT_TITLE_BARS.length];
+      return {
+        title: 'Nocturne of Toronno',
+        subtitle: 'Nylon, Clean Electric & Solo Cello',
+        section: slot.section.kind,
+        trackIndex: 1,
+        totalTracks: STREET_SONGS.length
+      };
+    }
+    if (this.mode === 'indoor_traditional') {
+      const ballad = INDOOR_BALLADS[this.indoorBalladIndex % INDOOR_BALLADS.length];
+      const flat = FLAT_INDOOR_BALLADS[this.indoorBalladIndex % FLAT_INDOOR_BALLADS.length];
+      const slot = flat[this.chordIndex % flat.length];
+      return {
+        title: ballad.name,
+        subtitle: 'Traditional Acoustic Guitar & Chamber Strings',
+        section: slot.section.kind,
+        trackIndex: (this.indoorBalladIndex % INDOOR_BALLADS.length) + 1,
+        totalTracks: INDOOR_BALLADS.length
+      };
+    }
+    const idx = this.moodIndex % STREET_SONGS.length;
+    const song = STREET_SONGS[idx];
+    const flat = FLAT_STREET_SONGS[idx];
+    const slot = flat[this.chordIndex % flat.length];
+    return {
+      title: song.name,
+      subtitle: song.subtitle,
+      section: slot.section.kind,
+      trackIndex: idx + 1,
+      totalTracks: STREET_SONGS.length
+    };
+  }
+
+  public playGuitarTrackByIndex(index: number): string | null {
+    this.unlock();
+    if (!this.ctx || !this.musicGain) return null;
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
+    const track = this.guitarDeck.playTrackByIndex(index, 0.35, this.ctx, this.musicGain);
+    return track ? track.title : null;
+  }
+
+  public cycleStreetMood(): StreetMood {
+    this.moodIndex = (this.moodIndex + 1) % STREET_SONGS.length;
+    this.chordIndex = 0;
+    this.barStep = 0;
+    if (this.started && this.mode === 'streets') {
+      if (this.usesSampleDeckForMode(this.mode)) {
+        this.stopSequencer();
+        this.guitarDeck.crossfadeToNext(0.5);
+      } else {
+        this.crossfadeRestartSequencer();
+      }
+    }
+    return this.getCurrentStreetMood();
+  }
+
+  public nextStreetMood(): StreetMood {
+    return this.cycleStreetMood();
+  }
+
+  public prevStreetMood(): StreetMood {
+    this.moodIndex = (this.moodIndex - 1 + STREET_SONGS.length) % STREET_SONGS.length;
+    this.chordIndex = 0;
+    this.barStep = 0;
+    if (this.started && this.mode === 'streets') {
+      if (this.usesSampleDeckForMode(this.mode)) {
+        this.stopSequencer();
+        this.guitarDeck.crossfadeToPrev(0.5);
+      } else {
+        this.crossfadeRestartSequencer();
+      }
+    }
+    return this.getCurrentStreetMood();
+  }
+
+  private crossfadeRestartSequencer(): void {
+    this.smoothCrossfadeSwitch(() => {
+      this.chordIndex = 0;
+      this.barStep = 0;
+    });
+  }
+
+  public setVolumes(music: number, sfx: number, muted: boolean): void {
+    this.musicVolume = Math.max(0, Math.min(1, music));
+    this.sfxVolume = Math.max(0, Math.min(1, sfx));
+    this.muted = muted;
+    if (this.ctx && this.masterGain && this.musicGain && this.sfxGain) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.05);
+      if (this.modeTransitionTimer === null && this.midiInterludeBreakTimer === null) {
+        const scale = this.midiInterludeActive ? 0.52 : 1.0;
+        this.musicGain.gain.setTargetAtTime(this.musicVolume * scale, now, 0.1);
+      }
+      this.sfxGain.gain.setTargetAtTime(this.sfxVolume, now, 0.05);
+    }
+  }
+
+  public dispose(): void {
+    if (this.modeTransitionTimer !== null) {
+      window.clearTimeout(this.modeTransitionTimer);
+      this.modeTransitionTimer = null;
+    }
+    this.clearMidiInterludeTimer();
+    this.midiInterludeActive = false;
+    this.stopSequencer();
+    this.guitarDeck.stop(0.2);
+    this.guitarDeck = new GuitarSampleDeck();
+    this.sfxReverbSend = null;
+    if (this.gothicSfxBus) {
+      try {
+        this.gothicSfxBus.disconnect();
+      } catch {
+        // Already disconnected
+      }
+      this.gothicSfxBus = null;
+    }
+    this.gothicSfxCache.clear();
+    this.gothicSfxLoading.clear();
+    this.gothicSfxFailed.clear();
+    this.gothicSfxLastPlayed.clear();
+    this.gothicAmbientLastPlayed = 0;
+    this.activeGothicVoices = 0;
+    this.eerieSfx.dispose();
+    this.eerieSfx = new EerieSfxBank(0.11, './sfx/eerie');
+    this.stringCache.clear();
+    this.activeVoiceCount = 0;
+    if (this.ctx) {
+      void this.ctx.close();
+      this.ctx = null;
+    }
+    this.started = false;
+  }
+
+  private createSoftTubeCurve(): Float32Array<ArrayBuffer> {
+    const n = 512;
+    const buf = new ArrayBuffer(n * 4);
+    const curve = new Float32Array(buf);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.tanh(x * 1.45);
+    }
+    return curve;
+  }
+
+  private createNoiseBuffer(seconds: number): AudioBuffer {
+    const ctx = this.ctx!;
+    const length = Math.floor(ctx.sampleRate * seconds);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    // Warm pink-tinted noise (much more organic than harsh white noise!)
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < length; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + w * 0.029;
+      b1 = 0.985 * b1 + w * 0.032;
+      b2 = 0.950 * b2 + w * 0.048;
+      data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + w * 0.08) * 1.6));
+    }
+    return buffer;
+  }
+
+  private createLushReverb(duration: number, decay: number): ConvolverNode {
+    const ctx = this.ctx!;
+    const length = Math.floor(ctx.sampleRate * duration);
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / length;
+        const env = Math.pow(1 - t, decay) * Math.min(1, i / (ctx.sampleRate * 0.025));
+        const raw = (Math.random() * 2 - 1) * env;
+        lp = lp * 0.65 + raw * 0.35; // Dark velvety hall tail
+        data[i] = lp;
+      }
+    }
+    const convolver = ctx.createConvolver();
+    convolver.buffer = impulse;
+    return convolver;
+  }
+
+  // ===== KARPLUS-STRONG PHYSICAL STRING MODELING (Real Guitar & Bass!) =====
+  private getPluckedStringBuffer(midi: number, timbre: StringTimbre): AudioBuffer {
+    const key = `${timbre}_${midi}`;
+    const cached = this.stringCache.get(key);
+    if (cached) return cached;
+
+    const ctx = this.ctx!;
+    const sr = ctx.sampleRate;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const duration = timbre === 'warm_bass' ? 2.6 : timbre === 'nylon_acoustic' ? 2.8 : 3.1;
+    const totalSamples = Math.floor(sr * duration);
+    const buffer = ctx.createBuffer(1, totalSamples, sr);
+    const out = buffer.getChannelData(0);
+
+    const period = Math.max(4, Math.round(sr / freq));
+    const ring = new Float32Array(period);
+
+    // Warm filtered pick/finger excitation (zero harsh digital click)
+    let prevNoise = 0;
+    const pickSmooth = timbre === 'nylon_acoustic' ? 0.72 : timbre === 'warm_bass' ? 0.85 : 0.56;
+    for (let i = 0; i < period; i++) {
+      const raw = Math.random() * 2 - 1;
+      prevNoise = prevNoise * pickSmooth + raw * (1 - pickSmooth);
+      // Slight pick-position comb notch (authentic guitar pickup/bridge placement!)
+      const harmonic = Math.sin((i / period) * Math.PI * 2) * (timbre === 'warm_bass' ? 0.35 : 0.14);
+      ring[i] = prevNoise * 0.85 + harmonic;
+    }
+
+    // Damping & string stiffness parameters per real instrument
+    const decay =
+      timbre === 'warm_bass'
+        ? 0.9965
+        : timbre === 'nylon_acoustic'
+          ? 0.9945
+          : timbre === 'lead_overdrive'
+            ? 0.9978
+            : 0.9968;
+    const blend = timbre === 'warm_bass' ? 0.62 : timbre === 'nylon_acoustic' ? 0.58 : 0.48;
+
+    let ptr = 0;
+    let last = ring[period - 1];
+    let dcBlockIn = 0;
+    let dcBlockOut = 0;
+
+    for (let i = 0; i < totalSamples; i++) {
+      const cur = ring[ptr];
+      const filtered = (cur * (1 - blend) + last * blend) * decay;
+      last = cur;
+      ring[ptr] = filtered;
+      ptr = (ptr + 1) % period;
+
+      // Gentle DC blocker + smooth attack/release fade
+      const dc = filtered - dcBlockIn + 0.995 * dcBlockOut;
+      dcBlockIn = filtered;
+      dcBlockOut = dc;
+
+      const att = i < 180 ? i / 180 : 1;
+      const rel = i > totalSamples - 1600 ? (totalSamples - i) / 1600 : 1;
+      out[i] = dc * att * rel;
+    }
+
+    // Cap cache size cleanly
+    if (this.stringCache.size > 160) {
+      const firstKey = this.stringCache.keys().next().value;
+      if (firstKey) this.stringCache.delete(firstKey);
+    }
+    this.stringCache.set(key, buffer);
+    return buffer;
+  }
+
+  private playStringNote(
+    time: number,
+    midi: number,
+    timbre: StringTimbre,
+    gainAmt: number,
+    detuneCents = 0,
+    bendFromCents = 0,
+    isSfx = false
+  ): void {
+    if (!this.ctx || !this.musicGain || !this.guitarBus) return;
+    if (!this.canPlayVoice(isSfx)) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+
+    // Prefer REAL studio-recorded MP3 guitar / bass / cello samples when decoded!
+    // Lazily fetch this instrument bank on demand when first used by a song.
+    if (!this.loadedTimbres.has(timbre)) {
+      void this.ensureTimbreLoaded(timbre);
+    }
+    const bank = this.realSamples[timbre];
+    let usingRealSample = false;
+    if (bank && bank.length > 0) {
+      let best = bank[0];
+      let bestDiff = Math.abs(midi - best.midi);
+      for (let i = 1; i < bank.length; i++) {
+        const d = Math.abs(midi - bank[i].midi);
+        if (d < bestDiff) {
+          best = bank[i];
+          bestDiff = d;
+        }
+      }
+      src.buffer = best.buffer;
+      src.playbackRate.setValueAtTime(Math.pow(2, (midi - best.midi) / 12), time);
+      usingRealSample = true;
+    } else {
+      const fbTimbre: StringTimbre =
+        timbre === 'cello' || timbre === 'viola' || timbre === 'steel_acoustic'
+          ? 'nylon_acoustic'
+          : timbre === 'acoustic_bass'
+            ? 'warm_bass'
+            : timbre === 'muted_electric'
+              ? 'electric_clean'
+              : timbre;
+      src.buffer = this.getPluckedStringBuffer(midi, fbTimbre);
+    }
+
+    if (bendFromCents !== 0) {
+      src.detune.setValueAtTime(bendFromCents, time);
+      src.detune.linearRampToValueAtTime(detuneCents, time + 0.18);
+    } else if (detuneCents !== 0) {
+      src.detune.setValueAtTime(detuneCents, time);
+    }
+
+    const gain = ctx.createGain();
+    const boost = usingRealSample ? 1.55 : 1.0;
+    const peak = gainAmt * boost;
+    if (timbre === 'cello' || timbre === 'viola') {
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.linearRampToValueAtTime(peak, time + 0.45);
+      gain.gain.setValueAtTime(peak * 0.85, time + 2.1);
+      gain.gain.exponentialRampToValueAtTime(0.0005, time + 3.4);
+    } else {
+      gain.gain.setValueAtTime(peak, time);
+      if (usingRealSample) {
+        gain.gain.setValueAtTime(peak * 0.85, time + 1.6);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + 3.0);
+      }
+    }
+
+    const nodesToDisconnect: AudioNode[] = [gain];
+    src.connect(gain);
+    if (timbre === 'warm_bass' || timbre === 'acoustic_bass') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = usingRealSample ? 720 : 440;
+      gain.connect(lp);
+      lp.connect(this.musicGain);
+      nodesToDisconnect.push(lp);
+    } else if (timbre === 'cello' || timbre === 'viola') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = timbre === 'viola' ? 2400 : 1800;
+      gain.connect(lp);
+      lp.connect(this.musicGain);
+      nodesToDisconnect.push(lp);
+    } else {
+      gain.connect(this.guitarBus);
+    }
+
+    const cleanup = this.attachVoiceCleanup(src, nodesToDisconnect);
+    try {
+      src.start(time);
+      if (usingRealSample) {
+        src.stop(time + 3.5);
+      }
+    } catch {
+      cleanup();
+    }
+  }
+
+  private startSequencer(): void {
+    this.stopSequencer();
+    const streetSong = STREET_SONGS[this.moodIndex % STREET_SONGS.length];
+    const indoorBallad = INDOOR_BALLADS[this.indoorBalladIndex % INDOOR_BALLADS.length];
+    const baseStepMs =
+      this.mode === 'title_nocturne'
+        ? 560
+        : this.mode === 'streets'
+          ? streetSong.stepMs
+          : this.mode === 'indoor_traditional'
+            ? indoorBallad.stepMs
+            : this.mode === 'citadel'
+              ? 495
+              : this.mode === 'burning'
+                ? 315
+                : 390;
+    // Slow down subtle MIDI interludes by ~28% so they feel spacious, unhurried, and calm
+    const stepMs = this.midiInterludeActive ? Math.round(baseStepMs * 1.28) : baseStepMs;
+
+    this.tickMusic();
+    this.stepTimer = window.setInterval(() => this.tickMusic(), stepMs);
+  }
+
+  private stopSequencer(): void {
+    if (this.stepTimer !== null) {
+      window.clearInterval(this.stepTimer);
+      this.stepTimer = null;
+    }
+  }
+
+  private midiToFreq(midi: number): number {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  private performSectionBar(
+    now: number,
+    step: number,
+    slot: FlattenedSongBar,
+    strumTimbre: StringTimbre,
+    arpTimbre: StringTimbre,
+    bassTimbre: 'warm_bass' | 'acoustic_bass',
+    bendCents: number
+  ): void {
+    const { section, bar } = slot;
+    const dyn = section.intensity;
+
+    // 1. Warm Bass foundation (root on beat 0, gentle fifth/passing pulse on beats 3 & 6)
+    if (step === 0 || (dyn >= 0.65 && (step === 3 || step === 6))) {
+      const bassMidi = step === 6 ? bar.bass + 7 : bar.bass;
+      this.playStringNote(now, bassMidi, bassTimbre, (step === 0 ? 0.42 : 0.27) * dyn);
+    }
+
+    // 2. Rolled guitar chord strum on beat 0 + warm bowed cello/viola swell underneath!
+    if (step === 0) {
+      bar.strum.forEach((m, idx) => {
+        this.playStringNote(now + idx * 0.034, m, strumTimbre, 0.145 * dyn, (idx - 1.5) * 2.4);
+      });
+      if (dyn >= 0.52) {
+        this.playVelvetPad(now, [bar.strum[0], bar.strum[1], bar.strum[2]], 3.6, 0.048 * dyn);
+      }
+    }
+
+    // 3. Fingerpicked / palm-muted guitar arpeggio across all 8 steps
+    if (step !== 0) {
+      const arpMidi = bar.arp[step % bar.arp.length];
+      if (arpMidi > 0) {
+        const vel = (step % 2 === 0 ? 0.19 : 0.135) * (0.72 + dyn * 0.32);
+        this.playStringNote(now, arpMidi, arpTimbre, vel, (Math.random() - 0.5) * 3.5);
+      }
+    }
+
+    // 4. Expressive melodic lead guitar / viola phrase (honors 0 rests for human phrasing!)
+    const melMidi = bar.melody[step % bar.melody.length];
+    if (melMidi > 0) {
+      const applyBend = bendCents !== 0 && (step === 2 || step === 5 || step === 6) ? bendCents : 0;
+      this.playStringNote(now + 0.018, melMidi, section.leadTimbre, 0.165 * dyn, 2, applyBend);
+    }
+
+    // 5. Shimmering Chorus/Bridge upper counter-guitar harmonic chime on beats 2 & 6
+    if (bar.counter && bar.counter.length > 0 && (step === 2 || step === 6) && dyn >= 0.78) {
+      const cMidi = bar.counter[(step === 2 ? 0 : 2) % bar.counter.length];
+      if (cMidi > 0) {
+        this.playStringNote(now + 0.025, cMidi, 'electric_clean', 0.1 * dyn, -3);
+      }
+    }
+
+    // 6. Soft brushed alt-rock drums (disabled completely during hushed MIDI interludes!)
+    if (section.drums && !this.midiInterludeActive) {
+      if (step === 0 || step === 5) this.playSoftKick(now, 0.12 * dyn);
+      if (step === 4) this.playBrushSnare(now, 0.075 * dyn);
+      if (step % 2 === 0) this.playWarmRide(now, 0.022 * dyn);
+    }
+  }
+
+  private tickMusic(): void {
+    if (!this.ctx || !this.musicGain || this.muted || this.ctx.state !== 'running') return;
+    // Slight organic human groove jitter (+0..16ms)
+    const human = Math.random() * 0.016;
+    const now = this.ctx.currentTime + 0.03 + human;
+    const step = this.barStep % 8;
+
+    if (this.mode === 'title_nocturne') {
+      const slot = FLAT_TITLE_BARS[this.chordIndex % FLAT_TITLE_BARS.length];
+      this.performSectionBar(now, step, slot, 'nylon_acoustic', 'nylon_acoustic', 'acoustic_bass', 0);
+    } else if (this.mode === 'streets') {
+      const songIdx = this.moodIndex % STREET_SONGS.length;
+      const song = STREET_SONGS[songIdx];
+      const flat = FLAT_STREET_SONGS[songIdx];
+      const slot = flat[this.chordIndex % flat.length];
+      this.performSectionBar(now, step, slot, song.strumTimbre, song.arpTimbre, song.bassTimbre, song.bendCents);
+    } else if (this.mode === 'indoor_traditional') {
+      const bIdx = this.indoorBalladIndex % INDOOR_BALLADS.length;
+      const ballad = INDOOR_BALLADS[bIdx];
+      const flat = FLAT_INDOOR_BALLADS[bIdx];
+      const slot = flat[this.chordIndex % flat.length];
+      this.performSectionBar(now, step, slot, ballad.strumTimbre, ballad.arpTimbre, 'acoustic_bass', 0);
+    } else if (this.mode === 'citadel') {
+      const slot = FLAT_CITADEL_BARS[this.chordIndex % FLAT_CITADEL_BARS.length];
+      this.performSectionBar(now, step, slot, 'electric_clean', 'electric_clean', 'warm_bass', 0);
+    } else if (this.mode === 'burning') {
+      const slot = FLAT_BURNING_BARS[this.chordIndex % FLAT_BURNING_BARS.length];
+      this.performSectionBar(now, step, slot, 'lead_overdrive', 'muted_electric', 'warm_bass', -80);
+      this.playFireCrackle(now, 0.06);
+    } else if (this.mode === 'daytime_toronto') {
+      const slot = FLAT_DAYTIME_BARS[this.chordIndex % FLAT_DAYTIME_BARS.length];
+      this.performSectionBar(now, step, slot, 'steel_acoustic', 'nylon_acoustic', 'warm_bass', 0);
+    }
+
+    this.barStep++;
+    if (this.barStep % 8 === 0) {
+      this.chordIndex++;
+      if (this.midiInterludeActive) {
+        this.midiInterludeBarsLeft -= 1;
+        if (this.midiInterludeBarsLeft <= 0) {
+          this.finishSubtleMidiInterlude();
+          return;
+        }
+      }
+      if (this.mode === 'streets') {
+        const flat = FLAT_STREET_SONGS[this.moodIndex % FLAT_STREET_SONGS.length];
+        if (this.chordIndex >= flat.length) {
+          const nextMoodIdx = this.drawNextFromBag(
+            this.streetShuffleBag,
+            STREET_SONGS.length,
+            this.moodIndex
+          );
+          this.smoothCrossfadeSwitch(() => {
+            this.moodIndex = nextMoodIdx;
+            this.chordIndex = 0;
+            this.barStep = 0;
+          });
+        }
+      } else if (this.mode === 'indoor_traditional') {
+        const flat = FLAT_INDOOR_BALLADS[this.indoorBalladIndex % FLAT_INDOOR_BALLADS.length];
+        if (this.chordIndex >= flat.length) {
+          const nextBalladIdx = this.drawNextFromBag(
+            this.indoorShuffleBag,
+            INDOOR_BALLADS.length,
+            this.indoorBalladIndex
+          );
+          this.smoothCrossfadeSwitch(() => {
+            this.indoorBalladIndex = nextBalladIdx;
+            this.chordIndex = 0;
+            this.barStep = 0;
+          });
+        }
+      }
+    }
+  }
+
+  private playVelvetPad(time: number, midis: number[], duration: number, gainAmt: number): void {
+    // Use real bowed solo cello + viola chamber strings when loaded!
+    if (this.realSamples.cello.length > 0) {
+      this.playStringNote(time, midis[0] - 12, 'cello', gainAmt * 1.95, -3);
+      if (midis.length > 1) {
+        const upperTimbre: StringTimbre = this.realSamples.viola.length > 0 ? 'viola' : 'cello';
+        this.playStringNote(time + 0.08, midis[1], upperTimbre, gainAmt * 1.45, 3);
+      }
+      return;
+    }
+
+    if (!this.ctx || !this.musicGain || !this.canPlayVoice(false)) return;
+    const ctx = this.ctx;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 680;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(gainAmt, time + 0.95);
+    gain.gain.setValueAtTime(gainAmt * 0.9, time + duration - 1.1);
+    gain.gain.exponentialRampToValueAtTime(0.0004, time + duration);
+
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+
+    let activePadOscs = 0;
+    const releaseBusIfDone = (): void => {
+      activePadOscs = Math.max(0, activePadOscs - 1);
+      if (activePadOscs === 0) {
+        try {
+          filter.disconnect();
+        } catch {
+          // Already disconnected
+        }
+        try {
+          gain.disconnect();
+        } catch {
+          // Already disconnected
+        }
+      }
+    };
+
+    for (const m of midis) {
+      const f = this.midiToFreq(m);
+      for (const det of [-0.003, 0.003]) {
+        if (!this.canPlayVoice(false)) break;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f * (1 + det), time);
+        osc.connect(filter);
+        activePadOscs++;
+        const cleanup = this.attachVoiceCleanup(osc, [], releaseBusIfDone);
+        try {
+          osc.start(time);
+          osc.stop(time + duration + 0.05);
+        } catch {
+          cleanup();
+        }
+      }
+    }
+
+    if (activePadOscs === 0) {
+      try {
+        filter.disconnect();
+      } catch {
+        // Already disconnected
+      }
+      try {
+        gain.disconnect();
+      } catch {
+        // Already disconnected
+      }
+    }
+  }
+
+  private playSoftKick(time: number, gainAmt: number): void {
+    if (!this.ctx || !this.musicGain || !this.canPlayVoice(false)) return;
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(98, time);
+    osc.frequency.exponentialRampToValueAtTime(44, time + 0.14);
+    gain.gain.setValueAtTime(gainAmt, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    const cleanup = this.attachVoiceCleanup(osc, [gain]);
+    try {
+      osc.start(time);
+      osc.stop(time + 0.26);
+    } catch {
+      cleanup();
+    }
+  }
+
+  private playBrushSnare(time: number, gainAmt: number): void {
+    if (!this.ctx || !this.musicGain || !this.noiseBuffer || !this.canPlayVoice(false)) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1650;
+    filter.Q.value = 0.65;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(gainAmt, time + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0006, time + 0.22);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    const cleanup = this.attachVoiceCleanup(src, [filter, gain]);
+    try {
+      src.start(time, Math.random() * 1.2, 0.24);
+    } catch {
+      cleanup();
+    }
+  }
+
+  private playWarmRide(time: number, gainAmt: number): void {
+    if (!this.ctx || !this.musicGain || !this.noiseBuffer || !this.canPlayVoice(false)) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 4800;
+    filter.Q.value = 1.6;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(gainAmt, time);
+    gain.gain.exponentialRampToValueAtTime(0.0004, time + 0.14);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    const cleanup = this.attachVoiceCleanup(src, [filter, gain]);
+    try {
+      src.start(time, Math.random(), 0.16);
+    } catch {
+      cleanup();
+    }
+  }
+
+  private playFireCrackle(time: number, gainAmt: number): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || !this.canPlayVoice(false)) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 900 + Math.random() * 1800;
+    filter.Q.value = 2.0;
+    const gain = ctx.createGain();
+    const target = Math.max(0.002, gainAmt * 0.72);
+    gain.gain.setValueAtTime(0.0004, time);
+    gain.gain.linearRampToValueAtTime(target, time + 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.0005, time + 0.25);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    const cleanup = this.attachVoiceCleanup(src, [filter, gain]);
+    try {
+      src.start(time, Math.random() * 1.2, 0.28);
+    } catch {
+      cleanup();
+    }
+  }
+
+  // ===== TACTILE SOUND EFFECTS =====
+
+  public playWetStep(): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const now = this.ctx.currentTime;
+    this.stepToggle = !this.stepToggle;
+    // 8 distinct subtle wading-in-water variants (depth, boot lift timing, splash timbre, bubble count)
+    const variant = Math.floor(Math.random() * 8);
+    const pitchJitter = 0.84 + (variant * 0.04) + Math.random() * 0.12;
+    const depthFactor = 0.85 + (variant % 4) * 0.12;
+
+    // 1. Entry plunge into ankle-deep water (soft low-mid liquid swoosh)
+    const entrySrc = this.ctx.createBufferSource();
+    entrySrc.buffer = this.noiseBuffer;
+    const entryBp = this.ctx.createBiquadFilter();
+    entryBp.type = 'bandpass';
+    entryBp.frequency.setValueAtTime((this.stepToggle ? 420 : 520) * pitchJitter, now);
+    entryBp.frequency.exponentialRampToValueAtTime((1080 + variant * 70) * pitchJitter, now + 0.085);
+    entryBp.frequency.exponentialRampToValueAtTime(300 + (variant % 3) * 45, now + 0.29);
+    entryBp.Q.value = 1.05 + (variant % 3) * 0.2;
+
+    const entryGain = this.ctx.createGain();
+    entryGain.gain.setValueAtTime(0.001, now);
+    entryGain.gain.linearRampToValueAtTime(0.125 * depthFactor, now + 0.055);
+    entryGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+    entrySrc.connect(entryBp);
+    entryBp.connect(entryGain);
+    entryGain.connect(this.sfxGain);
+    const entryCleanup = this.attachVoiceCleanup(entrySrc, [entryBp, entryGain]);
+    try {
+      entrySrc.start(now, Math.random() * 1.1, 0.37);
+    } catch {
+      entryCleanup();
+    }
+
+    // 2. Trailing water wake / swirling slosh as Dillon's boot lifts through the liquid
+    if (this.canPlayVoice(true)) {
+      const wakeDelay = 0.07 + (variant % 3) * 0.025;
+      const wakeSrc = this.ctx.createBufferSource();
+      wakeSrc.buffer = this.noiseBuffer;
+      const wakeBp = this.ctx.createBiquadFilter();
+      wakeBp.type = 'bandpass';
+      wakeBp.frequency.setValueAtTime((1480 + variant * 65) * pitchJitter, now + wakeDelay);
+      wakeBp.frequency.exponentialRampToValueAtTime(560 * pitchJitter, now + wakeDelay + 0.27);
+      wakeBp.Q.value = 1.45 + (variant % 2) * 0.35;
+
+      const wakeGain = this.ctx.createGain();
+      wakeGain.gain.setValueAtTime(0.001, now + wakeDelay);
+      wakeGain.gain.linearRampToValueAtTime(0.065 * depthFactor, now + wakeDelay + 0.08);
+      wakeGain.gain.exponentialRampToValueAtTime(0.001, now + wakeDelay + 0.31);
+
+      wakeSrc.connect(wakeBp);
+      wakeBp.connect(wakeGain);
+      wakeGain.connect(this.sfxGain);
+      const wakeCleanup = this.attachVoiceCleanup(wakeSrc, [wakeBp, wakeGain]);
+      try {
+        wakeSrc.start(now + wakeDelay, Math.random() * 1.1, 0.33);
+      } catch {
+        wakeCleanup();
+      }
+    }
+
+    // 3. Soft variable liquid bubble glugs (1-3 gentle droplets depending on step variant)
+    const bubCount = 1 + (variant % 3);
+    for (let i = 0; i < bubCount; i++) {
+      if (!this.canPlayVoice(true)) break;
+      const t0 = now + 0.045 + i * (0.068 + Math.random() * 0.03);
+      const bub = this.ctx.createOscillator();
+      const bubGain = this.ctx.createGain();
+      const fStart = (260 + i * 115 + variant * 18 + Math.random() * 65) * pitchJitter;
+      bub.type = 'sine';
+      bub.frequency.setValueAtTime(fStart, t0);
+      bub.frequency.exponentialRampToValueAtTime(fStart * 1.72, t0 + 0.055);
+      bubGain.gain.setValueAtTime(0.001, t0);
+      bubGain.gain.linearRampToValueAtTime(0.017 * depthFactor, t0 + 0.014);
+      bubGain.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.068);
+      bub.connect(bubGain);
+      bubGain.connect(this.sfxGain);
+      const bubCleanup = this.attachVoiceCleanup(bub, [bubGain]);
+      try {
+        bub.start(t0);
+        bub.stop(t0 + 0.075);
+      } catch {
+        bubCleanup();
+      }
+    }
+
+    // 4. Occasional ultra-subtle real wet cobblestone puddle splash texture (45% of strides)
+    if (Math.random() < 0.45) {
+      this.playGothicCue('wet_step', { volumeScale: 0.46 + Math.random() * 0.16 });
+    }
+  }
+
+  private async loadGothicCueBuffer(cue: GothicSubtleCue): Promise<AudioBuffer | null> {
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    const cached = this.gothicSfxCache.get(cue);
+    if (cached) return cached;
+    if (this.gothicSfxFailed.has(cue)) return null;
+    const inflight = this.gothicSfxLoading.get(cue);
+    if (inflight) return inflight;
+
+    const spec = GOTHIC_SUBTLE_SFX[cue];
+    const ctxRef = this.ctx;
+    const promise = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const resp = await fetch(resolveAssetUrl(spec.url));
+        if (!resp.ok) {
+          this.gothicSfxFailed.add(cue);
+          return null;
+        }
+        const raw = await resp.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctxRef) return null;
+        const decoded = await ctxRef.decodeAudioData(raw);
+        this.gothicSfxCache.set(cue, decoded);
+        return decoded;
+      } catch {
+        this.gothicSfxFailed.add(cue);
+        return null;
+      } finally {
+        this.gothicSfxLoading.delete(cue);
+      }
+    })();
+
+    this.gothicSfxLoading.set(cue, promise);
+    return promise;
+  }
+
+  /**
+   * Plays one of the 47 ultra-subtle gothic MP3 cues lazily from `./audio/sfx/`
+   * with gentle attack fade-in, low non-intrusive gain (strictly 0.025..0.14),
+   * warm lowpass filtering, lush hall reverb send, and generous per-cue cooldowns.
+   */
+  public playGothicCue(
+    cue: GothicSubtleCue,
+    options: { volumeScale?: number; delaySec?: number; minCooldownMs?: number } = {}
+  ): void {
+    if (!this.ctx || !this.sfxGain || !this.gothicSfxBus || this.muted || this.ctx.state !== 'running') return;
+    if (this.activeGothicVoices >= this.maxConcurrentGothicVoices || !this.canPlayVoice(true)) return;
+
+    const spec = GOTHIC_SUBTLE_SFX[cue];
+    if (!spec) return;
+
+    const nowMs = Date.now();
+    const effectiveCooldown = Math.max(spec.cooldownMs, options.minCooldownMs ?? 0);
+    const lastMs = this.gothicSfxLastPlayed.get(cue) ?? 0;
+    if (nowMs - lastMs < effectiveCooldown) return;
+    this.gothicSfxLastPlayed.set(cue, nowMs);
+
+    const ctxRef = this.ctx;
+    void this.loadGothicCueBuffer(cue).then((buffer) => {
+      if (!buffer || !this.ctx || this.ctx !== ctxRef || !this.gothicSfxBus || this.muted) return;
+      if (this.ctx.state !== 'running') return;
+      if (this.activeGothicVoices >= this.maxConcurrentGothicVoices || !this.canPlayVoice(true)) return;
+
+      const delay = Math.max(0, options.delaySec ?? 0);
+      const startAt = ctxRef.currentTime + delay;
+      const [minP, maxP] = spec.pitchRange;
+      const pitch = minP + Math.random() * Math.max(0.01, maxP - minP);
+      const effectiveDur = Math.max(0.3, buffer.duration / pitch);
+
+      const scale = Math.max(0.25, Math.min(1.25, options.volumeScale ?? 1.0));
+      // Strictly keep every subtle gothic cue inside [0.025, 0.14] gain so it never overpowers acoustic guitar
+      const peakGain = Math.max(0.025, Math.min(0.14, spec.gain * scale));
+
+      const fadeIn = Math.max(0.08, Math.min(spec.fadeInSec, effectiveDur * 0.4));
+      const fadeOut = Math.max(0.10, Math.min(spec.fadeOutSec, Math.max(0.10, effectiveDur - fadeIn - 0.04)));
+      const fadeOutStart = Math.max(startAt + fadeIn + 0.02, startAt + effectiveDur - fadeOut);
+
+      const src = ctxRef.createBufferSource();
+      src.buffer = buffer;
+      src.playbackRate.setValueAtTime(pitch, startAt);
+
+      const envGain = ctxRef.createGain();
+      envGain.gain.setValueAtTime(0.0001, startAt);
+      envGain.gain.linearRampToValueAtTime(peakGain, startAt + fadeIn);
+      envGain.gain.setValueAtTime(peakGain, fadeOutStart);
+      envGain.gain.exponentialRampToValueAtTime(0.0001, startAt + effectiveDur);
+
+      const nodesToClean: AudioNode[] = [envGain];
+      src.connect(envGain);
+      envGain.connect(this.gothicSfxBus);
+
+      // Extra lush nocturnal hall reverb send directly into sfxReverbSend (which feeds reverbNode)
+      if (this.sfxReverbSend && spec.reverbSend > 0) {
+        const wetGain = ctxRef.createGain();
+        wetGain.gain.value = spec.reverbSend;
+        envGain.connect(wetGain);
+        wetGain.connect(this.sfxReverbSend);
+        nodesToClean.push(wetGain);
+      }
+
+      this.activeGothicVoices++;
+      const cleanup = this.attachVoiceCleanup(src, nodesToClean, () => {
+        this.activeGothicVoices = Math.max(0, this.activeGothicVoices - 1);
+      });
+      try {
+        src.start(startAt);
+      } catch {
+        cleanup();
+      }
+    });
+  }
+
+  /**
+   * Triggers a single, location-appropriate subtle nocturnal gothic cue with long
+   * breathing pauses (global 11s spacing + 18-28s per-cue cooldowns).
+   */
+  public playAmbientZoneCue(zone: AmbientNocturnalZone): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const nowMs = Date.now();
+    if (nowMs - this.gothicAmbientLastPlayed < 11000) return;
+
+    const pools: Record<AmbientNocturnalZone, readonly GothicSubtleCue[]> = {
+      harbour: [
+        'harbour_horn', 'lake_foghorn', 'harbour_buoy', 'water_drip', 'vault_drip',
+        'wind_sigh', 'cobble_rain', 'gutter_rain', 'lantern_clink', 'distant_thunder',
+        'distant_howl', 'iron_chains'
+      ],
+      cistern: [
+        'water_drip', 'cellar_drip', 'vault_drip', 'gutter_rain', 'glass_harmonic',
+        'bronze_bowl', 'arch_wind', 'crypt_draft', 'breeze_chime', 'wind_sigh',
+        'iron_gate', 'iron_chains'
+      ],
+      cathedral: [
+        'bell_distant', 'cathedral_chime', 'vesper_toll', 'midnight_clock', 'pendulum_chime',
+        'organ_breath', 'organ_chord', 'choir_pad', 'bowed_swell', 'bronze_bowl',
+        'iron_chime', 'breeze_chime', 'arch_wind', 'torch_crackle', 'oak_thud'
+      ],
+      park_ravine: [
+        'owl_distant', 'raven_wings', 'night_wings', 'lonely_crow', 'distant_howl',
+        'distant_thunder', 'iron_gate', 'iron_chime', 'breeze_chime', 'vesper_toll',
+        'wind_sigh', 'crypt_draft', 'bowed_swell'
+      ],
+      high_ridge: [
+        'wind_sigh', 'arch_wind', 'crypt_draft', 'breeze_chime', 'bell_distant',
+        'vesper_toll', 'harbour_buoy', 'midnight_clock', 'pendulum_chime', 'owl_distant',
+        'lonely_crow', 'raven_wings', 'distant_thunder', 'distant_howl', 'bowed_swell'
+      ],
+      street: [
+        'bell_distant', 'cathedral_chime', 'vesper_toll', 'iron_chime', 'breeze_chime',
+        'tram_bell', 'pendulum_chime', 'wind_sigh', 'crypt_draft', 'cobble_rain',
+        'gutter_rain', 'water_drip', 'vault_drip', 'timber_creak', 'lantern_clink',
+        'owl_distant', 'distant_thunder', 'torch_crackle', 'iron_chains'
+      ]
+    };
+
+    const candidates = pools[zone] ?? pools.street;
+    const available = candidates.filter((cue) => {
+      const last = this.gothicSfxLastPlayed.get(cue) ?? 0;
+      return nowMs - last >= GOTHIC_SUBTLE_SFX[cue].cooldownMs;
+    });
+    if (available.length === 0) return;
+
+    const chosen = available[Math.floor(Math.random() * available.length)];
+    this.gothicAmbientLastPlayed = nowMs;
+    this.playGothicCue(chosen, { volumeScale: 0.78 + Math.random() * 0.2 });
+  }
+
+  public playSubtleInteraction(category: EerieSfxCategory, volumeScale = 0.85): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    this.eerieSfx.playCategory(category, { volumeScale: volumeScale * 0.85 });
+  }
+
+  // ===== SUBTLE SYNTHESIZED UI EVENT FEEDBACK SOUNDS (Not Gothic Samples!) =====
+  private playSoftUiTone(
+    freqStart: number,
+    freqEnd: number,
+    durationSec: number,
+    peakGain: number,
+    type: OscillatorType = 'sine',
+    delaySec = 0,
+    filterHz = 1850
+  ): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const t0 = this.ctx.currentTime + delaySec;
+    const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t0);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + durationSec);
+    }
+    lp.type = 'lowpass';
+    lp.frequency.value = filterHz;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peakGain, t0 + Math.min(0.014, durationSec * 0.22));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
+
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.sfxGain);
+    if (this.sfxReverbSend) {
+      g.connect(this.sfxReverbSend);
+    }
+    const cleanup = this.attachVoiceCleanup(osc, [lp, g]);
+    try {
+      osc.start(t0);
+      osc.stop(t0 + durationSec + 0.02);
+    } catch {
+      cleanup();
+    }
+  }
+
+  /** Tiny muted felt tap for general UI button clicks. */
+  public playUiClick(): void {
+    const jitter = 0.96 + Math.random() * 0.08;
+    this.playSoftUiTone(410 * jitter, 250 * jitter, 0.055, 0.036, 'triangle', 0, 1200);
+  }
+
+  /** Gentle warm wooden tick for selecting tabs, items, filters, or dialog topics. */
+  public playUiSelect(): void {
+    const jitter = 0.97 + Math.random() * 0.06;
+    this.playSoftUiTone(520 * jitter, 640 * jitter, 0.068, 0.038, 'sine', 0, 1650);
+    this.playSoftUiTone(780 * jitter, 760 * jitter, 0.055, 0.022, 'triangle', 0.028, 1500);
+  }
+
+  /** Soft descending two-note tone when closing a modal, view, or phone. */
+  public playUiClose(): void {
+    this.playSoftUiTone(460, 340, 0.085, 0.036, 'sine', 0, 1300);
+    this.playSoftUiTone(330, 235, 0.11, 0.028, 'triangle', 0.042, 1050);
+  }
+
+  /** Distinct small synthesized opening cue for each UI view type (subtle & low). */
+  public playUiOpen(
+    viewType: 'phone' | 'grimoire' | 'map' | 'quests' | 'shop' | 'dialog' | 'settings' | 'debug'
+  ): void {
+    if (viewType === 'phone') {
+      // Crisp tiny muted glass-chime harmonic
+      this.playSoftUiTone(660, 665, 0.075, 0.036, 'sine', 0, 2200);
+      this.playSoftUiTone(990, 995, 0.095, 0.026, 'sine', 0.04, 2400);
+    } else if (viewType === 'grimoire') {
+      // Soft warm harp-like ascending fifth
+      this.playSoftUiTone(392, 396, 0.12, 0.038, 'triangle', 0, 1600);
+      this.playSoftUiTone(587.3, 592, 0.16, 0.034, 'sine', 0.055, 1900);
+    } else if (viewType === 'map') {
+      // Warm unfolding compass triad
+      this.playSoftUiTone(330, 360, 0.09, 0.034, 'triangle', 0, 1250);
+      this.playSoftUiTone(494, 523, 0.13, 0.032, 'sine', 0.05, 1500);
+    } else if (viewType === 'quests') {
+      // Quiet brass-kalimba two-note lift
+      this.playSoftUiTone(440, 444, 0.09, 0.036, 'sine', 0, 1750);
+      this.playSoftUiTone(659.2, 662, 0.13, 0.032, 'triangle', 0.048, 1850);
+    } else if (viewType === 'shop') {
+      // Delicate wooden-counter tap + tiny warm bell
+      this.playSoftUiTone(310, 240, 0.05, 0.034, 'triangle', 0, 1100);
+      this.playSoftUiTone(740, 748, 0.12, 0.028, 'sine', 0.038, 2100);
+    } else if (viewType === 'dialog') {
+      // Soft warm low-register pluck
+      this.playSoftUiTone(294, 330, 0.10, 0.036, 'sine', 0, 1300);
+    } else if (viewType === 'debug') {
+      // Clean minimal two-step synth pip
+      this.playSoftUiTone(580, 720, 0.06, 0.032, 'sine', 0, 2000);
+      this.playSoftUiTone(880, 880, 0.07, 0.022, 'triangle', 0.036, 2100);
+    } else {
+      // Settings / guide gentle soft chord
+      this.playSoftUiTone(370, 415, 0.10, 0.034, 'sine', 0, 1450);
+    }
+  }
+
+  /**
+   * Plays a gentle, atmospheric random nocturnal Toronno city sound
+   * (distant church bells, midnight wind, rain eaves, owl/crow,
+   * distant streetcar brass bell, Old City Hall chime, soft puddle water-drops,
+   * nocturnal wind chimes, soft alley cat trill, or warm distant guitar harmonic).
+   */
+  public playRandomAmbientSound(): void {
+    if (!this.ctx || !this.sfxGain || !this.reverbNode || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const now = this.ctx.currentTime;
+
+    // Keep generic street ambience contextually appropriate: soft nocturnal wind,
+    // distant iron chimes, or gentle streetcar brass bells (leaving bells/organ for
+    // cathedrals, owls/ravens for parks, and water drips/foghorns for Lake Aleister!)
+    const roll = Math.random();
+    if (roll < 0.12) {
+      // Soft distant real crow caw floating across Toronno rooftops
+      this.playCrowCaw(0.26 + Math.random() * 0.24);
+      return;
+    }
+
+    if (roll < 0.56) {
+      const cues: GothicSubtleCue[] = [
+        'wind_sigh',
+        'arch_wind',
+        'crypt_draft',
+        'iron_chime',
+        'iron_gate',
+        'iron_chains',
+        'cobble_rain',
+        'gutter_rain',
+        'tram_bell',
+        'midnight_clock',
+        'pendulum_chime',
+        'lantern_clink',
+        'vesper_toll',
+        'vault_drip',
+        'timber_creak',
+        'breeze_chime',
+        'harbour_buoy',
+        'distant_thunder',
+        'torch_crackle',
+        'bowed_swell',
+        'bronze_bowl'
+      ];
+      this.playGothicCue(cues[Math.floor(Math.random() * cues.length)], { volumeScale: 0.70 });
+      return;
+    }
+
+    // Draw softly from nocturnal wind/eerie atmosphere
+    if (roll < 0.72) {
+      this.eerieSfx.playCategory('ambient_night', { volumeScale: 0.56, fadeInSec: 0.32 });
+      return;
+    }
+
+    const pick = Math.floor(Math.random() * 6);
+
+    if (pick === 0) {
+      // Distant 504/501 Streetcar double brass bell ("ding-ding")
+      [0, 0.24].forEach((off) => {
+        if (!this.canPlayVoice(true)) return;
+        const osc = this.ctx!.createOscillator();
+        const over = this.ctx!.createOscillator();
+        const g = this.ctx!.createGain();
+        osc.type = 'sine';
+        over.type = 'triangle';
+        osc.frequency.setValueAtTime(1046.5, now + off);
+        over.frequency.setValueAtTime(2093, now + off);
+        g.gain.setValueAtTime(0.0005, now + off);
+        g.gain.linearRampToValueAtTime(0.028, now + off + 0.045);
+        g.gain.exponentialRampToValueAtTime(0.0003, now + off + 1.15);
+        osc.connect(g);
+        over.connect(g);
+        g.connect(this.reverbNode!);
+        let remaining = 2;
+        const releaseG = (): void => {
+          remaining--;
+          if (remaining <= 0) {
+            try {
+              g.disconnect();
+            } catch {
+              // Already disconnected
+            }
+          }
+        };
+        const c1 = this.attachVoiceCleanup(osc, [], releaseG);
+        const c2 = this.attachVoiceCleanup(over, [], releaseG);
+        try {
+          osc.start(now + off);
+          osc.stop(now + off + 1.2);
+        } catch {
+          c1();
+        }
+        try {
+          over.start(now + off);
+          over.stop(now + off + 1.2);
+        } catch {
+          c2();
+        }
+      });
+    } else if (pick === 1) {
+      // Distant Old City Hall deep bronze bell toll
+      const osc = this.ctx.createOscillator();
+      const harm = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      harm.type = 'sine';
+      osc.frequency.setValueAtTime(196, now);
+      harm.frequency.setValueAtTime(392.8, now);
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(0.036, now + 0.09);
+      g.gain.exponentialRampToValueAtTime(0.0003, now + 2.8);
+      osc.connect(g);
+      harm.connect(g);
+      g.connect(this.reverbNode);
+      let remaining = 2;
+      const releaseG = (): void => {
+        remaining--;
+        if (remaining <= 0) {
+          try {
+            g.disconnect();
+          } catch {
+            // Already disconnected
+          }
+        }
+      };
+      const c1 = this.attachVoiceCleanup(osc, [], releaseG);
+      const c2 = this.attachVoiceCleanup(harm, [], releaseG);
+      try {
+        osc.start(now);
+        osc.stop(now + 2.9);
+      } catch {
+        c1();
+      }
+      try {
+        harm.start(now);
+        harm.stop(now + 2.9);
+      } catch {
+        c2();
+      }
+    } else if (pick === 2) {
+      // Gentle nocturnal water drips into a puddle (3 soft droplets)
+      for (let i = 0; i < 3; i++) {
+        if (!this.canPlayVoice(true)) break;
+        const t0 = now + i * (0.28 + Math.random() * 0.25);
+        const drop = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        const f = 680 + Math.random() * 520;
+        drop.type = 'sine';
+        drop.frequency.setValueAtTime(f, t0);
+        drop.frequency.exponentialRampToValueAtTime(f * 1.65, t0 + 0.075);
+        g.gain.setValueAtTime(0.0005, t0);
+        g.gain.linearRampToValueAtTime(0.024, t0 + 0.022);
+        g.gain.exponentialRampToValueAtTime(0.0003, t0 + 0.12);
+        drop.connect(g);
+        g.connect(this.reverbNode);
+        const cleanup = this.attachVoiceCleanup(drop, [g]);
+        try {
+          drop.start(t0);
+          drop.stop(t0 + 0.13);
+        } catch {
+          cleanup();
+        }
+      }
+    } else if (pick === 3) {
+      // Soft nocturnal porch wind chimes (D minor pentatonic shimmer)
+      const notes = [587.3, 698.5, 880, 1046.5, 1174.7];
+      for (let i = 0; i < 4; i++) {
+        if (!this.canPlayVoice(true)) break;
+        const t0 = now + i * (0.18 + Math.random() * 0.16);
+        const f = notes[Math.floor(Math.random() * notes.length)];
+        const ch = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        ch.type = 'sine';
+        ch.frequency.setValueAtTime(f, t0);
+        g.gain.setValueAtTime(0.0005, t0);
+        g.gain.linearRampToValueAtTime(0.02, t0 + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0003, t0 + 1.6);
+        ch.connect(g);
+        g.connect(this.reverbNode);
+        const cleanup = this.attachVoiceCleanup(ch, [g]);
+        try {
+          ch.start(t0);
+          ch.stop(t0 + 1.65);
+        } catch {
+          cleanup();
+        }
+      }
+    } else if (pick === 4) {
+      // Friendly distant alley cat soft chirrup / mew
+      const cat = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      cat.type = 'triangle';
+      cat.frequency.setValueAtTime(520, now);
+      cat.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+      cat.frequency.exponentialRampToValueAtTime(590, now + 0.36);
+      lp.type = 'lowpass';
+      lp.frequency.value = 1400;
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(0.024, now + 0.11);
+      g.gain.exponentialRampToValueAtTime(0.0003, now + 0.42);
+      cat.connect(lp);
+      lp.connect(g);
+      g.connect(this.reverbNode);
+      const cleanup = this.attachVoiceCleanup(cat, [lp, g]);
+      try {
+        cat.start(now);
+        cat.stop(now + 0.45);
+      } catch {
+        cleanup();
+      }
+    } else {
+      // Warm distant midnight electric-guitar harmonic swell drifting down Queen St
+      this.playStringNote(
+        now,
+        [62, 64, 67, 69][Math.floor(Math.random() * 4)],
+        'electric_clean',
+        0.075,
+        3,
+        0,
+        true
+      );
+    }
+  }
+
+  public playTramPass(intensity = 0.6): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const now = this.ctx.currentTime;
+    const vol = Math.max(0.1, Math.min(1, intensity));
+    // Layer a very subtle nocturnal chime/echo or authentic vintage tram bell with passing gothic streetcars
+    this.eerieSfx.playCategory('ambient_night', { volumeScale: 0.42 * vol, fadeInSec: 0.22 });
+    if (Math.random() < 0.6) {
+      this.playGothicCue('tram_bell', { volumeScale: Math.max(0.45, vol * 0.82), delaySec: 0.06 });
+    }
+
+    // Iron rail clatter + wheel rumble
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(240, now);
+    bp.frequency.linearRampToValueAtTime(340, now + 0.45);
+    bp.frequency.linearRampToValueAtTime(190, now + 1.1);
+    bp.Q.value = 1.4;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0005, now);
+    g.gain.linearRampToValueAtTime(0.095 * vol, now + 0.28);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + 1.15);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfxGain);
+    const railCleanup = this.attachVoiceCleanup(src, [bp, g]);
+    try {
+      src.start(now, Math.random() * 0.8, 1.2);
+    } catch {
+      railCleanup();
+    }
+
+    // Classic brass tram gong ("clang-clang")
+    [0.08, 0.34].forEach((off) => {
+      if (!this.canPlayVoice(true)) return;
+      const osc = this.ctx!.createOscillator();
+      const cg = this.ctx!.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(880, now + off);
+      cg.gain.setValueAtTime(0.0005, now + off);
+      cg.gain.linearRampToValueAtTime(0.045 * vol, now + off + 0.032);
+      cg.gain.exponentialRampToValueAtTime(0.0004, now + off + 0.72);
+      osc.connect(cg);
+      cg.connect(this.sfxGain!);
+      const gongCleanup = this.attachVoiceCleanup(osc, [cg]);
+      try {
+        osc.start(now + off);
+        osc.stop(now + off + 0.75);
+      } catch {
+        gongCleanup();
+      }
+    });
+  }
+
+  public playCatMeow(intensity = 0.7): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const now = this.ctx.currentTime;
+    const vol = Math.max(0.15, Math.min(1, intensity));
+    const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    const pitch = 0.9 + Math.random() * 0.25;
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(510 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(790 * pitch, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(540 * pitch, now + 0.42);
+    lp.type = 'lowpass';
+    lp.frequency.value = 1500;
+    g.gain.setValueAtTime(0.0005, now);
+    g.gain.linearRampToValueAtTime(0.048 * vol, now + 0.11);
+    g.gain.exponentialRampToValueAtTime(0.0004, now + 0.46);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.sfxGain);
+    const cleanup = this.attachVoiceCleanup(osc, [lp, g]);
+    try {
+      osc.start(now);
+      osc.stop(now + 0.48);
+    } catch {
+      cleanup();
+    }
+    this.eerieSfx.playCategory('critter_secret', {
+      volumeScale: Math.max(0.35, Math.min(0.75, vol * 0.72)),
+      delaySec: 0.08,
+      fadeInSec: 0.16
+    });
+  }
+
+  public playMouseSqueak(intensity = 0.7): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const vol = Math.max(0.15, Math.min(1, intensity));
+    [0, 0.095].forEach((off, idx) => {
+      if (!this.canPlayVoice(true)) return;
+      const osc = this.ctx!.createOscillator();
+      const g = this.ctx!.createGain();
+      const f = (2300 + idx * 300 + Math.random() * 380);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + off);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.24, now + off + 0.038);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.92, now + off + 0.08);
+      g.gain.setValueAtTime(0.0004, now + off);
+      g.gain.linearRampToValueAtTime(0.028 * vol, now + off + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0004, now + off + 0.085);
+      osc.connect(g);
+      g.connect(this.sfxGain!);
+      const cleanup = this.attachVoiceCleanup(osc, [g]);
+      try {
+        osc.start(now + off);
+        osc.stop(now + off + 0.09);
+      } catch {
+        cleanup();
+      }
+    });
+    this.eerieSfx.playCategory('critter_secret', {
+      volumeScale: Math.max(0.3, Math.min(0.68, vol * 0.65)),
+      delaySec: 0.05,
+      fadeInSec: 0.14
+    });
+  }
+
+  public playDryStep(): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 500 + Math.random() * 160;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0005, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.022);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.10);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    const cleanup = this.attachVoiceCleanup(src, [filter, gain]);
+    try {
+      src.start(now, Math.random(), 0.11);
+    } catch {
+      cleanup();
+    }
+    if (Math.random() < 0.28) {
+      this.playGothicCue('cobble_steps', { volumeScale: 0.44 + Math.random() * 0.14 });
+    }
+  }
+
+  public playBookstoreSigh(): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    if (this.canPlayVoice(true)) {
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(840, now);
+      filter.frequency.exponentialRampToValueAtTime(340, now + 0.72);
+      filter.Q.value = 1.6;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.0005, now);
+      gain.gain.linearRampToValueAtTime(0.06, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.8);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      const cleanup = this.attachVoiceCleanup(src, [filter, gain]);
+      try {
+        src.start(now, 0.2, 0.84);
+      } catch {
+        cleanup();
+      }
+    }
+
+    const now = this.ctx.currentTime;
+    this.playStringNote(now + 0.05, 69, 'nylon_acoustic', 0.11, 0, 0, true);
+    this.playStringNote(now + 0.22, 73, 'nylon_acoustic', 0.095, 0, 0, true);
+    this.eerieSfx.playCategory('book_shop', { volumeScale: 0.65, delaySec: 0.08, fadeInSec: 0.16 });
+    const bookRoll = Math.random();
+    const bookCue: GothicSubtleCue =
+      bookRoll < 0.36 ? 'page_turn' : bookRoll < 0.68 ? 'quill_scratch' : bookRoll < 0.84 ? 'floor_creak' : 'timber_creak';
+    this.playGothicCue(bookCue, { volumeScale: 0.80, delaySec: 0.14 });
+  }
+
+  public playBeerClink(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    this.playBellNote(now, 2150, 0.2, 0.075);
+    this.playBellNote(now + 0.03, 2680, 0.22, 0.06);
+    this.eerieSfx.playCategory('thelema_event', { volumeScale: 0.68, delaySec: 0.05, fadeInSec: 0.12 });
+  }
+
+  public playRegisterChime(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    this.playBellNote(now, 1046.5, 0.26, 0.085);
+    this.playBellNote(now + 0.09, 1567.98, 0.48, 0.095);
+    this.eerieSfx.playCategory('book_shop', { volumeScale: 0.65, delaySec: 0.06, fadeInSec: 0.12 });
+  }
+
+  public playImmaculateLadyCandle(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    // Tender, unhurried major-ninth acoustic guitar & warm bowed cello swell — Dillon's quietest, truest devotion
+    const chord = [57, 64, 68, 71, 76]; // A major 9
+    chord.forEach((m, i) => {
+      this.playStringNote(now + i * 0.11, m, 'nylon_acoustic', 0.13 - i * 0.01, 0, 0, true);
+    });
+    this.playStringNote(now + 0.04, 45, 'cello', 0.16, 0, 0, true);
+    this.eerieSfx.playCategory('candle_light', { volumeScale: 0.66, delaySec: 0.04, fadeInSec: 0.16 });
+    this.playGothicCue(Math.random() < 0.65 ? 'candle_whoosh' : 'torch_crackle', { volumeScale: 0.92, delaySec: 0.03 });
+    this.playGothicCue(Math.random() < 0.55 ? 'glass_harmonic' : 'bronze_bowl', { volumeScale: 0.82, delaySec: 0.34 });
+  }
+
+  private async loadCrowCawBuffer(idx: number): Promise<AudioBuffer | null> {
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    const cached = this.crowCawCache.get(idx);
+    if (cached) return cached;
+    if (this.crowCawFailed.has(idx)) return null;
+    const inflight = this.crowCawLoading.get(idx);
+    if (inflight) return inflight;
+
+    const url = CROW_CAW_SAMPLE_URLS[idx];
+    if (!url) return null;
+    const ctxRef = this.ctx;
+    const promise = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const resp = await fetch(resolveAssetUrl(url));
+        if (!resp.ok) {
+          this.crowCawFailed.add(idx);
+          return null;
+        }
+        const raw = await resp.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctxRef) return null;
+        const decoded = await ctxRef.decodeAudioData(raw);
+        this.crowCawCache.set(idx, decoded);
+        return decoded;
+      } catch {
+        this.crowCawFailed.add(idx);
+        return null;
+      } finally {
+        this.crowCawLoading.delete(idx);
+      }
+    })();
+
+    this.crowCawLoading.set(idx, promise);
+    return promise;
+  }
+
+  private playSynthCrowCaw(prox: number): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const vol = Math.max(0.025, Math.min(0.10, prox * 0.095));
+    // Double nocturnal crow caw fallback (bandpass formant + raspy vocal sawtooth)
+    for (let c = 0; c < 2; c++) {
+      if (!this.canPlayVoice(true)) break;
+      const t = now + c * 0.26;
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520 - c * 40, t);
+      osc.frequency.exponentialRampToValueAtTime(340, t + 0.19);
+      filter.type = 'bandpass';
+      filter.frequency.value = 1140;
+      filter.Q.value = 3.2;
+      gain.gain.setValueAtTime(0.0005, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.22);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      const cleanup = this.attachVoiceCleanup(osc, [filter, gain]);
+      try {
+        osc.start(t);
+        osc.stop(t + 0.23);
+      } catch {
+        cleanup();
+      }
+    }
+  }
+
+  private triggerCrowCawBuffer(buffer: AudioBuffer, prox: number): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+
+    const now = this.ctx.currentTime;
+    const pitch = 0.92 + Math.random() * 0.16;
+    const dur = Math.max(0.25, buffer.duration / pitch);
+    const peakGain = Math.max(0.08, Math.min(0.32, prox * 0.28));
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.setValueAtTime(pitch, now);
+
+    const tone = this.ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 3200 + prox * 2000;
+    tone.Q.value = 0.6;
+
+    const env = this.ctx.createGain();
+    const fadeIn = Math.min(0.03, dur * 0.12);
+    const fadeOut = Math.min(0.14, dur * 0.25);
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
+    env.gain.setValueAtTime(peakGain, Math.max(now + fadeIn + 0.02, now + dur - fadeOut));
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    src.connect(tone);
+    tone.connect(env);
+    env.connect(this.sfxGain);
+
+    const nodesToClean: AudioNode[] = [tone, env];
+    if (this.sfxReverbSend) {
+      const wet = this.ctx.createGain();
+      wet.gain.value = 0.42 + (1 - prox) * 0.28;
+      env.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      nodesToClean.push(wet);
+    }
+
+    const cleanup = this.attachVoiceCleanup(src, nodesToClean);
+    try {
+      src.start(now);
+    } catch {
+      cleanup();
+    }
+  }
+
+  public playCrowCaw(proximity01 = 0.7): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const prox = Math.max(0.15, Math.min(1, proximity01));
+
+    let idx = Math.floor(Math.random() * CROW_CAW_SAMPLE_URLS.length);
+    if (CROW_CAW_SAMPLE_URLS.length > 1 && idx === this.lastCrowCawIdx) {
+      idx = (idx + 1) % CROW_CAW_SAMPLE_URLS.length;
+    }
+    this.lastCrowCawIdx = idx;
+
+    const cached = this.crowCawCache.get(idx);
+    if (cached) {
+      this.triggerCrowCawBuffer(cached, prox);
+    } else if (typeof fetch !== 'function' || this.crowCawFailed.has(idx)) {
+      this.playSynthCrowCaw(prox);
+    } else {
+      const ctxRef = this.ctx;
+      void this.loadCrowCawBuffer(idx).then((buffer) => {
+        if (!this.ctx || this.ctx !== ctxRef || this.muted || this.ctx.state !== 'running') return;
+        if (buffer) {
+          this.triggerCrowCawBuffer(buffer, prox);
+        } else {
+          this.playSynthCrowCaw(prox);
+        }
+      });
+    }
+
+    if (prox >= 0.52) {
+      const wingCue: GothicSubtleCue = Math.random() < 0.5 ? 'raven_wings' : 'night_wings';
+      this.playGothicCue(wingCue, {
+        volumeScale: Math.max(0.38, prox * 0.72),
+        delaySec: 0.08
+      });
+    }
+  }
+
+  public playChickenPickup(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    if (this.canPlayVoice(true)) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(185, now);
+      osc.frequency.exponentialRampToValueAtTime(410, now + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.15);
+      gain.gain.setValueAtTime(0.0005, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.032);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.17);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      const cleanup = this.attachVoiceCleanup(osc, [gain]);
+      try {
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } catch {
+        cleanup();
+      }
+    }
+    this.playStringNote(now + 0.06, 76, 'nylon_acoustic', 0.1, 0, 0, true);
+  }
+
+  public playItemPickup(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    this.playStringNote(now, 64, 'nylon_acoustic', 0.14, 0, 0, true);
+    this.playStringNote(now + 0.08, 69, 'nylon_acoustic', 0.14, 0, 0, true);
+    this.playStringNote(now + 0.16, 76, 'nylon_acoustic', 0.12, 0, 0, true);
+    this.eerieSfx.playCategory('relic_pickup', { volumeScale: 0.72, delaySec: 0.08, fadeInSec: 0.14 });
+  }
+
+  public playDisbarPing(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    this.playBellNote(now, 587.33, 0.22, 0.085);
+    this.playBellNote(now + 0.09, 880.0, 0.32, 0.095);
+    this.eerieSfx.playCategory('npc_talk', { volumeScale: 0.68, delaySec: 0.06, fadeInSec: 0.14 });
+    if (Math.random() < 0.55) {
+      this.playGothicCue('cloak_rustle', { volumeScale: 0.62, delaySec: 0.05 });
+    }
+  }
+
+  public playTarotUnlocked(isMajor: boolean): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const midis = isMajor ? [50, 57, 62, 66, 69, 73, 76] : [50, 57, 60, 64, 69];
+    midis.forEach((m, idx) => {
+      this.playStringNote(now + idx * 0.09, m, 'electric_clean', isMajor ? 0.19 : 0.15, 0, 0, true);
+    });
+    this.eerieSfx.playCategory('relic_pickup', {
+      volumeScale: isMajor ? 0.76 : 0.62,
+      delaySec: 0.12,
+      fadeInSec: 0.18
+    });
+    const tarotCue: GothicSubtleCue = isMajor
+      ? (Math.random() < 0.5 ? 'bronze_bowl' : 'bowed_swell')
+      : (Math.random() < 0.6 ? 'glass_harmonic' : 'bronze_bowl');
+    this.playGothicCue(tarotCue, { volumeScale: isMajor ? 1.0 : 0.78, delaySec: 0.24 });
+  }
+
+  public playRitualHum(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    for (const freq of [220, 223.5, 330]) {
+      if (!this.canPlayVoice(true)) break;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0005, now);
+      gain.gain.linearRampToValueAtTime(0.062, now + 0.32);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 1.25);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      const cleanup = this.attachVoiceCleanup(osc, [gain]);
+      try {
+        osc.start(now);
+        osc.stop(now + 1.3);
+      } catch {
+        cleanup();
+      }
+    }
+    this.eerieSfx.playCategory('thelema_event', { volumeScale: 0.85, delaySec: 0.08, fadeInSec: 0.22 });
+    const ritualCues: GothicSubtleCue[] = ['breeze_chime', 'vesper_toll', 'bronze_bowl', 'organ_chord', 'bowed_swell'];
+    this.playGothicCue(ritualCues[Math.floor(Math.random() * ritualCues.length)], {
+      volumeScale: 0.74,
+      delaySec: 0.22
+    });
+  }
+
+  public playDoorTransition(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    if (this.canPlayVoice(true)) {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(105, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.26);
+      gain.gain.setValueAtTime(0.0005, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.075);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.3);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      const cleanup = this.attachVoiceCleanup(osc, [gain]);
+      try {
+        osc.start(now);
+        osc.stop(now + 0.32);
+      } catch {
+        cleanup();
+      }
+    }
+    this.eerieSfx.playCategory('door_enter', { volumeScale: 0.66, delaySec: 0.02, fadeInSec: 0.14 });
+    const doorCues: GothicSubtleCue[] = ['door_creak', 'door_latch', 'floor_creak', 'timber_creak', 'oak_thud', 'iron_chains'];
+    this.playGothicCue(doorCues[Math.floor(Math.random() * doorCues.length)], { volumeScale: 0.88, delaySec: 0.05 });
+  }
+
+  public playTreeErupt(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const midis = [38, 45, 50, 54, 57, 62, 66, 69, 74, 78];
+    midis.forEach((m, idx) => {
+      this.playStringNote(now + idx * 0.12, m, 'electric_clean', 0.18, 0, 0, true);
+    });
+  }
+
+  public playFireBurst(): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 640;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0005, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 2.2);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    const cleanup = this.attachVoiceCleanup(src, [filter, gain]);
+    try {
+      src.start(now, 0, 2.25);
+    } catch {
+      cleanup();
+    }
+  }
+
+  /**
+   * Brief academic gibberish speech burst for Professor Mark S. Com-Pleted's phone hints.
+   * Synthesized via formant-filtered syllables so it works offline with zero external audio assets.
+   */
+  public playProfessorGibberish(): void {
+    if (!this.ctx || !this.sfxGain || !this.canPlayVoice(true)) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const syllables = 8;
+    const basePitches = [176, 208, 192, 232, 168, 220, 186, 158];
+    const formants = [920, 1340, 780, 1520, 860, 1280, 1060, 740];
+    let t = now + 0.02;
+    for (let i = 0; i < syllables; i++) {
+      const dur = 0.075 + (i % 3) * 0.022;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const f0 = basePitches[i % basePitches.length] * (0.94 + Math.random() * 0.12);
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f0 * (i % 2 === 0 ? 1.14 : 0.88), t + dur);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(formants[i % formants.length], t);
+      filter.Q.setValueAtTime(4.2, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.16, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      const cleanup = this.attachVoiceCleanup(osc, [filter, gain]);
+      try {
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch {
+        cleanup();
+      }
+      t += dur + 0.026;
+    }
+  }
+
+  private playBellNote(time: number, freq: number, duration: number, gainAmt: number): void {
+    if (!this.ctx || !this.sfxGain || !this.canPlayVoice(true)) return;
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(gainAmt, time + 0.028);
+    gain.gain.exponentialRampToValueAtTime(0.0004, time + duration);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    const cleanup = this.attachVoiceCleanup(osc, [gain]);
+    try {
+      osc.start(time);
+      osc.stop(time + duration + 0.04);
+    } catch {
+      cleanup();
+    }
+  }
+}

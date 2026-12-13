@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TORONNO TRUMPING</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="shortcut icon" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Josefin+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      #preloader-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: radial-gradient(circle at 50% 42%, #1d1124 0%, #09060d 72%, #050308 100%);
+        color: #f3e6cc;
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        transition: opacity 0.65s ease;
+      }
+      #preloader-overlay.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .preloader-rule {
+        width: 180px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(232, 189, 104, 0.78), transparent);
+      }
+      .preloader-title {
+        font-family: 'Cinzel Decorative', Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(1.5rem, 3.6vw, 2.5rem);
+        letter-spacing: 0.24em;
+        color: #f2d493;
+        margin: 4px 0;
+        text-transform: uppercase;
+      }
+      .preloader-track {
+        width: min(320px, 76vw);
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(232, 189, 104, 0.16);
+        overflow: hidden;
+        border: 1px solid rgba(232, 189, 104, 0.28);
+      }
+      #preloader-bar {
+        width: 8%;
+        height: 100%;
+        background: linear-gradient(90deg, #9a2436, #e8bd68);
+        transition: width 0.28s ease;
+      }
+      #preloader-status {
+        font-size: 0.88rem;
+        letter-spacing: 0.08em;
+        color: rgba(235, 222, 198, 0.78);
+        font-style: italic;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="preloader-overlay" aria-live="polite">
+      <div class="preloader-rule"></div>
+      <div class="preloader-title">Toronno Trumping</div>
+      <div class="preloader-rule"></div>
+      <div class="preloader-track"><div id="preloader-bar"></div></div>
+      <div id="preloader-status">Loading…</div>
+    </div>
+    <div id="app">
+      <div id="canvas-container"></div>
+      <div id="ui-root"></div>
+    </div>
+    <script>
+      // Dismiss the preloader after 4.2s on slow networks.
+      window.setTimeout(function () {
+        var el = document.getElementById('preloader-overlay');
+        if (el) {
+          el.classList.add('done');
+          window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600);
+        }
+      }, 4200);
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

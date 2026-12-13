@@ -1,0 +1,515 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameStore, createInitialSaveState } from '../src/engine/gameState';
+import { GameUI } from '../src/ui/GameUI';
+import { PRODUCE_SHOPS } from '../src/data/shopsAndEvents';
+import {
+  ALLEY_MARGINALIA,
+  BOOKSTORE_DREAM_NAMES,
+  CAT_OCCULT_NAMES,
+  PAYPHONE_SPOTS,
+  PIRATE_RADIO_BULLETINS
+} from '../src/data/toronnoFeatures';
+import { ThelemaGatheringSim } from '../src/scene/ThelemaSimulation';
+import { CROWLEY_SALON_NPCS, PARLOUR_BUILDINGS } from '../src/data/crowleySalonNpcs';
+import { CROWLEY_PRIMARY_ARCHIVES, CROWLEY_SCHOLARLY_FOOTNOTES, DILLON_BOOK_STASH_QUOTATIONS } from '../src/data/crowleyScholarlyArchive';
+import { THELEMAPEDIA_MAIN_URL } from '../src/data/thelemapediaIndex';
+import type { GameSceneController } from '../src/scene/GameSceneController';
+import type { SoundEngine } from '../src/audio/SoundEngine';
+
+function createMemoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    get length() {
+      return data.size;
+    },
+    clear() {
+      data.clear();
+    },
+    getItem(key: string) {
+      return data.has(key) ? data.get(key)! : null;
+    },
+    key(index: number) {
+      return Array.from(data.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      data.delete(key);
+    },
+    setItem(key: string, value: string) {
+      data.set(key, String(value));
+    }
+  };
+}
+
+function createMockScene(): GameSceneController {
+  return {
+    syncProgressVisuals: vi.fn(),
+    startBurningFinale: vi.fn(),
+    cancelBurningFinale: vi.fn(),
+    playSpaceZoomIntro: vi.fn(),
+    syncLoadedSavePosition: vi.fn(),
+    teleportExterior: vi.fn(),
+    enterBuildingScene: vi.fn((_id, _snap, cb) => {
+      if (typeof cb === 'function') cb();
+    }),
+    exitBuildingScene: vi.fn(),
+    interactByLabel: vi.fn(),
+    getActiveThelemaSpot: vi.fn(() => null),
+    triggerThelemaGatheringNow: vi.fn(() => ({ name: 'Upstairs Lodge above Queen & Yonge', x: 26, z: 10 })),
+    getThelemaSim: vi.fn(() => new ThelemaGatheringSim()),
+    setLowPerformanceMode: vi.fn(),
+    applyGraphicsQuality: vi.fn(),
+    setWeatherMode: vi.fn(),
+    boardNearestStreetcar: vi.fn(() => '501 Queen Streetcar'),
+    dismountStreetcar: vi.fn(),
+    getFps: vi.fn(() => 60),
+    getPerformanceStats: vi.fn(() => ({
+      fps: 60,
+      frameMs: 16.5,
+      drawCalls: 40,
+      triangles: 17500,
+      geometries: 110,
+      textures: 22,
+      programs: 8,
+      pixelRatio: 1,
+      heapMb: 61.8,
+      textureQuality: 'medium' as const,
+      detailQuality: 'medium' as const,
+      location: 'Toronno Streets'
+    })),
+    dispose: vi.fn()
+  } as unknown as GameSceneController;
+}
+
+function createMockSound(): SoundEngine {
+  return {
+    unlock: vi.fn(),
+    setMode: vi.fn(),
+    getMode: vi.fn(() => 'streets'),
+    setVolumes: vi.fn(),
+    playWetStep: vi.fn(),
+    playDryStep: vi.fn(),
+    playChickenPickup: vi.fn(),
+    playItemPickup: vi.fn(),
+    playDisbarPing: vi.fn(),
+    playTarotUnlocked: vi.fn(),
+    playRitualHum: vi.fn(),
+    playDoorTransition: vi.fn(),
+    playTreeErupt: vi.fn(),
+    playFireBurst: vi.fn(),
+    playBookstoreSigh: vi.fn(),
+    playBeerClink: vi.fn(),
+    playRegisterChime: vi.fn(),
+    playImmaculateLadyCandle: vi.fn(),
+    playCatMeow: vi.fn(),
+    playMouseSqueak: vi.fn(),
+    playSubtleInteraction: vi.fn(),
+    playUiOpen: vi.fn(),
+    playUiSelect: vi.fn(),
+    playGothicCue: vi.fn(),
+    cycleStreetMood: vi.fn(() => 'Melancholic Nocturne'),
+    prevStreetMood: vi.fn(() => 'Melancholic Nocturne'),
+    getCurrentStreetMood: vi.fn(() => 'Melancholic Nocturne'),
+    getStreetMoodCount: vi.fn(() => 10),
+    dispose: vi.fn()
+  } as unknown as SoundEngine;
+}
+
+describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('localStorage', createMemoryStorage());
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('slowly introduces HUD features, hides controls hint after 3 clicks, does not interrupt step 0 with Phone, and shows buzz reason + NEW badge on Disbar message', () => {
+    const root = document.createElement('div');
+    const canvas = document.createElement('canvas');
+    document.body.append(canvas, root);
+
+    const store = new GameStore(createInitialSaveState());
+    const scene = createMockScene();
+    const sound = createMockSound();
+    new GameUI(root, store, scene, sound);
+
+    // Start from Title Screen
+    root.querySelector<HTMLButtonElement>('#btn-start-game')!.click();
+    expect(store.state.phase).toBe('exploring_night');
+
+    // Step 0: Controls hint visible, Phone is NOT shown and does NOT pop open!
+    expect(root.querySelector('.controls-hint')).not.toBeNull();
+    expect(root.querySelector('[data-action="toggle-phone"]')).toBeNull();
+    expect(root.querySelector('.phone-shell')).toBeNull();
+
+    // Controls hint disappears after 3 canvas clicks
+    for (let i = 0; i < 3; i++) {
+      canvas.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    }
+    expect(root.querySelector('.controls-hint')).toBeNull();
+
+    // Still hidden before step 32
+    for (let i = 0; i < 20; i++) store.recordWetStep();
+    expect(root.querySelector('[data-action="toggle-phone"]')).toBeNull();
+
+    // Unlocks organically by step 48 (when recordWetStep emits the Phone Buzzed notice) without popping open over gameplay
+    for (let i = 0; i < 28; i++) store.recordWetStep();
+    const phoneBtn = root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]');
+    expect(phoneBtn).not.toBeNull();
+    expect(root.querySelector('.phone-shell')).toBeNull();
+
+    // When a Coalbucket Disbar message arrives, phone button gets clear buzz reason title + "1 NEW" badge
+    const entry = store.debugForceCoalbucketMessage();
+    expect(entry).not.toBeNull();
+    expect(sound.playDisbarPing).toHaveBeenCalled();
+
+    const updatedPhoneBtn = root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]');
+    expect(updatedPhoneBtn).not.toBeNull();
+    expect(updatedPhoneBtn!.title).toContain('New Disbar message from coalbucket');
+    expect(updatedPhoneBtn!.title).toContain(entry!.zenParadoxTitle);
+    const badge = updatedPhoneBtn!.querySelector('.badge-count');
+    expect(badge).not.toBeNull();
+    expect(badge!.textContent).toContain('1 NEW');
+  });
+
+  it('completes the 3-step Payphone wrong-number call modal (Reply -> Set Receiver Down -> Walk On)', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    const ui = new GameUI(root, store, createMockScene(), createMockSound());
+
+    const spot = PAYPHONE_SPOTS[0];
+    ui.openPayphone(spot.id);
+    expect(store.state.answeredPayphoneIds).toContain(spot.id);
+    expect(root.textContent).toContain(spot.label);
+
+    // Step 0 -> Reply
+    const replyBtn = root.querySelector<HTMLButtonElement>('[data-action="payphone-next"]');
+    expect(replyBtn).not.toBeNull();
+    expect(replyBtn!.textContent).toContain('Reply');
+    replyBtn!.click();
+
+    // Step 1 -> Set Receiver Down
+    const downBtn = root.querySelector<HTMLButtonElement>('[data-action="payphone-next"]');
+    expect(downBtn).not.toBeNull();
+    expect(downBtn!.textContent).toContain('Set Receiver Down');
+    downBtn!.click();
+
+    // Step 2 -> Walk On closes modal
+    const walkOnBtn = root.querySelector<HTMLButtonElement>('[data-action="close-modal"].btn-secondary');
+    expect(walkOnBtn).not.toBeNull();
+    expect(walkOnBtn!.textContent).toContain('Walk On');
+    walkOnBtn!.click();
+    expect(root.querySelector('.dialog-bottom-box')).toBeNull();
+  });
+
+  it('completes the 2-step Chalk Marginalia modal (Continue -> Walk On)', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    const ui = new GameUI(root, store, createMockScene(), createMockSound());
+
+    const item = ALLEY_MARGINALIA[0];
+    ui.openMarginalia(item.id);
+    expect(store.state.readMarginaliaIds).toContain(item.id);
+    expect(root.textContent).toContain(item.title);
+    expect(root.textContent).toContain(item.chalkText);
+
+    // Step 0 -> Continue
+    const contBtn = root.querySelector<HTMLButtonElement>('[data-action="marginalia-next"]');
+    expect(contBtn).not.toBeNull();
+    expect(contBtn!.textContent).toContain('Continue');
+    contBtn!.click();
+
+    // Step 1 -> Dillon's reaction + Walk On
+    expect(root.textContent).toContain(item.dillonReaction);
+    const walkOnBtn = root.querySelector<HTMLButtonElement>('[data-action="close-modal"].btn-secondary');
+    expect(walkOnBtn).not.toBeNull();
+    expect(walkOnBtn!.textContent).toContain('Walk On');
+    walkOnBtn!.click();
+    expect(root.querySelector('.dialog-bottom-box')).toBeNull();
+  });
+
+  it('runs the Street Cat spotting flow: Rename -> Snap to FinsterGram -> Spotted Tonight tab -> Feed scrap', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    store.state.totalStepsInBlood = 36;
+    store.state.chickenCount = 3;
+    const ui = new GameUI(root, store, createMockScene(), createMockSound());
+
+    // Open street cat spotting modal (no name cycling allowed per design)
+    ui.triggerCritterEasterEgg('cat', 0);
+    expect(root.querySelector('.dialog-bottom-box')).not.toBeNull();
+    const initialName = CAT_OCCULT_NAMES[0];
+    expect(root.textContent).toContain(initialName);
+    expect(root.querySelector('[data-action="cat-rename"]')).toBeNull();
+
+    // Snap photo to FinsterGram
+    root.querySelector<HTMLButtonElement>('[data-action="cat-snap"]')!.click();
+    expect(store.state.spottedCats).toHaveLength(1);
+    expect(store.state.spottedCats![0].name).toBe(initialName);
+
+    // Feed scrap -> spends 1 chicken, grants +$8, marks cat as fed
+    const cashBefore = store.state.dollars;
+    root.querySelector<HTMLButtonElement>('[data-action="cat-feed"]')!.click();
+    expect(store.state.chickenCount).toBe(2);
+    expect(store.state.dollars).toBe(cashBefore + 8);
+    expect(store.state.spottedCats![0].fed).toBe(true);
+
+    // Close cat modal, open Phone -> FinsterGram -> Spotted Tonight tab
+    root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="finstergram"]')!.click();
+
+    const spottedTab = root.querySelector<HTMLButtonElement>('[data-action="fg-tab"][data-tab="spotted"]');
+    expect(spottedTab).not.toBeNull();
+    expect(spottedTab!.textContent).toContain('Spotted Tonight (1)');
+    spottedTab!.click();
+
+    const screenText = root.querySelector('.phone-screen')!.textContent!;
+    expect(screenText).toContain(initialName);
+    expect(screenText).toContain('Fed');
+  });
+
+  it('cycles Dillon Spadina Daydream Bookstore window names and persists dreamBookstoreName', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    const ui = new GameUI(root, store, createMockScene(), createMockSound());
+
+    const beforeName = store.state.dreamBookstoreName ?? BOOKSTORE_DREAM_NAMES[0];
+    ui.openDillonBookstoreWindow();
+    expect(root.textContent).toContain(beforeName);
+
+    const cycleBtn = root.querySelector<HTMLButtonElement>('[data-action="cycle-bookstore-name"]');
+    expect(cycleBtn).not.toBeNull();
+    cycleBtn!.click();
+
+    const expectedIdx = (BOOKSTORE_DREAM_NAMES.indexOf(beforeName) + 1) % BOOKSTORE_DREAM_NAMES.length;
+    const expectedName = BOOKSTORE_DREAM_NAMES[expectedIdx];
+    expect(store.state.dreamBookstoreName).toBe(expectedName);
+    expect(root.textContent).toContain(expectedName);
+    expect(root.textContent).toContain(`Painted sign updated to "${expectedName}".`);
+  });
+
+  it('displays Streetcar riding banner with Step Off button and dismounts via scene controller', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    const scene = createMockScene();
+    const ui = new GameUI(root, store, scene, createMockSound());
+
+    expect(root.querySelector('[data-action="step-off-streetcar"]')).toBeNull();
+
+    ui.setRidingStreetcar('501 Queen Streetcar');
+    const stepOffBtn = root.querySelector<HTMLButtonElement>('[data-action="step-off-streetcar"]');
+    expect(stepOffBtn).not.toBeNull();
+    expect(stepOffBtn!.textContent).toContain('Step Off 501 Queen Streetcar');
+
+    stepOffBtn!.click();
+    expect(scene.dismountStreetcar).toHaveBeenCalledTimes(1);
+
+    ui.setRidingStreetcar(null);
+    expect(root.querySelector('[data-action="step-off-streetcar"]')).toBeNull();
+  });
+
+  it('exercises Midnight 3-Card Tarot Pull and Pirate AM 930 Radio phone apps', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    store.state.totalStepsInBlood = 36;
+    new GameUI(root, store, createMockScene(), createMockSound());
+
+    // Open Phone -> Midnight 3-Card Pull
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="tarot_pull"]')!.click();
+
+    const beforePullText = root.querySelector('.phone-screen')!.textContent!;
+    expect(beforePullText).toContain('Midnight 3-Card Pull');
+    expect(beforePullText).toContain('1. Shift:');
+    expect(beforePullText).toContain('2. Boots & Mood:');
+    expect(beforePullText).toContain('3. Bookstore Dream:');
+
+    root.querySelector<HTMLButtonElement>('[data-action="tarot-pull-draw"]')!.click();
+    const afterPullText = root.querySelector('.phone-screen')!.textContent!;
+    expect(afterPullText).not.toBe(beforePullText);
+
+    // Home -> Pirate AM 930 Radio
+    root.querySelector<HTMLButtonElement>('[data-action="phone-home"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="am_radio"]')!.click();
+    expect(store.state.pirateRadioOn).toBe(false);
+    expect(root.querySelector('.phone-screen')!.textContent).toContain('930 kHz AM');
+    expect(root.querySelector('.phone-screen')!.textContent).toContain('Tune In to AM 930');
+    expect(root.querySelector('.phone-screen')!.textContent).toContain(PIRATE_RADIO_BULLETINS[0].text);
+
+    // Tune in & cycle bulletin
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-pirate-radio"]')!.click();
+    expect(store.state.pirateRadioOn).toBe(true);
+    expect(root.querySelector('.phone-screen')!.textContent).toContain('Mute AM 930');
+
+    root.querySelector<HTMLButtonElement>('[data-action="next-pirate-bulletin"]')!.click();
+    expect(root.querySelector('.phone-screen')!.textContent).toContain(PIRATE_RADIO_BULLETINS[1].text);
+  });
+
+  it('exercises DEBUG modal tabs (Thelema lodge, Dillon bookstore, weather cycling, hungry mood) and verifies organicNourishment walk speed & produce restoration', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    store.state.dollars = 200;
+    store.state.chickenCount = 10;
+    const scene = createMockScene();
+    const sound = createMockSound();
+    const ui = new GameUI(root, store, scene, sound);
+
+    // Open DEBUG modal -> Events tab
+    root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();
+
+    // 1. Enter Toronno Thelema Meetup Hall (thelema_lodge)
+    root.querySelector<HTMLButtonElement>('[data-action="debug-thelema-port"]')!.click();
+    expect(scene.triggerThelemaGatheringNow).toHaveBeenCalled();
+    expect(scene.enterBuildingScene).toHaveBeenCalledWith('thelema_lodge', true, expect.any(Function));
+    expect(sound.setMode).toHaveBeenCalledWith('indoor_traditional');
+
+    // 2. Reopen DEBUG -> Enter Dillon's Sunlit Bookshop (dillon_bookstore)
+    root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="debug-enter-bookstore"]')!.click();
+    expect(scene.enterBuildingScene).toHaveBeenCalledWith('dillon_bookstore', true, expect.any(Function));
+    expect(sound.setMode).toHaveBeenCalledWith('daytime_toronto');
+
+    // 3. Reopen DEBUG -> Cycle Weather (clear -> mist -> drizzle -> clear)
+    root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="debug-cycle-weather"]')!.click();
+    expect(scene.setWeatherMode).toHaveBeenLastCalledWith('mist');
+    root.querySelector<HTMLButtonElement>('[data-action="debug-cycle-weather"]')!.click();
+    expect(scene.setWeatherMode).toHaveBeenLastCalledWith('drizzle');
+    root.querySelector<HTMLButtonElement>('[data-action="debug-cycle-weather"]')!.click();
+    expect(scene.setWeatherMode).toHaveBeenLastCalledWith('clear');
+
+    // 4. Toggle Hungry Mood -> lowers organicNourishment to 16% and slows walk speed
+    expect(store.getWalkSpeedMultiplier()).toBe(1.0);
+    root.querySelector<HTMLButtonElement>('[data-action="debug-toggle-hungry"]')!.click();
+    expect(store.getOrganicNourishment()).toBe(16);
+    expect(store.isHungryForProduce()).toBe(true);
+    expect(store.getWalkSpeedMultiplier()).toBeLessThan(1.0);
+    expect(store.getWalkSpeedMultiplier()).toBe(0.78);
+
+    // 5. Buying organic produce restores organicNourishment (+38 -> 54%) and restores walk speed to 1.0!
+    root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
+    ui.openProduceShop(PRODUCE_SHOPS[0].id);
+    const buyProduceBtn = root.querySelector<HTMLButtonElement>('[data-action="buy-produce"]:not([disabled])');
+    expect(buyProduceBtn).not.toBeNull();
+    buyProduceBtn!.click();
+
+    expect(store.getOrganicNourishment()).toBe(54);
+    expect(store.isHungryForProduce()).toBe(false);
+    expect(store.getWalkSpeedMultiplier()).toBe(1.0);
+  });
+
+  it('contains zero banned or out-of-world strings ("Toronto", "OpenStreetMap") on the Title Screen and in every Guide chapter', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    new GameUI(root, store, createMockScene(), createMockSound());
+
+    // Check Title Screen
+    const titleText = root.textContent ?? '';
+    expect(titleText).toContain('Toronno Trumping');
+    expect(titleText).not.toMatch(/\bToronto\b/i);
+    expect(titleText).not.toMatch(/OpenStreetMap/i);
+
+    // Start -> Open Guide modal -> inspect every chapter
+    root.querySelector<HTMLButtonElement>('#btn-start-game')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();
+
+    const chapterButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-action="tutorial-page"]'));
+    expect(chapterButtons.length).toBeGreaterThanOrEqual(3);
+
+    for (let page = 0; page < 3; page++) {
+      const pageBtn = root.querySelector<HTMLButtonElement>(`[data-action="tutorial-page"][data-page="${page}"]`);
+      expect(pageBtn).not.toBeNull();
+      pageBtn!.click();
+
+      // Walk every tip inside this chapter
+      for (let tip = 0; tip < 3; tip++) {
+        const guideText = root.querySelector('.modal-box')?.textContent ?? '';
+        expect(guideText.length).toBeGreaterThan(50);
+        expect(guideText).not.toMatch(/\bToronto\b/i);
+        expect(guideText).not.toMatch(/OpenStreetMap/i);
+
+        const nextTipBtn = root.querySelector<HTMLButtonElement>('[data-action="tutorial-tip-next"]');
+        if (nextTipBtn) nextTipBtn.click();
+      }
+    }
+  });
+
+  it('exercises Rabbit r/zen changing ban reasons, Thelemapedia 70% overlay, 16 Crowley Parlour guests, and Book Stash & Footnotes tab', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    store.state.totalStepsInBlood = 36;
+    store.state.collectedCardIds.push('major_21');
+    const ui = new GameUI(root, store, createMockScene(), createMockSound());
+
+    // 1. Rabbit r/zen app changes ban reason on every check/appeal
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="rabbit"]')!.click();
+    const firstBanText = root.querySelector('.phone-screen')!.textContent!;
+    expect(firstBanText).toContain('r/zen');
+    expect(firstBanText).toContain('Code of Misconduct');
+    root.querySelector<HTMLButtonElement>('[data-action="rabbit-appeal"]')!.click();
+    const secondBanText = root.querySelector('.phone-screen')!.textContent!;
+    expect(secondBanText).not.toBe(firstBanText);
+
+    // 2. Thelemapedia phone tile opens 70% viewport overlay with live thelemapedia.org iframe
+    root.querySelector<HTMLButtonElement>('[data-action="phone-home"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="thelemapedia"]')!.click();
+    const iframe = document.querySelector<HTMLIFrameElement>('#thelemapedia-overlay-host iframe');
+    expect(iframe).not.toBeNull();
+    expect(iframe!.src).toBe(THELEMAPEDIA_MAIN_URL);
+    document.querySelector<HTMLButtonElement>('#thelemapedia-overlay-host [data-action="thelemapedia-close"]')!.click();
+    expect(document.querySelector('#thelemapedia-overlay-host iframe')).toBeNull();
+
+    // 3. All 8 non-quest Historical Parlours & 16 documented Crowley thinkers open cleanly with zero quest ties
+    expect(PARLOUR_BUILDINGS).toHaveLength(8);
+    expect(CROWLEY_SALON_NPCS).toHaveLength(16);
+    for (const guest of CROWLEY_SALON_NPCS) {
+      expect(guest.assignedCardIds).toHaveLength(0);
+    }
+    ui.openNpc(CROWLEY_SALON_NPCS[0].id);
+    expect(root.textContent).toContain(CROWLEY_SALON_NPCS[0].name);
+    root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
+
+    // 4. Grimoire Book Stash & Footnotes tab surfaces all 9 primary archives, 54 footnotes & 74 stash quotes
+    expect(CROWLEY_PRIMARY_ARCHIVES).toHaveLength(9);
+    expect(CROWLEY_SCHOLARLY_FOOTNOTES.length).toBeGreaterThanOrEqual(48);
+    expect(DILLON_BOOK_STASH_QUOTATIONS.length).toBeGreaterThanOrEqual(65);
+    root.querySelector<HTMLButtonElement>('[data-action="open-grimoire"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="grimoire-tab"][data-tab="stash"]')!.click();
+    expect(root.textContent).toContain('9 Authoritative Primary Source Archives');
+    expect(root.textContent).toContain("Dillon's Book Stash Quotations");
+  });
+});

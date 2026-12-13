@@ -1,0 +1,17 @@
+import {
+  COALBUCKET_MAJOR_ENTRIES,
+  COALBUCKET_MILESTONE_MESSAGES,
+  DISBAR_CHANNEL_POSTS,
+  SWEATSHOP_HR_MEMOS
+} from './coalbucketMajor';
+import { COALBUCKET_MINOR_A_ENTRIES } from './coalbucketMinorA';
+import { COALBUCKET_MINOR_B_ENTRIES } from './coalbucketMinorB';
+import type { CoalbucketEntry } from '../types/game';
+
+export const COALBUCKET_ENTRIES: CoalbucketEntry[] = [
+  ...COALBUCKET_MAJOR_ENTRIES,
+  ...COALBUCKET_MINOR_A_ENTRIES,
+  ...COALBUCKET_MINOR_B_ENTRIES
+];
+
+export { COALBUCKET_MILESTONE_MESSAGES, DISBAR_CHANNEL_POSTS, SWEATSHOP_HR_MEMOS };

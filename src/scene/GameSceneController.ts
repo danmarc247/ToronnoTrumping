@@ -1,0 +1,3491 @@
+import * as THREE from 'three';
+import { COLLECTIBLES } from '../data/collectibles';
+import { NPCS } from '../data/npcs';
+import { BUILDINGS, PLAYER_START_POS, STREETS, TREE_OF_LIFE_POS, WORLD_BOUNDS, getBuildingById, getBuildingDoorPosition, getDistrictAt } from '../data/worldMap';
+import {
+  BOOKSTORES,
+  PRODUCE_SHOPS,
+  type BookstoreSpec
+} from '../data/shopsAndEvents';
+import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
+import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
+import {
+  THELEMA_MEETUP_BUILDINGS,
+  type ThelemaMeetupBuildingSpot
+} from '../data/thelemaQuarrelLines';
+import {
+  ALLEY_MARGINALIA,
+  PAYPHONE_SPOTS,
+  STREETCAR_OVERHEARD_LINES
+} from '../data/toronnoFeatures';
+import {
+  SECRET_WORLD_ENTITIES,
+  type SecretWorldEntityId
+} from '../data/secretQuests';
+
+const ALL_BOOKSTORES: BookstoreSpec[] = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
+import {
+  createToronnoWorld,
+  type ColliderBox,
+  type LiveTramCollider,
+  type ToronnoWeatherMode,
+  type ToronnoWorldHandle
+} from './ToronnoWorld';
+import { createOrbitalLakeAleisterOverview, type OrbitalLakeAleisterHandle } from './OrbitalLakeAleister';
+import { ThelemaGatheringSim } from './ThelemaSimulation';
+import { createInteriorScene, type InteriorHandle } from './InteriorScene';
+import {
+  createAmbientCritters,
+  createAmbientCrows,
+  createCollectibleMesh,
+  createDillonAvatar,
+  createNpcMesh,
+  createWandererMesh,
+  updateAmbientCritters,
+  updateAmbientCrows,
+  type AmbientCritter,
+  type AmbientCrow,
+  type NpcMeshEntry,
+  type PlayerAvatar,
+  type WandererMeshEntry,
+  type WorldCollectibleMesh
+} from './Characters';
+import {
+  setModelMixerTimeScaleInSubtree,
+  setModelTextureAnisotropy,
+  updateAllModelMixers
+} from './ModelRegistry';
+import {
+  detectBrowserEngine,
+  resolveEngineProfile,
+  type BrowserEngineMode,
+  type EnginePerfProfile,
+  type ResolvedBrowserEngine
+} from './BrowserEngineProfile';
+import type { GameStore } from '../engine/gameState';
+import type { AmbientNocturnalZone, SoundEngine } from '../audio/SoundEngine';
+import type { BuildingId, QualityTier } from '../types/game';
+
+export interface EngineDiagnostics {
+  mode: BrowserEngineMode;
+  detectedEngine: ResolvedBrowserEngine;
+  activeEngine: ResolvedBrowserEngine;
+  profileLabel: string;
+  profileSummary: string;
+  pixelRatio: number;
+  pixelRatioCap: number;
+  antialias: boolean;
+  shadowsEnabled: boolean;
+  houseCullDist: number;
+  decorCullDist: number;
+  critterCullDist: number;
+  ambientHz: number;
+  maxTextureAnisotropy: number;
+  cullExtraHouses: boolean;
+  fps: number;
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  gpuRenderer: string;
+  isSoftwareWebGL: boolean;
+}
+
+/**
+ * Pure, testable live tram collision & perpendicular curb-deflection solver.
+ * Guarantees Dillon can never clip through a moving streetcar/GO train AND never gets wedged into a building collider.
+ */
+export function resolveTramCollisions(
+  px: number,
+  pz: number,
+  trams: LiveTramCollider[],
+  staticColliders: ColliderBox[],
+  playerRadius = 0.85
+): { x: number; z: number; hitTram: LiveTramCollider | null } {
+  let x = px;
+  let z = pz;
+  let hitTram: LiveTramCollider | null = null;
+
+  for (const tram of trams) {
+    if (
+      x + playerRadius > tram.minX &&
+      x - playerRadius < tram.maxX &&
+      z + playerRadius > tram.minZ &&
+      z - playerRadius < tram.maxZ
+    ) {
+      hitTram = tram;
+      // Push Dillon gently perpendicular to the tram's track onto the clear side curb!
+      if (tram.axis === 'ew') {
+        const pushSign = z >= tram.centerZ ? 1 : -1;
+        const primaryZ = pushSign > 0 ? tram.maxZ + playerRadius + 0.35 : tram.minZ - playerRadius - 0.35;
+        const altZ = pushSign > 0 ? tram.minZ - playerRadius - 0.35 : tram.maxZ + playerRadius + 0.35;
+        const overlapsStatic = (tx: number, tz: number) =>
+          staticColliders.some(
+            (c) => tx + playerRadius > c.minX && tx - playerRadius < c.maxX && tz + playerRadius > c.minZ && tz - playerRadius < c.maxZ
+          );
+        z = overlapsStatic(x, primaryZ) && !overlapsStatic(x, altZ) ? altZ : primaryZ;
+      } else {
+        const pushSign = x >= tram.centerX ? 1 : -1;
+        const primaryX = pushSign > 0 ? tram.maxX + playerRadius + 0.35 : tram.minX - playerRadius - 0.35;
+        const altX = pushSign > 0 ? tram.minX - playerRadius - 0.35 : tram.maxX + playerRadius + 0.35;
+        const overlapsStatic = (tx: number, tz: number) =>
+          staticColliders.some(
+            (c) => tx + playerRadius > c.minX && tx - playerRadius < c.maxX && tz + playerRadius > c.minZ && tz - playerRadius < c.maxZ
+          );
+        x = overlapsStatic(primaryX, z) && !overlapsStatic(altX, z) ? altX : primaryX;
+      }
+      x = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, x));
+      z = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.lakeStartZ - 3, z));
+    }
+  }
+  return { x, z, hitTram };
+}
+
+export interface FloatingWorldLabel {
+  id: string;
+  text: string;
+  sub?: string;
+  screenX: number;
+  screenY: number;
+  opacity?: number;
+  accent: string;
+  kind:
+    | 'building'
+    | 'npc'
+    | 'wanderer'
+    | 'altar'
+    | 'exit'
+    | 'bookstore'
+    | 'produce'
+    | 'thelema'
+    | 'immaculate_lady'
+    | 'payphone'
+    | 'marginalia'
+    | 'dillon_bookstore'
+    | 'secret_entity';
+  targetId: string;
+}
+
+export interface SceneCallbacks {
+  onInteractNpc: (npcId: string) => void;
+  onInteractWanderer?: (wandererId: string) => void;
+  onInteractImmaculateLady?: () => void;
+  onInteractCritter?: (kind: 'cat' | 'rat', index: number) => void;
+  onInteractCrow?: (nearestCatHint: string) => void;
+  onInteractSecretEntity?: (entityId: SecretWorldEntityId) => void;
+  onInteractAltar: (buildingId: BuildingId) => void;
+  onInteractBookstore?: (bookstoreId: string) => void;
+  onInteractProduce?: (produceId: string) => void;
+  onInteractSignpost?: (streetLabel: string) => void;
+  onInteractThelema?: () => void;
+  onInteractPayphone?: (spotId: string) => void;
+  onInteractMarginalia?: (marginaliaId: string) => void;
+  onInteractDillonBookstore?: () => void;
+  onStreetcarRideChange?: (routeLabel: string | null) => void;
+  onStreetcarOverheard?: (routeLabel: string, line: string) => void;
+  onWeatherChanged?: (mode: ToronnoWeatherMode) => void;
+  onBookstoreSigh?: (bookstore: BookstoreSpec) => void;
+  onTramBump?: (tramName: string) => void;
+  onAmbientThought?: () => void;
+  onThelemaGatheringSpawned?: (spotName: string, x: number, z: number) => void;
+  onEnterBuilding: (buildingId: BuildingId) => void;
+  onCitadelSealed?: () => void;
+  onExitBuilding: () => void;
+  onNearbyPrompt: (prompt: string | null) => void;
+  onSpaceZoomComplete?: () => void;
+  onOverlayTick?: (labels: FloatingWorldLabel[], playerX: number, playerZ: number) => void;
+  isUiBlockingWorld?: () => boolean;
+}
+
+export class GameSceneController {
+  private container: HTMLElement;
+  private store: GameStore;
+  private sound: SoundEngine;
+  private callbacks: SceneCallbacks;
+
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private ambientLight: THREE.AmbientLight;
+  private hemiLight: THREE.HemisphereLight;
+  private sunLight: THREE.DirectionalLight;
+  private fog: THREE.FogExp2;
+
+  private world: ToronnoWorldHandle;
+  private orbitalLake: OrbitalLakeAleisterHandle;
+  private thelemaSim = new ThelemaGatheringSim();
+  private thelemaBubbleScratch: FloatingWorldLabel[] = [0, 1, 2, 3].map((i) => ({
+    id: `thelema_wiz_bubble_${i}`,
+    text: '',
+    sub: '',
+    screenX: 0,
+    screenY: 0,
+    accent: '#f5c542',
+    kind: 'thelema',
+    targetId: 'thelema_gathering'
+  }));
+  private dillonBookstoreLabel: FloatingWorldLabel = {
+    id: 'lbl_dillon_bookstore',
+    text: "Dillon's Quiet Pages",
+    sub: 'DAYDREAM WINDOW',
+    screenX: 0,
+    screenY: 0,
+    accent: '#f2c16b',
+    kind: 'dillon_bookstore',
+    targetId: 'dillon_bookstore'
+  };
+  private payphoneLabels: FloatingWorldLabel[] = PAYPHONE_SPOTS.map((spot) => ({
+    id: `lbl_pp_${spot.id}`,
+    text: spot.label,
+    sub: 'RINGING PAYPHONE',
+    screenX: 0,
+    screenY: 0,
+    accent: '#82c4f5',
+    kind: 'payphone',
+    targetId: spot.id
+  }));
+  private marginaliaLabels: FloatingWorldLabel[] = ALLEY_MARGINALIA.map((item) => ({
+    id: `lbl_mg_${item.id}`,
+    text: item.title,
+    sub: 'CHALK MARGINALIA',
+    screenX: 0,
+    screenY: 0,
+    accent: '#e8e2d0',
+    kind: 'marginalia',
+    targetId: item.id
+  }));
+  private secretEntityLabels: FloatingWorldLabel[] = SECRET_WORLD_ENTITIES.map((se) => ({
+    id: `lbl_se_${se.id}`,
+    text: `✦ ${se.name}`,
+    sub: se.subtitle,
+    screenX: 0,
+    screenY: 0,
+    accent: `#${se.accentHex.toString(16).padStart(6, '0')}`,
+    kind: 'secret_entity',
+    targetId: se.id
+  }));
+  private player: PlayerAvatar;
+  private exteriorGroup: THREE.Group;
+  private streetNpcs: NpcMeshEntry[] = [];
+  private silentBuskerEntry: NpcMeshEntry | null = null;
+  private silentBuskerClipSlowed = false;
+  private wandererNpcs: WandererMeshEntry[] = [];
+  private streetCollectibles: WorldCollectibleMesh[] = [];
+  private critters: AmbientCritter[] = [];
+  private crows: AmbientCrow[] = [];
+  private clickMarker: THREE.Mesh;
+  private footstepSplashRing: THREE.Mesh;
+  private footstepSplashMat: THREE.MeshBasicMaterial;
+  private footstepSplashAge = 99;
+
+  private currentInterior: InteriorHandle | null = null;
+  private exteriorReturnPos = { x: PLAYER_START_POS.x, z: PLAYER_START_POS.z };
+
+  // Purely Diablo-style click-to-move & rock-solid automatic isometric camera state
+  private moveTarget: THREE.Vector3 | null = null;
+  private moveTargetBuf = new THREE.Vector3();
+  private pendingAction: (() => void) | null = null;
+  private isHoldingMove = false;
+  private raycaster = new THREE.Raycaster();
+  private pointer = new THREE.Vector2();
+  private readonly camYaw = Math.PI * 0.21;
+  private readonly camSinYaw = Math.sin(Math.PI * 0.21);
+  private readonly camCosYaw = Math.cos(Math.PI * 0.21);
+  private camYawOffset = 0;
+  private camYawTarget = 0;
+  private isDraggingCamera = false;
+  private pointerDownBtn = -1;
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private lastDragX = 0;
+  private pointerDragged = false;
+  private camZoom = 35;
+  private debugZoomOffset = 0;
+  private dialogZoomActive = false;
+  private spaceZoomActive = false;
+  private spaceZoomElapsed = 0;
+  private idleSeconds = 0;
+  private idleOrbitActive = false;
+  private idleOrbitReturning = false;
+  private readonly idleOrbitAltitude = 168;
+  private currentWeatherFogAdd = 0;
+  private spaceZoomStartAlt = 760;
+  private spaceZoomDuration = 6.2;
+  private spaceZoomOrbitCitadel = false;
+  private spaceZoomOriginX = PLAYER_START_POS.x;
+  private spaceZoomOriginZ = PLAYER_START_POS.z;
+  private lastAppliedCamFar = 420;
+  private lastAppliedCamNear = 0.5;
+  private lastAppliedCamFov = 42;
+  private camTargetX = PLAYER_START_POS.x;
+  private camTargetZ = PLAYER_START_POS.z;
+  private camVelX = 0;
+  private camVelZ = 0;
+  private lookAheadX = 0;
+  private lookAheadZ = 0;
+  private lastHoverCheck = 0;
+  private poultryRespawnTimer = 18;
+  private poultrySpawnSeq = 0;
+  private cullCheckAccum = 99;
+  private lastCullX = Number.NaN;
+  private lastCullZ = Number.NaN;
+  private cullDirty = true;
+  private interactTargetsBuf: THREE.Object3D[] = [];
+
+  // Cached viewport dimensions & canvas bounding rect (eliminates per-event getBoundingClientRect DOM reflows!)
+  private viewportW = 1280;
+  private viewportH = 720;
+  private canvasRect: { left: number; top: number; width: number; height: number } = {
+    left: 0,
+    top: 0,
+    width: 1280,
+    height: 720
+  };
+  private lastSightlineX = Number.NaN;
+  private lastSightlineZ = Number.NaN;
+  private lastSightlineCamX = Number.NaN;
+  private lastSightlineCamZ = Number.NaN;
+  private lastSightlineActive = false;
+
+  // Reusable scratch buffers & persistent label records (ZERO per-frame GC allocations!)
+  private dampOutVal = 0;
+  private dampOutVel = 0;
+  private collisionOut = { x: 0, z: 0 };
+  private clickWorldPosBuf = new THREE.Vector3();
+  private readonly nightSkyColor = new THREE.Color(0x131122);
+  private readonly orbitalVoidColor = new THREE.Color(0x05040a);
+  private readonly burnSkyColor = new THREE.Color(0x521808);
+  private readonly daySkyColor = new THREE.Color(0x8ec5ea);
+  private readonly bgColorScratch = new THREE.Color(0x131122);
+  private readonly orbitalVoidScratch = new THREE.Color(0x131122);
+  private occChestVec = new THREE.Vector3();
+  private occDirVec = new THREE.Vector3();
+  private nearOccludersBuf: THREE.Object3D[] = [];
+  private occHitMats = new Set<THREE.Material>();
+  private lastOccPlayerX = Number.NaN;
+  private lastOccPlayerZ = Number.NaN;
+  private lastOccCamX = Number.NaN;
+  private lastOccCamZ = Number.NaN;
+  private nearbyPromptAccum = 99;
+  private lastPromptX = Number.NaN;
+  private gpuRendererName = 'WebGL GPU';
+  private isSoftwareWebGL = false;
+  private modalRenderAccum = 0;
+  private lastPromptZ = Number.NaN;
+  private lastNearbyPrompt: string | null | undefined = undefined;
+  private lastOverlayCamX = Number.NaN;
+  private lastOverlayCamY = Number.NaN;
+  private lastOverlayCamZ = Number.NaN;
+  private lastOverlayPlayerX = Number.NaN;
+  private lastOverlayPlayerZ = Number.NaN;
+  private ambientAnimAccum = 0;
+  private overlayLabelsBuf: FloatingWorldLabel[] = [];
+  private streetNpcLabels: FloatingWorldLabel[] = [];
+  private wandererLabels: FloatingWorldLabel[] = [];
+  private doorPortalLabels: FloatingWorldLabel[] = [];
+  private bookstoreLabels: FloatingWorldLabel[] = [];
+  private produceLabels: FloatingWorldLabel[] = [];
+  private interiorNpcLabels: FloatingWorldLabel[] = [];
+  private interiorAltarLabel: FloatingWorldLabel | null = null;
+  private readonly interiorExitLabel: FloatingWorldLabel = {
+    id: 'exit_here',
+    text: 'Exit to Red Streets',
+    accent: '#d94352',
+    kind: 'exit',
+    targetId: 'exit',
+    screenX: 0,
+    screenY: 0,
+    opacity: 1
+  };
+  private readonly interiorDillonCounterLabel: FloatingWorldLabel = {
+    id: 'dillon_bookstore_counter',
+    text: "Dillon's Bookshop Counter",
+    sub: 'About This Room & Sign',
+    accent: '#f2c16b',
+    kind: 'dillon_bookstore',
+    targetId: 'dillon_bookstore',
+    screenX: 0,
+    screenY: 0,
+    opacity: 1
+  };
+  private readonly immaculateLadyLabel: FloatingWorldLabel = {
+    id: 'immaculate_lady_bench',
+    text: `🌹 ${IMMACULATE_LADY_BENCH_POS.label}`,
+    sub: IMMACULATE_LADY_BENCH_POS.districtHint,
+    accent: '#f2a7b8',
+    kind: 'immaculate_lady',
+    targetId: 'immaculate_lady',
+    screenX: 0,
+    screenY: 0,
+    opacity: 1
+  };
+  private readonly thelemaLabel: FloatingWorldLabel = {
+    id: 'thelema_now',
+    text: '🍺 Toronno Thelema Gathering',
+    sub: 'Dark-robed acolytes talking loudly…',
+    accent: '#f5c542',
+    kind: 'thelema',
+    targetId: 'thelema',
+    screenX: 0,
+    screenY: 0,
+    opacity: 1
+  };
+
+  // Diablo-style building transparency occluders (fades buildings blocking Dillon!)
+  private occluderRay = new THREE.Raycaster();
+  private fadedMaterials = new Map<
+    THREE.Material,
+    { mat: THREE.Material; origOpacity: number; origTransparent: boolean; origDepthWrite: boolean; targetOpacity: number }
+  >();
+  private occluderCheckAccum = 0;
+  private ambientThoughtTimer = 22;
+  private ambientSoundTimer = 16;
+  private zoneAmbientTimer = 21;
+  private tramSoundCooldown = 0;
+  private tramBumpCooldown = 0;
+  private critterSoundCooldown = 0;
+  private fadeCurtain: HTMLDivElement;
+  private isTransitioningScene = false;
+  private readonly detectedBrowserEngine: ResolvedBrowserEngine = detectBrowserEngine();
+  private browserEngineMode: BrowserEngineMode = 'auto';
+  private engineProfile: EnginePerfProfile = resolveEngineProfile('auto', false);
+  private smoothedDt = 1 / 60;
+  private occluderBoxCache = new WeakMap<THREE.Object3D, { box: THREE.Box3; childCount: number }>();
+  private occluderRayHelper = new THREE.Ray();
+  private occluderHitPoint = new THREE.Vector3();
+  private lowPerfMode = false;
+  private textureQuality: QualityTier = 'medium';
+  private detailQuality: QualityTier = 'medium';
+  private fpsFrames = 0;
+  private fpsAccum = 0;
+  private currentFps = 60;
+
+  private animId = 0;
+  private clock = new THREE.Clock();
+  private elapsed = 0;
+  private stepDistAccum = 0;
+  private overlayAccum = 0;
+  private projVec = new THREE.Vector3();
+
+  // Finale burn animation
+  private burnProgress = 0;
+  private daylightProgress = 0;
+  private isBurningSequence = false;
+
+  // Bookstore wistful pause-and-sigh + Random Toronno Thelema Meetup Building (infrequent!)
+  private bookstoreSighCooldowns = new Map<string, number>();
+  private sighPauseTimer = 0;
+  private thelemaTimer = 195;
+  private activeThelemaSpot: ThelemaMeetupBuildingSpot | null = null;
+
+  // Rideable vintage streetcars + Lake Aleister gentle weather drift + payphone ring ambience
+  private ridingTramIndex: number | null = null;
+  private ridingTramLabel: string | null = null;
+  private tramOverheardTimer = 6.5;
+  private tramOverheardSeq = 0;
+  private weatherMode: ToronnoWeatherMode = 'clear';
+  private weatherTimer = 68;
+  private payphoneRingCooldown = 35;
+
+  constructor(container: HTMLElement, store: GameStore, sound: SoundEngine, callbacks: SceneCallbacks) {
+    this.container = container;
+    this.store = store;
+    this.sound = sound;
+    this.callbacks = callbacks;
+
+    this.fadeCurtain = document.createElement('div');
+    this.fadeCurtain.className = 'scene-fade-curtain';
+    document.body.appendChild(this.fadeCurtain);
+
+    const initLowPerf = Boolean(this.store.state.settings.lowPerformanceMode);
+    const initTex: QualityTier =
+      this.store.state.settings.textureQuality ?? (initLowPerf ? 'low' : 'medium');
+    const initDetail: QualityTier =
+      this.store.state.settings.detailQuality ?? (initLowPerf ? 'low' : 'medium');
+    this.browserEngineMode = this.store.state.settings.browserEngineMode ?? 'auto';
+    this.lowPerfMode = initLowPerf || initDetail === 'low';
+    this.textureQuality = initTex;
+    this.detailQuality = initDetail;
+    this.engineProfile = resolveEngineProfile(this.browserEngineMode, this.lowPerfMode);
+    this.viewportW = container.clientWidth || window.innerWidth;
+    this.viewportH = container.clientHeight || window.innerHeight;
+
+    const initRawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    // On Retina (>= 1.9x) displays, physical subpixels already smooth edges while disabling WebGL MSAA
+    // eliminates the expensive 4x MSAA full-screen resolve pass on Chrome ANGLE/Metal & Safari!
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: this.engineProfile.antialias && initTex !== 'low' && initRawDpr < 1.9,
+      alpha: false,
+      stencil: false,
+      preserveDrawingBuffer: false,
+      powerPreference: this.engineProfile.powerPreference
+    });
+    const initDpr = this.computeTargetPixelRatio();
+    this.renderer.setPixelRatio(initDpr);
+    this.renderer.setSize(this.viewportW, this.viewportH);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.24;
+    // Eliminate synchronous WebGL getShaderParameter/getProgramParameter IPC stalls
+    this.renderer.debug.checkShaderErrors = false;
+    // Shadow pass disabled on startup & governed by active BrowserEngineProfile for locked 60fps!
+    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.autoUpdate = false;
+    if (this.engineProfile.shadowsEnabled) {
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.autoUpdate = true;
+    }
+    // One-shot GPU renderer / hardware-acceleration check (zero per-frame sync!)
+    try {
+      const gl = this.renderer.getContext();
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      const unmasked = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      if (typeof unmasked === 'string' && unmasked.trim()) {
+        this.gpuRendererName = unmasked.trim();
+        this.isSoftwareWebGL = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(this.gpuRendererName);
+      }
+    } catch {
+      // Ignore in headless/jsdom environments
+    }
+    container.appendChild(this.renderer.domElement);
+
+    // Welcoming, romantic nocturnal velvety-indigo sky (odd yet warm and inviting!)
+    this.scene = new THREE.Scene();
+    this.scene.background = this.bgColorScratch.setHex(0x131122);
+    this.fog = new THREE.FogExp2(0x161226, 0.0072);
+    this.scene.fog = this.fog;
+
+    const aspect = this.viewportW / Math.max(1, this.viewportH);
+    this.camera = new THREE.PerspectiveCamera(42, aspect, 0.5, 420);
+
+    // Cozy candlelit twilight + warm indigo ambient lighting (zero expensive shadow pass!)
+    this.ambientLight = new THREE.AmbientLight(0x5d4c7a, 1.65);
+    this.hemiLight = new THREE.HemisphereLight(0x7866a4, 0x662c38, 1.22);
+    this.sunLight = new THREE.DirectionalLight(0xaec2eb, 1.05);
+    this.sunLight.position.set(-45, 75, 40);
+    this.sunLight.castShadow = false;
+    this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
+
+    // Build exterior Toronno world
+    this.exteriorGroup = new THREE.Group();
+    this.world = createToronnoWorld();
+    this.exteriorGroup.add(this.world.group);
+    this.orbitalLake = createOrbitalLakeAleisterOverview();
+    this.exteriorGroup.add(this.orbitalLake.group);
+
+    // Populate street NPCs
+    for (const npc of NPCS) {
+      if (npc.locationType === 'street') {
+        const entry = createNpcMesh(npc, this.world.glowTexture);
+        entry.group.position.set(npc.x, 0, npc.z);
+        this.exteriorGroup.add(entry.group);
+        this.streetNpcs.push(entry);
+        if (
+          npc.id === 'npc_silent_busker' ||
+          npc.id === 'npc_kether_child' ||
+          npc.name.toLowerCase().includes('silent busker')
+        ) {
+          this.silentBuskerEntry = entry;
+        }
+      }
+    }
+
+    // Populate 50 additional pun-named psychologists, philosophers & hypnotists across expanded 640x392m Toronno!
+    for (const w of EXTRA_WANDERERS) {
+      const entry = createWandererMesh(w, this.world.glowTexture);
+      this.exteriorGroup.add(entry.group);
+      this.wandererNpcs.push(entry);
+    }
+
+    // Populate street collectibles (abundant unfeathered chickens + arcane supplies!)
+    this.spawnStreetCollectibles();
+
+    // Populate ambient alley cats, scurrying mice, and 18 circling/perched gothic crows!
+    this.critters = createAmbientCritters(14, 42);
+    for (const c of this.critters) {
+      this.exteriorGroup.add(c.group);
+    }
+    this.crows = createAmbientCrows(10, 8);
+    for (const crow of this.crows) {
+      this.exteriorGroup.add(crow.group);
+    }
+
+    this.scene.add(this.exteriorGroup);
+
+    // Create Dillon the Acolyte
+    this.player = createDillonAvatar(this.world.glowTexture);
+    this.player.group.position.set(this.store.state.playerX, 0, this.store.state.playerZ);
+    this.scene.add(this.player.group);
+
+    // Pre-build persistent exterior FloatingWorldLabel descriptors (zero per-frame label/string allocations!)
+    // Hide NPC titles on floating nameplates; titles appear only inside dialogue.
+    this.streetNpcLabels = this.streetNpcs.map((n) => ({
+      id: `npc_${n.spec.id}`,
+      text: n.spec.name,
+      sub: undefined,
+      accent: n.spec.accentColor,
+      kind: 'npc' as const,
+      targetId: n.spec.id,
+      screenX: 0,
+      screenY: 0,
+      opacity: 1
+    }));
+    this.wandererLabels = this.wandererNpcs.map((w) => ({
+      id: `wnd_${w.spec.id}`,
+      text: w.spec.name,
+      sub: undefined,
+      accent: `#${w.spec.accentHex.toString(16).padStart(6, '0')}`,
+      kind: 'wanderer' as const,
+      targetId: w.spec.id,
+      screenX: 0,
+      screenY: 0,
+      opacity: 1
+    }));
+    this.doorPortalLabels = this.world.doorPortals.map((p) => ({
+      id: `bld_${p.building.id}`,
+      text: p.building.name,
+      sub: 'Click to Enter',
+      accent: p.building.accentColor,
+      kind: 'building' as const,
+      targetId: p.building.id,
+      screenX: 0,
+      screenY: 0,
+      opacity: 1
+    }));
+    this.bookstoreLabels = ALL_BOOKSTORES.map((bs) => ({
+      id: `book_${bs.id}`,
+      text: `📚 ${bs.name}`,
+      sub: 'Bookstore',
+      accent: '#ffbe6b',
+      kind: 'bookstore' as const,
+      targetId: bs.id,
+      screenX: 0,
+      screenY: 0,
+      opacity: 1
+    }));
+    this.produceLabels = PRODUCE_SHOPS.map((ps) => ({
+      id: `prod_${ps.id}`,
+      text: `🥬 ${ps.name}`,
+      sub: 'Organic Produce',
+      accent: '#7be396',
+      kind: 'produce' as const,
+      targetId: ps.id,
+      screenX: 0,
+      screenY: 0,
+      opacity: 1
+    }));
+
+    // Click destination ripple marker
+    this.clickMarker = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.72, 20),
+      new THREE.MeshBasicMaterial({
+        color: 0xffc864,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85
+      })
+    );
+    this.clickMarker.rotation.x = -Math.PI / 2;
+    this.clickMarker.position.y = 0.08;
+    this.clickMarker.visible = false;
+    this.scene.add(this.clickMarker);
+
+    // Pooled crimson wading splash ring for wet street footsteps (skipped on low detailQuality)
+    this.footstepSplashMat = new THREE.MeshBasicMaterial({
+      color: 0xb8182a,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    this.footstepSplashRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.42, 20), this.footstepSplashMat);
+    this.footstepSplashRing.rotation.x = -Math.PI / 2;
+    this.footstepSplashRing.position.y = 0.06;
+    this.footstepSplashRing.visible = false;
+    this.exteriorGroup.add(this.footstepSplashRing);
+
+    // Sync initial visual progress (Tree of Life / Modern Daytime / Immaculate Lady candles)
+    this.syncProgressVisuals();
+    this.lowPerfMode = initLowPerf;
+    this.applyGraphicsQuality(initTex, initDetail);
+
+    if (this.store.state.phase !== 'title' && this.store.state.currentBuildingId) {
+      this.enterBuildingScene(this.store.state.currentBuildingId, false);
+    }
+
+    // Snap camera immediately on frame 0 so it NEVER sweeps or jumps on startup!
+    this.snapCameraToPlayer();
+    this.refreshCanvasRect();
+
+    // Asynchronously precompile active WebGL shaders to eliminate mid-walk compilation stutter
+    const asyncCompiler = (
+      this.renderer as unknown as { compileAsync?: (s: THREE.Scene, c: THREE.Camera) => Promise<void> }
+    ).compileAsync;
+    if (typeof asyncCompiler === 'function') {
+      try {
+        void asyncCompiler.call(this.renderer, this.scene, this.camera).catch(() => {});
+      } catch {
+        // Ignore in headless/jsdom WebGL mocks
+      }
+    }
+
+    this.bindEvents();
+    this.animate();
+  }
+
+  private spawnStreetCollectibles(): void {
+    const collected = new Set(this.store.state.collectedWorldSpawnKeys);
+    for (const item of COLLECTIBLES) {
+      item.spawnLocations.forEach((sp, idx) => {
+        if (sp.buildingId) return; // Indoor spawn
+        const key = `${item.id}@${idx}`;
+        if (collected.has(key)) return;
+        const mesh = createCollectibleMesh(item, key, sp.x, sp.z, this.world.glowTexture);
+        this.exteriorGroup.add(mesh.mesh);
+        this.streetCollectibles.push(mesh);
+      });
+    }
+  }
+
+  private syncStreetCollectibles(): void {
+    const collected = new Set(this.store.state.collectedWorldSpawnKeys);
+    const activeKeys = new Set<string>();
+    for (let i = this.streetCollectibles.length - 1; i >= 0; i--) {
+      const c = this.streetCollectibles[i];
+      if (collected.has(c.spawnKey)) {
+        this.exteriorGroup.remove(c.mesh);
+        this.streetCollectibles.splice(i, 1);
+      } else {
+        activeKeys.add(c.spawnKey);
+      }
+    }
+    let added = false;
+    for (const item of COLLECTIBLES) {
+      item.spawnLocations.forEach((sp, idx) => {
+        if (sp.buildingId) return;
+        const key = `${item.id}@${idx}`;
+        if (collected.has(key) || activeKeys.has(key)) return;
+        const mesh = createCollectibleMesh(item, key, sp.x, sp.z, this.world.glowTexture);
+        this.exteriorGroup.add(mesh.mesh);
+        this.streetCollectibles.push(mesh);
+        added = true;
+      });
+    }
+    if (added) {
+      this.cullCheckAccum = 99;
+    }
+  }
+
+  private getLiveBuildingDoorPosition(buildingId: BuildingId): { x: number; z: number } | null {
+    const dp = this.world.doorPortals.find((p) => p.building.id === buildingId);
+    if (dp) return { x: dp.doorX, z: dp.doorZ };
+    const b = getBuildingById(buildingId);
+    return b ? getBuildingDoorPosition(b) : null;
+  }
+
+  public getFps(): number {
+    return this.currentFps;
+  }
+
+  private computeTargetPixelRatio(): number {
+    const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const cap = this.engineProfile.pixelRatioCap;
+    const isFirefoxProfile = this.engineProfile.engine === 'firefox';
+    if (this.textureQuality === 'low') {
+      return Math.min(rawDpr, Math.min(cap, isFirefoxProfile ? 0.65 : 0.75));
+    }
+    if (this.textureQuality === 'medium') {
+      return Math.min(rawDpr, Math.min(cap, isFirefoxProfile ? 0.9 : 1.15));
+    }
+    return Math.min(rawDpr, cap);
+  }
+
+  public getBrowserEngineMode(): BrowserEngineMode {
+    return this.browserEngineMode;
+  }
+
+  public setBrowserEngineMode(mode: BrowserEngineMode): void {
+    this.browserEngineMode = mode;
+    this.engineProfile = resolveEngineProfile(mode, this.lowPerfMode || this.detailQuality === 'low');
+    this.applyGraphicsQuality(this.textureQuality, this.detailQuality);
+  }
+
+  public getEngineDiagnostics(): EngineDiagnostics {
+    const info = this.renderer.info;
+    return {
+      mode: this.browserEngineMode,
+      detectedEngine: this.detectedBrowserEngine,
+      activeEngine: this.engineProfile.engine,
+      profileLabel: this.engineProfile.label,
+      profileSummary: this.engineProfile.summary,
+      pixelRatio: Math.round(this.renderer.getPixelRatio() * 100) / 100,
+      pixelRatioCap: this.engineProfile.pixelRatioCap,
+      antialias: this.engineProfile.antialias,
+      shadowsEnabled: this.engineProfile.shadowsEnabled,
+      houseCullDist: this.engineProfile.houseCullDist,
+      decorCullDist: this.engineProfile.decorCullDist,
+      critterCullDist: this.engineProfile.critterCullDist,
+      ambientHz: this.engineProfile.ambientHz,
+      maxTextureAnisotropy: this.engineProfile.maxTextureAnisotropy,
+      cullExtraHouses: this.engineProfile.cullExtraHouses,
+      fps: this.currentFps,
+      drawCalls: info.render.calls,
+      triangles: info.render.triangles,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      gpuRenderer: this.gpuRendererName,
+      isSoftwareWebGL: this.isSoftwareWebGL
+    };
+  }
+
+  public getPerformanceStats(): {
+    fps: number;
+    frameMs: number;
+    drawCalls: number;
+    triangles: number;
+    geometries: number;
+    textures: number;
+    programs: number;
+    pixelRatio: number;
+    heapMb: number | null;
+    textureQuality: QualityTier;
+    detailQuality: QualityTier;
+    location: string;
+    gpuRenderer: string;
+    isSoftwareWebGL: boolean;
+    browserEngineMode: BrowserEngineMode;
+    activeEngine: ResolvedBrowserEngine;
+    engineProfileLabel: string;
+  } {
+    const info = this.renderer.info;
+    const perfMem = (performance as unknown as { memory?: { usedJSHeapSize?: number } }).memory;
+    const heapMb =
+      perfMem && typeof perfMem.usedJSHeapSize === 'number'
+        ? Math.round((perfMem.usedJSHeapSize / (1024 * 1024)) * 10) / 10
+        : null;
+    return {
+      fps: this.currentFps,
+      frameMs: this.currentFps > 0 ? Math.round((1000 / this.currentFps) * 10) / 10 : 0,
+      drawCalls: info.render.calls,
+      triangles: info.render.triangles,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      programs: info.programs ? info.programs.length : 0,
+      pixelRatio: Math.round(this.renderer.getPixelRatio() * 100) / 100,
+      heapMb,
+      textureQuality: this.textureQuality,
+      detailQuality: this.detailQuality,
+      location: this.currentInterior ? `Interior: ${this.currentInterior.building.name}` : 'Toronno Streets',
+      gpuRenderer: this.gpuRendererName,
+      isSoftwareWebGL: this.isSoftwareWebGL,
+      browserEngineMode: this.browserEngineMode,
+      activeEngine: this.engineProfile.engine,
+      engineProfileLabel: this.engineProfile.label
+    };
+  }
+
+  public setLowPerformanceMode(enabled: boolean): void {
+    this.lowPerfMode = enabled;
+    const tier: QualityTier = enabled ? 'low' : 'medium';
+    this.applyGraphicsQuality(tier, tier);
+  }
+
+  public applyGraphicsQuality(textureQuality: QualityTier, detailQuality: QualityTier): void {
+    this.textureQuality = textureQuality;
+    this.detailQuality = detailQuality;
+    this.lowPerfMode = detailQuality === 'low';
+    this.engineProfile = resolveEngineProfile(this.browserEngineMode, this.lowPerfMode);
+
+    const profile = this.engineProfile;
+    const targetDpr = this.computeTargetPixelRatio();
+    this.viewportW = this.container.clientWidth || window.innerWidth;
+    this.viewportH = this.container.clientHeight || window.innerHeight;
+    this.renderer.setPixelRatio(targetDpr);
+    this.renderer.setSize(this.viewportW, this.viewportH);
+    this.refreshCanvasRect();
+    this.renderer.shadowMap.enabled = profile.shadowsEnabled;
+    this.renderer.shadowMap.autoUpdate = profile.shadowsEnabled;
+    this.sunLight.castShadow = profile.shadowsEnabled;
+
+    const uQualityUniform = this.world.liquidMaterial?.uniforms?.uQuality;
+    if (uQualityUniform) {
+      const requestedQuality = this.textureQuality === 'low' ? 0 : this.textureQuality === 'medium' ? 1 : 2;
+      const isFirefoxProfile = profile.engine === 'firefox';
+      const adjusted = isFirefoxProfile && this.textureQuality === 'medium' ? 0 : requestedQuality;
+      uQualityUniform.value = Math.min(adjusted, profile.liquidShaderQualityCap);
+    }
+
+    const maxAniso = this.renderer.capabilities?.getMaxAnisotropy
+      ? this.renderer.capabilities.getMaxAnisotropy()
+      : 4;
+    const desiredTierAniso =
+      this.textureQuality === 'low' ? 1 : this.textureQuality === 'medium' ? 2 : 4;
+    const targetAnisotropy = Math.min(desiredTierAniso, profile.maxTextureAnisotropy, maxAniso);
+    setModelTextureAnisotropy(targetAnisotropy);
+    const seenTextures = new Set<THREE.Texture>();
+    const applyTexAniso = (tex: unknown): void => {
+      if (tex && (tex as THREE.Texture).isTexture && !seenTextures.has(tex as THREE.Texture)) {
+        const t = tex as THREE.Texture;
+        seenTextures.add(t);
+        if (t.anisotropy !== targetAnisotropy) {
+          t.anisotropy = targetAnisotropy;
+          t.needsUpdate = true;
+        }
+      }
+    };
+    this.scene.traverse((obj) => {
+      const matProp = (obj as THREE.Mesh).material;
+      if (!matProp) return;
+      const mats = Array.isArray(matProp) ? matProp : [matProp];
+      for (const m of mats) {
+        const std = m as THREE.MeshStandardMaterial;
+        applyTexAniso(std.map);
+        applyTexAniso(std.normalMap);
+        applyTexAniso(std.roughnessMap);
+        applyTexAniso(std.metalnessMap);
+        applyTexAniso(std.emissiveMap);
+        applyTexAniso(std.aoMap);
+      }
+    });
+
+    this.camera.far = this.getBaseCameraFar();
+    this.camera.updateProjectionMatrix();
+    this.lastAppliedCamFar = this.camera.far;
+    if (this.store.state.phase !== 'modern_toronto') {
+      this.fog.density =
+        this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
+    }
+
+    if (this.detailQuality === 'low') {
+      this.footstepSplashRing.visible = false;
+    }
+
+    for (let i = 0; i < this.critters.length; i++) {
+      this.critters[i].group.visible = this.isAmbientIndexEnabled(i);
+    }
+    for (let i = 0; i < this.crows.length; i++) {
+      this.crows[i].group.visible = this.isAmbientIndexEnabled(i);
+    }
+
+    const detailHouseScale =
+      this.detailQuality === 'low' ? 0.92 : this.detailQuality === 'medium' ? 1.0 : 1.12;
+    const detailDecorScale =
+      this.detailQuality === 'low' ? 0.92 : this.detailQuality === 'medium' ? 1.0 : 1.12;
+    this.world.setPerfProfile({
+      lowPerf: this.lowPerfMode,
+      houseCullDist: Math.round(profile.houseCullDist * detailHouseScale),
+      decorCullDist: Math.round(profile.decorCullDist * detailDecorScale),
+      ambientHz: profile.ambientHz,
+      cullExtraHouses: profile.cullExtraHouses
+    });
+    this.cullDirty = true;
+    this.cullCheckAccum = 99;
+    this.overlayAccum = 99;
+    this.updateDistanceCulling(this.player.group.position.x, this.player.group.position.z);
+  }
+
+  private isAmbientIndexEnabled(index: number): boolean {
+    if (this.detailQuality === 'low') return index % 3 === 0;
+    if (this.detailQuality === 'medium') return index % 10 < 7;
+    return true;
+  }
+
+  /**
+   * Fog-aligned squared-distance visibility culling across the 720m × 442m nocturnal map.
+   * Keeps ONLY entities within the active BrowserEngineProfile horizon visible, slashing
+   * rendered draw calls, skeletal mixers, and per-frame matrix work without popping.
+   */
+  private updateDistanceCulling(px: number, pz: number): void {
+    if (this.currentInterior) return;
+    this.lastCullX = px;
+    this.lastCullZ = pz;
+    this.cullDirty = false;
+    const profile = this.engineProfile;
+    const radius =
+      this.detailQuality === 'low'
+        ? Math.min(66, profile.decorCullDist)
+        : this.detailQuality === 'medium'
+          ? Math.min(96, profile.decorCullDist)
+          : Math.min(118, profile.decorCullDist);
+    const radiusSq = radius * radius;
+    const skyRadius = Math.min(radius + 26, profile.houseCullDist);
+    const skyRadiusSq = skyRadius * skyRadius;
+    const housePortalDist = profile.houseCullDist;
+    const housePortalSq = housePortalDist * housePortalDist;
+    // Strict critter distance culling (<= 68m on all engines) so at most ~6-10 cats/mice are active at once!
+    const critterRadius = Math.min(radius, profile.critterCullDist);
+    const critterRadiusSq = critterRadius * critterRadius;
+
+    for (let i = 0; i < this.streetNpcs.length; i++) {
+      const n = this.streetNpcs[i];
+      const dx = n.spec.x - px;
+      const dz = n.spec.z - pz;
+      n.group.visible = dx * dx + dz * dz <= radiusSq;
+    }
+    for (let i = 0; i < this.wandererNpcs.length; i++) {
+      const w = this.wandererNpcs[i];
+      const dx = w.spec.pos.x - px;
+      const dz = w.spec.pos.z - pz;
+      w.group.visible = dx * dx + dz * dz <= radiusSq;
+    }
+    for (let i = 0; i < this.streetCollectibles.length; i++) {
+      const c = this.streetCollectibles[i];
+      const dx = c.x - px;
+      const dz = c.z - pz;
+      c.mesh.visible = dx * dx + dz * dz <= radiusSq;
+    }
+    for (let i = 0; i < this.critters.length; i++) {
+      const c = this.critters[i];
+      if (!this.isAmbientIndexEnabled(i)) {
+        c.group.visible = false;
+        continue;
+      }
+      const dx = c.homeX - px;
+      const dz = c.homeZ - pz;
+      c.group.visible = dx * dx + dz * dz <= critterRadiusSq;
+    }
+    for (let i = 0; i < this.crows.length; i++) {
+      const c = this.crows[i];
+      if (!this.isAmbientIndexEnabled(i)) {
+        c.group.visible = false;
+        continue;
+      }
+      const dx = c.centerX - px;
+      const dz = c.centerZ - pz;
+      c.group.visible = dx * dx + dz * dz <= skyRadiusSq;
+    }
+    for (let i = 0; i < this.world.doorPortals.length; i++) {
+      const dp = this.world.doorPortals[i];
+      const dx = dp.doorX - px;
+      const dz = dp.doorZ - pz;
+      dp.mesh.visible = dx * dx + dz * dz <= housePortalSq;
+    }
+    for (let i = 0; i < this.world.bookstoreNodes.length; i++) {
+      const b = this.world.bookstoreNodes[i];
+      const dx = b.spec.x - px;
+      const dz = b.spec.z - pz;
+      b.mesh.visible = dx * dx + dz * dz <= housePortalSq;
+    }
+    for (let i = 0; i < this.world.produceNodes.length; i++) {
+      const p = this.world.produceNodes[i];
+      const dx = p.spec.x - px;
+      const dz = p.spec.z - pz;
+      p.mesh.visible = dx * dx + dz * dz <= housePortalSq;
+    }
+    for (let i = 0; i < this.world.signpostNodes.length; i++) {
+      const s = this.world.signpostNodes[i];
+      const dx = s.x - px;
+      const dz = s.z - pz;
+      s.mesh.visible = dx * dx + dz * dz <= radiusSq;
+    }
+  }
+
+  public syncProgressVisuals(): void {
+    const majors = this.store.getMajorCollectedCount();
+    this.world.setMajorProgress(this.store.state.treeAwakenedSeen ? 22 : majors);
+    this.world.setImmaculateLadyCandles(this.store.state.candlesLitForImmaculateLady ?? 0);
+    const isDay = this.store.state.phase === 'modern_toronto';
+    this.world.setDreamBookstoreProgress(this.store.state.ownedBookIds.length, isDay);
+    this.dillonBookstoreLabel.text = this.store.state.dreamBookstoreName || "Dillon's Quiet Pages";
+    this.dillonBookstoreLabel.sub = isDay ? 'ENTER SUNLIT BOOKSHOP' : 'DAYDREAM WINDOW';
+    // Show Secret Quest world entities (Mystical Drake, Skating Ice Prince, Lost Black Pig) whenever their quest is started!
+    const startedSecret = new Set(this.store.state.startedSecretQuestIds ?? []);
+    const completedSecret = new Set(this.store.state.completedSecretQuestIds ?? []);
+    const visibleSecretEntityIds = new Set<string>();
+    for (const se of SECRET_WORLD_ENTITIES) {
+      if (startedSecret.has(se.questId) && !completedSecret.has(se.questId)) {
+        visibleSecretEntityIds.add(se.id);
+      }
+    }
+    this.world.setVisibleSecretEntities(visibleSecretEntityIds);
+    this.syncStreetCollectibles();
+
+    // Update golden vertical quest beacon over active quest destination
+    const activeId = this.store.state.activeQuestCardId;
+    const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
+    if (activeCard && this.store.state.phase !== 'modern_toronto') {
+      if (activeCard.quest.locationType === 'building') {
+        const b = getBuildingById(activeCard.quest.locationId);
+        if (b) {
+          const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
+          this.world.setActiveQuestBeacon(door.x, door.z, true, b.id);
+        } else {
+          this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
+        }
+      } else {
+        this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
+      }
+    } else {
+      this.world.setActiveQuestBeacon(0, 0, false);
+    }
+
+    if (this.store.state.phase === 'modern_toronto') {
+      this.isBurningSequence = false;
+      this.burnProgress = 0;
+      this.daylightProgress = 1;
+      this.applyEnvironmentState(0, 1);
+    } else if (!this.isBurningSequence && (this.daylightProgress > 0 || this.burnProgress > 0)) {
+      this.burnProgress = 0;
+      this.daylightProgress = 0;
+      this.applyEnvironmentState(0, 0);
+    }
+  }
+
+  public startBurningFinale(): void {
+    if (this.currentInterior) {
+      this.exitBuildingScene(false);
+    }
+    // Teleport Dillon to University Ave facing Queen's Park & The Citadel for a dramatic skyline vista!
+    this.player.group.position.set(-20, 0, 12);
+    this.store.setPlayerPosition(-20, 12);
+    this.moveTarget = null;
+    this.isBurningSequence = true;
+    this.burnProgress = 0;
+    this.daylightProgress = 0;
+    this.sound.setMode('burning');
+    this.sound.playFireBurst();
+  }
+
+  public setDialogZoom(active: boolean): void {
+    this.dialogZoomActive = active;
+  }
+
+  private getBaseCameraFar(): number {
+    const tierBase =
+      this.detailQuality === 'low' ? 145 : this.detailQuality === 'medium' ? 195 : 245;
+    return Math.max(tierBase, this.engineProfile.houseCullDist + 55);
+  }
+
+  private getBaseNightFogDensity(): number {
+    const baseNightFog =
+      this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
+    return baseNightFog + this.currentWeatherFogAdd;
+  }
+
+  public toggleIdleOrbitCamera(): boolean {
+    if (this.currentInterior || this.store.state.phase === 'title' || this.spaceZoomActive) {
+      return false;
+    }
+    if (this.idleOrbitActive) {
+      this.idleOrbitActive = false;
+      this.idleOrbitReturning = true;
+      this.camYawTarget = 0;
+      this.idleSeconds = 0;
+    } else {
+      this.idleOrbitActive = true;
+      this.idleOrbitReturning = false;
+      this.idleSeconds = 20;
+    }
+    return this.idleOrbitActive;
+  }
+
+  private computeDesiredZoom(px: number, pz: number): number {
+    if (this.dialogZoomActive) return this.currentInterior ? 11.2 : 14.2;
+    if (this.currentInterior) return 22.5;
+    let baseZoom = 35;
+    if (this.isBurningSequence) {
+      baseZoom = 44;
+    } else {
+      const dx = px - TREE_OF_LIFE_POS.x;
+      const dz = pz - TREE_OF_LIFE_POS.z;
+      if (
+        dx * dx + dz * dz < 676 &&
+        (this.store.getMajorCollectedCount() >= 10 || this.store.state.treeAwakenedSeen)
+      ) {
+        baseZoom = 41.5;
+      }
+    }
+    return THREE.MathUtils.clamp(baseZoom + this.debugZoomOffset, 9, 320);
+  }
+
+  public playSpaceZoomIntro(startAltitude = 760, duration = 6.2, delaySec = 0): void {
+    if (this.currentInterior) return;
+    this.spaceZoomActive = true;
+    this.spaceZoomElapsed = -Math.max(0, delaySec);
+    this.spaceZoomStartAlt = Math.max(90, startAltitude);
+    this.spaceZoomDuration = Math.max(1.2, duration);
+    const px = this.player.group.position.x;
+    const pz = this.player.group.position.z;
+    // For full initial city approach, circle around the illuminated Citadel (-34, 84) with its torches
+    // and slowly sweeping searchlights before gliding smoothly north onto Dillon at street level!
+    this.spaceZoomOrbitCitadel = this.spaceZoomStartAlt > 320;
+    if (this.spaceZoomOrbitCitadel) {
+      this.spaceZoomOriginX = -34;
+      this.spaceZoomOriginZ = 84;
+    } else {
+      this.spaceZoomOriginX = px;
+      this.spaceZoomOriginZ = pz;
+    }
+    this.camTargetX = px;
+    this.camTargetZ = pz;
+    this.camVelX = 0;
+    this.camVelZ = 0;
+    this.lookAheadX = 0;
+    this.lookAheadZ = 0;
+    this.camZoom = this.spaceZoomStartAlt;
+    this.applyCameraTransform();
+    this.syncOrbitalAtmosphere(0);
+  }
+
+  /**
+   * C2-smooth 3-stage cinematic descent curve (used in log-altitude space!):
+   * - Stage 1 (t = 0.00..0.32): Poised, contemplative high-orbit drift over Toronno & Lake Aleister
+   * - Stage 2 (t = 0.32..0.75): Accelerating atmospheric dive through moonlit cloud wisps
+   * - Stage 3 (t = 0.75..1.00): Quintic damped landing with zero velocity/acceleration snap at t = 1
+   */
+  private computeSpaceZoomEase(t: number): number {
+    const x = THREE.MathUtils.clamp(t, 0, 1);
+    const p = Math.pow(x, 1.14);
+    const s5 = p * p * p * (p * (p * 6 - 15) + 10);
+    const s3 = x * x * (3 - 2 * x);
+    return THREE.MathUtils.clamp(THREE.MathUtils.lerp(s5, s3, 0.22), 0, 1);
+  }
+
+  private syncOrbitalAtmosphere(spaceZoomT?: number): void {
+    const isDay = this.daylightProgress > 0.01;
+    const highOrbitAmt = THREE.MathUtils.clamp((this.camZoom - 52) / 185, 0, 1);
+    const desiredFar =
+      this.spaceZoomActive || this.camZoom > 52
+        ? Math.max(this.getBaseCameraFar(), this.camZoom * 4.8 + 1450)
+        : this.getBaseCameraFar();
+    const desiredNear =
+      this.spaceZoomActive || this.camZoom > 64
+        ? THREE.MathUtils.lerp(0.5, 3.6, highOrbitAmt)
+        : 0.5;
+    let desiredFov = 42;
+    if (this.spaceZoomActive && spaceZoomT !== undefined) {
+      const ease = this.computeSpaceZoomEase(spaceZoomT);
+      // Subtle wide-to-intimate lens breath (47deg in high orbit -> exact 42deg at street landing)
+      desiredFov = THREE.MathUtils.lerp(47, 42, ease);
+    }
+
+    if (
+      Math.abs(desiredFar - this.lastAppliedCamFar) > 2 ||
+      Math.abs(desiredNear - this.lastAppliedCamNear) > 0.02 ||
+      Math.abs(desiredFov - this.lastAppliedCamFov) > 0.02
+    ) {
+      this.camera.far = desiredFar;
+      this.camera.near = desiredNear;
+      this.camera.fov = desiredFov;
+      this.camera.updateProjectionMatrix();
+      this.lastAppliedCamFar = desiredFar;
+      this.lastAppliedCamNear = desiredNear;
+      this.lastAppliedCamFov = desiredFov;
+    }
+
+    // Harmonize fog density & cosmic void sky color seamlessly with orbitalLake's jagged darkness fade
+    const streetFog = isDay
+      ? THREE.MathUtils.lerp(this.getBaseNightFogDensity(), 0.0028, this.daylightProgress)
+      : this.getBaseNightFogDensity();
+
+    if (this.spaceZoomActive && spaceZoomT !== undefined) {
+      const ease = this.computeSpaceZoomEase(spaceZoomT);
+      // Stage 1 clear cosmic air -> Stage 2 whisper of indigo mist -> Stage 3 exact nocturnal street fog
+      const mistPulse = Math.exp(-Math.pow((spaceZoomT - 0.56) / 0.14, 2)) * 0.00055;
+      this.fog.density = THREE.MathUtils.lerp(0.00032, streetFog, Math.pow(ease, 1.85)) + mistPulse * (1 - this.daylightProgress);
+    } else if (!this.currentInterior && this.camZoom > 48 && !isDay) {
+      // Debug zoom-out (`-` key): gently thin fog as camera ascends so outer city & jagged fade stay crisp!
+      this.fog.density = THREE.MathUtils.lerp(streetFog, 0.00065, Math.pow(highOrbitAmt, 0.85));
+    } else if (!this.currentInterior && !this.isBurningSequence && this.store.state.phase !== 'modern_toronto') {
+      this.fog.density = streetFog;
+    }
+
+    // Smoothly darken scene.background & fog.color toward pure cosmic pitch-black (#05040a) at high altitude
+    if (!this.isBurningSequence && this.store.state.phase !== 'modern_toronto') {
+      this.orbitalVoidScratch
+        .copy(this.nightSkyColor)
+        .lerp(this.orbitalVoidColor, Math.pow(highOrbitAmt, 0.72));
+      this.scene.background = this.orbitalVoidScratch;
+      this.fog.color.copy(this.orbitalVoidScratch);
+    } else {
+      this.orbitalVoidScratch.copy(this.bgColorScratch);
+    }
+
+    this.orbitalLake.update(this.camZoom, this.daylightProgress, this.elapsed, {
+      spaceZoomProgress: spaceZoomT,
+      voidColor: this.orbitalVoidScratch,
+      fogDensity: this.fog.density,
+      lowPerf: this.lowPerfMode || this.detailQuality === 'low',
+      playerX: this.player.group.position.x,
+      playerZ: this.player.group.position.z
+    });
+  }
+
+  private applyCameraTransform(): void {
+    let distFactor = 0.94;
+    let heightFactor = 0.84;
+    let sinYaw = this.camSinYaw;
+    let cosYaw = this.camCosYaw;
+    let focusX = this.camTargetX;
+    let focusZ = this.camTargetZ;
+
+    let lookY = this.dialogZoomActive ? -0.35 : 1.35;
+    if (this.spaceZoomActive) {
+      const t = THREE.MathUtils.clamp(this.spaceZoomElapsed / this.spaceZoomDuration, 0, 1);
+      const ease = this.computeSpaceZoomEase(t);
+      const highFactor = 1 - ease;
+      if (this.spaceZoomOrbitCitadel) {
+        // Circle around The Citadel (~88deg sweep) while descending from high orbit past its torches & spotlights,
+        // then smoothly glide north from The Citadel (-34, 84) right down onto Dillon (-36, 38) with zero pop!
+        const orbitDecay = Math.pow(highFactor, 1.05);
+        const orbitalYaw = this.camYaw + orbitDecay * 1.54;
+        sinYaw = Math.sin(orbitalYaw);
+        cosYaw = Math.cos(orbitalYaw);
+        const pitchCurve = Math.pow(highFactor, 1.12);
+        distFactor = THREE.MathUtils.lerp(0.94, 0.82, pitchCurve);
+        heightFactor = THREE.MathUtils.lerp(0.84, 1.02, pitchCurve);
+        // Stay centered on The Citadel for the first ~45% of approach so the spire & spotlights circle cleanly,
+        // then quintic-glide focus onto Dillon's street position during the final descent!
+        const glideRaw = THREE.MathUtils.clamp((t - 0.42) / 0.56, 0, 1);
+        const focusEase = glideRaw * glideRaw * glideRaw * (glideRaw * (glideRaw * 6 - 15) + 10);
+        focusX = THREE.MathUtils.lerp(this.spaceZoomOriginX, this.camTargetX, focusEase);
+        focusZ = THREE.MathUtils.lerp(this.spaceZoomOriginZ, this.camTargetZ, focusEase);
+        // Elevate look target toward The Citadel's blazing Observation Pod while circling, settling to street level
+        lookY = THREE.MathUtils.lerp(1.35, 28, Math.pow(1 - focusEase, 1.35));
+      } else {
+        // Short AstralUber hop: gentle ~18deg arc directly onto arrival point
+        const orbitalYaw = this.camYaw + highFactor * 0.32;
+        sinYaw = Math.sin(orbitalYaw);
+        cosYaw = Math.cos(orbitalYaw);
+        const pitchCurve = Math.pow(highFactor, 1.15);
+        distFactor = THREE.MathUtils.lerp(0.94, 0.76, pitchCurve);
+        heightFactor = THREE.MathUtils.lerp(0.84, 1.12, pitchCurve);
+        const focusEase = Math.pow(ease, 0.75);
+        focusX = THREE.MathUtils.lerp(this.spaceZoomOriginX, this.camTargetX, focusEase);
+        focusZ = THREE.MathUtils.lerp(this.spaceZoomOriginZ, this.camTargetZ, focusEase);
+      }
+    } else if (this.camYawOffset !== 0) {
+      const yaw = this.camYaw + this.camYawOffset;
+      sinYaw = Math.sin(yaw);
+      cosYaw = Math.cos(yaw);
+    }
+
+    const camDistXZ = this.camZoom * distFactor;
+    const camHeight = this.camZoom * heightFactor;
+    this.camera.position.set(
+      focusX + sinYaw * camDistXZ,
+      camHeight,
+      focusZ + cosYaw * camDistXZ
+    );
+    this.camera.lookAt(focusX, lookY, focusZ);
+  }
+
+  private snapCameraToPlayer(): void {
+    if (this.currentInterior && this.spaceZoomActive) {
+      this.spaceZoomActive = false;
+      this.callbacks.onSpaceZoomComplete?.();
+    }
+    const px = this.player.group.position.x;
+    const pz = this.player.group.position.z;
+    this.camTargetX = px;
+    this.camTargetZ = pz;
+    this.camVelX = 0;
+    this.camVelZ = 0;
+    this.lookAheadX = 0;
+    this.lookAheadZ = 0;
+    this.camYawOffset = 0;
+    this.camYawTarget = 0;
+    this.isDraggingCamera = false;
+    this.camZoom = this.computeDesiredZoom(px, pz);
+    this.applyCameraTransform();
+    this.syncOrbitalAtmosphere(undefined);
+  }
+
+  public cancelBurningFinale(): void {
+    this.isBurningSequence = false;
+  }
+
+  public syncLoadedSavePosition(): void {
+    this.isBurningSequence = false;
+    if (this.store.state.currentBuildingId) {
+      this.enterBuildingScene(this.store.state.currentBuildingId, false);
+    } else {
+      this.teleportExterior(this.store.state.playerX, this.store.state.playerZ);
+    }
+    this.syncProgressVisuals();
+  }
+
+  public walkToPoint(x: number, z: number): void {
+    if (this.currentInterior) return;
+    if (this.ridingTramIndex !== null) {
+      this.dismountStreetcar();
+    }
+    this.moveTargetBuf.set(x, 0, z);
+    this.moveTarget = this.moveTargetBuf;
+    this.pendingAction = null;
+    this.clickMarker.position.set(x, this.getWalkSurfaceY(x, z) + 0.08, z);
+    this.clickMarker.visible = true;
+  }
+
+  public teleportExterior(x: number, z: number): void {
+    if (this.currentInterior) {
+      this.exitBuildingScene(false);
+    }
+    this.player.group.position.set(x, 0, z);
+    this.store.setPlayerPosition(x, z);
+    this.moveTarget = null;
+    this.pendingAction = null;
+    this.cullDirty = true;
+    this.cullCheckAccum = 99;
+    this.overlayAccum = 99;
+    this.nearbyPromptAccum = 99;
+    this.snapCameraToPlayer();
+  }
+
+  private runVisualFade(swapFn: () => void): void {
+    if (this.isTransitioningScene) return;
+    this.isTransitioningScene = true;
+    this.fadeCurtain.classList.add('visible');
+    window.setTimeout(() => {
+      swapFn();
+      window.setTimeout(() => {
+        this.fadeCurtain.classList.remove('visible');
+        this.isTransitioningScene = false;
+      }, 60);
+    }, 280);
+  }
+
+  public enterBuildingScene(
+    buildingId: BuildingId,
+    playSound = true,
+    onDone?: () => void,
+    bypassLock = false
+  ): void {
+    const building = getBuildingById(buildingId);
+    if (!building) return;
+    if (buildingId === 'citadel' && !bypassLock && !this.store.isCitadelUnlocked()) {
+      this.sound.playUiSelect();
+      this.callbacks.onCitadelSealed?.();
+      return;
+    }
+    if (playSound && this.isTransitioningScene) return;
+
+    const doSwap = () => {
+      const door = this.getLiveBuildingDoorPosition(building.id) ?? getBuildingDoorPosition(building);
+      this.exteriorReturnPos = { x: door.x, z: door.z };
+      if (this.currentInterior) {
+        this.scene.remove(this.currentInterior.group);
+        this.currentInterior.dispose();
+      }
+
+      const roomNpcs = NPCS.filter((n) => n.locationType === 'building' && n.buildingId === buildingId);
+      const collected = new Set(this.store.state.collectedWorldSpawnKeys);
+      const roomItems: { item: (typeof COLLECTIBLES)[number]; spawnKey: string; index: number }[] = [];
+      for (const item of COLLECTIBLES) {
+        item.spawnLocations.forEach((sp, idx) => {
+          if (sp.buildingId !== buildingId) return;
+          const key = `${item.id}@${idx}`;
+          if (!collected.has(key)) {
+            roomItems.push({ item, spawnKey: key, index: idx });
+          }
+        });
+      }
+
+      this.currentInterior = createInteriorScene(building, roomNpcs, roomItems, this.world.glowTexture);
+      this.interiorNpcLabels = this.currentInterior.npcs.map((n) => ({
+        id: `npc_${n.spec.id}`,
+        text: n.spec.name,
+        sub: undefined,
+        accent: n.spec.accentColor,
+        kind: 'npc' as const,
+        targetId: n.spec.id,
+        screenX: 0,
+        screenY: 0,
+        opacity: 1
+      }));
+      this.interiorAltarLabel = {
+        id: 'altar_here',
+        text: this.currentInterior.building.isShop ? 'Arcane Barter & Altar' : 'Sanctuary Altar',
+        accent: this.currentInterior.building.accentColor,
+        kind: 'altar',
+        targetId: this.currentInterior.building.id,
+        screenX: 0,
+        screenY: 0,
+        opacity: 1
+      };
+      this.exteriorGroup.visible = false;
+      this.scene.add(this.currentInterior.group);
+
+      this.player.group.position.set(0, 0, 6.2);
+      this.player.group.rotation.y = Math.PI;
+      this.moveTarget = null;
+      this.pendingAction = null;
+      this.isHoldingMove = false;
+      this.overlayAccum = 99;
+      this.nearbyPromptAccum = 99;
+      this.snapCameraToPlayer();
+
+      this.store.enterBuilding(buildingId);
+      if (this.store.state.phase !== 'modern_toronto') {
+        this.sound.setMode(building.musicMode === 'citadel' ? 'citadel' : 'indoor_traditional');
+        if (playSound) {
+          if (buildingId === 'st_james_nave' || buildingId === 'miracle_chapel') {
+            this.sound.playGothicCue?.('organ_breath', { volumeScale: 0.78, delaySec: 0.55 });
+          } else if (buildingId === 'star_cistern' || buildingId === 'union_crypt') {
+            this.sound.playGothicCue?.('water_drip', { volumeScale: 0.82, delaySec: 0.5 });
+          } else if (buildingId === 'casa_loma' || buildingId === 'philosopher_cloister') {
+            this.sound.playGothicCue?.('wind_sigh', { volumeScale: 0.74, delaySec: 0.55 });
+          } else if (buildingId === 'allan_glasshouse') {
+            this.sound.playGothicCue?.('iron_chime', { volumeScale: 0.72, delaySec: 0.5 });
+          } else if (buildingId === 'distillery_crucible' || buildingId === 'wax_foundry') {
+            this.sound.playGothicCue?.('candle_whoosh', { volumeScale: 0.74, delaySec: 0.5 });
+          }
+        }
+      }
+      onDone?.();
+    };
+
+    if (playSound) {
+      this.sound.playDoorTransition();
+      this.runVisualFade(doSwap);
+    } else {
+      doSwap();
+    }
+  }
+
+  public exitBuildingScene(playSound = true, onDone?: () => void): void {
+    if (!this.currentInterior) return;
+    if (playSound && this.isTransitioningScene) return;
+
+    const doSwap = () => {
+      if (!this.currentInterior) return;
+      this.scene.remove(this.currentInterior.group);
+      this.currentInterior.dispose();
+      this.currentInterior = null;
+      this.interiorNpcLabels = [];
+      this.interiorAltarLabel = null;
+
+      this.exteriorGroup.visible = true;
+      this.player.group.position.set(this.exteriorReturnPos.x, 0, this.exteriorReturnPos.z);
+      this.store.setPlayerPosition(this.exteriorReturnPos.x, this.exteriorReturnPos.z);
+      this.moveTarget = null;
+      this.pendingAction = null;
+      this.isHoldingMove = false;
+      this.cullDirty = true;
+      this.cullCheckAccum = 99;
+      this.overlayAccum = 99;
+      this.nearbyPromptAccum = 99;
+      this.snapCameraToPlayer();
+
+      this.store.exitBuilding();
+      this.sound.setMode(this.store.state.phase === 'modern_toronto' ? 'daytime_toronto' : 'streets');
+      onDone?.();
+    };
+
+    if (playSound) {
+      this.sound.playDoorTransition();
+      this.runVisualFade(doSwap);
+    } else {
+      doSwap();
+    }
+  }
+
+  private bindEvents(): void {
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('keydown', this.onKeyDown);
+
+    const dom = this.renderer.domElement;
+    dom.addEventListener('pointerdown', this.onPointerDown);
+    dom.addEventListener('pointermove', this.onPointerMove);
+    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('blur', this.onPointerUp);
+    dom.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  private onKeyDown = (e: KeyboardEvent): void => {
+    if (this.store.state.phase === 'title') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const target = (e.target ?? document.activeElement) as HTMLElement | null;
+    if (target) {
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
+        return;
+      }
+    }
+    if (e.key === '+' || e.key === '=') {
+      this.debugZoomOffset = Math.max(-22, this.debugZoomOffset - 4);
+    } else if (e.key === '-' || e.key === '_') {
+      this.debugZoomOffset = Math.min(260, this.debugZoomOffset + 6);
+    } else if (e.key === '0') {
+      this.debugZoomOffset = 0;
+      this.camYawTarget = 0;
+      this.idleOrbitActive = false;
+      this.idleOrbitReturning = true;
+    } else if (e.key === 't' || e.key === 'T') {
+      if (!this.callbacks.isUiBlockingWorld?.()) {
+        this.toggleIdleOrbitCamera();
+      }
+    }
+  };
+
+  private refreshCanvasRect(): void {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.canvasRect = {
+      left: r.left || 0,
+      top: r.top || 0,
+      width: r.width || this.viewportW || 1,
+      height: r.height || this.viewportH || 1
+    };
+  }
+
+  private onResize = (): void => {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.viewportW = w;
+    this.viewportH = h;
+    this.overlayAccum = 99;
+    this.camera.aspect = w / Math.max(1, h);
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    this.refreshCanvasRect();
+  };
+
+  private getInteractTargets(includeSecretCritters = false): THREE.Object3D[] {
+    const interactTargets = this.interactTargetsBuf;
+    interactTargets.length = 0;
+    if (this.currentInterior) {
+      for (let i = 0; i < this.currentInterior.npcs.length; i++) {
+        interactTargets.push(this.currentInterior.npcs[i].group);
+      }
+      for (let i = 0; i < this.currentInterior.collectibles.length; i++) {
+        interactTargets.push(this.currentInterior.collectibles[i].mesh);
+      }
+      if (this.currentInterior.thelemaWizards) {
+        for (let i = 0; i < this.currentInterior.thelemaWizards.length; i++) {
+          interactTargets.push(this.currentInterior.thelemaWizards[i].group);
+        }
+      }
+      if (this.currentInterior.building.id === 'dillon_bookstore') {
+        this.currentInterior.group.children.forEach((child) => {
+          if (child.userData?.interactType === 'dillon_bookstore') {
+            interactTargets.push(child);
+          }
+        });
+      }
+      if (this.currentInterior.altarMesh.visible) {
+        interactTargets.push(this.currentInterior.altarMesh);
+      }
+      interactTargets.push(this.currentInterior.exitPortal);
+    } else {
+      // Distance-gate exterior raycast targets to <= 68m of Dillon so hover & click raycasts never traverse distant GLBs!
+      const px = this.player.group.position.x;
+      const pz = this.player.group.position.z;
+      const pickRadiusSq = 68 * 68;
+      const near = (x: number, z: number): boolean => {
+        const dx = x - px;
+        const dz = z - pz;
+        return dx * dx + dz * dz <= pickRadiusSq;
+      };
+      for (let i = 0; i < this.streetNpcs.length; i++) {
+        const n = this.streetNpcs[i];
+        if (n.group.visible && near(n.spec.x, n.spec.z)) interactTargets.push(n.group);
+      }
+      for (let i = 0; i < this.wandererNpcs.length; i++) {
+        const w = this.wandererNpcs[i];
+        if (w.group.visible && near(w.spec.pos.x, w.spec.pos.z)) interactTargets.push(w.group);
+      }
+      for (let i = 0; i < this.streetCollectibles.length; i++) {
+        const c = this.streetCollectibles[i];
+        if (c.mesh.visible && near(c.x, c.z)) interactTargets.push(c.mesh);
+      }
+      for (let i = 0; i < this.world.doorPortals.length; i++) {
+        const dp = this.world.doorPortals[i];
+        if (dp.mesh.visible && near(dp.doorX, dp.doorZ)) interactTargets.push(dp.mesh);
+      }
+      for (let i = 0; i < this.world.bookstoreNodes.length; i++) {
+        const b = this.world.bookstoreNodes[i];
+        if (b.mesh.visible && near(b.spec.x, b.spec.z)) interactTargets.push(b.mesh);
+      }
+      for (let i = 0; i < this.world.produceNodes.length; i++) {
+        const p = this.world.produceNodes[i];
+        if (p.mesh.visible && near(p.spec.x, p.spec.z)) interactTargets.push(p.mesh);
+      }
+      for (let i = 0; i < this.world.signpostNodes.length; i++) {
+        const s = this.world.signpostNodes[i];
+        if (s.mesh.visible && near(s.x, s.z)) interactTargets.push(s.mesh);
+      }
+      for (let i = 0; i < this.world.payphoneNodes.length; i++) {
+        const pp = this.world.payphoneNodes[i];
+        if (near(pp.spot.x, pp.spot.z)) interactTargets.push(pp.mesh);
+      }
+      for (let i = 0; i < this.world.marginaliaNodes.length; i++) {
+        const mg = this.world.marginaliaNodes[i];
+        if (near(mg.item.x, mg.item.z)) interactTargets.push(mg.mesh);
+      }
+      for (let i = 0; i < this.world.secretEntityNodes.length; i++) {
+        const se = this.world.secretEntityNodes[i];
+        if (se.mesh.visible && near(se.spec.pos.x, se.spec.pos.z)) {
+          interactTargets.push(se.mesh);
+        }
+      }
+      for (let i = 0; i < this.world.streetcarMeshes.length; i++) {
+        const sc = this.world.streetcarMeshes[i];
+        if (sc.visible && near(sc.position.x, sc.position.z)) interactTargets.push(sc);
+      }
+      if (near(-66.5, 62)) interactTargets.push(this.world.dillonBookstoreGroup);
+      if (near(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z)) {
+        interactTargets.push(this.world.immaculateLadyBenchGroup);
+      }
+      if (
+        this.world.thelemaGroup.visible &&
+        near(this.world.thelemaGroup.position.x, this.world.thelemaGroup.position.z)
+      ) {
+        interactTargets.push(this.world.thelemaGroup);
+      }
+      // Secret unlabeled easter egg: cats, mice & crows only respond to direct clicks (no hover hint, no floating label!)
+      if (includeSecretCritters) {
+        for (let i = 0; i < this.critters.length; i++) {
+          const c = this.critters[i];
+          if (c.group.visible && near(c.group.position.x, c.group.position.z)) interactTargets.push(c.group);
+        }
+        for (let i = 0; i < this.crows.length; i++) {
+          const c = this.crows[i];
+          if (c.group.visible && near(c.group.position.x, c.group.position.z)) interactTargets.push(c.group);
+        }
+      }
+    }
+    return interactTargets;
+  }
+
+  private setMoveTargetFromPointer(clientX: number, clientY: number): void {
+    if (this.ridingTramIndex !== null) {
+      this.dismountStreetcar();
+    }
+    const rect = this.canvasRect;
+    this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    const groundObj = this.currentInterior ? this.currentInterior.floorMesh : this.world.groundMesh;
+    const gHits = this.raycaster.intersectObject(groundObj, false);
+    if (gHits.length > 0) {
+      const pt = gHits[0].point;
+      this.moveTargetBuf.set(pt.x, 0, pt.z);
+      this.moveTarget = this.moveTargetBuf;
+      this.pendingAction = null;
+      this.clickMarker.position.set(pt.x, this.currentInterior ? 0.08 : this.getWalkSurfaceY(pt.x, pt.z) + 0.08, pt.z);
+      this.clickMarker.visible = true;
+    }
+  }
+
+  private onPointerDown = (e: PointerEvent): void => {
+    this.sound.unlock();
+    this.idleSeconds = 0;
+    if (this.idleOrbitActive) {
+      this.idleOrbitActive = false;
+      this.idleOrbitReturning = true;
+      this.camYawTarget = 0;
+    }
+    if (this.store.state.phase === 'title') return;
+    if (this.callbacks.isUiBlockingWorld?.()) {
+      this.isHoldingMove = false;
+      return;
+    }
+    if (e.button !== 0) return;
+
+    const rect = this.canvasRect;
+    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    // 1. Check interactive targets first (NPCs, Collectibles, Doors, Bookstores, Produce, Altars, & Secret Critters!)
+    const hits = this.raycaster.intersectObjects(this.getInteractTargets(true), true);
+    if (hits.length > 0) {
+      const root = this.findInteractRoot(hits[0].object);
+      if (root) {
+        this.isHoldingMove = false;
+        this.handleObjectClick(root);
+        return;
+      }
+    }
+
+    // 2. Classic Diablo-style click OR click-and-hold on ground to walk smoothly
+    this.isHoldingMove = true;
+    this.setMoveTargetFromPointer(e.clientX, e.clientY);
+  };
+
+  private onPointerMove = (e: PointerEvent): void => {
+    if (this.store.state.phase === 'title') return;
+
+    if (this.isHoldingMove) {
+      this.setMoveTargetFromPointer(e.clientX, e.clientY);
+      return;
+    }
+
+    // Engine-tuned hover triangle-raycast throttle (0 disables on Firefox & Low Performance Mode!)
+    const hoverMs = this.engineProfile.hoverRaycastMs;
+    if (this.lowPerfMode || hoverMs <= 0) return;
+
+    // Subtle Diablo hover cursor feedback (throttled cleanly for zero main-thread stutter!)
+    const now = performance.now();
+    if (now - this.lastHoverCheck < hoverMs) return;
+    this.lastHoverCheck = now;
+    const rect = this.canvasRect;
+    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hits = this.raycaster.intersectObjects(this.getInteractTargets(), true);
+    const hitRoot = hits.length > 0 ? this.findInteractRoot(hits[0].object) : null;
+    this.renderer.domElement.style.cursor = hitRoot ? 'pointer' : 'default';
+  };
+
+  private onPointerUp = (): void => {
+    this.isHoldingMove = false;
+  };
+
+  private findInteractRoot(obj: THREE.Object3D | null): THREE.Object3D | null {
+    let cur = obj;
+    while (cur) {
+      if (cur.userData && cur.userData.interactType) return cur;
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  private handleObjectClick(obj: THREE.Object3D): void {
+    const type = obj.userData.interactType as string;
+    const worldPos = this.clickWorldPosBuf;
+    obj.getWorldPosition(worldPos);
+
+    if (type === 'npc') {
+      const npcId = obj.userData.npcId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z, 3.6, () => this.callbacks.onInteractNpc(npcId));
+    } else if (type === 'wanderer') {
+      const wandererId = obj.userData.wandererId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z, 3.6, () => this.callbacks.onInteractWanderer?.(wandererId));
+    } else if (type === 'immaculate_lady') {
+      this.walkToAndDo(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 2.6, 4.2, () =>
+        this.callbacks.onInteractImmaculateLady?.()
+      );
+    } else if (type === 'critter') {
+      const critterKind = (obj.userData.critterKind as 'cat' | 'rat') ?? 'cat';
+      const critterIdx = (obj.userData.critterIdx as number) ?? 0;
+      const isCrow = Boolean(obj.userData.isCrow);
+      if (isCrow) {
+        this.sound.playCrowCaw(0.95);
+        this.callbacks.onInteractCrow?.(this.getNearestCatCompassHint());
+      } else if (critterKind === 'cat') {
+        this.sound.playCatMeow(0.95);
+        this.callbacks.onInteractCritter?.(critterKind, critterIdx);
+      } else {
+        this.sound.playMouseSqueak(0.95);
+        this.callbacks.onInteractCritter?.(critterKind, critterIdx);
+      }
+    } else if (type === 'secret_entity') {
+      const entityId = obj.userData.secretEntityId as SecretWorldEntityId;
+      this.walkToAndDo(worldPos.x, worldPos.z + 2.2, 4.4, () =>
+        this.callbacks.onInteractSecretEntity?.(entityId)
+      );
+    } else if (type === 'collectible') {
+      const spawnKey = obj.userData.spawnKey as string;
+      const itemId = obj.userData.itemId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z, 2.4, () => this.pickupCollectible(spawnKey, itemId));
+    } else if (type === 'building') {
+      const buildingId = obj.userData.buildingId as BuildingId;
+      const b = getBuildingById(buildingId);
+      if (b) {
+        const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
+        this.walkToAndDo(door.x, door.z, 3.2, () => {
+          this.enterBuildingScene(buildingId, true, () => this.callbacks.onEnterBuilding(buildingId));
+        });
+      }
+    } else if (type === 'altar') {
+      const buildingId = obj.userData.buildingId as BuildingId;
+      this.walkToAndDo(worldPos.x, worldPos.z + 1.5, 3.0, () => this.callbacks.onInteractAltar(buildingId));
+    } else if (type === 'exit_building') {
+      this.walkToAndDo(worldPos.x, worldPos.z, 2.5, () => {
+        this.exitBuildingScene(true, () => this.callbacks.onExitBuilding());
+      });
+    } else if (type === 'bookstore') {
+      const bookstoreId = obj.userData.bookstoreId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z + 3.6, 5.2, () => this.callbacks.onInteractBookstore?.(bookstoreId));
+    } else if (type === 'produce') {
+      const produceId = obj.userData.produceId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z + 3.4, 5.0, () => this.callbacks.onInteractProduce?.(produceId));
+    } else if (type === 'signpost') {
+      const streetLabel = (obj.userData.streetLabel as string) ?? 'TORONNO';
+      this.walkToAndDo(worldPos.x, worldPos.z + 2.2, 5.5, () => this.callbacks.onInteractSignpost?.(streetLabel));
+    } else if (type === 'thelema_gathering') {
+      const doorOff = this.getThelemaDoorWorldPos();
+      this.walkToAndDo(doorOff.x, doorOff.z, 4.4, () => {
+        this.enterBuildingScene('thelema_lodge', true, () => this.callbacks.onEnterBuilding('thelema_lodge'));
+      });
+    } else if (type === 'thelema_wizard') {
+      this.callbacks.onInteractThelema?.();
+    } else if (type === 'dillon_bookstore') {
+      if (this.currentInterior?.building.id === 'dillon_bookstore') {
+        this.callbacks.onInteractDillonBookstore?.();
+      } else {
+        this.walkToAndDo(-66.5 + 5.4, 62, 4.2, () => {
+          if (this.store.state.phase === 'modern_toronto') {
+            this.enterBuildingScene('dillon_bookstore', true, () => this.callbacks.onEnterBuilding('dillon_bookstore'));
+          } else {
+            this.callbacks.onInteractDillonBookstore?.();
+          }
+        });
+      }
+    } else if (type === 'payphone') {
+      const spotId = obj.userData.payphoneId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z + 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(spotId));
+    } else if (type === 'marginalia') {
+      const mId = obj.userData.marginaliaId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mId));
+    } else if (type === 'streetcar') {
+      const tramIdx = (obj.userData.tramIndex as number) ?? 0;
+      const routeLabel = (obj.userData.routeLabel as string) ?? '501 Queen Streetcar';
+      this.boardStreetcar(tramIdx, routeLabel);
+    }
+  }
+
+  private walkToAndDo(tx: number, tz: number, range: number, action: () => void): void {
+    const dx = this.player.group.position.x - tx;
+    const dz = this.player.group.position.z - tz;
+    if (dx * dx + dz * dz <= range * range) {
+      this.moveTarget = null;
+      this.clickMarker.visible = false;
+      action();
+    } else {
+      this.moveTargetBuf.set(tx, 0, tz);
+      this.moveTarget = this.moveTargetBuf;
+      this.pendingAction = action;
+      this.clickMarker.position.set(tx, 0.08, tz);
+      this.clickMarker.visible = true;
+    }
+  }
+
+  private pickupCollectible(spawnKey: string, itemId: string): void {
+    const collected = this.store.collectWorldItem(spawnKey, itemId);
+    if (!collected) return;
+    if (collected.category === 'chicken') this.sound.playChickenPickup();
+    else this.sound.playItemPickup();
+
+    // Remove mesh from active scene
+    if (this.currentInterior) {
+      const idx = this.currentInterior.collectibles.findIndex((c) => c.spawnKey === spawnKey);
+      if (idx >= 0) {
+        this.currentInterior.group.remove(this.currentInterior.collectibles[idx].mesh);
+        this.currentInterior.collectibles.splice(idx, 1);
+      }
+    } else {
+      const idx = this.streetCollectibles.findIndex((c) => c.spawnKey === spawnKey);
+      if (idx >= 0) {
+        this.exteriorGroup.remove(this.streetCollectibles[idx].mesh);
+        this.streetCollectibles.splice(idx, 1);
+      }
+    }
+  }
+
+  private emitNearbyPromptIfChanged(nextPrompt: string | null): void {
+    if (nextPrompt !== this.lastNearbyPrompt) {
+      this.lastNearbyPrompt = nextPrompt;
+      this.callbacks.onNearbyPrompt(nextPrompt);
+    }
+  }
+
+  private updateNearbyPrompt(px: number, pz: number): void {
+    this.lastPromptX = px;
+    this.lastPromptZ = pz;
+
+    if (this.currentInterior) {
+      const npcs = this.currentInterior.npcs;
+      for (let i = 0; i < npcs.length; i++) {
+        const n = npcs[i];
+        const dx = px - n.group.position.x;
+        const dz = pz - n.group.position.z;
+        if (dx * dx + dz * dz < 20.25) {
+          this.emitNearbyPromptIfChanged(`Click ${n.spec.name} to speak`);
+          return;
+        }
+      }
+      {
+        const ap = this.currentInterior.altarMesh.position;
+        const dx = px - ap.x;
+        const dz = pz - ap.z;
+        if (dx * dx + dz * dz < 17.64) {
+          const label = this.currentInterior.building.isShop
+            ? `Click Altar to browse Arcane Supplies`
+            : `Click Sanctuary Altar (${this.currentInterior.building.name})`;
+          this.emitNearbyPromptIfChanged(label);
+          return;
+        }
+      }
+      {
+        const ep = this.currentInterior.exitPortal.position;
+        const dx = px - ep.x;
+        const dz = pz - ep.z;
+        if (dx * dx + dz * dz < 11.56) {
+          this.emitNearbyPromptIfChanged(`Click Exit to return to the Red Streets`);
+          return;
+        }
+      }
+      this.emitNearbyPromptIfChanged(null);
+      return;
+    }
+
+    for (let i = 0; i < this.streetNpcs.length; i++) {
+      const n = this.streetNpcs[i];
+      if (!n.group.visible) continue;
+      const dx = px - n.group.position.x;
+      const dz = pz - n.group.position.z;
+      if (dx * dx + dz * dz < 23.04) {
+        this.emitNearbyPromptIfChanged(`Click ${n.spec.name} to speak`);
+        return;
+      }
+    }
+    const portals = this.world.doorPortals;
+    for (let i = 0; i < portals.length; i++) {
+      const p = portals[i];
+      if (!p.mesh.visible) continue;
+      const dx = px - p.doorX;
+      const dz = pz - p.doorZ;
+      if (dx * dx + dz * dz < 14.44) {
+        this.emitNearbyPromptIfChanged(`Click door to enter ${p.building.name}`);
+        return;
+      }
+    }
+    this.emitNearbyPromptIfChanged(null);
+  }
+
+  private applyEnvironmentState(burn: number, daylight: number): void {
+    this.world.setBurnAndDaylight(burn, daylight);
+    this.player.setDaytimeMode(daylight > 0.6);
+
+    this.bgColorScratch
+      .copy(this.nightSkyColor)
+      .lerp(this.burnSkyColor, burn)
+      .lerp(this.daySkyColor, daylight);
+    this.scene.background = this.bgColorScratch;
+    this.fog.color.copy(this.bgColorScratch);
+    const nightFog =
+      this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
+    this.fog.density = THREE.MathUtils.lerp(nightFog, 0.0028, daylight);
+
+    this.ambientLight.intensity = THREE.MathUtils.lerp(1.65, 1.85, daylight);
+    this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x5d4c7a);
+    this.sunLight.intensity = THREE.MathUtils.lerp(1.05, 2.4, daylight);
+    this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xaec2eb);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(1.22, 1.35, daylight);
+  }
+
+  private static readonly LAKE_PIER_XS = [-336, -288, -240, -192, -144, -96, -48, 0, 48, 96, 144, 192, 240, 288, 336];
+
+  private getNearestLakePierX(x: number): number | null {
+    const piers = GameSceneController.LAKE_PIER_XS;
+    for (let i = 0; i < piers.length; i++) {
+      if (Math.abs(x - piers[i]) <= 2.45) return piers[i];
+    }
+    return null;
+  }
+
+  private getWalkSurfaceY(x: number, z: number): number {
+    if (z >= 134.1) {
+      if (z <= 138.7 || this.getNearestLakePierX(x) !== null) return 0.45;
+    }
+    return 0;
+  }
+
+  private resolveCollisions(nx: number, nz: number, colliders: ColliderBox[]): { x: number; z: number } {
+    let x = THREE.MathUtils.clamp(nx, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX);
+    const pierX = this.getNearestLakePierX(x);
+    const maxZ = pierX !== null ? 152.6 : 138.1;
+    let z = THREE.MathUtils.clamp(nz, WORLD_BOUNDS.minZ, maxZ);
+    // Keep Dillon safely on the wooden pier deck when walking south past the lakefront boardwalk
+    if (z > 138.2) {
+      if (pierX !== null) {
+        x = THREE.MathUtils.clamp(x, pierX - 2.3, pierX + 2.3);
+      } else {
+        z = 138.1;
+      }
+    }
+    const r = 0.85;
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) {
+        const dl = Math.abs(x + r - c.minX);
+        const dr = Math.abs(c.maxX - (x - r));
+        const dt = Math.abs(z + r - c.minZ);
+        const db = Math.abs(c.maxZ - (z - r));
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dl) x = c.minX - r;
+        else if (m === dr) x = c.maxX + r;
+        else if (m === dt) z = c.minZ - r;
+        else z = c.maxZ + r;
+      }
+    }
+    this.collisionOut.x = x;
+    this.collisionOut.z = z;
+    return this.collisionOut;
+  }
+
+  private smoothDampInto(
+    current: number,
+    target: number,
+    velocity: number,
+    smoothTime: number,
+    dt: number
+  ): void {
+    const omega = 2 / Math.max(0.0001, smoothTime);
+    const x = omega * dt;
+    const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = current - target;
+    const temp = (velocity + omega * change) * dt;
+    this.dampOutVel = (velocity - omega * temp) * exp;
+    this.dampOutVal = target + (change + temp) * exp;
+  }
+
+  private animate = (): void => {
+    this.animId = requestAnimationFrame(this.animate);
+    // Pause GPU/CPU work completely when the browser tab is hidden
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.clock.getDelta();
+      return;
+    }
+    const rawDt = Math.min(0.036, Math.max(0.001, this.clock.getDelta()));
+    // Completely pause 3D WebGL rendering on the opaque Title Screen so preloading gets 100% of CPU/GPU!
+    const currentPhase: string = this.store.state.phase;
+    if (currentPhase === 'title') {
+      return;
+    }
+    // Pace rendering to ~15fps while behind full-screen blocking modals (Phone/Map/Settings/Debug)
+    const uiBlocking = Boolean(this.callbacks.isUiBlockingWorld?.());
+    if (uiBlocking && !this.dialogZoomActive && !this.spaceZoomActive && !this.isBurningSequence) {
+      this.modalRenderAccum += rawDt;
+      if (this.modalRenderAccum < 0.066) {
+        return;
+      }
+      this.modalRenderAccum = 0;
+    } else {
+      this.modalRenderAccum = 0;
+    }
+    // Smooth out occasional browser GC micro-hitches per active BrowserEngineProfile!
+    const dtSmooth = this.engineProfile.dtSmoothing;
+    this.smoothedDt =
+      dtSmooth < 0.99
+        ? THREE.MathUtils.lerp(this.smoothedDt, rawDt, dtSmooth)
+        : rawDt;
+    const dt = this.smoothedDt;
+    this.elapsed += dt;
+    this.fpsFrames++;
+    this.fpsAccum += dt;
+    if (this.fpsAccum >= 0.75) {
+      this.currentFps = Math.round(this.fpsFrames / this.fpsAccum);
+      this.fpsFrames = 0;
+      this.fpsAccum = 0;
+    }
+
+    // Purely Diablo-style Click-to-Move (click or hold-click on the streets/floor)
+    let vx = 0;
+    let vz = 0;
+    const speed = this.currentInterior ? 9.5 : 14.5 * this.store.getWalkSpeedMultiplier();
+    let isMoving = false;
+    let dirX = 0;
+    let dirZ = 0;
+
+    if (this.ridingTramIndex !== null && !this.currentInterior && this.store.state.phase !== 'title') {
+      const liveTrams = this.world.getLiveTramColliders();
+      const tram = liveTrams[this.ridingTramIndex];
+      if (tram) {
+        this.player.group.position.x = tram.centerX;
+        this.player.group.position.z = tram.centerZ;
+        this.store.setPlayerPosition(tram.centerX, tram.centerZ);
+        this.tramOverheardTimer -= dt;
+        if (this.tramOverheardTimer <= 0) {
+          this.tramOverheardTimer = 7.5 + Math.random() * 4.5;
+          const line = STREETCAR_OVERHEARD_LINES[this.tramOverheardSeq % STREETCAR_OVERHEARD_LINES.length];
+          this.tramOverheardSeq += 1;
+          this.callbacks.onStreetcarOverheard?.(this.ridingTramLabel || tram.name, line);
+        }
+      } else {
+        this.dismountStreetcar();
+      }
+    } else if (this.moveTarget && this.store.state.phase !== 'title') {
+      if (this.callbacks.isUiBlockingWorld?.()) {
+        this.isHoldingMove = false;
+      } else {
+        const dx = this.moveTarget.x - this.player.group.position.x;
+        const dz = this.moveTarget.z - this.player.group.position.z;
+        const dist = Math.hypot(dx, dz);
+        const stopDist = this.pendingAction ? 2.6 : 0.45;
+        if (dist <= stopDist) {
+          if (!this.isHoldingMove) {
+            this.moveTarget = null;
+            this.clickMarker.visible = false;
+          }
+          const act = this.pendingAction;
+          this.pendingAction = null;
+          if (act) act();
+        } else {
+          const step = Math.min(dist, speed * dt);
+          dirX = dx / dist;
+          dirZ = dz / dist;
+          vx = dirX * step;
+          vz = dirZ * step;
+          isMoving = true;
+        }
+      }
+    }
+
+    if (isMoving) {
+      const nextX = this.player.group.position.x + vx;
+      const nextZ = this.player.group.position.z + vz;
+      if (this.currentInterior) {
+        const b = this.currentInterior.bounds;
+        this.player.group.position.x = THREE.MathUtils.clamp(nextX, b.minX, b.maxX);
+        this.player.group.position.y = 0;
+        this.player.group.position.z = THREE.MathUtils.clamp(nextZ, b.minZ, b.maxZ);
+      } else {
+        const resolved = this.resolveCollisions(nextX, nextZ, this.world.colliders);
+        this.player.group.position.x = resolved.x;
+        this.player.group.position.y = THREE.MathUtils.lerp(
+          this.player.group.position.y,
+          this.getWalkSurfaceY(resolved.x, resolved.z),
+          Math.min(1, dt * 16)
+        );
+        this.player.group.position.z = resolved.z;
+        this.store.setPlayerPosition(resolved.x, resolved.z);
+      }
+
+      // Smooth shortest-arc turn toward walking direction
+      const targetAngle = Math.atan2(vx, vz);
+      let diff = targetAngle - this.player.group.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.player.group.rotation.y += diff * Math.min(1, dt * 14);
+
+      // Wet step sound & red-liquid ripple synced to stride!
+      this.stepDistAccum += Math.hypot(vx, vz);
+      if (this.stepDistAccum >= 2.25) {
+        this.stepDistAccum = 0;
+        if (this.currentInterior || this.store.state.phase === 'modern_toronto') {
+          this.sound.playDryStep();
+        } else {
+          this.sound.playWetStep();
+          this.world.triggerFootstepRipple(this.player.group.position.x, this.player.group.position.z);
+          if (this.detailQuality !== 'low') {
+            this.footstepSplashRing.position.set(
+              this.player.group.position.x,
+              0.06,
+              this.player.group.position.z
+            );
+            this.footstepSplashRing.scale.setScalar(0.65);
+            this.footstepSplashMat.opacity = 0.55;
+            this.footstepSplashRing.visible = true;
+            this.footstepSplashAge = 0;
+          }
+          this.store.recordWetStep();
+        }
+      }
+    }
+
+    if (this.footstepSplashRing.visible) {
+      this.footstepSplashAge += dt;
+      const splashT = this.footstepSplashAge / 0.52;
+      if (
+        splashT >= 1 ||
+        this.detailQuality === 'low' ||
+        this.currentInterior ||
+        this.store.state.phase === 'modern_toronto'
+      ) {
+        this.footstepSplashRing.visible = false;
+      } else {
+        this.footstepSplashRing.scale.setScalar(0.65 + splashT * 2.15);
+        this.footstepSplashMat.opacity = 0.55 * (1 - splashT) * (1 - splashT);
+      }
+    }
+
+    // Auto-pickup collectibles when walking right over them (zero-alloc squared-distance check)!
+    const px = this.player.group.position.x;
+    const pz = this.player.group.position.z;
+    const activeItems = this.currentInterior ? this.currentInterior.collectibles : this.streetCollectibles;
+    for (let i = activeItems.length - 1; i >= 0; i--) {
+      const c = activeItems[i];
+      if (!c.mesh.visible) continue;
+      const dx = px - c.x;
+      const dz = pz - c.z;
+      if (dx * dx + dz * dz < 3.4225) {
+        this.pickupCollectible(c.spawnKey, c.item.id);
+      }
+    }
+
+    // Update avatars, world, critters, crows, skeletal GLB mixers, interiors
+    this.player.update(dt, isMoving, this.elapsed);
+
+    // Engine-tuned ambient animation cadence (Chrome/WebKit 30Hz, Firefox 24Hz, Electron 60Hz)
+    const ambientHz = this.engineProfile.ambientHz;
+    let ambientStepDt = dt;
+    if (ambientHz < 55) {
+      this.ambientAnimAccum += dt;
+      const ambientInterval = 1 / Math.max(12, ambientHz);
+      if (this.ambientAnimAccum >= ambientInterval) {
+        ambientStepDt = this.ambientAnimAccum;
+        this.ambientAnimAccum = 0;
+      } else {
+        ambientStepDt = 0;
+      }
+    }
+    updateAllModelMixers(dt, ambientHz < 55 ? ambientStepDt : undefined, px, pz);
+
+    if (this.currentInterior) {
+      this.currentInterior.update(dt, this.elapsed);
+    } else {
+      // Fog-aligned visibility culling: throttled to ~8Hz AND skipped unless player moved > 0.45m or quality/location changed!
+      this.cullCheckAccum += dt;
+      if (this.cullCheckAccum >= 0.12) {
+        const dxCull = px - this.lastCullX;
+        const dzCull = pz - this.lastCullZ;
+        if (this.cullDirty || dxCull * dxCull + dzCull * dzCull > 0.2025) {
+          this.cullCheckAccum = 0;
+          this.updateDistanceCulling(px, pz);
+        } else {
+          this.cullCheckAccum = 0.06;
+        }
+      }
+
+      this.world.update(dt, this.elapsed, px, pz, this.camZoom);
+
+      // Live Tram & Union Rail Collision Detection (skip when Dillon is riding aboard a streetcar!)
+      this.tramBumpCooldown = Math.max(0, this.tramBumpCooldown - dt);
+      if (this.store.state.phase !== 'title' && this.ridingTramIndex === null) {
+        const liveTrams = this.world.getLiveTramColliders();
+        const r = 0.85;
+        let overlapsAnyTram = false;
+        for (let i = 0; i < liveTrams.length; i++) {
+          const tram = liveTrams[i];
+          if (
+            px + r > tram.minX &&
+            px - r < tram.maxX &&
+            pz + r > tram.minZ &&
+            pz - r < tram.maxZ
+          ) {
+            overlapsAnyTram = true;
+            break;
+          }
+        }
+        if (overlapsAnyTram) {
+          const tramRes = resolveTramCollisions(px, pz, liveTrams, this.world.colliders);
+          if (tramRes.hitTram) {
+            const clamped = this.resolveCollisions(tramRes.x, tramRes.z, this.world.colliders);
+            this.player.group.position.x = clamped.x;
+            this.player.group.position.z = clamped.z;
+            this.store.setPlayerPosition(clamped.x, clamped.z);
+            if (!this.pendingAction) {
+              this.moveTarget = null;
+              this.clickMarker.visible = false;
+            }
+            if (this.tramBumpCooldown <= 0) {
+              this.tramBumpCooldown = 5.0;
+              this.sound.playTramPass(0.98);
+              this.callbacks.onTramBump?.(tramRes.hitTram.name);
+            }
+          }
+        }
+      }
+
+      // Update ambient crows & critters at active BrowserEngineProfile ambientHz!
+      if (ambientStepDt > 0) {
+        updateAmbientCrows(this.crows, this.elapsed);
+        updateAmbientCritters(this.critters, ambientStepDt, this.elapsed);
+      }
+
+      for (let i = 0; i < this.streetNpcs.length; i++) {
+        const n = this.streetNpcs[i];
+        if (!n.group.visible) continue;
+        n.beacon.rotation.y = this.elapsed * 1.8;
+        n.beacon.position.y = 3.35 + Math.sin(this.elapsed * 3 + n.spec.x) * 0.16;
+      }
+
+      // The Silent Busker (Hoor-paar-kraat): whimsical slow circular jog around Queen's Pentacle Park anchor!
+      if (this.silentBuskerEntry && this.silentBuskerEntry.group.visible) {
+        const busker = this.silentBuskerEntry;
+        const radius = 4.5;
+        const angularSpeed = 1.35 / radius; // ~1.35 m/s slow whimsical jog
+        const angle = this.elapsed * angularSpeed;
+        const bx = busker.spec.x + Math.cos(angle) * radius;
+        const bz = busker.spec.z + Math.sin(angle) * radius;
+        busker.group.position.set(bx, 0, bz);
+        // Tangent heading along the circle
+        busker.group.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+        if (!this.silentBuskerClipSlowed) {
+          this.silentBuskerClipSlowed = setModelMixerTimeScaleInSubtree(busker.group, 0.52);
+        }
+      }
+      for (let i = 0; i < this.wandererNpcs.length; i++) {
+        const w = this.wandererNpcs[i];
+        if (!w.group.visible) continue;
+        w.beacon.rotation.y = this.elapsed * 1.4;
+        w.beacon.position.y = 3.05 + Math.sin(this.elapsed * 2.5 + w.spec.pos.x) * 0.12;
+      }
+      for (let i = 0; i < this.streetCollectibles.length; i++) {
+        const c = this.streetCollectibles[i];
+        if (!c.mesh.visible) continue;
+        c.mesh.rotation.y = this.elapsed * 1.2 + c.x;
+        if (c.item.category !== 'chicken') {
+          c.mesh.position.y = c.baseY + Math.sin(this.elapsed * 2.4 + c.z) * 0.12;
+        }
+      }
+
+      // Gentle out-of-sight street poultry respawner (keeps at most 10 active, always >= 68m away from Dillon!)
+      this.poultryRespawnTimer -= dt;
+      if (this.poultryRespawnTimer <= 0 && this.store.state.phase !== 'title') {
+        this.poultryRespawnTimer = 18 + Math.random() * 12;
+        this.maybeRespawnOutOfSightPoultry(px, pz);
+      }
+
+      // Automatic Bookstore Pause & Wistful Sigh ("I wish I had my own bookstore...") — squared-distance check while moving
+      if (this.sighPauseTimer > 0) {
+        this.sighPauseTimer = Math.max(0, this.sighPauseTimer - dt);
+      } else if (isMoving && this.store.state.phase !== 'title') {
+        for (let i = 0; i < ALL_BOOKSTORES.length; i++) {
+          const bs = ALL_BOOKSTORES[i];
+          const dx = px - bs.x;
+          const dz = pz - bs.z;
+          if (dx * dx + dz * dz < 60.84) {
+            const cooldownUntil = this.bookstoreSighCooldowns.get(bs.id) ?? 0;
+            if (this.elapsed >= cooldownUntil) {
+              this.bookstoreSighCooldowns.set(bs.id, this.elapsed + 55);
+              this.sighPauseTimer = 0.9;
+              // Only pause free wandering — never interrupt a direct click-to-open bookstore action!
+              if (!this.pendingAction) {
+                this.moveTarget = null;
+              }
+              this.sound.playBookstoreSigh();
+              this.callbacks.onBookstoreSigh?.(bs);
+              break;
+            }
+          }
+        }
+      }
+
+      // Random "Toronno Thelema" Meetup Building Opener (opens an otherwise-unused building!)
+      if (this.store.state.phase !== 'title' && this.store.state.phase !== 'modern_toronto') {
+        this.thelemaTimer -= dt;
+        if (this.thelemaTimer <= 0) {
+          this.thelemaTimer = 165 + Math.random() * 65;
+          const spot = THELEMA_MEETUP_BUILDINGS[Math.floor(Math.random() * THELEMA_MEETUP_BUILDINGS.length)];
+          this.activeThelemaSpot = spot;
+          this.world.setThelemaGathering(spot.x, spot.z, true, spot.doorSide);
+          this.callbacks.onThelemaGatheringSpawned?.(spot.name, spot.x, spot.z);
+        }
+
+        // Gentle Lake Aleister weather drift every ~145s (Clear -> Mist -> Drizzle -> Clear)
+        this.weatherTimer -= dt;
+        if (this.weatherTimer <= 0) {
+          this.weatherTimer = 68 + Math.random() * 44;
+          const order: ToronnoWeatherMode[] = ['clear', 'mist', 'drizzle'];
+          const next = order[(order.indexOf(this.weatherMode) + 1) % order.length];
+          this.setWeatherMode(next);
+        }
+
+        // Faint muffled payphone ring when passing near an unanswered corner payphone
+        this.payphoneRingCooldown = Math.max(0, this.payphoneRingCooldown - dt);
+        if (this.payphoneRingCooldown <= 0) {
+          const answered = this.store.state.answeredPayphoneIds ?? [];
+          for (let i = 0; i < PAYPHONE_SPOTS.length; i++) {
+            const sp = PAYPHONE_SPOTS[i];
+            if (answered.includes(sp.id)) continue;
+            const ddx = px - sp.x;
+            const ddz = pz - sp.z;
+            if (ddx * ddx + ddz * ddz < 324) {
+              this.payphoneRingCooldown = 22;
+              this.sound.playUiSelect();
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Burning finale → Modern Daytime Toronto animation!
+    if (this.isBurningSequence) {
+      if (this.daylightProgress === 0 && this.burnProgress < 1) {
+        this.burnProgress = Math.min(1, this.burnProgress + dt * 0.28);
+      } else {
+        this.daylightProgress = Math.min(1, this.daylightProgress + dt * 0.24);
+        this.burnProgress = Math.max(0, 1 - this.daylightProgress * 1.35);
+        if (this.daylightProgress >= 1) {
+          this.isBurningSequence = false;
+          this.store.setPhase('modern_toronto');
+          this.sound.setMode('daytime_toronto');
+        }
+      }
+      this.applyEnvironmentState(this.burnProgress, this.daylightProgress);
+    }
+
+    // Rock-solid critically-damped Diablo isometric camera (zero-allocation damp into scalar fields!)
+    const desiredLookX = isMoving ? dirX * 1.65 : 0;
+    const desiredLookZ = isMoving ? dirZ * 1.65 : 0;
+    const lookEase = 1 - Math.exp(-dt * 2.2);
+    this.lookAheadX = THREE.MathUtils.lerp(this.lookAheadX, desiredLookX, lookEase);
+    this.lookAheadZ = THREE.MathUtils.lerp(this.lookAheadZ, desiredLookZ, lookEase);
+
+    this.smoothDampInto(this.camTargetX, px + this.lookAheadX, this.camVelX, 0.28, dt);
+    this.camTargetX = this.dampOutVal;
+    this.camVelX = this.dampOutVel;
+    this.smoothDampInto(this.camTargetZ, pz + this.lookAheadZ, this.camVelZ, 0.28, dt);
+    this.camTargetZ = this.dampOutVal;
+    this.camVelZ = this.dampOutVel;
+
+    // Smoothly interpolate fog density offset between weather states (~4.5s atmospheric fade)
+    const targetWeatherFog =
+      this.weatherMode === 'mist' ? 0.0024 : this.weatherMode === 'drizzle' ? 0.0014 : 0;
+    this.currentWeatherFogAdd += (targetWeatherFog - this.currentWeatherFogAdd) * (1 - Math.exp(-dt * 0.45));
+
+    // Track 20s idle timer outdoors -> smoothly zoom out and orbit high above Toronno; click or 'T' snaps swiftly back in!
+    const canIdleOrbit =
+      !this.currentInterior &&
+      this.store.state.phase !== 'title' &&
+      !this.spaceZoomActive &&
+      !this.dialogZoomActive &&
+      !this.isBurningSequence &&
+      !uiBlocking &&
+      this.ridingTramIndex === null;
+    if (canIdleOrbit && !isMoving) {
+      this.idleSeconds += dt;
+      if (this.idleSeconds >= 20 && !this.idleOrbitActive) {
+        this.idleOrbitActive = true;
+        this.idleOrbitReturning = false;
+      }
+    } else if (isMoving || this.dialogZoomActive || this.currentInterior || uiBlocking) {
+      this.idleSeconds = 0;
+      if (this.idleOrbitActive) {
+        this.idleOrbitActive = false;
+        this.idleOrbitReturning = true;
+        this.camYawTarget = 0;
+      }
+    }
+
+    const desiredZoom = this.computeDesiredZoom(px, pz);
+    let spaceZoomT: number | undefined;
+    let justCompletedSpaceZoom = false;
+    if (this.spaceZoomActive) {
+      this.spaceZoomElapsed += dt;
+      const t = THREE.MathUtils.clamp(this.spaceZoomElapsed / this.spaceZoomDuration, 0, 1);
+      const ease = this.computeSpaceZoomEase(t);
+      // Log-altitude descent gives constant optical zoom velocity shaped by the 3-stage S-curve!
+      const logStart = Math.log(Math.max(10, this.spaceZoomStartAlt));
+      const logEnd = Math.log(Math.max(9, desiredZoom));
+      this.camZoom = Math.exp(THREE.MathUtils.lerp(logStart, logEnd, ease));
+      spaceZoomT = t;
+      if (t >= 1) {
+        this.spaceZoomActive = false;
+        this.camZoom = desiredZoom;
+        spaceZoomT = undefined;
+        justCompletedSpaceZoom = true;
+      }
+    } else if (this.idleOrbitActive) {
+      // Slowly zoom out to high orbital vista while continuously circling around the neighborhood
+      this.camZoom = THREE.MathUtils.lerp(this.camZoom, this.idleOrbitAltitude, 1 - Math.exp(-dt * 0.28));
+      this.camYawOffset = (this.camYawOffset + dt * 0.14) % (Math.PI * 2);
+      this.camYawTarget = this.camYawOffset;
+    } else if (this.idleOrbitReturning) {
+      // Very quick snappy zoom straight back to street level and default angle!
+      this.camZoom = THREE.MathUtils.lerp(this.camZoom, desiredZoom, 1 - Math.exp(-dt * 9.5));
+      // Shortest-arc return of yawOffset to 0
+      let wrappedYaw = ((this.camYawOffset + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      wrappedYaw = THREE.MathUtils.lerp(wrappedYaw, 0, 1 - Math.exp(-dt * 11.0));
+      this.camYawOffset = wrappedYaw;
+      this.camYawTarget = 0;
+      if (Math.abs(this.camZoom - desiredZoom) < 0.25 && Math.abs(this.camYawOffset) < 0.008) {
+        this.camZoom = desiredZoom;
+        this.camYawOffset = 0;
+        this.idleOrbitReturning = false;
+      }
+    } else {
+      const zoomRate = this.debugZoomOffset !== 0 ? 4.2 : 2.0;
+      this.camZoom = THREE.MathUtils.lerp(this.camZoom, desiredZoom, 1 - Math.exp(-dt * zoomRate));
+    }
+    if (!this.idleOrbitActive && !this.idleOrbitReturning && !this.isDraggingCamera && Math.abs(this.camYawOffset - this.camYawTarget) > 0.0005) {
+      this.camYawOffset = THREE.MathUtils.lerp(
+        this.camYawOffset,
+        this.camYawTarget,
+        1 - Math.exp(-dt * 7.5)
+      );
+      if (Math.abs(this.camYawOffset - this.camYawTarget) <= 0.0005) {
+        this.camYawOffset = this.camYawTarget;
+      }
+    }
+    this.applyCameraTransform();
+    this.syncOrbitalAtmosphere(spaceZoomT);
+    if (justCompletedSpaceZoom) {
+      this.callbacks.onSpaceZoomComplete?.();
+    }
+
+    // Diablo-style building transparency when Dillon walks behind a building!
+    // (1) Zero-cost shader sightline cutaway for ALL instanced skyscrapers/houses
+    // (2) Analytical 3-ray AABB alpha-fade for all hero/enterable/GLB buildings
+    if (!this.currentInterior) {
+      const sightlineActive = !this.spaceZoomActive && !this.idleOrbitActive && this.camZoom < 62;
+      const slMoved =
+        sightlineActive !== this.lastSightlineActive ||
+        Math.abs(px - this.lastSightlineX) > 0.03 ||
+        Math.abs(pz - this.lastSightlineZ) > 0.03 ||
+        Math.abs(this.camera.position.x - this.lastSightlineCamX) > 0.04 ||
+        Math.abs(this.camera.position.z - this.lastSightlineCamZ) > 0.04;
+      if (slMoved) {
+        this.lastSightlineActive = sightlineActive;
+        this.lastSightlineX = px;
+        this.lastSightlineZ = pz;
+        this.lastSightlineCamX = this.camera.position.x;
+        this.lastSightlineCamZ = this.camera.position.z;
+        this.world.setCameraSightline(
+          this.camera.position.x,
+          this.camera.position.y,
+          this.camera.position.z,
+          px,
+          pz,
+          sightlineActive
+        );
+      }
+      this.occluderCheckAccum += dt;
+      const occInterval = this.lowPerfMode ? 0.14 : 0.08;
+      if (this.occluderCheckAccum >= occInterval) {
+        const dpX = px - this.lastOccPlayerX;
+        const dpZ = pz - this.lastOccPlayerZ;
+        const dcX = this.camera.position.x - this.lastOccCamX;
+        const dcZ = this.camera.position.z - this.lastOccCamZ;
+        if (dpX * dpX + dpZ * dpZ > 0.01 || dcX * dcX + dcZ * dcZ > 0.01) {
+          this.occluderCheckAccum = 0;
+          this.updateBuildingOccluders(px, pz);
+        } else {
+          this.occluderCheckAccum = occInterval * 0.5;
+        }
+      }
+      if (this.fadedMaterials.size > 0) {
+        this.stepOccluderFades(dt);
+      }
+    } else {
+      this.world.setCameraSightline(0, 30, 30, 0, 0, false);
+    }
+
+    // Gentle ambient walking thoughts & atmospheric random Toronto city sounds
+    if (this.store.state.phase !== 'title') {
+      if (isMoving) {
+        this.ambientThoughtTimer -= dt;
+        if (this.ambientThoughtTimer <= 0) {
+          this.ambientThoughtTimer = 24 + Math.random() * 14;
+          this.callbacks.onAmbientThought?.();
+        }
+      }
+      this.ambientSoundTimer -= dt;
+      if (this.ambientSoundTimer <= 0) {
+        // Gentle eerie nocturnal soundscape moments with calm breathing pauses in between
+        this.ambientSoundTimer = 12.5 + Math.random() * 9.5;
+        this.sound.playRandomAmbientSound();
+      }
+
+      // Location-aware subtle gothic ambience (Harbourfront, Star-Cistern, St. James, Casa Loma, Queen's Park)
+      // Long 18-30s breathing pauses so cues never spam or crowd the calm acoustic guitar
+      if (this.store.state.phase !== 'modern_toronto') {
+        this.zoneAmbientTimer -= dt;
+        if (this.zoneAmbientTimer <= 0) {
+          this.zoneAmbientTimer = 18 + Math.random() * 12;
+          this.triggerLocationGothicAmbience(px, pz);
+        }
+      }
+
+      // Live proximity sounds for passing trams, alley cats, and scurrying mice (squared-distance checks!)
+      if (!this.currentInterior) {
+        this.tramSoundCooldown = Math.max(0, this.tramSoundCooldown - dt);
+        this.critterSoundCooldown = Math.max(0, this.critterSoundCooldown - dt);
+
+        if (this.tramSoundCooldown <= 0) {
+          const liveTrams = this.world.getLiveTramColliders();
+          let dTramSq = Infinity;
+          for (let i = 0; i < liveTrams.length; i++) {
+            const tr = liveTrams[i];
+            const dx = px - tr.centerX;
+            const dz = pz - tr.centerZ;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < dTramSq) dTramSq = dSq;
+          }
+          if (dTramSq < 784) {
+            this.tramSoundCooldown = 6.2;
+            this.sound.playTramPass(1 - Math.sqrt(dTramSq) / 30);
+          }
+        }
+
+        if (this.critterSoundCooldown <= 0) {
+          for (let i = 0; i < this.critters.length; i++) {
+            const c = this.critters[i];
+            if (!c.group.visible) continue;
+            const dx = px - c.group.position.x;
+            const dz = pz - c.group.position.z;
+            const dcSq = dx * dx + dz * dz;
+            if (dcSq < 225) {
+              this.critterSoundCooldown = 4.6 + Math.random() * 3.4;
+              const vol = 1 - Math.sqrt(dcSq) / 17;
+              if (c.kind === 'cat') this.sound.playCatMeow(vol);
+              else this.sound.playMouseSqueak(vol);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (this.clickMarker.visible) {
+      const s = 1 + Math.sin(this.elapsed * 8) * 0.15;
+      this.clickMarker.scale.set(s, s, 1);
+    }
+
+    // Throttle & deduplicate nearby prompt checks (~10Hz or when player moves > 0.25m)
+    this.nearbyPromptAccum += dt;
+    if (this.nearbyPromptAccum >= 0.1) {
+      const dxP = px - this.lastPromptX;
+      const dzP = pz - this.lastPromptZ;
+      if (dxP * dxP + dzP * dzP > 0.0625 || this.nearbyPromptAccum >= 0.35) {
+        this.nearbyPromptAccum = 0;
+        this.updateNearbyPrompt(px, pz);
+      }
+    }
+
+    this.renderer.render(this.scene, this.camera);
+
+    // Project floating labels in exact 1:1 lockstep with every rendered frame while moving/zooming/orbiting
+    // (zero jitter/lag behind 3D characters & buildings!), throttled gently only when completely idle!
+    if (this.callbacks.onOverlayTick) {
+      this.overlayAccum += dt;
+      const camMoveSq =
+        (this.camera.position.x - this.lastOverlayCamX) ** 2 +
+        (this.camera.position.y - this.lastOverlayCamY) ** 2 +
+        (this.camera.position.z - this.lastOverlayCamZ) ** 2;
+      const playerMoveSq =
+        (px - this.lastOverlayPlayerX) ** 2 + (pz - this.lastOverlayPlayerZ) ** 2;
+      const isSceneActive =
+        isMoving ||
+        this.spaceZoomActive ||
+        this.idleOrbitActive ||
+        this.idleOrbitReturning ||
+        this.isDraggingCamera ||
+        Math.abs(this.camYawOffset - this.camYawTarget) > 0.0005 ||
+        camMoveSq > 0.00005 ||
+        playerMoveSq > 0.00005;
+      const idleHz = this.engineProfile.overlayIdleHz;
+      const overlayInterval = isSceneActive ? 0 : 1 / Math.max(8, idleHz);
+      if (this.overlayAccum >= overlayInterval) {
+        this.overlayAccum = 0;
+        this.lastOverlayCamX = this.camera.position.x;
+        this.lastOverlayCamY = this.camera.position.y;
+        this.lastOverlayCamZ = this.camera.position.z;
+        this.lastOverlayPlayerX = px;
+        this.lastOverlayPlayerZ = pz;
+        this.emitOverlayTick(px, pz);
+      }
+    }
+  };
+
+  private pushLabelIfOnScreen(
+    wx: number,
+    wy: number,
+    wz: number,
+    distSq: number,
+    maxDist: number,
+    maxDistSq: number,
+    label: FloatingWorldLabel
+  ): void {
+    if (distSq > maxDistSq) return;
+    this.projVec.set(wx, wy, wz).project(this.camera);
+    if (this.projVec.z > 1 || this.projVec.z < -1) return;
+    const w = this.viewportW;
+    const h = this.viewportH;
+    const sx = (this.projVec.x * 0.5 + 0.5) * w;
+    const sy = (-this.projVec.y * 0.5 + 0.5) * h;
+    if (sx < -20 || sx > w + 20 || sy < 20 || sy > h - 54) return;
+    // Soft smooth edge + distance opacity ramp so captions glide gently in and out!
+    const dist = distSq > 0 ? Math.sqrt(distSq) : 0;
+    const distAlpha = Math.max(0, Math.min(1, (maxDist - dist) / 7));
+    const edgeX = Math.min(sx + 20, w + 20 - sx) / 70;
+    const edgeY = Math.min(sy - 20, h - 54 - sy) / 50;
+    const zoomFade = this.spaceZoomActive ? Math.max(0, Math.min(1, (48 - this.camZoom) / 11)) : 1;
+    label.screenX = sx;
+    label.screenY = sy;
+    label.opacity = Math.max(0.05, Math.min(1, distAlpha * Math.min(1, edgeX) * Math.min(1, edgeY) * zoomFade));
+    this.overlayLabelsBuf.push(label);
+  }
+
+  private emitOverlayTick(px: number, pz: number): void {
+    const labels = this.overlayLabelsBuf;
+    labels.length = 0;
+
+    // Never show floating building/NPC labels while descending from orbital space or high idle orbit!
+    if ((this.spaceZoomActive && this.camZoom > 48) || (this.idleOrbitActive && this.camZoom > 56)) {
+      this.callbacks.onOverlayTick?.(labels, px, pz);
+      return;
+    }
+
+    if (this.currentInterior) {
+      const npcs = this.currentInterior.npcs;
+      for (let i = 0; i < npcs.length; i++) {
+        const n = npcs[i];
+        const lbl = this.interiorNpcLabels[i];
+        if (!lbl) continue;
+        this.pushLabelIfOnScreen(
+          n.group.position.x,
+          n.spec.hatStyle === 'dragon' ? 4.8 : 3.8,
+          n.group.position.z,
+          0,
+          50,
+          2500,
+          lbl
+        );
+      }
+      // Inside the mystical Toronno Thelema Meetup Hall: 3-4 live floating wizard speech bubbles
+      // quarrelling and interrupting each other right over their standing heads, de-overlapped cleanly in screen space!
+      if (this.currentInterior.thelemaWizards && this.currentInterior.thelemaWizards.length > 0) {
+        const bubbles = this.thelemaSim.tickAndGetWorldBubbles(performance.now() * 0.001);
+        const startIdx = labels.length;
+        for (let bi = 0; bi < bubbles.length && bi < this.thelemaBubbleScratch.length; bi++) {
+          const b = bubbles[bi];
+          const wiz = this.currentInterior.thelemaWizards.find((w) => w.name === b.speaker);
+          const slot = this.thelemaBubbleScratch[bi];
+          slot.text = b.speaker;
+          slot.sub = b.text.length > 74 ? `${b.text.slice(0, 71)}…` : b.text;
+          slot.accent = b.accentHex;
+          const wx = wiz ? wiz.x : b.localX;
+          const wz = wiz ? wiz.z : b.localZ;
+          this.pushLabelIfOnScreen(wx, 3.3 + (bi % 2) * 0.65, wz, 0, 50, 2500, slot);
+        }
+        // 2D screen-space separation pass so simultaneous talking bubbles never overlap each other
+        const endIdx = labels.length;
+        const boxW = 246;
+        const boxH = 74;
+        const minX = 136;
+        const maxX = Math.max(minX + 40, this.viewportW - 136);
+        const minY = 92;
+        const maxY = Math.max(minY + 40, this.viewportH - 142);
+        for (let iter = 0; iter < 8; iter++) {
+          for (let a = startIdx; a < endIdx; a++) {
+            for (let b = a + 1; b < endIdx; b++) {
+              const la = labels[a];
+              const lb = labels[b];
+              const dx = lb.screenX - la.screenX;
+              const dy = lb.screenY - la.screenY;
+              const overlapX = boxW - Math.abs(dx);
+              const overlapY = boxH - Math.abs(dy);
+              if (overlapX > 0 && overlapY > 0) {
+                if (overlapY <= overlapX * 0.72) {
+                  const pushY = overlapY * 0.54 + 1;
+                  const dirY = dy >= 0 ? 1 : -1;
+                  la.screenY -= dirY * pushY;
+                  lb.screenY += dirY * pushY;
+                } else {
+                  const pushX = overlapX * 0.52 + 1;
+                  const dirX = dx >= 0 ? 1 : -1;
+                  la.screenX -= dirX * pushX;
+                  lb.screenX += dirX * pushX;
+                }
+              }
+            }
+          }
+          for (let k = startIdx; k < endIdx; k++) {
+            labels[k].screenX = Math.max(minX, Math.min(maxX, labels[k].screenX));
+            labels[k].screenY = Math.max(minY, Math.min(maxY, labels[k].screenY));
+          }
+        }
+      }
+      if (this.currentInterior.building.id === 'dillon_bookstore') {
+        this.pushLabelIfOnScreen(0, 2.55, -5.2, 0, 50, 2500, this.interiorDillonCounterLabel);
+      }
+      if (
+        this.interiorAltarLabel &&
+        this.currentInterior.building.id !== 'thelema_lodge' &&
+        this.currentInterior.building.interiorTheme !== 'parlour' &&
+        this.currentInterior.building.interiorTheme !== 'dillon_shop'
+      ) {
+        const ap = this.currentInterior.altarMesh.position;
+        this.pushLabelIfOnScreen(ap.x, 3.0, ap.z, 0, 50, 2500, this.interiorAltarLabel);
+      }
+      const ep = this.currentInterior.exitPortal.position;
+      this.pushLabelIfOnScreen(ep.x, 1.4, ep.z, 0, 50, 2500, this.interiorExitLabel);
+    } else {
+      for (let i = 0; i < this.streetNpcs.length; i++) {
+        const n = this.streetNpcs[i];
+        if (!n.group.visible) continue;
+        const dx = px - n.group.position.x;
+        const dz = pz - n.group.position.z;
+        this.pushLabelIfOnScreen(
+          n.group.position.x,
+          4.1,
+          n.group.position.z,
+          dx * dx + dz * dz,
+          36,
+          1296,
+          this.streetNpcLabels[i]
+        );
+      }
+      for (let i = 0; i < this.wandererNpcs.length; i++) {
+        const w = this.wandererNpcs[i];
+        if (!w.group.visible) continue;
+        const dx = px - w.group.position.x;
+        const dz = pz - w.group.position.z;
+        this.pushLabelIfOnScreen(
+          w.group.position.x,
+          3.7,
+          w.group.position.z,
+          dx * dx + dz * dz,
+          29,
+          841,
+          this.wandererLabels[i]
+        );
+      }
+      {
+        const dx = px - IMMACULATE_LADY_BENCH_POS.x;
+        const dz = pz - IMMACULATE_LADY_BENCH_POS.z;
+        this.pushLabelIfOnScreen(
+          IMMACULATE_LADY_BENCH_POS.x,
+          4.3,
+          IMMACULATE_LADY_BENCH_POS.z,
+          dx * dx + dz * dz,
+          38,
+          1444,
+          this.immaculateLadyLabel
+        );
+      }
+      const portals = this.world.doorPortals;
+      for (let i = 0; i < portals.length; i++) {
+        const p = portals[i];
+        if (!p.mesh.visible) continue;
+        if (p.building.id === 'citadel') {
+          const unlocked = this.store.isCitadelUnlocked();
+          this.doorPortalLabels[i].sub = unlocked ? 'Click to Enter' : '🔒 Sealed until Atu I';
+        }
+        const dx = px - p.doorX;
+        const dz = pz - p.doorZ;
+        this.pushLabelIfOnScreen(p.doorX, 4.6, p.doorZ, dx * dx + dz * dz, 40, 1600, this.doorPortalLabels[i]);
+      }
+      for (let i = 0; i < ALL_BOOKSTORES.length; i++) {
+        const bs = ALL_BOOKSTORES[i];
+        const dx = px - bs.x;
+        const dz = pz - bs.z;
+        this.pushLabelIfOnScreen(bs.x, 5.4, bs.z, dx * dx + dz * dz, 34, 1156, this.bookstoreLabels[i]);
+      }
+      for (let i = 0; i < PRODUCE_SHOPS.length; i++) {
+        const ps = PRODUCE_SHOPS[i];
+        const dx = px - ps.x;
+        const dz = pz - ps.z;
+        this.pushLabelIfOnScreen(ps.x, 4.8, ps.z, dx * dx + dz * dz, 34, 1156, this.produceLabels[i]);
+      }
+      // Dillon's Spadina Daydream Bookstore Storefront
+      {
+        const dx = px - -66.5;
+        const dz = pz - 62;
+        this.pushLabelIfOnScreen(-66.5, 5.2, 62, dx * dx + dz * dz, 36, 1296, this.dillonBookstoreLabel);
+      }
+      // Nearby Ringing Payphones (6 corners)
+      for (let i = 0; i < PAYPHONE_SPOTS.length; i++) {
+        const sp = PAYPHONE_SPOTS[i];
+        const dx = px - sp.x;
+        const dz = pz - sp.z;
+        this.pushLabelIfOnScreen(sp.x, 3.1, sp.z, dx * dx + dz * dz, 24, 576, this.payphoneLabels[i]);
+      }
+      // Nearby Alleyway Chalk Marginalia (12 spots)
+      for (let i = 0; i < ALLEY_MARGINALIA.length; i++) {
+        const mg = ALLEY_MARGINALIA[i];
+        const dx = px - mg.x;
+        const dz = pz - mg.z;
+        this.pushLabelIfOnScreen(mg.x, 1.8, mg.z, dx * dx + dz * dz, 20, 400, this.marginaliaLabels[i]);
+      }
+      // Active Secret Quest World Entities (Mystical Drake, Skating Ice Prince, Lost Black Pig)
+      for (let i = 0; i < this.world.secretEntityNodes.length; i++) {
+        const node = this.world.secretEntityNodes[i];
+        if (!node.mesh.visible) continue;
+        const se = node.spec;
+        const dx = px - se.pos.x;
+        const dz = pz - se.pos.z;
+        const yOff = se.visualKind === 'drake' ? 3.8 : se.visualKind === 'ice_prince' ? 3.4 : 2.1;
+        this.pushLabelIfOnScreen(se.pos.x, yOff, se.pos.z, dx * dx + dz * dz, 48, 2304, this.secretEntityLabels[i]);
+      }
+      if (this.activeThelemaSpot && this.world.thelemaGroup.visible) {
+        const doorPos = this.getThelemaDoorWorldPos();
+        const dx = px - doorPos.x;
+        const dz = pz - doorPos.z;
+        this.thelemaLabel.text = this.activeThelemaSpot.name;
+        this.thelemaLabel.sub = 'TORONNO THELEMA MEETUP (CLICK TO ENTER)';
+        this.pushLabelIfOnScreen(doorPos.x, 4.4, doorPos.z, dx * dx + dz * dz, 46, 2116, this.thelemaLabel);
+      }
+    }
+
+    this.callbacks.onOverlayTick?.(labels, px, pz);
+  }
+
+  private getNearestCatCompassHint(): string {
+    const px = this.player.group.position.x;
+    const pz = this.player.group.position.z;
+    let bestDist = Infinity;
+    let bestCat: AmbientCritter | null = null;
+    for (let i = 0; i < this.critters.length; i++) {
+      const c = this.critters[i];
+      if (c.kind !== 'cat') continue;
+      const d = Math.hypot(c.group.position.x - px, c.group.position.z - pz);
+      if (d < bestDist) {
+        bestDist = d;
+        bestCat = c;
+      }
+    }
+    if (!bestCat) return 'somewhere down a quiet lane in Toronno.';
+    const dx = bestCat.group.position.x - px;
+    const dz = bestCat.group.position.z - pz;
+    const rad = Math.atan2(dx, -dz);
+    const deg = (Math.round((rad * 180) / Math.PI) + 360) % 360;
+    const dirs = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+    const dir = dirs[Math.round(deg / 45) % 8];
+    const distM = Math.max(2, Math.round(bestDist));
+    const district = getDistrictAt(bestCat.group.position.x, bestCat.group.position.z);
+    return `about ${distM}m ${dir}, curled near ${district.name}.`;
+  }
+
+  public getThelemaSim(): ThelemaGatheringSim {
+    return this.thelemaSim;
+  }
+
+  private maybeRespawnOutOfSightPoultry(px: number, pz: number): void {
+    const collected = new Set(this.store.state.collectedWorldSpawnKeys);
+    let activeChickens = 0;
+    for (let i = 0; i < this.streetCollectibles.length; i++) {
+      const c = this.streetCollectibles[i];
+      if (c.item.category === 'chicken' && !collected.has(c.spawnKey)) {
+        activeChickens++;
+      }
+    }
+    // Keep street poultry modest (never too much!)
+    if (activeChickens >= 10) return;
+
+    const chickenItems = COLLECTIBLES.filter((i) => i.category === 'chicken');
+    if (chickenItems.length === 0 || STREETS.length === 0) return;
+    const item = chickenItems[this.poultrySpawnSeq % chickenItems.length];
+
+    // Pick a clean street coordinate strictly out of sight (68m..170m from Dillon)
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const st = STREETS[Math.floor(Math.random() * STREETS.length)];
+      const t = 0.1 + Math.random() * 0.8;
+      const along = st.start + (st.end - st.start) * t;
+      const lateral = (Math.random() - 0.5) * Math.max(2, st.width - 2.4);
+      const sx = st.axis === 'ew' ? along : st.coord + lateral;
+      const sz = st.axis === 'ew' ? st.coord + lateral : along;
+      if (sx < WORLD_BOUNDS.minX + 12 || sx > WORLD_BOUNDS.maxX - 12) continue;
+      if (sz < WORLD_BOUNDS.minZ + 12 || sz > WORLD_BOUNDS.lakeStartZ - 8) continue;
+      const d = Math.hypot(sx - px, sz - pz);
+      if (d < 68 || d > 175) continue;
+      const blocked = this.world.colliders.some(
+        (c) => sx > c.minX - 1.2 && sx < c.maxX + 1.2 && sz > c.minZ - 1.2 && sz < c.maxZ + 1.2
+      );
+      if (blocked) continue;
+
+      const spawnKey = `${item.id}@dyn_${++this.poultrySpawnSeq}`;
+      const mesh = createCollectibleMesh(item, spawnKey, sx, sz, this.world.glowTexture);
+      this.exteriorGroup.add(mesh.mesh);
+      this.streetCollectibles.push(mesh);
+      return;
+    }
+  }
+
+  private getThelemaDoorWorldPos(): { x: number; z: number } {
+    const s = this.activeThelemaSpot;
+    if (!s) return { x: 26, z: 15.4 };
+    if (s.doorSide === 'north') return { x: s.x, z: s.z - 5.4 };
+    if (s.doorSide === 'east') return { x: s.x + 5.4, z: s.z };
+    if (s.doorSide === 'west') return { x: s.x - 5.4, z: s.z };
+    return { x: s.x, z: s.z + 5.4 };
+  }
+
+  public getActiveThelemaSpot(): ThelemaMeetupBuildingSpot | null {
+    return this.activeThelemaSpot;
+  }
+
+  public triggerThelemaGatheringNow(): ThelemaMeetupBuildingSpot {
+    const spot = THELEMA_MEETUP_BUILDINGS[Math.floor(Math.random() * THELEMA_MEETUP_BUILDINGS.length)];
+    this.activeThelemaSpot = spot;
+    this.world.setThelemaGathering(spot.x, spot.z, true, spot.doorSide);
+    return spot;
+  }
+
+  public boardStreetcar(tramIndex: number, routeLabel: string): void {
+    if (this.currentInterior || this.store.state.phase === 'title') return;
+    if (tramIndex < 0 || tramIndex > 2) return;
+    this.moveTarget = null;
+    this.pendingAction = null;
+    this.clickMarker.visible = false;
+    this.ridingTramIndex = tramIndex;
+    this.ridingTramLabel = routeLabel;
+    this.tramOverheardTimer = 2.8;
+    this.sound.playTramPass(0.65);
+    this.callbacks.onStreetcarRideChange?.(routeLabel);
+  }
+
+  public boardNearestStreetcar(): string | null {
+    if (this.currentInterior || this.store.state.phase === 'title') return null;
+    const trams = this.world.getLiveTramColliders().slice(0, 3);
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    const px = this.player.group.position.x;
+    const pz = this.player.group.position.z;
+    trams.forEach((t, i) => {
+      const d = Math.hypot(t.centerX - px, t.centerZ - pz);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    });
+    const pick = trams[bestIdx];
+    if (!pick) return null;
+    this.boardStreetcar(bestIdx, pick.name);
+    return pick.name;
+  }
+
+  public dismountStreetcar(): void {
+    if (this.ridingTramIndex === null) return;
+    const trams = this.world.getLiveTramColliders();
+    const tram = trams[this.ridingTramIndex];
+    this.ridingTramIndex = null;
+    this.ridingTramLabel = null;
+    if (tram) {
+      // Drop Dillon cleanly onto the clear sidewalk 3.4m perpendicular to the rail!
+      const rawX = tram.axis === 'ns' ? tram.centerX + 3.4 : tram.centerX;
+      const rawZ = tram.axis === 'ew' ? tram.centerZ + 3.4 : tram.centerZ;
+      const safe = this.resolveCollisions(rawX, rawZ, this.world.colliders);
+      this.player.group.position.set(safe.x, 0, safe.z);
+      this.store.setPlayerPosition(safe.x, safe.z);
+    }
+    this.callbacks.onStreetcarRideChange?.(null);
+  }
+
+  public isRidingStreetcar(): boolean {
+    return this.ridingTramIndex !== null;
+  }
+
+  public setWeatherMode(mode: ToronnoWeatherMode): void {
+    this.weatherMode = mode;
+    this.world.setWeatherMode(mode);
+    if (!this.spaceZoomActive && this.store.state.phase !== 'modern_toronto') {
+      const baseNightFog =
+        this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
+      const weatherAdd = mode === 'mist' ? 0.0024 : mode === 'drizzle' ? 0.0014 : 0;
+      this.fog.density = baseNightFog + weatherAdd;
+    }
+    this.callbacks.onWeatherChanged?.(mode);
+  }
+
+  public getWeatherMode(): ToronnoWeatherMode {
+    return this.weatherMode;
+  }
+
+  public interactByLabel(kind: FloatingWorldLabel['kind'], targetId: string): void {
+    this.sound.unlock();
+    this.camYawTarget = 0;
+    if (kind === 'exit') {
+      if (this.currentInterior) {
+        this.exitBuildingScene(true, () => this.callbacks.onExitBuilding());
+      }
+      return;
+    }
+    if (kind === 'immaculate_lady') {
+      this.walkToAndDo(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 2.6, 4.4, () =>
+        this.callbacks.onInteractImmaculateLady?.()
+      );
+      return;
+    }
+    if (kind === 'wanderer') {
+      const found = this.wandererNpcs.find((w) => w.spec.id === targetId);
+      if (found) {
+        this.walkToAndDo(found.group.position.x, found.group.position.z, 3.8, () =>
+          this.callbacks.onInteractWanderer?.(targetId)
+        );
+      }
+      return;
+    }
+    if (kind === 'altar') {
+      this.callbacks.onInteractAltar(targetId as BuildingId);
+      return;
+    }
+    if (kind === 'bookstore') {
+      const bs = ALL_BOOKSTORES.find((b) => b.id === targetId);
+      if (bs) this.walkToAndDo(bs.x, bs.z + 3.6, 5.4, () => this.callbacks.onInteractBookstore?.(targetId));
+      return;
+    }
+    if (kind === 'produce') {
+      const ps = PRODUCE_SHOPS.find((p) => p.id === targetId);
+      if (ps) this.walkToAndDo(ps.x, ps.z + 3.4, 5.2, () => this.callbacks.onInteractProduce?.(targetId));
+      return;
+    }
+    if (kind === 'thelema') {
+      if (this.currentInterior?.building.id === 'thelema_lodge') {
+        this.callbacks.onInteractThelema?.();
+      } else if (this.activeThelemaSpot) {
+        const doorPos = this.getThelemaDoorWorldPos();
+        this.walkToAndDo(doorPos.x, doorPos.z, 4.4, () => {
+          this.enterBuildingScene('thelema_lodge', true, () => this.callbacks.onEnterBuilding('thelema_lodge'));
+        });
+      } else {
+        this.enterBuildingScene('thelema_lodge', true, () => this.callbacks.onEnterBuilding('thelema_lodge'));
+      }
+      return;
+    }
+    if (kind === 'dillon_bookstore') {
+      if (this.currentInterior?.building.id === 'dillon_bookstore') {
+        this.callbacks.onInteractDillonBookstore?.();
+      } else {
+        this.walkToAndDo(-66.5 + 5.4, 62, 4.2, () => {
+          if (this.store.state.phase === 'modern_toronto') {
+            this.enterBuildingScene('dillon_bookstore', true, () => this.callbacks.onEnterBuilding('dillon_bookstore'));
+          } else {
+            this.callbacks.onInteractDillonBookstore?.();
+          }
+        });
+      }
+      return;
+    }
+    if (kind === 'payphone') {
+      const sp = PAYPHONE_SPOTS.find((p) => p.id === targetId);
+      if (sp) this.walkToAndDo(sp.x, sp.z + 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(sp.id));
+      return;
+    }
+    if (kind === 'marginalia') {
+      const mg = ALLEY_MARGINALIA.find((m) => m.id === targetId);
+      if (mg) this.walkToAndDo(mg.x, mg.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mg.id));
+      return;
+    }
+    if (kind === 'secret_entity') {
+      const se = SECRET_WORLD_ENTITIES.find((s) => s.id === targetId);
+      if (se) {
+        this.walkToAndDo(se.pos.x, se.pos.z + 2.2, 4.4, () =>
+          this.callbacks.onInteractSecretEntity?.(se.id)
+        );
+      }
+      return;
+    }
+    if (kind === 'npc') {
+      const list = this.currentInterior ? this.currentInterior.npcs : this.streetNpcs;
+      const found = list.find((n) => n.spec.id === targetId);
+      if (found) {
+        this.walkToAndDo(found.group.position.x, found.group.position.z, 3.8, () =>
+          this.callbacks.onInteractNpc(targetId)
+        );
+      }
+      return;
+    }
+    if (kind === 'building') {
+      const b = getBuildingById(targetId);
+      if (b) {
+        const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
+        this.walkToAndDo(door.x, door.z, 3.4, () => {
+          this.enterBuildingScene(b.id, true, () => this.callbacks.onEnterBuilding(b.id));
+        });
+      }
+    }
+  }
+
+  public getBuildingAtDoor(buildingId: BuildingId) {
+    return BUILDINGS.find((b) => b.id === buildingId);
+  }
+
+  private updateBuildingOccluders(px: number, pz: number): void {
+    const camPos = this.camera.position;
+    this.lastOccPlayerX = px;
+    this.lastOccPlayerZ = pz;
+    this.lastOccCamX = camPos.x;
+    this.lastOccCamZ = camPos.z;
+
+    this.occChestVec.set(px, 2.0, pz);
+    this.occDirVec.copy(this.occChestVec).sub(camPos);
+    const dist = this.occDirVec.length();
+    if (dist < 0.5) return;
+    this.occDirVec.multiplyScalar(1 / dist);
+
+    // Fast zero-alloc proximity pre-filter: ONLY test nearby non-instanced hero/landmark buildings!
+    const nearOccluders = this.nearOccludersBuf;
+    nearOccluders.length = 0;
+    const occluders = this.world.occluderMeshes;
+    for (let i = 0; i < occluders.length; i++) {
+      const obj = occluders[i];
+      if (!obj.visible || (obj as THREE.InstancedMesh).isInstancedMesh) continue;
+      const dx = obj.position.x - px;
+      const dz = obj.position.z - pz;
+      if (dx * dx + dz * dz < 1444) {
+        nearOccluders.push(obj);
+      }
+    }
+
+    // ULTRA-FAST analytical ray-vs-AABB slab check across 3 sightline rays (chest, feet, shoulder)
+    // Automatically refreshes cached AABB whenever an async GLB attaches to a building group!
+    const hitMats = this.occHitMats;
+    hitMats.clear();
+
+    if (nearOccluders.length > 0 && !this.spaceZoomActive && !this.idleOrbitActive && this.camZoom < 62) {
+      const samplePoints: [number, number, number][] = [
+        [px, 2.2, pz],
+        [px, 0.7, pz],
+        [px + 1.1, 1.8, pz - 1.1]
+      ];
+      const maxRayDistSq = Math.max(0.25, (dist - 0.8) * (dist - 0.8));
+
+      for (let i = 0; i < nearOccluders.length; i++) {
+        const obj = nearOccluders[i];
+        if (!obj.visible) continue;
+        let cached = this.occluderBoxCache.get(obj);
+        const curChildCount = obj.children.length;
+        if (!cached || cached.box.isEmpty() || cached.childCount !== curChildCount) {
+          const freshBox = new THREE.Box3().setFromObject(obj);
+          if (!freshBox.isEmpty()) {
+            freshBox.expandByScalar(0.55);
+            cached = { box: freshBox, childCount: curChildCount };
+            this.occluderBoxCache.set(obj, cached);
+          }
+        }
+        if (!cached || cached.box.isEmpty()) continue;
+
+        let blocked = false;
+        for (let r = 0; r < samplePoints.length; r++) {
+          const [tx, ty, tz] = samplePoints[r];
+          this.occChestVec.set(tx, ty, tz);
+          this.occDirVec.copy(this.occChestVec).sub(camPos);
+          const rLen = this.occDirVec.length();
+          if (rLen < 0.5) continue;
+          this.occDirVec.multiplyScalar(1 / rLen);
+          this.occluderRayHelper.origin.copy(camPos);
+          this.occluderRayHelper.direction.copy(this.occDirVec);
+          const hitPt = this.occluderRayHelper.intersectBox(cached.box, this.occluderHitPoint);
+          if (hitPt && camPos.distanceToSquared(hitPt) <= maxRayDistSq) {
+            blocked = true;
+            break;
+          }
+        }
+        if (!blocked) continue;
+
+        obj.traverse((child) => {
+          const mesh = child as THREE.Mesh;
+          if (!mesh.isMesh || !mesh.material) return;
+          if ((mesh as THREE.InstancedMesh).isInstancedMesh) return;
+          if (!mesh.userData.__fadeCloned) {
+            if (Array.isArray(mesh.material)) {
+              mesh.material = mesh.material.map((m) => m.clone());
+            } else {
+              mesh.material = mesh.material.clone();
+            }
+            mesh.userData.__fadeCloned = true;
+          }
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (let j = 0; j < mats.length; j++) {
+            const m = mats[j];
+            hitMats.add(m);
+            let rec = this.fadedMaterials.get(m);
+            if (!rec) {
+              rec = {
+                mat: m,
+                origOpacity: m.opacity,
+                origTransparent: m.transparent,
+                origDepthWrite: m.depthWrite,
+                targetOpacity: 0.22
+              };
+              this.fadedMaterials.set(m, rec);
+            }
+            rec.targetOpacity = 0.22;
+          }
+        });
+      }
+    }
+
+    this.fadedMaterials.forEach((rec, m) => {
+      if (!hitMats.has(m)) {
+        rec.targetOpacity = rec.origOpacity;
+      }
+    });
+  }
+
+  private stepOccluderFades(dt: number): void {
+    if (this.fadedMaterials.size === 0) return;
+    const ease = 1 - Math.exp(-dt * 11);
+    this.fadedMaterials.forEach((rec, m) => {
+      if (rec.targetOpacity < rec.origOpacity) {
+        m.transparent = true;
+        m.depthWrite = false;
+      }
+      m.opacity = THREE.MathUtils.lerp(m.opacity, rec.targetOpacity, ease);
+      if (Math.abs(m.opacity - rec.origOpacity) < 0.02 && rec.targetOpacity >= rec.origOpacity) {
+        m.opacity = rec.origOpacity;
+        m.transparent = rec.origTransparent;
+        m.depthWrite = rec.origDepthWrite;
+        this.fadedMaterials.delete(m);
+      }
+    });
+  }
+
+  private triggerLocationGothicAmbience(px: number, pz: number): void {
+    // 1. Interior nocturnal atmosphere (ultra-subtle echoes matched to building character)
+    if (this.currentInterior) {
+      const bid = this.currentInterior.building.id;
+      if (bid === 'star_cistern' || bid === 'union_crypt') {
+        this.sound.playAmbientZoneCue?.('cistern');
+      } else if (bid === 'st_james_nave' || bid === 'miracle_chapel') {
+        this.sound.playAmbientZoneCue?.('cathedral');
+      } else if (bid === 'allan_glasshouse') {
+        this.sound.playGothicCue?.(Math.random() < 0.5 ? 'water_drip' : 'iron_chime', { volumeScale: 0.72 });
+      } else if (bid === 'distillery_crucible' || bid === 'wax_foundry') {
+        this.sound.playGothicCue?.('candle_whoosh', { volumeScale: 0.68, minCooldownMs: 18000 });
+      } else {
+        this.sound.playGothicCue?.(Math.random() < 0.5 ? 'wind_sigh' : 'clock_tick', {
+          volumeScale: 0.68,
+          minCooldownMs: 18000
+        });
+      }
+      return;
+    }
+
+    // 2. Exterior landmark & district nocturnal zones
+    const distToStJamesSq = (px - 62) * (px - 62) + (pz - 40) * (pz - 40);
+    const distToStarCisternSq = (px - 62) * (px - 62) + (pz - 68) * (pz - 68);
+    const distToCasaLomaSq = (px + 66) * (px + 66) + (pz + 102) * (pz + 102);
+    const distToQueensParkSq =
+      (px - TREE_OF_LIFE_POS.x) * (px - TREE_OF_LIFE_POS.x) +
+      (pz - TREE_OF_LIFE_POS.z) * (pz - TREE_OF_LIFE_POS.z);
+
+    let zone: AmbientNocturnalZone = 'street';
+    const district = getDistrictAt(px, pz);
+
+    if (
+      pz >= 74 ||
+      district.id === 'harbourfront' ||
+      district.id === 'eastern_ferry_esplanade' ||
+      district.id === 'humber_mist_pier' ||
+      district.id === 'fort_york_ramparts' ||
+      district.id === 'corktown'
+    ) {
+      zone = 'harbour';
+    } else if (distToStarCisternSq <= 38 * 38 || district.id === 'lower_don') {
+      zone = 'cistern';
+    } else if (distToStJamesSq <= 44 * 44 || district.id === 'st_lawrence') {
+      zone = 'cathedral';
+    } else if (
+      distToCasaLomaSq <= 48 * 48 ||
+      district.id === 'casa_loma_ridge' ||
+      district.id === 'st_clair_escarpment' ||
+      district.id === 'eglinton_astral_observatory' ||
+      district.id === 'scarborough_bluffs_overlook'
+    ) {
+      zone = 'high_ridge';
+    } else if (
+      distToQueensParkSq <= 44 * 44 ||
+      district.id === 'queens_park' ||
+      district.id === 'uoft' ||
+      district.id === 'trinity_bellwoods' ||
+      district.id === 'high_park_canopy' ||
+      district.id === 'high_park_outer_labyrinth' ||
+      district.id === 'rosedale_ravine_shadows' ||
+      district.id === 'forest_hill_ravensgate' ||
+      district.id === 'cabbagetown'
+    ) {
+      zone = 'park_ravine';
+    }
+
+    this.sound.playAmbientZoneCue?.(zone);
+  }
+
+  public dispose(): void {
+    cancelAnimationFrame(this.animId);
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('blur', this.onPointerUp);
+    this.orbitalLake.dispose();
+    this.renderer.dispose();
+  }
+}

@@ -1,0 +1,259 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameStore } from '../src/engine/gameState';
+import { GameUI } from '../src/ui/GameUI';
+import { BUILDINGS } from '../src/data/worldMap';
+import { Y_APP_BARKS } from '../src/data/yAppBarks';
+import { COALBUCKET_BICKERING_EXCHANGES } from '../src/data/coalbucketBickering';
+import { INDOOR_RESIDENTS, getIndoorResidentsForBuilding } from '../src/data/indoorResidents';
+import { BUILDING_INTERIOR_PROFILES } from '../src/data/interiorProfiles';
+import { ThelemaGatheringSim, THELEMA_WIZARDS } from '../src/scene/ThelemaSimulation';
+import type { GameSceneController } from '../src/scene/GameSceneController';
+import type { SoundEngine } from '../src/audio/SoundEngine';
+
+function createMockScene(): GameSceneController {
+  return {
+    syncProgressVisuals: vi.fn(),
+    startBurningFinale: vi.fn(),
+    cancelBurningFinale: vi.fn(),
+    playSpaceZoomIntro: vi.fn(),
+    syncLoadedSavePosition: vi.fn(),
+    teleportExterior: vi.fn(),
+    enterBuildingScene: vi.fn(),
+    exitBuildingScene: vi.fn(),
+    interactByLabel: vi.fn(),
+    getActiveThelemaSpot: vi.fn(() => null),
+    triggerThelemaGatheringNow: vi.fn(() => ({ name: 'Yonge & Dundas Neon Crosswalk', x: 36, z: -4 })),
+    getThelemaSim: vi.fn(() => new ThelemaGatheringSim()),
+    setLowPerformanceMode: vi.fn(),
+    applyGraphicsQuality: vi.fn(),
+    getFps: vi.fn(() => 60),
+    getPerformanceStats: vi.fn(() => ({
+      fps: 60,
+      frameMs: 16.7,
+      drawCalls: 42,
+      triangles: 18500,
+      geometries: 120,
+      textures: 24,
+      programs: 8,
+      pixelRatio: 1,
+      heapMb: 64.2,
+      textureQuality: 'medium',
+      detailQuality: 'medium',
+      location: 'Toronno Streets'
+    })),
+    dispose: vi.fn()
+  } as unknown as GameSceneController;
+}
+
+function createMockSound(): SoundEngine {
+  return {
+    unlock: vi.fn(),
+    setMode: vi.fn(),
+    setVolumes: vi.fn(),
+    playChickenPickup: vi.fn(),
+    playItemPickup: vi.fn(),
+    playDisbarPing: vi.fn(),
+    playTarotUnlocked: vi.fn(),
+    playTreeErupt: vi.fn(),
+    playRitualHum: vi.fn(),
+    playDoorTransition: vi.fn(),
+    playFireBurst: vi.fn(),
+    playRegisterChime: vi.fn(),
+    playBeerClink: vi.fn(),
+    playImmaculateLadyCandle: vi.fn(),
+    playCatMeow: vi.fn(),
+    playMouseSqueak: vi.fn(),
+    playSubtleInteraction: vi.fn(),
+    cycleStreetMood: vi.fn(() => 'Test Mood'),
+    prevStreetMood: vi.fn(() => 'Test Mood'),
+    getCurrentStreetMood: vi.fn(() => 'Test Mood'),
+    getStreetMoodCount: vi.fn(() => 10)
+  } as unknown as SoundEngine;
+}
+
+describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thelema Sim', () => {
+  beforeEach(() => {
+    try {
+      if (typeof localStorage !== 'undefined' && typeof localStorage.clear === 'function') {
+        localStorage.clear();
+      }
+    } catch {
+      // Ignore environments without a writable localStorage backend
+    }
+    document.body.innerHTML = '';
+  });
+
+  it('boots title screen cleanly, starts game without errors, and hides movement hint after 3 canvas clicks', () => {
+    const root = document.createElement('div');
+    const canvas = document.createElement('canvas');
+    document.body.append(canvas, root);
+
+    const store = new GameStore();
+    const scene = createMockScene();
+    const sound = createMockSound();
+    new GameUI(root, store, scene, sound);
+
+    const startBtn = root.querySelector<HTMLButtonElement>('#btn-start-game');
+    expect(startBtn).not.toBeNull();
+    startBtn!.click();
+
+    expect(store.state.phase).toBe('exploring_night');
+    expect(scene.playSpaceZoomIntro).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.controls-hint')).not.toBeNull();
+
+    // 3 clicks on the game canvas automatically dismiss the movement hint
+    for (let i = 0; i < 3; i++) {
+      canvas.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    }
+    expect(root.querySelector('.controls-hint')).toBeNull();
+  });
+
+  it('exposes the active DEBUG button with Perf Stats, all 14 direct Buildings, Arcana/Ending shortcuts, and Thelema/Events', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const store = new GameStore();
+    store.startGame();
+    const scene = createMockScene();
+    const sound = createMockSound();
+    new GameUI(root, store, scene, sound);
+
+    const debugBtn = root.querySelector<HTMLButtonElement>('[data-action="open-debug"]');
+    expect(debugBtn).not.toBeNull();
+    debugBtn!.click();
+
+    // Events tab (default) has Start & Port to Toronno Thelema Gathering
+    const thelemaBtn = root.querySelector<HTMLButtonElement>('[data-action="debug-thelema-port"]');
+    expect(thelemaBtn).not.toBeNull();
+
+    // Buildings tab lists all 14 sanctuaries + 8 historical parlours + 20 neighbourhood houses (42 total)
+    root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="buildings"]')!.click();
+    const bButtons = root.querySelectorAll('[data-action="debug-enter-building"]');
+    expect(bButtons.length).toBe(BUILDINGS.length + 8 + 20);
+    (bButtons[0] as HTMLButtonElement).click();
+    expect(scene.enterBuildingScene).toHaveBeenCalledWith(BUILDINGS[0].id, true, undefined, true);
+
+    // Re-open DEBUG -> Perf Stats tab shows live FPS & draw calls and toggles top perf pill
+    root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="perf"]')!.click();
+    expect(root.textContent).toContain('60');
+    expect(root.textContent).toContain('42');
+    root.querySelector<HTMLButtonElement>('[data-action="debug-toggle-perf-hud"]')!.click();
+    expect(root.querySelector('.perf-hud-pill')).not.toBeNull();
+
+    // Arcana & Endings tab: 22 Majors, All 78 Arcana, and True Ending into Light
+    root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="arcana"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="debug-grant-all-arcana"]')!.click();
+    expect(store.getTotalCollectedCount()).toBe(78);
+
+    root.querySelector<HTMLButtonElement>('[data-action="debug-ending-light"]')!.click();
+    expect(store.state.phase).toBe('modern_toronto');
+    expect(sound.setMode).toHaveBeenCalledWith('daytime_toronto');
+  });
+
+  it('renders Y app header without duplicate "Y Y" and contains 100+ conspiracy Barks', () => {
+    expect(Y_APP_BARKS.length).toBeGreaterThanOrEqual(100);
+
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const store = new GameStore();
+    store.startGame();
+    store.state.totalStepsInBlood = 36;
+    const ui = new GameUI(root, store, createMockScene(), createMockSound());
+    void ui;
+
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="y_app"]')!.click();
+
+    const topbar = root.querySelector('.phone-app-topbar')?.textContent ?? '';
+    expect(topbar).not.toContain('𝐘 Y');
+    expect(topbar).not.toContain('Y Y');
+    expect(root.textContent).toContain(`(${Y_APP_BARKS.length})`);
+  });
+
+  it('wires 60+ endless Coalbucket vs Dillon bickering exchanges into lower Disbar options', () => {
+    expect(COALBUCKET_BICKERING_EXCHANGES.length).toBeGreaterThanOrEqual(60);
+
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const store = new GameStore();
+    store.startGame();
+    store.state.totalStepsInBlood = 36;
+    new GameUI(root, store, createMockScene(), createMockSound());
+
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="disbar"]')!.click();
+
+    const bickerBtns = root.querySelectorAll<HTMLButtonElement>('[data-action="cb-bicker-start"]');
+    expect(bickerBtns.length).toBe(2);
+    bickerBtns[0].click();
+
+    // First turn by Dillon appears immediately in chat
+    expect(root.textContent).toContain(COALBUCKET_BICKERING_EXCHANGES[0].turns[0].text);
+  });
+
+  it('gives every one of the 14 enterable buildings unique colors and spreads 42 indoor residents cleanly (max 2 per room) with working dialogs', () => {
+    expect(INDOOR_RESIDENTS.length).toBe(BUILDINGS.length * 3);
+
+    const seenCarpets = new Set<number>();
+    for (const b of BUILDINGS) {
+      const prof = BUILDING_INTERIOR_PROFILES[b.id];
+      expect(prof).toBeDefined();
+      seenCarpets.add(prof.carpetColor);
+
+      const residents = getIndoorResidentsForBuilding(b.id);
+      expect(residents.length).toBeLessThanOrEqual(2);
+    }
+    expect(seenCarpets.size).toBe(BUILDINGS.length);
+
+    // Every resident has a unique ID and is assigned to an enterable room with <= 2 residents total
+    const perRoom = new Map<string, number>();
+    for (const r of INDOOR_RESIDENTS) {
+      perRoom.set(r.buildingId, (perRoom.get(r.buildingId) ?? 0) + 1);
+    }
+    for (const [, count] of perRoom) {
+      expect(count).toBeLessThanOrEqual(2);
+    }
+
+    // Clicking an indoor resident opens a working NPC dialog without errors
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const store = new GameStore();
+    store.startGame();
+    const ui = new GameUI(root, store, createMockScene(), createMockSound());
+    ui.openNpc(INDOOR_RESIDENTS[0].id);
+    expect(root.textContent).toContain(INDOOR_RESIDENTS[0].name);
+    expect(root.textContent).toContain(INDOOR_RESIDENTS[0].greeting);
+  });
+
+  it('simulates Toronno Thelema Gathering with multiple simultaneously babbling wizards and no overtalking meta-narration', () => {
+    const sim = new ThelemaGatheringSim();
+    expect(THELEMA_WIZARDS.length).toBe(8);
+    const bubbles = sim.tickAndGetWorldBubbles(2.0);
+    expect(bubbles.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(bubbles.map((b) => b.speaker)).size).toBe(bubbles.length);
+
+    sim.addDillonLine('Crowley clearly wrote that Atu I represents Mercury.');
+    const feed = sim.getFeedLines();
+    expect(feed.some((l) => l.speaker === 'Dillon')).toBe(true);
+    // Another wizard immediately meanders right after Dillon without meta-narration
+    expect(feed[feed.length - 1].speaker).not.toBe('Dillon');
+  });
+
+  it('keeps vintage crimson streetcars intact and visibly patrolling downtown Toronno from time = 0', async () => {
+    const { createToronnoWorld } = await import('../src/scene/ToronnoWorld');
+    const { PLAYER_START_POS } = await import('../src/data/worldMap');
+    const world = createToronnoWorld();
+    world.update(0.016, 0, PLAYER_START_POS.x, PLAYER_START_POS.z);
+    const trams = world.getLiveTramColliders();
+    expect(trams.length).toBeGreaterThanOrEqual(3);
+    // At least 2 streetcars are within 105m of downtown start at time = 0 so they never vanish
+    const nearbyTrams = trams.filter(
+      (t) => Math.hypot(t.centerX - PLAYER_START_POS.x, t.centerZ - PLAYER_START_POS.z) <= 105
+    );
+    expect(nearbyTrams.length).toBeGreaterThanOrEqual(2);
+  });
+});
