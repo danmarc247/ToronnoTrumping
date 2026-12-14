@@ -787,6 +787,7 @@ export interface WandererMeshEntry {
   group: THREE.Group;
   beacon: THREE.Mesh;
   footRing?: THREE.Mesh;
+  ensureGlbAttached?: () => void;
 }
 
 export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture): WandererMeshEntry {
@@ -944,11 +945,16 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     slot === 'npc_variant_12' ||
     slot === 'npc_variant_18' ||
     slot === 'npc_noble_4';
-  void tryAttachGlbModel(slot, bodyVisual, {
-    targetHeight: hasTallHeadgear ? 2.1 : 1.96,
-    hideFallbackChildren: true,
-    tintMode: slot === 'acolyte_wizard' ? 'black_acolyte' : 'default'
-  });
+  let glbAttached = false;
+  const ensureGlbAttached = (): void => {
+    if (glbAttached) return;
+    glbAttached = true;
+    void tryAttachGlbModel(slot, bodyVisual, {
+      targetHeight: hasTallHeadgear ? 2.1 : 1.96,
+      hideFallbackChildren: true,
+      tintMode: slot === 'acolyte_wizard' ? 'black_acolyte' : 'default'
+    });
+  };
 
   // Position Barnaby the Lakeside Non-Fisherman right on the southern lip of the cedar boardwalk
   // (boardwalk edge z = 138.7; boots at z = 138.54) so his rod tip & hookless line drop straight IN Lake Aleister!
@@ -1005,7 +1011,7 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
   }
   group.position.set(spec.pos.x, 0, spec.pos.z);
   group.userData = { interactType: 'wanderer', wandererId: spec.id };
-  return { spec, group, beacon, footRing };
+  return { spec, group, beacon, footRing, ensureGlbAttached };
 }
 
 export interface WorldCollectibleMesh {
@@ -1096,6 +1102,7 @@ export interface AmbientCritter {
   idleAction?: THREE.AnimationAction | null;
   walkAction?: THREE.AnimationAction | null;
   activeAnimState?: 'idle' | 'walk';
+  ensureGlbAttached?: () => void;
 }
 
 function pickCatAnimActions(actions: THREE.AnimationAction[]): {
@@ -1220,32 +1227,35 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
         walkAction: null,
         activeAnimState: 'idle'
       };
+      let catGlbAttached = false;
+      const catSlot = catSlots[i % catSlots.length];
+      critter.ensureGlbAttached = (): void => {
+        if (catGlbAttached) return;
+        catGlbAttached = true;
+        // Lazily attaches the rigged CC0 animated black cat (/models/cat_animated.glb) on approach
+        void tryAttachGlbModel(catSlot, visualRoot, {
+          targetHeight: 0.44,
+          hideFallbackChildren: true
+        }).then((attached) => {
+          if (!attached || attached.actions.length === 0) return;
+          const { idleAction, walkAction } = pickCatAnimActions(attached.actions);
+          critter.idleAction = idleAction;
+          critter.walkAction = walkAction;
+          if (idleAction) {
+            const dur = idleAction.getClip().duration;
+            if (dur > 0) {
+              idleAction.time = Math.random() * dur;
+            }
+            idleAction.setEffectiveTimeScale(0.85);
+            if (attached.actions[0] !== idleAction) {
+              attached.actions[0].stop();
+              idleAction.reset().play();
+            }
+          }
+          critter.activeAnimState = 'idle';
+        });
+      };
       critters.push(critter);
-
-      // Automatically attaches the rigged CC0 animated black cat (/models/cat_animated.glb)
-      // and binds its Idle / Walking skeletal clips to ModelRegistry's AnimationMixer.
-      void tryAttachGlbModel(catSlots[i % catSlots.length], visualRoot, {
-        targetHeight: 0.44,
-        hideFallbackChildren: true
-      }).then((attached) => {
-        if (!attached || attached.actions.length === 0) return;
-        const { idleAction, walkAction } = pickCatAnimActions(attached.actions);
-        critter.idleAction = idleAction;
-        critter.walkAction = walkAction;
-        // Desynchronize idle breathing/sway phase across street cats
-        if (idleAction) {
-          const dur = idleAction.getClip().duration;
-          if (dur > 0) {
-            idleAction.time = Math.random() * dur;
-          }
-          idleAction.setEffectiveTimeScale(0.85);
-          if (attached.actions[0] !== idleAction) {
-            attached.actions[0].stop();
-            idleAction.reset().play();
-          }
-        }
-        critter.activeAnimState = 'idle';
-      });
     } else {
       const body = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
       body.scale.set(0.85, 0.72, 1.55);
@@ -1258,13 +1268,17 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       visualRoot.add(body, tail);
       group.add(visualRoot);
 
-      // Automatically swaps in the user's Fab.com /models/mouse.glb when placed in public/models/!
-      // Scaled generously (0.36m tall) so scurrying street mice pop clearly against dark cobblestones!
-      void tryAttachGlbModel('mouse', visualRoot, {
-        targetHeight: 0.36,
-        maxExtent: 0.68,
-        hideFallbackChildren: true
-      });
+      let mouseGlbAttached = false;
+      const ensureMouseGlb = (): void => {
+        if (mouseGlbAttached) return;
+        mouseGlbAttached = true;
+        // Lazily swaps in /models/mouse.glb on approach (0.36m tall so scurrying mice pop on dark streets!)
+        void tryAttachGlbModel('mouse', visualRoot, {
+          targetHeight: 0.36,
+          maxExtent: 0.68,
+          hideFallbackChildren: true
+        });
+      };
 
       group.position.set(hx + (Math.random() - 0.5) * 14, 0, hz + (Math.random() - 0.5) * 14);
       critters.push({
@@ -1277,7 +1291,8 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
         targetZ: hz + 3,
         speed: 4.5 + Math.random() * 2.2,
         pauseTimer: Math.random() * 1.5,
-        tail
+        tail,
+        ensureGlbAttached: ensureMouseGlb
       });
     }
   }

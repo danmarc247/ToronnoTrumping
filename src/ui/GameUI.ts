@@ -576,6 +576,7 @@ export class GameUI {
   private cachedNearbySlot: HTMLElement | null = null;
   private activeLabelPills = new Map<string, HTMLButtonElement>();
   private nextLabelIdsScratch = new Set<string>();
+  private seenLabelsScratch = new Set<string>();
   private toastHost: HTMLDivElement;
   private pickupHost: HTMLDivElement;
   private thoughtHost: HTMLDivElement;
@@ -2031,7 +2032,8 @@ export class GameUI {
           });
         }
 
-        const seenThisFrame = new Set<string>();
+        const seenThisFrame = this.seenLabelsScratch;
+        seenThisFrame.clear();
         for (let i = 0; i < labels.length; i++) {
           const l = labels[i];
           if (seenThisFrame.has(l.id)) continue;

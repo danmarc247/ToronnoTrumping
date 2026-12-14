@@ -635,7 +635,6 @@ interface ActiveMixerEntry {
 }
 
 const activeMixers = new Map<THREE.AnimationMixer, ActiveMixerEntry>();
-const _mixerWorldPos = new THREE.Vector3();
 const AMBIENT_MIXER_SLOTS = new Set<ModelSlotId>(['cat', 'cat_animated', 'cat_1', 'cat_2', 'mouse', 'crow', 'shoreline_gull']);
 let defaultModelTextureAnisotropy = 1;
 
@@ -1514,6 +1513,8 @@ function isObjectHierarchyVisible(obj: THREE.Object3D | null): boolean {
  * ambient cat/crow/mouse skeletal mixers step at the active BrowserEngineProfile's `ambientHz`
  * while hero/player mixers remain silky-smooth every frame.
  */
+let ambientMixerTickParity = 0;
+
 export function updateAllModelMixers(
   dt: number,
   ambientStepDt?: number,
@@ -1524,36 +1525,37 @@ export function updateAllModelMixers(
     return;
   }
   const hasAmbientGate = ambientStepDt !== undefined;
+  const runAmbientNow = !hasAmbientGate || ambientStepDt > 0;
+  if (runAmbientNow) {
+    ambientMixerTickParity = (ambientMixerTickParity + 1) & 1;
+  }
   const hasPlayerPos = playerX !== undefined && playerZ !== undefined;
   for (const entry of activeMixers.values()) {
     const { mixer, root, isAmbient, slot } = entry;
     if (root && !isObjectHierarchyVisible(root)) {
       continue;
     }
-    if (hasAmbientGate && isAmbient) {
-      if (ambientStepDt <= 0) {
-        continue;
-      }
-      if (hasPlayerPos && root) {
-        root.getWorldPosition(_mixerWorldPos);
-        const dx = _mixerWorldPos.x - playerX;
-        const dz = _mixerWorldPos.z - playerZ;
-        if (dx * dx + dz * dz > 4096) {
-          continue;
-        }
-      }
-      mixer.update(ambientStepDt);
+    const isPlayer = slot === 'dillon';
+    if (!isPlayer && hasAmbientGate && ambientStepDt <= 0) {
       continue;
     }
-    if (hasPlayerPos && root && slot !== 'dillon') {
-      root.getWorldPosition(_mixerWorldPos);
-      const dx = _mixerWorldPos.x - playerX;
-      const dz = _mixerWorldPos.z - playerZ;
-      if (dx * dx + dz * dz > 9025) {
+    if (hasPlayerPos && root && !isPlayer) {
+      // Read cached matrixWorld translation directly (zero parent-chain matrix recomputation per frame!)
+      const e = root.matrixWorld.elements;
+      const dx = e[12] - playerX;
+      const dz = e[14] - playerZ;
+      const maxDistSq = isAmbient ? 1764 : 2916;
+      if (dx * dx + dz * dz > maxDistSq) {
         continue;
       }
     }
-    mixer.update(dt);
+    // Stationary lounging cats only need half-rate (~12Hz) breathing updates (50% less skeletal skinning!)
+    if (isAmbient && (slot === 'cat_animated' || slot === 'cat' || slot === 'cat_1' || slot === 'cat_2')) {
+      if (ambientMixerTickParity !== 0) continue;
+      mixer.update((hasAmbientGate ? ambientStepDt : dt) * 2);
+      continue;
+    }
+    mixer.update(!isPlayer && hasAmbientGate ? ambientStepDt : dt);
   }
 }
 

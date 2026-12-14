@@ -2437,12 +2437,10 @@ export function createInteriorScene(
       addBlazingTorch(fx, 0, fz, true);
     }
 
-    // Extra warm flickering torchlight pools inside the mystical chamber
-    const torchLightA = new THREE.PointLight(0xff7d2b, 2.2, 22, 1.5);
-    torchLightA.position.set(-4.5, 4.2, -1.5);
-    const torchLightB = new THREE.PointLight(0xff9238, 2.2, 22, 1.5);
-    torchLightB.position.set(4.5, 4.2, 1.2);
-    group.add(torchLightA, torchLightB);
+    // Single warm flickering torchlight pool inside the mystical chamber (keeps Firefox interior shader fast!)
+    const torchLightA = new THREE.PointLight(0xff8430, 3.0, 28, 1.4);
+    torchLightA.position.set(0, 4.4, -0.5);
+    group.add(torchLightA);
 
     // 2 carved wooden lodge tables covered with empty beer cans & coasters (upgraded with interior_prop_table.glb!)
     for (const tx of [-5.8, 5.8]) {
@@ -3858,21 +3856,19 @@ export function createInteriorScene(
         })
       );
       glassCloche.position.y = 1.42;
-      const tomatoLight = new THREE.PointLight(0xff2838, 2.4, 7.5);
-      tomatoLight.position.set(0, 1.55, 0);
       const tomatoHaloMat = new THREE.SpriteMaterial({
         map: glowTex,
         color: 0xff2434,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.78,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
       localSpriteMats.push(tomatoHaloMat);
       glowingTomatoHalo = new THREE.Sprite(tomatoHaloMat);
       glowingTomatoHalo.position.set(0, 1.36, 0);
-      glowingTomatoHalo.scale.set(2.2, 2.2, 1);
-      tomatoStation.add(pedBase, pedVelvet, tomatoFruit, tomatoStem, glassCloche, tomatoLight, glowingTomatoHalo);
+      glowingTomatoHalo.scale.set(2.4, 2.4, 1);
+      tomatoStation.add(pedBase, pedVelvet, tomatoFruit, tomatoStem, glassCloche, glowingTomatoHalo);
       registerStation(
         `station_tomato_${building.id}`,
         0,
@@ -4059,12 +4055,10 @@ export function createInteriorScene(
       cinemaGroup.add(wax, flame, halo);
     }
 
-    // Two cozy candlelit warm amber pools illuminating the central aisle & director
-    const aisleLightA = new THREE.PointLight(0xffaa4c, 2.0, 12, 1.7);
-    aisleLightA.position.set(0, 1.9, -4.2);
-    const aisleLightB = new THREE.PointLight(0xff9c3c, 1.5, 11, 1.7);
-    aisleLightB.position.set(0, 1.8, 2.5);
-    cinemaGroup.add(aisleLightA, aisleLightB);
+    // Single cozy candlelit warm amber pool illuminating the central aisle & director (avoids extra PointLight shader cost!)
+    const aisleLightA = new THREE.PointLight(0xffaa4c, 2.6, 18, 1.5);
+    aisleLightA.position.set(0, 2.1, -1.8);
+    cinemaGroup.add(aisleLightA);
 
     // ONE French / Franco-Canadian Auteur Director standing near the candlelit front-right aisle
     if (cinemaOpts?.director && cinemaOpts?.reel) {

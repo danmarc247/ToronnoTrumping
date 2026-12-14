@@ -1418,24 +1418,35 @@ export class GameSceneController {
       this.detailQuality === 'low'
         ? Math.min(66, profile.decorCullDist)
         : this.detailQuality === 'medium'
-          ? Math.min(96, profile.decorCullDist)
-          : Math.min(118, profile.decorCullDist);
+          ? Math.min(92, profile.decorCullDist)
+          : Math.min(112, profile.decorCullDist);
     const radiusSq = radius * radius;
+    // Camera-matched actor cull radius (viewport sees ~38m; 54..76m keeps generous off-screen margin while cutting rendered GLBs by ~50%!)
+    const actorRadius =
+      this.detailQuality === 'low'
+        ? Math.min(54, radius)
+        : this.detailQuality === 'medium'
+          ? Math.min(64, radius)
+          : Math.min(76, radius);
+    const actorRadiusSq = actorRadius * actorRadius;
+    const actorStreamSq = (actorRadius + 14) * (actorRadius + 14);
     const skyRadius = Math.min(radius + 26, profile.houseCullDist);
     const skyRadiusSq = skyRadius * skyRadius;
     const housePortalDist = profile.houseCullDist;
     const housePortalSq = housePortalDist * housePortalDist;
-    // Generous critter distance culling (66m) so lounging cats & scurrying mice are always easy to spot while distant ones stay culled!
-    const critterRadius = Math.min(radius, Math.max(66, profile.critterCullDist));
+    // Respect BrowserEngineProfile critterCullDist (44–52m, wider than entire viewport!) so nearby cats & mice are always visible while distant rigs stay culled!
+    const critterRadius = Math.min(actorRadius, Math.max(42, Math.min(54, profile.critterCullDist)));
     const critterRadiusSq = critterRadius * critterRadius;
+    const critterStreamSq = (critterRadius + 10) * (critterRadius + 10);
 
     for (let i = 0; i < this.streetNpcs.length; i++) {
       const n = this.streetNpcs[i];
       const dx = n.spec.x - px;
       const dz = n.spec.z - pz;
-      n.group.visible = dx * dx + dz * dz <= radiusSq;
+      n.group.visible = dx * dx + dz * dz <= actorRadiusSq;
     }
     this.hasPendingSecondarySpawns = false;
+    let lazyGlbBudget = 6;
     for (let i = 0; i < this.wandererNpcs.length; i++) {
       const w = this.wandererNpcs[i];
       const id = w.spec.id;
@@ -1445,36 +1456,43 @@ export class GameSceneController {
         w.group.visible = false;
         continue;
       }
-      if (!this.spawnedSecondaryIds.has(id)) {
-        const wx = w.group.position.x;
-        const wz = w.group.position.z;
-        if (
-          this.isForceSpawnSecondaryActive() ||
-          GameSceneController.ALWAYS_PRESENT_WANDERERS.has(id) ||
-          this.isPositionOffScreen(wx, wz, px, pz)
-        ) {
-          this.spawnedSecondaryIds.add(id);
-        } else {
-          this.hasPendingSecondarySpawns = true;
-          w.group.visible = false;
-          continue;
-        }
-      }
+      this.spawnedSecondaryIds.add(id);
       const dx = w.group.position.x - px;
       const dz = w.group.position.z - pz;
-      w.group.visible = dx * dx + dz * dz <= radiusSq;
+      const distSq = dx * dx + dz * dz;
+      if (distSq <= actorStreamSq && w.ensureGlbAttached) {
+        if (lazyGlbBudget > 0) {
+          w.ensureGlbAttached();
+          w.ensureGlbAttached = undefined;
+          lazyGlbBudget--;
+        } else {
+          this.hasPendingSecondarySpawns = true;
+        }
+      }
+      w.group.visible = distSq <= actorRadiusSq;
     }
     for (let i = 0; i < this.streetCollectibles.length; i++) {
       const c = this.streetCollectibles[i];
       const dx = c.x - px;
       const dz = c.z - pz;
-      c.mesh.visible = dx * dx + dz * dz <= radiusSq;
+      c.mesh.visible = dx * dx + dz * dz <= actorRadiusSq;
     }
+    let critterGlbBudget = 6;
     for (let i = 0; i < this.critters.length; i++) {
       const c = this.critters[i];
       const dx = c.homeX - px;
       const dz = c.homeZ - pz;
-      c.group.visible = dx * dx + dz * dz <= critterRadiusSq;
+      const distSq = dx * dx + dz * dz;
+      if (distSq <= critterStreamSq && c.ensureGlbAttached) {
+        if (critterGlbBudget > 0) {
+          c.ensureGlbAttached();
+          c.ensureGlbAttached = undefined;
+          critterGlbBudget--;
+        } else {
+          this.hasPendingSecondarySpawns = true;
+        }
+      }
+      c.group.visible = distSq <= critterRadiusSq;
     }
     for (let i = 0; i < this.crows.length; i++) {
       const c = this.crows[i];
@@ -2217,8 +2235,10 @@ export class GameSceneController {
     this.sixxerCinematicOnComplete = onComplete ?? null;
     if (!this.sixxerRimLight) {
       this.sixxerRimLight = new THREE.PointLight(0xffd978, 0, 32, 1.4);
+      this.sixxerRimLight.visible = false;
       this.exteriorGroup.add(this.sixxerRimLight);
     }
+    this.sixxerRimLight.visible = true;
     if (!this.sixxerRimHalo) {
       const haloMat = new THREE.SpriteMaterial({
         map: this.world.glowTexture,
@@ -4299,7 +4319,10 @@ export class GameSceneController {
       this.sixxerCinematicElapsed += dt;
       if (this.sixxerCinematicElapsed >= this.sixxerCinematicDuration) {
         this.sixxerCinematicActive = false;
-        if (this.sixxerRimLight) this.sixxerRimLight.intensity = 0;
+        if (this.sixxerRimLight) {
+          this.sixxerRimLight.intensity = 0;
+          this.sixxerRimLight.visible = false;
+        }
         if (this.sixxerRimHalo) this.sixxerRimHalo.visible = false;
         this.syncProgressVisuals();
         this.callbacks.onSixxerCinematicChange?.(false);

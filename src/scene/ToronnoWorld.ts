@@ -7897,16 +7897,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         beaconBeam.rotation.y = time * 0.5;
       }
 
-      // Gently breathe & rotate ONLY visible enterable building portal halos
-      for (let i = 0; i < doorPortals.length; i++) {
-        const p = doorPortals[i];
-        if (!p.mesh.visible) continue;
-        const s = 1 + Math.sin(time * 1.9 + i * 0.9) * 0.06;
-        p.mesh.scale.set(s, 1, s);
-        p.mesh.rotation.y = time * 0.22 + i * 0.6;
-      }
-      // Subtle breathing on Dillon's Spadina window threshold halo & chalk sigils
-      {
+      // Gently breathe & rotate ONLY visible enterable building portal halos (paced to ambientHz!)
+      if (runAmbientTick) {
+        for (let i = 0; i < doorPortals.length; i++) {
+          const p = doorPortals[i];
+          if (!p.mesh.visible) continue;
+          const s = 1 + Math.sin(time * 1.9 + i * 0.9) * 0.06;
+          p.mesh.scale.set(s, 1, s);
+          p.mesh.rotation.y = time * 0.22 + i * 0.6;
+        }
+        // Subtle breathing on Dillon's Spadina window threshold halo & chalk sigils
         const ds = 1 + Math.sin(time * 1.7) * 0.06;
         dillonPortalRing.scale.set(ds, ds, 1);
         chalkDecalMat.opacity = 0.78 + Math.sin(time * 1.5) * 0.14;
