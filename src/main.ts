@@ -163,6 +163,9 @@ function bootstrap(): void {
       },
       isUiBlockingWorld() {
         return ui ? ui.isBlockingWorldClicks() : false;
+      },
+      isFullScreenMenuOpen() {
+        return ui ? ui.isFullScreenMenuOpen() : false;
       }
     };
 

@@ -283,6 +283,7 @@ export interface SceneCallbacks {
   onCinematicTourChange?: (mode: 'tree' | 'daylight' | null) => void;
   onOverlayTick?: (labels: FloatingWorldLabel[], playerX: number, playerZ: number) => void;
   isUiBlockingWorld?: () => boolean;
+  isFullScreenMenuOpen?: () => boolean;
 }
 
 export class GameSceneController {
@@ -3798,10 +3799,13 @@ export class GameSceneController {
     if (currentPhase === 'title') {
       return;
     }
-    // Pace rendering to ~15fps while behind full-screen blocking modals (Phone/Map/Settings/Debug)
+    // Pace rendering gently ONLY behind full-screen menu modals (Map/Settings/Grimoire/Relics/Debug/Phone) —
+    // NEVER behind bottom-docked street dialogs (payphones, chalk rings, signposts, NPCs) where the live 3D street is visible!
     const uiBlocking = Boolean(this.callbacks.isUiBlockingWorld?.());
+    const fullScreenMenu = Boolean(this.callbacks.isFullScreenMenuOpen?.());
+    let effectiveRawDt = rawDt;
     if (
-      uiBlocking &&
+      fullScreenMenu &&
       !this.dialogZoomActive &&
       !this.spaceZoomActive &&
       !this.isBurningSequence &&
@@ -3809,9 +3813,10 @@ export class GameSceneController {
       !this.astralTeleportActive
     ) {
       this.modalRenderAccum += rawDt;
-      if (this.modalRenderAccum < 0.066) {
+      if (this.modalRenderAccum < 0.05) {
         return;
       }
+      effectiveRawDt = Math.min(0.08, this.modalRenderAccum);
       this.modalRenderAccum = 0;
     } else {
       this.modalRenderAccum = 0;
@@ -3820,8 +3825,8 @@ export class GameSceneController {
     const dtSmooth = this.engineProfile.dtSmoothing;
     this.smoothedDt =
       dtSmooth < 0.99
-        ? THREE.MathUtils.lerp(this.smoothedDt, rawDt, dtSmooth)
-        : rawDt;
+        ? THREE.MathUtils.lerp(this.smoothedDt, effectiveRawDt, dtSmooth)
+        : effectiveRawDt;
     const dt = this.smoothedDt;
     this.elapsed += dt;
     this.fpsFrames++;

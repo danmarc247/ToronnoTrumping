@@ -86,6 +86,7 @@ describe('Build 124 features & fixes', () => {
     ui.openPayphone('pp_spadina');
     expect(syncSpy).toHaveBeenCalledTimes(0);
     expect(renderSpy).toHaveBeenCalledTimes(1);
+    expect(ui.isFullScreenMenuOpen()).toBe(false);
 
     syncSpy.mockClear();
     renderSpy.mockClear();
@@ -93,6 +94,12 @@ describe('Build 124 features & fixes', () => {
     ui.openMarginalia('mg_01');
     expect(syncSpy).toHaveBeenCalledTimes(0);
     expect(renderSpy).toHaveBeenCalledTimes(1);
+    expect(ui.isFullScreenMenuOpen()).toBe(false);
+
+    // Full-screen menus DO return true so background rendering paces cleanly behind opaque overlays
+    root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')?.click();
+    expect(ui.isFullScreenMenuOpen()).toBe(true);
   });
 
   it('2. Dillon bookstore interior fills visibly with shelves in front of backboard + central display island when books are owned', () => {
@@ -185,6 +192,12 @@ describe('Build 124 features & fixes', () => {
       const key = `${book.pos.x},${book.pos.z}`;
       expect(seenCoords.has(key)).toBe(false);
       seenCoords.add(key);
+      // Every self-written book sits either along the Lake Aleister waterside or in the outer areas (never downtown center!)
+      const isWaterside = book.pos.z >= 115;
+      const isOuterArea = Math.abs(book.pos.x) >= 170 || book.pos.z <= -150;
+      expect(isWaterside || isOuterArea, `${book.id} (${book.pos.x}, ${book.pos.z}) must be waterside or outer`).toBe(
+        true
+      );
     }
 
     const store = new GameStore();
@@ -248,6 +261,28 @@ describe('Build 124 features & fixes', () => {
       for (const re of forbiddenRealNames) {
         expect(combined).not.toMatch(re);
       }
+    }
+
+    // All 4 speaking French directors keep their unified written French accent in relationship lines,
+    // and Jacques Taxi stays pure silent pantomime!
+    for (const dirId of [
+      'dir_francois_truffe',
+      'dir_jean_reblanc',
+      'dir_dani_vieille_neuf',
+      'dir_duc_croissant'
+    ]) {
+      const ops = getRelationshipOpinionsForNpc(dirId);
+      expect(ops.length).toBeGreaterThanOrEqual(2);
+      for (const op of ops) {
+        expect(op.opinion, `${dirId} -> ${op.targetId} should retain written French accent`).toMatch(
+          /\b(ze|wiz|zat|zis|oui|sacrebleu|mon ami|mon chum|fazzer|très)\b/i
+        );
+      }
+    }
+    const taxiOps = getRelationshipOpinionsForNpc('dir_jacques_taxi');
+    expect(taxiOps.length).toBeGreaterThanOrEqual(2);
+    for (const op of taxiOps) {
+      expect(op.opinion).toMatch(/^\*.*\*.*Hmph/i);
     }
   });
 });

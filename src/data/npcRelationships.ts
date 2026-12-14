@@ -573,15 +573,15 @@ export const NPC_RELATIONSHIP_OPINIONS: Record<string, NpcRelationshipOpinion[]>
       targetName: 'Jean Reblanc',
       stance: 'warm',
       opinion:
-        'Ah, Jean Reblanc—mon maître absolu! His cinema breathes like a warm brioche stuffed with black Périgord truffles—humane, generous, alive! Never call him a painter, though, unless you want a sauté pan thrown at your head.',
-      dillonReply: 'Good tip—I will strictly praise his camera tracking shots.'
+        'Ah, Jean Reblanc—mon maître absolu, mon ami! His cinema breathes like a warm brioche stuffed wiz fresh black Périgord truffles—humane, generous, très vivant! Only do NOT call him a painter, mon cher, unless you wish a copper sauté pan launched at your head wiz deep focus!',
+      dillonReply: 'Good tip—I will strictly praise his camera tracking shots and never mention paint.'
     },
     {
       targetId: 'dir_jacques_taxi',
       targetName: 'Jacques Taxi',
       stance: 'warm',
       opinion:
-        'Jacques Taxi! A pure visual poet—he needs zero dialogue, only one squeaking revolving door and a slightly crooked hat to reduce an entire café to tears of laughter!',
+        'Ah, Jacques Taxi! A pure visual poet of ze silver screen, oui! He needs zero dialogue—only one squeaking revolving glass door, one slightly crooked raincoat, and ze whole café bursts into tears of laughter! Like a delicate truffle consommé—pure essence, zero clutter!',
       dillonReply: 'He barely spoke a word to me and still somehow made complete sense.'
     }
   ],
@@ -591,8 +591,34 @@ export const NPC_RELATIONSHIP_OPINIONS: Record<string, NpcRelationshipOpinion[]>
       targetName: 'François Truffe',
       stance: 'warm',
       opinion:
-        'Young Truffe? A dear boy, passionately in love with cinema—and clearly even more in love with fungal cuisine! At least he knows the difference between a film director and my father’s brushstrokes!',
+        'Ah, young François Truffe! A dear garçon, passionately in love wiz ze cinema—and clearly even more in love wiz shaving expensive mushrooms onto every single course! SACREBLEU, at least HE knows ze difference between a film director and my FAZZER’S oil brushstrokes!',
       dillonReply: 'Point firmly taken: filmmaker, zero oil paint.'
+    },
+    {
+      targetId: 'dir_jacques_taxi',
+      targetName: 'Jacques Taxi',
+      stance: 'warm',
+      opinion:
+        'Jacques Taxi? Ah, zat tall gentleman in ze raincoat—a true master of ze long shot! He lets ze camera sit back and watch ze whole street misbehave on its own. Zero oil paint, zero pretentious chatter—pure cinema, monsieur!',
+      dillonReply: 'Two masters of letting the whole frame speak for itself.'
+    }
+  ],
+  dir_jacques_taxi: [
+    {
+      targetId: 'dir_francois_truffe',
+      targetName: 'François Truffe',
+      stance: 'warm',
+      opinion:
+        '*Jacques Taxi removes his hat, mimes delicately grating an invisible black truffle over an imaginary cinema camera, sniffs the air with solemn Parisian approval, and nods twice.* "...Hmph."',
+      dillonReply: 'Somehow that was the most eloquent film review I have heard all night.'
+    },
+    {
+      targetId: 'dir_jean_reblanc',
+      targetName: 'Jean Reblanc',
+      stance: 'warm',
+      opinion:
+        '*Jacques Taxi mimes furiously snapping an imaginary paintbrush in half, tosses the pieces over his shoulder, then cranks an antique silent-film camera with deep reverence and tips his hat.* "...Hmph!"',
+      dillonReply: 'Message received loud and clear: definitely not a painter.'
     }
   ],
   dir_dani_vieille_neuf: [
@@ -601,8 +627,16 @@ export const NPC_RELATIONSHIP_OPINIONS: Record<string, NpcRelationshipOpinion[]>
       targetName: 'Duc Croissant',
       stance: 'mixed',
       opinion:
-        'Duc Croissant? Listen, his sci-fi colors are wild, tres flamboyant, I give him that—but too much loud neon and not enough moody silent concrete! At least his fifth element has less sand in the lens.',
+        'Ah, Duc Croissant! Listen, mon chum, his sci-fi colours are wild, très flamboyant, I give him zat—but way too much loud neon and not nearly enough moody silent brutalist concrete! Still, I envy him one thing, mon ami: at least his fifth element has LESS SAND inside ze 70mm lens!',
       dillonReply: 'You really do have a lifelong vendetta against sand.'
+    },
+    {
+      targetId: 'dir_francois_truffe',
+      targetName: 'François Truffe',
+      stance: 'warm',
+      opinion:
+        'François Truffe? Ah, mon chum, a legend of ze Nouvelle Vague—très chaleureux, always talking about butter and black truffles! Honestly, after six months chewing desert grit, I would gladly trade a whole planet of spice for one bowl of his truffle pasta!',
+      dillonReply: 'Honestly, warm pasta beats desert sand every single time.'
     }
   ],
   dir_duc_croissant: [
@@ -611,8 +645,16 @@ export const NPC_RELATIONSHIP_OPINIONS: Record<string, NpcRelationshipOpinion[]>
       targetName: 'Dani Vieille-Neuf',
       stance: 'mixed',
       opinion:
-        'Ah, Dani! Very serious, very monumental, very depressed about ze sand! Me, I am a PROFESSIONAL—give me a sixth element, a flying taxi, and operatic blue aliens instead of three hours of staring at a quiet dune!',
+        'Ah, Dani Vieille-Neuf! Très serious, très monumental, and SO depressed about ze sand, mon ami! Me, I am a PROFESSIONAL—oui! Give me ze sixth element, ze seventh element, a flying taxi, and operatic blue aliens instead of three hours of staring at one quiet dune!',
       dillonReply: 'Two radically different schools of French-speaking sci-fi.'
+    },
+    {
+      targetId: 'dir_francois_truffe',
+      targetName: 'François Truffe',
+      stance: 'warm',
+      opinion:
+        'François Truffe? Oh là là, mon ami, he is a poet of ze kitchen AND ze camera! Only he keeps insisting ze fifth element is butter wiz black truffles—NON, NON, NON! Zat might be ze SIXTH element, or perhaps ze SEVENTH, wait—let me write zat down, I am a PROFESSIONAL!',
+      dillonReply: 'At this rate there will be twelve elements by midnight.'
     }
   ],
 

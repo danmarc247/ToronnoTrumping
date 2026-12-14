@@ -46,8 +46,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Honestly, re-reading this makes my shoulders drop. I wasn’t crazy—Ewk really did argue like a haunted turnstile.',
     pickupJoyLine:
       'Oh! There it is! My very first Ewk notebook—still dry inside its oilcloth wrapper! Finding my own pages feels better than finding fifty dollars.',
-    pos: { x: -58, z: 24 },
-    locationLabel: 'Spad-Aina & Dundas Alley'
+    pos: { x: -248, z: 122 },
+    locationLabel: 'Humber West Shoreline Pier'
   },
   {
     id: 'dillon_self_02',
@@ -70,8 +70,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'I should probably lend Coalbucket a copy once I figure out who on earth still binds books.',
     pickupJoyLine:
       'Ha! My Coalbucket essays! I thought a streetcar splashed these into oblivion last week—glad to have them back in my coat!',
-    pos: { x: -18, z: 54 },
-    locationLabel: 'King Sol West Stoop'
+    pos: { x: -136, z: 126 },
+    locationLabel: 'Exhibition Waterfront Breakwater'
   },
   {
     id: 'dillon_self_03',
@@ -94,8 +94,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Total bellends, every last one of them—and yet I’d miss their racket if the lodge ever went quiet.',
     pickupJoyLine:
       'Yes! My Toronno Thelema minutes! Even the beer rings on page four are intact—what a lovely little rescue.',
-    pos: { x: 26, z: 32 },
-    locationLabel: 'Queen & Bay Curbside'
+    pos: { x: 48, z: 128 },
+    locationLabel: 'Harbourfront East Cedar Slip'
   },
   {
     id: 'dillon_self_04',
@@ -118,8 +118,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Still stands up on every single page. Zero nostalgia for Ewk—just sheer relief that I finally closed that browser tab.',
     pickupJoyLine:
       'Oh, brilliant! My Forensic Autopsy manuscript! I wrote the sharpest paragraphs of my life in this thing—so glad I found it!',
-    pos: { x: -86, z: -26 },
-    locationLabel: 'Kensing-Tome North Lane'
+    pos: { x: 178, z: 124 },
+    locationLabel: 'Port Lands Eastern Quay'
   },
   {
     id: 'dillon_self_05',
@@ -142,8 +142,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Frustrating man. Wonderful friend. Still refuses to admit the 501 tram has a distinct Saturnian vibration, though.',
     pickupJoyLine:
       'Aha! Ninety-Three Ways! I was wondering where this chapbook slipped out of my satchel—really happy to have this one back.',
-    pos: { x: 64, z: -18 },
-    locationLabel: 'St. James Cloister Steps'
+    pos: { x: 288, z: 118 },
+    locationLabel: 'Ashbridge’s Misty Beaches Boardwalk'
   },
   {
     id: 'dillon_self_06',
@@ -166,8 +166,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Ridiculous bunch, honestly—but at least nobody at the meetup ever pretended to be a solemn billionaire.',
     pickupJoyLine:
       'Look at that—Beer Foam on the Pentagram! Right where I dropped it after last Thursday’s meetup. What a good find!',
-    pos: { x: 96, z: 52 },
-    locationLabel: 'Distillery Brick Courtyard'
+    pos: { x: -296, z: 36 },
+    locationLabel: 'Swansea West End Ravine'
   },
   {
     id: 'dillon_self_07',
@@ -190,8 +190,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Not a shred of charity wasted here, and frankly none deserved. Writing this cleared my head for a whole week.',
     pickupJoyLine:
       'Oh, thank goodness! My Paper Fortress draft—not a single smudge on the ink. I’m genuinely thrilled to recover this one!',
-    pos: { x: -138, z: 14 },
-    locationLabel: 'Trinity Birch Path'
+    pos: { x: -224, z: -76 },
+    locationLabel: 'High Park Western Clearing'
   },
   {
     id: 'dillon_self_08',
@@ -214,8 +214,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Still counts as a victory in my ledger, even if Coalbucket immediately pivoted back to lentil stew.',
     pickupJoyLine:
       'Hey! My Uncle Al humour anthology! I’d completely forgotten I left this wrapped in twine over here—makes my whole night!',
-    pos: { x: 18, z: -88 },
-    locationLabel: 'Queen’s Pentacle North Walk'
+    pos: { x: -282, z: -186 },
+    locationLabel: 'Junction North Rail Siding'
   },
   {
     id: 'dillon_self_09',
@@ -238,8 +238,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'I teased them mercilessly here, yet I hope they all find peace—and slightly better lager.',
     pickupJoyLine:
       'Oh, wonderful—my Back Bench Chronicles! Always cheers me up to get my own notebooks safely back into my coat.',
-    pos: { x: 112, z: -56 },
-    locationLabel: 'Allan Glasshouse Perimeter'
+    pos: { x: -146, z: -242 },
+    locationLabel: 'Egg-Linton West Astral Terrace'
   },
   {
     id: 'dillon_self_10',
@@ -262,8 +262,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'One day every single one of my notebooks is going to sit on a real cedar shelf in my own Spad-Aina shop.',
     pickupJoyLine:
       'My Unbound Signatures! I was genuinely heartbroken thinking I’d lost this one—finding it feels like a small miracle!',
-    pos: { x: -102, z: 74 },
-    locationLabel: 'Spad-Aina South Promenade'
+    pos: { x: -22, z: -266 },
+    locationLabel: 'Law-Rence Northern Crestway'
   },
   {
     id: 'dillon_self_11',
@@ -286,8 +286,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Zero soft feelings for Ewk here—just pure satisfaction that my feet are on real cobblestones instead of his forum.',
     pickupJoyLine:
       'Ha! My Ewk transcripts! Better in my pocket as comic relief than haunting my head—happy to snag this back!',
-    pos: { x: -168, z: -76 },
-    locationLabel: 'High Park Eastern Gate'
+    pos: { x: 128, z: -232 },
+    locationLabel: 'Forest Seal Upper Escarpment'
   },
   {
     id: 'dillon_self_12',
@@ -310,8 +310,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'If Coalbucket ever finds out I wrote an apology pamphlet, he will frame it above his sink forever.',
     pickupJoyLine:
       'Oh, my Kettle Steam pamphlet! I love this little book—so glad it didn’t blow into Lake Aleister!',
-    pos: { x: 42, z: 118 },
-    locationLabel: 'Harbourfront Cedar Boardwalk'
+    pos: { x: 248, z: -184 },
+    locationLabel: 'St. Clairvoyance East Overlook'
   },
   {
     id: 'dillon_self_13',
@@ -334,8 +334,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Bless those glorious bellends. At least they show up in the rain.',
     pickupJoyLine:
       'Brilliant! My Toronno Thelema voice-saving manual! Nothing beats rescuing one of my own manuscripts from the night.',
-    pos: { x: 158, z: 12 },
-    locationLabel: 'Don Valley Overlook Curb'
+    pos: { x: 212, z: -64 },
+    locationLabel: 'Dan-Fourth Outer Lantern Walk'
   },
   {
     id: 'dillon_self_14',
@@ -358,8 +358,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'Glad I kept writing even when Ewk tried to turn the whole tradition into a barbed-wire fence.',
     pickupJoyLine:
       'Yes! My Quiet Ledger! I’m genuinely smiling—having my own writing safely back in my coat feels wonderful.',
-    pos: { x: -48, z: -138 },
-    locationLabel: 'Casa Loma South Terrace'
+    pos: { x: 286, z: 18 },
+    locationLabel: 'Leslieville Outer Brickyard'
   },
   {
     id: 'dillon_self_15',
@@ -382,8 +382,8 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
       'My own finest book. Even unbound, it feels heavy with everything I actually lived through.',
     pickupJoyLine:
       'Liber Spad-Aina! My own magnum opus! Oh, I am SO glad I found this—straight into the safest inner pocket of my coat!',
-    pos: { x: -24, z: 98 },
-    locationLabel: 'Union South Promenade'
+    pos: { x: -184, z: 68 },
+    locationLabel: 'Liberty West Foundry Margin'
   }
 ];
 

@@ -1177,6 +1177,23 @@ export class GameUI {
     return Boolean(this.modal || this.phoneOpen || this.thelemapediaHandle);
   }
 
+  /** True ONLY when an opaque/full-screen menu covers the 3D scene (never during bottom-docked street dialogs like payphones or chalk rings). */
+  public isFullScreenMenuOpen(): boolean {
+    if (this.thelemapediaHandle || this.openBookReaderId || this.phoneOpen) return true;
+    if (!this.modal) return false;
+    const k = this.modal.kind;
+    return (
+      k === 'settings' ||
+      k === 'map' ||
+      k === 'saves' ||
+      k === 'tutorial' ||
+      k === 'grimoire' ||
+      k === 'relics' ||
+      k === 'quest_log' ||
+      k === 'debug'
+    );
+  }
+
   private getThelemaSim(): ThelemaGatheringSim {
     return this.scene.getThelemaSim?.() ?? this.fallbackThelemaSim;
   }
