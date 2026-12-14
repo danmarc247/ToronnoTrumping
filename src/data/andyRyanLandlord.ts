@@ -180,7 +180,7 @@ export const ANDY_RYAN_EXCHANGES: AndyRyanExchange[] = [
     andyRelentlessCounter:
       'Do not blame the puddle for your own failure to invest in vulcanized capitalist galoshes! Wait right there! Think about what happens when every tailor in Toronno stops apologizing, stops lending books, and starts charging surge pricing for eye contact: civilization rises like a golden tower!',
     dillonOverwhelmedAside:
-      'Did he just propose surge pricing for eye contact? Even AstralUber has more shame than Andy Ryan.'
+      'Did he just propose surge pricing for eye contact? Even AstralÜber has more shame than Andy Ryan.'
   },
   {
     id: 'andy_11_poultry_currency',

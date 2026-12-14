@@ -362,7 +362,8 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
 
     it('gates secondary NPCs progressively until quests progress or Debug Force Spawn is triggered', () => {
       const { root, store, scene } = createHarness();
-      expect(store.isSecondaryWandererUnlocked('wanderer_will_gatekeeper')).toBe(false);
+      // Build 116: All secondary NPCs launch directly at start so Toronno feels lively everywhere
+      expect(store.isSecondaryWandererUnlocked('wanderer_will_gatekeeper')).toBe(true);
       expect(store.isSecondaryWandererUnlocked(ANDY_RYAN_WANDERER_ID)).toBe(true);
 
       // Unlock Debug -> click Force Spawn Secondary NPCs

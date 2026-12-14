@@ -1324,7 +1324,7 @@ export function renderExtendedPhoneAppScreen(
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;margin:8px 0 7px;border-radius:8px;background:rgba(24,52,84,0.45);border:1px solid rgba(114,186,255,0.34)">
-        <span style="font-size:0.76rem;color:#c7e2ff;font-weight:600">☿ Astral Uber Ride Menu</span>
+        <span style="font-size:0.76rem;color:#c7e2ff;font-weight:600">☿ AstralÜber Ride Menu</span>
         <span style="font-size:0.78rem;color:#ffe28a;font-weight:700">Wallet: $${walletCad} CAD</span>
       </div>
 

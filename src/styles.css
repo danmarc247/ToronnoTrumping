@@ -673,8 +673,8 @@ body,
 }
 
 .hud-compact-card {
-  padding: 9px 13px !important;
-  max-width: 310px;
+  padding: 10px 14px !important;
+  max-width: 318px;
 }
 
 .hud-compact-row {
@@ -682,7 +682,7 @@ body,
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .hud-compact-chip {
@@ -3190,12 +3190,17 @@ summary:focus-visible {
 .cosmetic-clock-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
-  font-size: 0.78rem;
-  color: #e9d7b6;
-  padding: 2px 8px;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: #f1dfb9;
+  padding: 5px 10px;
   border-radius: 99px;
-  border: 1px solid rgba(232, 189, 104, 0.28);
-  background: rgba(14, 10, 22, 0.62);
+  border: 1px solid rgba(232, 189, 104, 0.34);
+  background: rgba(14, 10, 22, 0.72);
+  margin-left: auto;
+  vertical-align: middle;
 }

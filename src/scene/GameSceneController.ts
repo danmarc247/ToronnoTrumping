@@ -1283,7 +1283,7 @@ export class GameSceneController {
     }
 
     for (let i = 0; i < this.critters.length; i++) {
-      this.critters[i].group.visible = this.isAmbientIndexEnabled(i);
+      this.critters[i].group.visible = true;
     }
     for (let i = 0; i < this.crows.length; i++) {
       this.crows[i].group.visible = this.isAmbientIndexEnabled(i);
@@ -1425,8 +1425,8 @@ export class GameSceneController {
     const skyRadiusSq = skyRadius * skyRadius;
     const housePortalDist = profile.houseCullDist;
     const housePortalSq = housePortalDist * housePortalDist;
-    // Strict critter distance culling (<= 68m on all engines) so at most ~6-10 cats/mice are active at once!
-    const critterRadius = Math.min(radius, profile.critterCullDist);
+    // Generous critter distance culling (66m) so lounging cats & scurrying mice are always easy to spot while distant ones stay culled!
+    const critterRadius = Math.min(radius, Math.max(66, profile.critterCullDist));
     const critterRadiusSq = critterRadius * critterRadius;
 
     for (let i = 0; i < this.streetNpcs.length; i++) {
@@ -1472,10 +1472,6 @@ export class GameSceneController {
     }
     for (let i = 0; i < this.critters.length; i++) {
       const c = this.critters[i];
-      if (!this.isAmbientIndexEnabled(i)) {
-        c.group.visible = false;
-        continue;
-      }
       const dx = c.homeX - px;
       const dz = c.homeZ - pz;
       c.group.visible = dx * dx + dz * dz <= critterRadiusSq;
@@ -1892,8 +1888,9 @@ export class GameSceneController {
         const b2EndLookY = 10;
         const b2EndLookZ = 104;
 
-        if (t < 3.5) {
-          const e = s5(t / 3.5);
+        // Slower, more majestic 20.0s Tree Awakening sequence (+38% reading time per beat!)
+        if (t < 4.8) {
+          const e = s5(t / 4.8);
           camOut.set(
             THREE.MathUtils.lerp(this.cinematicTourStartCamPos.x, b0EndCamX, e),
             THREE.MathUtils.lerp(this.cinematicTourStartCamPos.y, b0EndCamY, e) + Math.sin(e * Math.PI) * 6,
@@ -1904,8 +1901,8 @@ export class GameSceneController {
             THREE.MathUtils.lerp(this.cinematicTourStartLookAt.y, 18, e),
             THREE.MathUtils.lerp(this.cinematicTourStartLookAt.z, tz, e)
           );
-        } else if (t < 7.5) {
-          const u = (t - 3.5) / 4.0;
+        } else if (t < 10.4) {
+          const u = (t - 4.8) / 5.6;
           const e = s5(u);
           const startAng = Math.atan2(b0EndCamX - tx, b0EndCamZ - tz);
           const ang = THREE.MathUtils.lerp(startAng, b1EndAngle, e);
@@ -1916,8 +1913,8 @@ export class GameSceneController {
             tz + Math.cos(ang) * rad
           );
           lookOut.set(tx, THREE.MathUtils.lerp(18, 22, e), tz);
-        } else if (t < 11.5) {
-          const e = s5((t - 7.5) / 4.0);
+        } else if (t < 16.0) {
+          const e = s5((t - 10.4) / 5.6);
           camOut.set(
             THREE.MathUtils.lerp(b1EndCamX, b2EndCamX, e) + Math.sin(e * Math.PI) * 18,
             THREE.MathUtils.lerp(b1EndCamY, b2EndCamY, e) + Math.sin(e * Math.PI) * 8,
@@ -1929,7 +1926,7 @@ export class GameSceneController {
             THREE.MathUtils.lerp(tz, b2EndLookZ, e)
           );
         } else {
-          const e = s5((t - 11.5) / 3.0);
+          const e = s5((t - 16.0) / 4.0);
           const landZoom = this.computeDesiredZoom(this.player.group.position.x, this.player.group.position.z);
           const landCamX = this.player.group.position.x + this.camSinYaw * landZoom * 0.94;
           const landCamY = landZoom * 0.84;
@@ -2356,11 +2353,11 @@ export class GameSceneController {
     this.world.triggerTreeGrowthBurst();
     this.world.setTreeRadiantBoost(1.0);
     this.sound.playTreeErupt();
-    this.sound.playTreeAwakeningChoir?.(14.5);
+    this.sound.playTreeAwakeningChoir?.(20.0);
 
     this.cinematicTourMode = 'tree';
     this.cinematicTourElapsed = 0;
-    this.cinematicTourDuration = 14.5;
+    this.cinematicTourDuration = 20.0;
     this.cinematicTourLastBeat = 0;
     this.cinematicTourOnBeat = onBeat ?? null;
     this.cinematicTourOnComplete = onComplete ?? null;
@@ -2814,8 +2811,21 @@ export class GameSceneController {
     if (playSound && this.isTransitioningScene) return;
 
     const doSwap = () => {
-      const door = this.getLiveBuildingDoorPosition(building.id) ?? getBuildingDoorPosition(building);
-      this.exteriorReturnPos = { x: door.x, z: door.z };
+      if (building.id === 'thelema_lodge') {
+        // Return Dillon right outside the exact roving meetup building doorway he walked into!
+        const spot = this.activeThelemaSpot;
+        if (spot) {
+          this.exteriorReturnPos = { x: spot.x, z: spot.z + 6.8 };
+        } else {
+          this.exteriorReturnPos = {
+            x: this.player.group.position.x,
+            z: this.player.group.position.z
+          };
+        }
+      } else {
+        const door = this.getLiveBuildingDoorPosition(building.id) ?? getBuildingDoorPosition(building);
+        this.exteriorReturnPos = { x: door.x, z: door.z };
+      }
       if (this.currentInterior) {
         this.scene.remove(this.currentInterior.group);
         this.currentInterior.dispose();
@@ -4196,13 +4206,13 @@ export class GameSceneController {
       const t = this.cinematicTourElapsed;
 
       if (this.cinematicTourMode === 'tree') {
-        const beat = t < 3.5 ? 0 : t < 7.5 ? 1 : t < 11.5 ? 2 : 3;
+        const beat = t < 4.8 ? 0 : t < 10.4 ? 1 : t < 16.0 ? 2 : 3;
         if (beat !== this.cinematicTourLastBeat) {
           this.cinematicTourLastBeat = beat;
           this.cinematicTourOnBeat?.(beat);
         }
         // Keep radiant boost glowing strongly through Beats 0-2, gently tapering on Beat 3 descent
-        const radBoost = t < 11.5 ? 1.0 : Math.max(0, 1 - (t - 11.5) / 3.0);
+        const radBoost = t < 16.0 ? 1.0 : Math.max(0, 1 - (t - 16.0) / 4.0);
         this.world.setTreeRadiantBoost(radBoost);
 
         if (t >= this.cinematicTourDuration) {
@@ -4531,7 +4541,7 @@ export class GameSceneController {
       if (isMoving) {
         this.ambientThoughtTimer -= dt;
         if (this.ambientThoughtTimer <= 0) {
-          this.ambientThoughtTimer = 24 + Math.random() * 14;
+          this.ambientThoughtTimer = 38 + Math.random() * 18;
           this.callbacks.onAmbientThought?.();
         }
       }

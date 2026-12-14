@@ -1724,7 +1724,23 @@ export const DILLON_IDEAS_SHORT_MUSINGS: string[] = [
   'Idea: a tiny shelf labeled "Absurdly Rare, Actually Very Silly."',
   'I’d rather carry twelve damp paperbacks in my coat than one briefcase of corporate jargon.',
   'If a street mouse knows Egyptian theology, I definitely have no excuse to skip reading tonight.',
-  'Small mercy: you don’t have to solve the universe before your next cup of tea.'
+  'Small mercy: you don’t have to solve the universe before your next cup of tea.',
+  // 15 additional reflections drawn from Crowley's scientific illuminism, mesmerism, and Toronno nights
+  'Crowley’s motto was "the method of science, the aim of religion"—meaning keep a notebook and stop fooling yourself.',
+  'Mesmer’s salon tubs sound absurd until you realize half of Toronno stands in identical trance circles waiting for a streetcar.',
+  'Note to self: if a guru refuses to laugh at himself, put his hardcover back on the bottom shelf.',
+  'Funny how every "secret doctrine" boils down to paying attention to the wet brick right under your boots.',
+  'Between Spad-Aina sweatshops and twenty-six-dollar kohlrabi, Toronno is basically a live Zen koan.',
+  'I still think Puységur’s elm tree was just the eighteenth-century version of sitting quietly in Queen’s Park.',
+  'If Andy Ryan actually resurrects Ayn Rand over late rent, I am moving my paperback crates onto the ferry.',
+  'People whisper about Aleister Crowley and copium like it’s scandal—meanwhile I’m just trying to keep my cuffs dry.',
+  'One good Swiss honey-almond triangle does more for my morale than six hours of billionaire "endurance" lectures.',
+  'Hairy Magg rhyming "Kether" with "wet weather" off the dome is genuinely the closest thing to real magick on Queen West.',
+  '6ixxer brooding on top of The Citadel while refusing to battle Hairy Magg is peak Toronno theatre.',
+  'Those candlelit outer art-house cinemas smell like old celluloid and warm butter—exactly how a bookstore back room should feel.',
+  'Sometimes the wisest thing in Liber 777 is simply realizing two completely different symbols can point to the same quiet room.',
+  'I like that nobody in Toronno agrees on what time it is between 23:00 and 01:00. Takes the pressure off.',
+  'Every time I say "93!" to a regular person and they ask if that’s a bus route, I remember why I keep my thoughts mostly to myself.'
 ];
 
 export type BookRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';

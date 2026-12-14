@@ -1259,14 +1259,14 @@ export class GameStore {
     if (fare > 0 && cash < fare) {
       return {
         ok: false,
-        message: `AstralUber fare to ${dest} is $${fare} CAD, but you only have $${cash} CAD.`
+        message: `AstralÜber fare to ${dest} is $${fare} CAD, but you only have $${cash} CAD.`
       };
     }
     this.state.dollars = cash - fare;
     this.saveToStorage();
     this.emit({
       type: 'toast',
-      title: `🚗 AstralUber Ride: ${dest}`,
+      title: `🚗 AstralÜber Ride: ${dest}`,
       body:
         fare > 0
           ? `Paid $${fare} CAD ($${this.state.dollars} CAD remaining).`
@@ -1278,54 +1278,14 @@ export class GameStore {
       ok: true,
       message:
         fare > 0
-          ? `AstralUber whisked you to ${dest} for $${fare} CAD.`
-          : `AstralUber whisked you to ${dest}.`
+          ? `AstralÜber whisked you to ${dest} for $${fare} CAD.`
+          : `AstralÜber whisked you to ${dest}.`
     };
   }
 
-  public isSecondaryWandererUnlocked(wandererId: string): boolean {
-    if (this.state.forceSpawnAllSecondaryNpcs) return true;
-    if (wandererId === 'wanderer_andy_ryan' || wandererId === 'wanderer_non_fisherman') return true;
-    if (wandererId === 'wanderer_hairy_magg' && (this.state.rapFeudStep ?? 0) > 0) return true;
-    if ((this.state.spokenNpcIds ?? []).includes(wandererId)) return true;
-    if (this.state.phase === 'modern_toronto') return true;
-
-    const totalCards = this.state.collectedCardIds.length;
-
-    // Musicians appear early so Dillon can ask them about 6ixxer the Drake perched on The Citadel!
-    if (MUSICIAN_WAVE_1_IDS.has(wandererId) || MUSICIAN_WAVE_2_IDS.has(wandererId)) {
-      return totalCards >= 0;
-    }
-
-    // Secret Quest givers unlock as soon as Dillon binds his 1st Arcana
-    if (SECRET_QUEST_GIVER_IDS.has(wandererId)) {
-      return totalCards >= 1;
-    }
-
-    // Billionaires stagger across 2–4 cards (2 per wave)
-    if (isBillionaireId(wandererId)) {
-      const bIdx = BILLIONAIRE_IDS.indexOf(wandererId);
-      if (bIdx < 2) return totalCards >= 2;
-      if (bIdx < 4) return totalCards >= 3;
-      return totalCards >= 4;
-    }
-
-    // Outer-edge & waterside Nobles stagger across 1–3 cards (Esquire Carver & Barron O'Borma earliest)
-    if (isNobleId(wandererId)) {
-      const nIdx = NOBLE_IDS.indexOf(wandererId);
-      if (wandererId === 'wanderer_esquire_carver' || nIdx < 2) return totalCards >= 1;
-      if (nIdx < 5) return totalCards >= 2;
-      return totalCards >= 3;
-    }
-
-    // Super-rare wandering Oracle Myhat Mycandy appears quietly once Dillon has begun his journey (1+ card)
-    if (wandererId === MYHAT_MYCANDY_ID) {
-      return totalCards >= 1;
-    }
-
-    // Other outer wanderers unlock progressively across 1–3 cards
-    const requiredCards = (hashStringDeterministic(wandererId) % 3) + 1;
-    return totalCards >= requiredCards;
+  public isSecondaryWandererUnlocked(_wandererId: string): boolean {
+    // All NPCs launch directly from the start so Toronno feels lively across every ward.
+    return true;
   }
 
   public setForceSpawnAllSecondaryNpcs(enabled: boolean): void {

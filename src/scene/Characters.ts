@@ -1259,9 +1259,10 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       group.add(visualRoot);
 
       // Automatically swaps in the user's Fab.com /models/mouse.glb when placed in public/models/!
+      // Scaled generously (0.36m tall) so scurrying street mice pop clearly against dark cobblestones!
       void tryAttachGlbModel('mouse', visualRoot, {
-        targetHeight: 0.2,
-        maxExtent: 0.4,
+        targetHeight: 0.36,
+        maxExtent: 0.68,
         hideFallbackChildren: true
       });
 

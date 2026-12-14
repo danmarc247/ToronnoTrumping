@@ -588,6 +588,7 @@ export class GameUI {
   private thoughtFadeTimer: number | null = null;
   private thoughtClearTimer: number | null = null;
   private thoughtTypeTimer: number | null = null;
+  private lastThoughtClearedAtMs = 0;
   private followupRevealTimers: number[] = [];
   private musingReplayIdx = 0;
   private tobleronnoMoodWasActive = false;
@@ -964,7 +965,7 @@ export class GameUI {
     this.store.state.treeAwakenedSeen = true;
     this.store.setPhase('tree_awakened');
     this.scene.syncProgressVisuals();
-    this.sound.playTreeAwakeningChoir?.(14.5);
+    this.sound.playTreeAwakeningChoir?.(20.0);
     this.render();
     if (typeof this.scene.playTreeAwakeningTour === 'function') {
       this.scene.playTreeAwakeningTour(
@@ -1139,15 +1140,11 @@ export class GameUI {
       this.sound.playTycoonDialogueSound?.('close');
     }
     if (closingMyhat) {
-      const hadAskedTribe = Boolean(this.modal?.kind === 'wanderer' && this.modal.myhatSelectedTribe);
       const { encounterCount, nextSpot } = this.store.completeMyhatDialogueAndRelocate();
       this.scene.playMyhatDustVanish?.(nextSpot.x, nextSpot.z);
       this.store.discoverThought('thought_velvet_passive_resistance');
       const line = MYHAT_VANISH_LINES[(encounterCount - 1) % MYHAT_VANISH_LINES.length];
       this.pushToast('🕊️ Myhat Mycandy Dissolves Into Dust', line, 'gold');
-      if (hadAskedTribe) {
-        this.queueMisadventure('misadv_pigeon_statue');
-      }
     }
     this.lastModalClosedAtMs = Date.now();
     if (isReplacingWithMilestone) {
@@ -1186,7 +1183,8 @@ export class GameUI {
     if (!isNew && !forceEvenIfSeen) return;
 
     const now = Date.now();
-    if (!forceEvenIfSeen && now - this.lastMisadventureShownAtMs < 28000 && !this.isHeadlessTestEnv()) {
+    // Keep dust-off detours rare & earned (at least 4 minutes between natural triggers!)
+    if (!forceEvenIfSeen && now - this.lastMisadventureShownAtMs < 240_000 && !this.isHeadlessTestEnv()) {
       return;
     }
     if (forceEvenIfSeen && this.isHeadlessTestEnv()) {
@@ -2634,8 +2632,12 @@ export class GameUI {
 
   public triggerAmbientThought(): void {
     if (this.modal || this.phoneOpen || this.sixxerCinematicActive || this.cinematicTourMode || this.store.state.phase === 'title') return;
-    // Calm breathing buffer: never interrupt right after closing a conversation
-    if (!this.isHeadlessTestEnv() && Date.now() - this.lastModalClosedAtMs < 4000) return;
+    // Calm breathing buffer: never interrupt an active musing or fire right after one fades or a dialog closes
+    if (!this.isHeadlessTestEnv()) {
+      if (this.thoughtHost.children.length > 0) return;
+      if (Date.now() - this.lastModalClosedAtMs < 6000) return;
+      if (this.lastThoughtClearedAtMs > 0 && Date.now() - this.lastThoughtClearedAtMs < 8500) return;
+    }
     if (this.tomatoMiseryActive) {
       const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
       this.tomatoMiseryCursor++;
@@ -2713,8 +2715,8 @@ export class GameUI {
       }
       this.thoughtShuffleBag = fresh;
     }
-    // Regularly revisit whether Crowley was a hypnotist while keeping all other thoughts wildly shuffled!
-    if (step % 4 === 1) {
+    // Regularly revisit whether Crowley was a hypnotist (deterministic in headless tests; organic random mix in live play!)
+    if (this.isHeadlessTestEnv() ? step % 4 === 1 : Math.random() < 0.14) {
       this.showInnerThought(this.store.getNextHypnotistDoubtThought());
       return;
     }
@@ -2972,12 +2974,15 @@ export class GameUI {
         }, stepMs);
       }
     }
+    // Scale display duration generously with text length so longer musings never vanish before you finish reading!
+    const holdMs = Math.max(11000, Math.min(23000, 7200 + cleanText.length * 62));
     this.thoughtFadeTimer = window.setTimeout(() => {
       caption?.classList.add('fading');
-    }, 11500);
+    }, holdMs);
     this.thoughtClearTimer = window.setTimeout(() => {
       this.thoughtHost.innerHTML = '';
-    }, 14200);
+      this.lastThoughtClearedAtMs = Date.now();
+    }, holdMs + 2700);
   }
 
   public notifyThelemaGathering(spotName: string, _x: number, _z: number, force = false): void {
@@ -3195,11 +3200,11 @@ export class GameUI {
     const renderedHtml = `
       <div class="hud-top-left pointer-auto">
         <div class="hud-card hud-compact-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <div class="hud-location-name" style="font-size:0.98rem">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+            <div class="hud-location-name" style="font-size:0.98rem;flex:1 1 auto;min-width:0">
               ${s.phase === 'modern_toronto' ? '☀️ Daytime Toronno' : curBuilding ? `🕯️ ${esc(curBuilding.name)}` : `🌙 ${esc(district.name)}`}
             </div>
-            <span class="cosmetic-clock-pill" title="Toronno Night Clock">${s.phase === 'modern_toronto' ? '☀️' : '🕛'} ${esc(this.getCosmeticClock())}</span>
+            <span class="cosmetic-clock-pill" style="margin-top:1px" title="Toronno Night Clock">${s.phase === 'modern_toronto' ? '☀️' : '🕛'} ${esc(this.getCosmeticClock())}</span>
           </div>
           ${compactChips.length > 0 ? `<div class="hud-compact-row">${compactChips.join('')}</div>` : ''}
         </div>
@@ -3644,7 +3649,7 @@ export class GameUI {
       { id: 'y_app', label: 'Y', icon: '𝐘', bg: 'linear-gradient(135deg,#191922,#050508)' },
       { id: 'tarot_pull', label: '3-Card Pull', icon: '🃏', bg: 'linear-gradient(135deg,#8f5b1e,#42260c)' },
       { id: 'geomancer', label: 'GeoMancer', icon: '⁘', bg: 'linear-gradient(135deg,#d69b3a,#7d4e16)' },
-      { id: 'astralu', label: 'AstralUber', icon: '☿', bg: 'linear-gradient(135deg,#2e75b5,#183f6b)' },
+      { id: 'astralu', label: 'AstralÜber', icon: '☿', bg: 'linear-gradient(135deg,#2e75b5,#183f6b)' },
       { id: 'mesmer', label: 'MesmerMeter', icon: '🧲', bg: 'linear-gradient(135deg,#cc3b4d,#731926)' },
       { id: 'sweatshift', label: 'SweatShift', icon: '🧵', bg: 'linear-gradient(135deg,#4f4c63,#232130)' },
       { id: 'notes', label: 'Liber Notes', icon: '📜', bg: 'linear-gradient(135deg,#4e9c6b,#225436)' }
@@ -4048,9 +4053,9 @@ export class GameUI {
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
-            <div style="font-size:0.82rem;color:#e8d0a8;margin-bottom:10px;font-style:italic">${esc(spec.causeOfCatastrophe)}</div>
-            <div class="rpg-dialog-card" style="border-left-color:${borderCol};margin-bottom:10px">
-              <div class="rpg-dialog-line" style="font-size:0.98rem;line-height:1.58">${esc(spec.narration)}</div>
+            <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${borderCol};margin-bottom:10px;padding:12px 15px">
+              <div class="rpg-speaker-name" style="color:${titleCol}"><span>${esc(spec.causeOfCatastrophe)}</span></div>
+              <div class="rpg-dialog-line" style="font-size:1.12rem;line-height:1.62">${esc(spec.narration)}</div>
             </div>
             <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);min-height:0;padding:10px 14px">
               <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
@@ -4058,7 +4063,7 @@ export class GameUI {
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">
               <span class="hud-pill" style="border-color:${borderCol}88;color:${titleCol}">🏅 Keepsake Logged: ${esc(spec.badgeName)}</span>
-              <button type="button" class="btn-primary" style="border-color:${borderCol}" data-action="close-modal">↻ Dust Yourself Off (0 Progress Lost)</button>
+              <button type="button" class="btn-primary" style="border-color:${borderCol}" data-action="close-modal">↻ Dust Yourself Off</button>
             </div>
           </div>
         </div>
@@ -6416,24 +6421,20 @@ export class GameUI {
               ${
                 selectedTribe
                   ? `
-                <div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:9px 14px;min-height:0">
-                  <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span><span>Asking About ${esc(selectedTribe.label)}</span></div>
-                  <div class="rpg-dialog-line quiet">“${esc(selectedTribe.dillonQuestion)}”</div>
-                </div>
-                <div class="rpg-dialog-card" style="border-left-color:#f2d194;margin-top:8px">
+                <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#f2d194">
                   <div class="rpg-speaker-name" style="color:#f7dfb0"><span>🕊️ Myhat Mycandy</span><span>${esc(selectedTribe.icon)} ${esc(selectedTribe.label)}</span></div>
                   <div class="rpg-dialog-line">“${esc(selectedTribe.myhatOpinion)}”</div>
                 </div>
-                <div class="dialogue-bubble" style="border-left-color:#a8e6c2;margin-top:8px;color:#dfffe9;font-size:0.88rem">
+                <div class="dialogue-bubble" style="border-left-color:#a8e6c2;margin-top:10px;color:#dfffe9">
                   🌿 <strong>Quiet Counsel:</strong> ${esc(selectedTribe.passiveResistanceTip)}
                 </div>
-                <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
+                <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:10px">
                   <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
                   <div class="rpg-dialog-line quiet">${esc(selectedTribe.dillonReaction)}</div>
                 </div>
               `
                   : `
-                <div class="rpg-dialog-card" style="border-left-color:#f2d194">
+                <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#f2d194">
                   <div class="rpg-speaker-name" style="color:#f7dfb0"><span>🕊️ Myhat Mycandy</span><span>${encounterCount > 0 ? 'Totally Unfamiliar Stranger' : 'Wandering Oracle'}</span></div>
                   <div class="rpg-dialog-line">“${esc(greeting)}”</div>
                 </div>
@@ -8286,77 +8287,7 @@ export class GameUI {
         </div>
       `;
     } else if (m.tab === 'met') {
-      const spokenIds = s.spokenNpcIds ?? [];
-      const spokenSet = new Set(spokenIds);
-      const phase = s.phase;
-      interface MetEntry {
-        id: string;
-        name: string;
-        role: string;
-        group: string;
-        where: string;
-      }
-      const metList: MetEntry[] = [];
-      for (const n of this.store.npcMap.values()) {
-        if (!spokenSet.has(n.id)) continue;
-        const isSalon = CROWLEY_SALON_NPCS.some((sn) => sn.id === n.id);
-        const isRes = INDOOR_RESIDENTS.some((r) => r.id === n.id);
-        const where = n.buildingId
-          ? (getBuildingById(n.buildingId)?.name ?? n.buildingId)
-          : getDistrictAt(n.x, n.z).name;
-        metList.push({
-          id: n.id,
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(n.id) : n.name,
-          role: n.title,
-          group: isSalon ? 'Historical Salon Guests' : isRes ? 'House Residents' : 'Arcana Keepers',
-          where
-        });
-      }
-      for (const w of EXTRA_WANDERERS) {
-        if (!spokenSet.has(w.id)) continue;
-        const group = isBillionaireId(w.id)
-          ? 'Billionaires'
-          : w.id === MYHAT_MYCANDY_ID
-            ? 'Super-Rare Oracle'
-            : isNobleId(w.id) || w.discipline === 'noble'
-              ? 'Nobles'
-              : w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID
-                ? 'Toronno Locals'
-                : w.discipline === 'musician'
-                  ? 'Musicians'
-                  : w.discipline === 'philosopher'
-                    ? 'Philosophers'
-                    : w.discipline === 'psychologist'
-                      ? 'Psychologists'
-                      : 'Hypnotists';
-        metList.push({
-          id: w.id,
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(w.id) : w.name,
-          role: w.title,
-          group,
-          where: w.district
-        });
-      }
-      for (const se of SECRET_WORLD_ENTITIES) {
-        if (!spokenSet.has(se.id)) continue;
-        metList.push({
-          id: se.id,
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(se.id) : se.name,
-          role: se.subtitle,
-          group: 'Secret Encounters',
-          where: getDistrictAt(se.pos.x, se.pos.z).name
-        });
-      }
-      for (const dir of CINEMA_DIRECTORS) {
-        if (!spokenSet.has(dir.id)) continue;
-        metList.push({
-          id: dir.id,
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(dir.id) : dir.name,
-          role: dir.title,
-          group: 'Film Directors',
-          where: 'Art-House Cinemas'
-        });
-      }
+      const metList = this.getMetPeopleEntries();
 
       if (metList.length === 0) {
         tabBody = `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">You have not learned anyone's name yet. Strangers keep their names to themselves until Dillon actually speaks with them.</div>`;
@@ -8470,7 +8401,7 @@ export class GameUI {
               <button class="tab-btn ${m.tab === 'main' ? 'active' : ''}" data-action="quest-log-tab" data-tab="main">✦ Main (${majorCount}/22)</button>
               <button class="tab-btn ${m.tab === 'side' ? 'active' : ''}" data-action="quest-log-tab" data-tab="side">◈ Side (${minorCount}/56)</button>
               <button class="tab-btn ${m.tab === 'secret' ? 'active' : ''}" data-action="quest-log-tab" data-tab="secret">🔮 Whispers${(s.startedSecretQuestIds ?? []).length > 0 ? ` (${(s.startedSecretQuestIds ?? []).length})` : ''}</button>
-              <button class="tab-btn ${m.tab === 'met' ? 'active' : ''}" data-action="quest-log-tab" data-tab="met">👥 Met (${(s.spokenNpcIds ?? []).length})</button>
+              <button class="tab-btn ${m.tab === 'met' ? 'active' : ''}" data-action="quest-log-tab" data-tab="met">👥 Met (${this.getMetPeopleEntries().length})</button>
               <button class="tab-btn ${m.tab === 'activities' ? 'active' : ''}" data-action="quest-log-tab" data-tab="activities">🍗 Errands</button>
               <button class="tab-btn ${m.tab === 'musings' ? 'active' : ''}" data-action="quest-log-tab" data-tab="musings">💭 Musings (${(s.musingLog ?? []).length})</button>
             </div>
@@ -8831,12 +8762,85 @@ export class GameUI {
     `;
   }
 
+  private getMetPeopleEntries(): Array<{ id: string; name: string; role: string; group: string; where: string }> {
+    const s = this.store.state;
+    const spokenSet = new Set(s.spokenNpcIds ?? []);
+    const phase = s.phase;
+    const metList: Array<{ id: string; name: string; role: string; group: string; where: string }> = [];
+    const seen = new Set<string>();
+    const allNamedNpcs = [...this.store.npcMap.values(), ...CROWLEY_SALON_NPCS, ...INDOOR_RESIDENTS];
+    for (const n of allNamedNpcs) {
+      if (!spokenSet.has(n.id) || seen.has(n.id)) continue;
+      seen.add(n.id);
+      const isSalon = CROWLEY_SALON_NPCS.some((sn) => sn.id === n.id);
+      const isRes = INDOOR_RESIDENTS.some((r) => r.id === n.id);
+      const where = n.buildingId
+        ? (getBuildingById(n.buildingId)?.name ?? n.buildingId)
+        : getDistrictAt(n.x, n.z).name;
+      metList.push({
+        id: n.id,
+        name: phase === 'modern_toronto' ? getGenericDaytimeName(n.id) : n.name,
+        role: n.title,
+        group: isSalon ? 'Historical Salon Guests' : isRes ? 'House Residents' : 'Arcana Keepers',
+        where
+      });
+    }
+    for (const w of EXTRA_WANDERERS) {
+      if (!spokenSet.has(w.id) || seen.has(w.id)) continue;
+      seen.add(w.id);
+      const group = isBillionaireId(w.id)
+        ? 'Billionaires'
+        : w.id === MYHAT_MYCANDY_ID
+          ? 'Super-Rare Oracle'
+          : isNobleId(w.id) || w.discipline === 'noble'
+            ? 'Nobles'
+            : w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID
+              ? 'Toronno Locals'
+              : w.discipline === 'musician'
+                ? 'Musicians'
+                : w.discipline === 'philosopher'
+                  ? 'Philosophers'
+                  : w.discipline === 'psychologist'
+                    ? 'Psychologists'
+                    : 'Hypnotists';
+      metList.push({
+        id: w.id,
+        name: phase === 'modern_toronto' ? getGenericDaytimeName(w.id) : w.name,
+        role: w.title,
+        group,
+        where: w.district
+      });
+    }
+    for (const se of SECRET_WORLD_ENTITIES) {
+      if (!spokenSet.has(se.id) || seen.has(se.id)) continue;
+      seen.add(se.id);
+      metList.push({
+        id: se.id,
+        name: phase === 'modern_toronto' ? getGenericDaytimeName(se.id) : se.name,
+        role: se.subtitle,
+        group: 'Rare Encounters',
+        where: getDistrictAt(se.pos.x, se.pos.z).name
+      });
+    }
+    for (const dir of CINEMA_DIRECTORS) {
+      if (!spokenSet.has(dir.id) || seen.has(dir.id)) continue;
+      seen.add(dir.id);
+      metList.push({
+        id: dir.id,
+        name: phase === 'modern_toronto' ? getGenericDaytimeName(dir.id) : dir.name,
+        role: dir.title,
+        group: 'Film Directors',
+        where: 'Art-House Cinemas'
+      });
+    }
+    return metList;
+  }
+
   private renderTutorialModal(): string {
     const m = this.modal as Extract<ActiveModal, { kind: 'tutorial' }>;
     const s = this.store.state;
     const tab = m.tab ?? (m.page === 1 ? 'occult' : m.page === 2 ? 'world' : 'basics');
-    const spokenIds = s.spokenNpcIds ?? [];
-    const spokenSet = new Set(spokenIds);
+    const metEntries = this.getMetPeopleEntries();
     const totalBooks = s.ownedBookIds.length + (s.unlockedSecretBookIds ?? []).length;
 
     let tabBody = '';
@@ -8852,8 +8856,8 @@ export class GameUI {
             <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">To enter any building or shop, <strong>click the glowing arcana circle in front of it or click the building's floating nameplate</strong>. Inside, click people, altars, shelves, or the glowing exit ring to step back out.</p>
           </div>
           <div class="item-card" style="border-left:3px solid #9be6b2">
-            <strong style="color:var(--gold);font-family:var(--font-serif)">🗺️ Map &amp; Astral Uber Transit</strong>
-            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Press <strong>M</strong> or click the minimap to inspect districts and landmarks. To fast-travel across Toronno, open <strong>📱 Phone → AstralUber</strong> for a small CAD fare.</p>
+            <strong style="color:var(--gold);font-family:var(--font-serif)">🗺️ Map &amp; AstralÜber Transit</strong>
+            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Press <strong>M</strong> or click the minimap to inspect districts and landmarks. To fast-travel across Toronno, open <strong>📱 Phone → AstralÜber</strong> for a small CAD fare.</p>
           </div>
         </div>
       `;
@@ -8883,7 +8887,7 @@ export class GameUI {
           </div>
           <div class="item-card" style="border-left:3px solid #7ce6a4">
             <strong style="color:#9ef2bc;font-family:var(--font-serif)">🌳 No Failure State</strong>
-            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">You can never lock yourself out of finishing the game. Abandon or re-pick quests anytime, consult Live Thelemapedia on your phone, and explore at your own rhythm.</p>
+            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">You can never lock yourself out of finishing the game. Abandon or re-pick quests anytime and explore Toronno at your own rhythm.</p>
           </div>
         </div>
       `;
@@ -8956,57 +8960,7 @@ export class GameUI {
       `;
     } else {
       // Categorized People Met log — strictly names & categories, ZERO hints!
-      const phase = s.phase;
-      interface GuideMetRow {
-        name: string;
-        group: string;
-      }
-      const rows: GuideMetRow[] = [];
-      for (const n of this.store.npcMap.values()) {
-        if (!spokenSet.has(n.id)) continue;
-        const isSalon = CROWLEY_SALON_NPCS.some((sn) => sn.id === n.id);
-        const isRes = INDOOR_RESIDENTS.some((r) => r.id === n.id);
-        rows.push({
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(n.id) : n.name,
-          group: isSalon ? 'Historical Salon Guests' : isRes ? 'House Residents' : 'Arcana Keepers'
-        });
-      }
-      for (const w of EXTRA_WANDERERS) {
-        if (!spokenSet.has(w.id)) continue;
-        const group = isBillionaireId(w.id)
-          ? 'Billionaires'
-          : w.id === MYHAT_MYCANDY_ID
-            ? 'Super-Rare Oracle'
-            : isNobleId(w.id) || w.discipline === 'noble'
-              ? 'Nobles'
-              : w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID
-                ? 'Toronno Locals'
-                : w.discipline === 'musician'
-                  ? 'Musicians'
-                  : w.discipline === 'philosopher'
-                    ? 'Philosophers'
-                    : w.discipline === 'psychologist'
-                      ? 'Psychologists'
-                      : 'Hypnotists';
-        rows.push({
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(w.id) : w.name,
-          group
-        });
-      }
-      for (const se of SECRET_WORLD_ENTITIES) {
-        if (!spokenSet.has(se.id)) continue;
-        rows.push({
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(se.id) : se.name,
-          group: 'Rare Encounters'
-        });
-      }
-      for (const dir of CINEMA_DIRECTORS) {
-        if (!spokenSet.has(dir.id)) continue;
-        rows.push({
-          name: phase === 'modern_toronto' ? getGenericDaytimeName(dir.id) : dir.name,
-          group: 'Film Directors'
-        });
-      }
+      const rows = metEntries;
 
       if (rows.length === 0) {
         tabBody = `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:22px;text-align:center">No names recorded yet. Strangers appear here only after Dillon speaks with them.</div>`;
@@ -9056,7 +9010,7 @@ export class GameUI {
               <button class="tab-btn ${tab === 'world' ? 'active' : ''}" data-action="tutorial-tab" data-tab="world">📚 Economy &amp; Transit</button>
               <button class="tab-btn ${tab === 'occult' ? 'active' : ''}" data-action="tutorial-tab" data-tab="occult">🃏 Occult Basics</button>
               <button class="tab-btn ${tab === 'thoughts' ? 'active' : ''}" data-action="tutorial-tab" data-tab="thoughts">🧠 Thoughts${(s.discoveredThoughtIds?.length ?? 0) + (s.internalizedThoughtIds?.length ?? 0) > 0 ? ` (${(s.internalizedThoughtIds?.length ?? 0)})` : ''}</button>
-              <button class="tab-btn ${tab === 'people' ? 'active' : ''}" data-action="tutorial-tab" data-tab="people">👥 People Met (${spokenSet.size})</button>
+              <button class="tab-btn ${tab === 'people' ? 'active' : ''}" data-action="tutorial-tab" data-tab="people">👥 People Met (${metEntries.length})</button>
             </div>
             <div class="tab-panel-animated" data-tab-key="${esc(tab)}">
               ${tabBody}
@@ -10624,7 +10578,7 @@ export class GameUI {
       const destLabel = el.dataset.dest || 'Toronno';
       const paid = this.store.payForAstralUber(cost, destLabel);
       if (!paid.ok) {
-        this.pushToast('🚕 Astral Uber Declined', paid.message, 'crimson');
+        this.pushToast('🚕 AstralÜber Declined', paid.message, 'crimson');
         this.sound.playDillonSigh?.();
         this.render();
         return;
@@ -10636,12 +10590,12 @@ export class GameUI {
       this.sound.playPhoneAppSound?.('astral_teleport');
       if (typeof this.scene.playAstralUberTeleport === 'function') {
         this.scene.playAstralUberTeleport(destX, destZ, () => {
-          this.pushToast('🚕 Astral Uber Arrived', `Arrived at ${destLabel} (-$${cost} CAD).`, 'gold');
+          this.pushToast('🚕 AstralÜber Arrived', `Arrived at ${destLabel} (-$${cost} CAD).`, 'gold');
           this.render();
         });
       } else {
         this.scene.teleportExterior(destX, destZ);
-        this.pushToast('🚕 Astral Uber Arrived', `Arrived at ${destLabel} (-$${cost} CAD).`, 'gold');
+        this.pushToast('🚕 AstralÜber Arrived', `Arrived at ${destLabel} (-$${cost} CAD).`, 'gold');
         this.render();
       }
     } else if (action === 'rabbit-delete-ban') {
@@ -11491,8 +11445,8 @@ export class GameUI {
       const lbl = el.dataset.label;
       if (!this.debugButtonVisible) {
         this.pushToast(
-          '🚕 Use Astral Uber for Fast Travel',
-          `Direct map teleport is disabled outside Debug Mode. Open 📱 Phone → AstralUber to ride to ${lbl ?? 'your destination'} for a small CAD fare.`,
+          '🚕 Use AstralÜber for Fast Travel',
+          `Open 📱 Phone → AstralÜber to ride to ${lbl ?? 'your destination'} for a small CAD fare.`,
           'info'
         );
         return;
@@ -11835,7 +11789,6 @@ export class GameUI {
       this.modal.objectedToPrice = true;
       this.modal.feedback = null;
       this.sound.playNpcGibberish?.(`produce_${this.modal.produceId}`, 1.15);
-      this.queueMisadventure('misadv_foucault_citation');
       this.render();
     } else if (action === 'produce-toggle-basket' && this.modal?.kind === 'produce') {
       const pid = el.dataset.produce!;
@@ -12607,15 +12560,18 @@ export class GameUI {
     } else if (action === 'cinema-dir-start' && this.modal?.kind === 'cinema_director') {
       this.modal.stageIdx = 0;
       this.modal.chosenOptIdx = null;
+      this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'cinema-dir-replay' && this.modal?.kind === 'cinema_director') {
       this.modal.stageIdx = 0;
       this.modal.chosenOptIdx = null;
       this.modal.rewardSummary = null;
+      this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'cinema-dir-choice' && this.modal?.kind === 'cinema_director') {
       const cidx = Number(el.dataset.cidx ?? 0);
       this.modal.chosenOptIdx = Number.isFinite(cidx) ? cidx : 0;
+      this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'cinema-dir-next' && this.modal?.kind === 'cinema_director') {
       const dir = CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId);
@@ -12631,6 +12587,7 @@ export class GameUI {
           this.sound.playDillonSigh?.();
         }
       }
+      this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'debug-add-all-books') {
       const storeBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
