@@ -2465,38 +2465,44 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   });
 
   // Uneven, dynamic district-coded Victorian streetlamp halos + 1-draw-call wet-street glow pools!
-  // Zero extra dynamic PointLights (100% Firefox-fast) with rich dark gaps, district hues, and subtle flickering lamps.
+  // Zero extra dynamic PointLights (100% Firefox-fast) with bold dark pockets, dramatic hero pools, off-grid alley glows & subtle flicker.
   const allLampHalos = [...lampPositions, ...outerLampPositions];
   const pickStreetLampMood = (lx: number, lz: number, idx: number): { hex: number; bright: number; radius: number; flickers: boolean } => {
-    // Deterministic spatial hash so some lamps are burnt-out / dim, creating moody dark stretches between bright pools
     const h = Math.abs(Math.imul(Math.round(lx * 7 + lz * 13 + idx * 31), 2654435761)) >>> 0;
     const roll = h % 100;
-    if (roll < 18) {
-      // Burnt-out or very faint gas mantle -> intentional dark pocket!
-      return { hex: 0x5a3a4a, bright: 0.14, radius: 5.0, flickers: false };
+    if (roll < 26) {
+      // Burnt-out or barely glowing gas mantle -> genuine dark shadowy stretches between bright pools!
+      return { hex: 0x45283a, bright: 0.1, radius: 4.5, flickers: false };
     }
+    if (roll < 40) {
+      // Dim lonely sodium stub -> tight warm pocket
+      return { hex: 0xd9843b, bright: 0.36, radius: 5.8, flickers: false };
+    }
+    const isHeroPool = roll >= 78; // ~22% dramatic wide atmospheric light pools
     const flickers = roll >= 88; // ~12% subtle guttering/buzzing streetlamps
-    let hex = 0xffba52; // classic warm sodium amber
+    let hex = 0xffba52;
     if (lz > 62) {
-      // Harbourfront & Lake Aleister mist -> eerie cyan-jade / harbour phosphor
-      hex = h % 3 === 0 ? 0x5ee6c8 : h % 3 === 1 ? 0x7ac8ff : 0xf4be6a;
+      // Harbourfront & Lake Aleister mist -> eerie cyan-jade / seafoam / electric blue harbour phosphor
+      hex = h % 4 === 0 ? 0x44f0cc : h % 4 === 1 ? 0x62bfff : h % 4 === 2 ? 0xffb85c : 0x8e86ff;
     } else if (lx > 95) {
-      // Eastern Quay / Chalk-Town -> rusty copper & ghostly sea-green pockets
-      hex = h % 3 === 0 ? 0xff8444 : h % 3 === 1 ? 0x7ce08a : 0xffb85c;
+      // Eastern Quay / Chalk-Town -> rusty copper, eerie emerald & amber pockets
+      hex = h % 3 === 0 ? 0xff7838 : h % 3 === 1 ? 0x5ae88a : 0xffc25c;
     } else if (lx > 18 && lz < 26 && lz > -72) {
-      // Bay / Financial / Old City Hall -> cool mercury-vapor pale blue & stark amber contrast
-      hex = h % 2 === 0 ? 0x9cd4ff : 0xffbe68;
+      // Bay / Financial / Old City Hall -> stark mercury-vapor ice-blue vs warm gold sodium contrast
+      hex = h % 3 === 0 ? 0x7cc8ff : h % 3 === 1 ? 0xb4dcff : 0xffb44c;
     } else if (lx < -18 && lz > -30 && lz < 48) {
-      // Spadina / Citadel / Queen West -> crimson-amber theatre & arcane violet pockets
-      hex = h % 3 === 0 ? 0xff6e58 : h % 3 === 1 ? 0xc07cff : 0xffc05e;
+      // Spadina / Citadel / Queen West -> crimson-magenta theatre spills, arcane violet & amber
+      hex = h % 4 === 0 ? 0xff4c6a : h % 4 === 1 ? 0xc068ff : h % 4 === 2 ? 0xffba52 : 0x5ee0b8;
     } else if (lz < -72) {
-      // Northern Annex / Bloo-Ur / Ravines -> warm porch amber & faint emerald gaslight
-      hex = h % 3 === 0 ? 0xffaa4c : h % 3 === 1 ? 0x72dba8 : 0xd8a6ff;
+      // Northern Annex / Bloo-Ur / Ravines -> warm porch honey, mossy jade & mystic lavender
+      hex = h % 3 === 0 ? 0xffa644 : h % 3 === 1 ? 0x5ae0a0 : 0xd094ff;
     } else {
-      hex = h % 3 === 0 ? 0xffba52 : h % 3 === 1 ? 0xff8658 : 0xb4c8ff;
+      hex = h % 4 === 0 ? 0xffba52 : h % 4 === 1 ? 0xff5e6c : h % 4 === 2 ? 0x78b8ff : 0xc67eff;
     }
-    const bright = flickers ? 0.95 : 0.62 + ((h >>> 8) % 45) * 0.011;
-    const radius = 8.2 + ((h >>> 16) % 72) * 0.11; // varied pool diameter 8.2m .. 16.1m
+    const bright = isHeroPool ? 1.08 : 0.62 + ((h >>> 8) % 36) * 0.011;
+    const radius = isHeroPool
+      ? 14.5 + ((h >>> 16) % 65) * 0.1 // dramatic 14.5m .. 21.0m hero spill!
+      : 7.5 + ((h >>> 16) % 52) * 0.1; // varied 7.5m .. 12.7m
     return { hex, bright, radius, flickers };
   };
 
@@ -2521,6 +2527,34 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       if (mood.flickers) flickerPools.push(entry);
       else steadyPools.push(entry);
     }
+  }
+  // Add 22 uneven off-grid atmospheric alley, theatre marquee, bookshop & harbour accent pools (0 extra draw calls!)
+  const offGridAccentPools: Array<[number, number, number, number]> = [
+    [-54, 42, 18.5, 0xff5270], // Spad-Aina crimson garment marquee spill
+    [-32, 12, 19.0, 0xba68ff], // Citadel shadow violet aura
+    [-12, 54, 16.5, 0xffbe4a], // Queen West warm bookshop lantern glow
+    [14, 38, 17.0, 0x62c4ff], // King Sol cool mercury theatre pocket
+    [36, 18, 18.0, 0x4ee8b8], // Financial side-alley eerie jade steam vent
+    [58, 46, 16.0, 0xff7e42], // St. Lawrence warm copper hearth glow
+    [-76, 18, 19.5, 0x6ce89c], // Kensing-Tome herbal emerald pocket
+    [-92, -22, 17.5, 0xff9a44], // West Queen cozy amber intersection
+    [82, -16, 18.5, 0xc478ff], // Qabalah-Town arcane purple pocket
+    [22, -42, 17.0, 0x72c6ff], // Bloo-Ur midnight blue shadow-edge
+    [-44, -56, 18.0, 0xffaa4c], // Annex porchlight spill
+    [0, 82, 21.0, 0x46ecd0], // Lake Aleister pier eerie turquoise phosphor
+    [-64, 78, 18.5, 0x74b8ff], // Western Harbour cold blue beacon spill
+    [74, 76, 19.0, 0x52e6b0], // Eastern Quay jade fog glow
+    [126, 28, 17.5, 0xff6e48], // Chalk-Town fiery alley pocket
+    [-124, 48, 18.0, 0xd47cff], // Runes-Valles violet cipher glow
+    [-18, -14, 16.0, 0xff5a68], // Downtown crimson lantern cluster
+    [48, -52, 17.0, 0x68e4a8], // Jarvis cloister pale green lamp
+    [-86, 62, 17.5, 0xffc658], // Southwestern corner honey glow
+    [104, -44, 18.5, 0x7ab8ff], // River-Veil cold bridge glow
+    [-148, -28, 19.0, 0xff8a54], // Outer west cinema marquee warmth
+    [156, 68, 19.5, 0x58e8c8] // Outer east harbour lantern glow
+  ];
+  for (const [ax, az, aRad, aHex] of offGridAccentPools) {
+    steadyPools.push({ x: ax, z: az, radius: aRad, color: new THREE.Color(aHex).multiplyScalar(0.95) });
   }
   const lampHaloGeo = new THREE.BufferGeometry();
   lampHaloGeo.setAttribute('position', new THREE.BufferAttribute(lampHaloCoords, 3));

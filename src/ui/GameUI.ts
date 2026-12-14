@@ -1254,47 +1254,49 @@ export class GameUI {
 
   private collectSequentialFollowups(primaryEl: HTMLElement): {
     el: HTMLElement;
-    textEl: HTMLElement;
+    textEl: HTMLElement | null;
     fullText: string;
+    isRichHtml?: boolean;
   }[] {
     const scope =
       primaryEl.closest<HTMLElement>('.dialog-bottom-box') ??
       primaryEl.closest<HTMLElement>('.modal-box') ??
       this.root;
-    const primaryCard = primaryEl.closest<HTMLElement>('.rpg-dialog-card');
+    const primaryCard = primaryEl.closest<HTMLElement>('.rpg-dialog-card, .dialogue-bubble');
     const seen = new Set<HTMLElement>();
-    const out: { el: HTMLElement; textEl: HTMLElement; fullText: string }[] = [];
+    const out: { el: HTMLElement; textEl: HTMLElement | null; fullText: string; isRichHtml?: boolean }[] = [];
 
     const addCandidate = (container: HTMLElement, textEl: HTMLElement | null) => {
-      if (!textEl || textEl === primaryEl || primaryEl.contains(textEl) || textEl.contains(primaryEl)) return;
-      if (seen.has(container) || seen.has(textEl)) return;
-      const txt = (textEl.textContent ?? '').trim();
+      if (container === primaryCard) return;
+      if (textEl && (textEl === primaryEl || primaryEl.contains(textEl) || textEl.contains(primaryEl))) return;
+      if (seen.has(container) || (textEl && seen.has(textEl))) return;
+      const target = textEl ?? container;
+      const txt = (target.textContent ?? '').trim();
       if (txt.length <= 4) return;
-      // Only animate plain-text leaf nodes cleanly so nested HTML badges stay intact
-      if (textEl.children.length > 0) return;
       seen.add(container);
-      seen.add(textEl);
-      out.push({ el: container, textEl, fullText: txt });
+      if (textEl) seen.add(textEl);
+      if (target.children.length > 0) {
+        // Rich inline HTML (e.g. <strong>Quiet Counsel:</strong> or gambit outcome): smooth delayed fade-in instead of skipping!
+        out.push({ el: container, textEl: null, fullText: txt, isRichHtml: true });
+      } else {
+        out.push({ el: container, textEl: target, fullText: txt });
+      }
     };
 
-    // 1. Any explicit .dillon-followup-thought blocks in the active modal (e.g. Carved Into the Stone -> Dillon's thought,
-    //    Bookstore owner -> Dillon's vow, Produce clerk glare -> Dillon's admiration)
-    const explicitFollowups = Array.from(scope.querySelectorAll<HTMLElement>('.dillon-followup-thought'));
-    for (const f of explicitFollowups) {
-      const innerLine = f.querySelector<HTMLElement>('.rpg-dialog-line') ?? f;
-      addCandidate(f, innerLine);
-    }
-
-    // 2. Subsequent .rpg-dialog-card elements AFTER primaryCard (e.g. Dillon's reply card beneath NPC speech)
-    if (primaryCard) {
-      const allCards = Array.from(scope.querySelectorAll<HTMLElement>('.rpg-dialog-card'));
-      const primaryIdx = allCards.indexOf(primaryCard);
-      if (primaryIdx >= 0) {
-        for (let i = primaryIdx + 1; i < allCards.length; i++) {
-          const nextCard = allCards[i];
-          const line = nextCard.querySelector<HTMLElement>('.rpg-dialog-line');
-          if (line) addCandidate(nextCard, line);
-        }
+    // Walk all cards & dialogue bubbles AFTER primaryCard in exact top-to-bottom DOM reading order
+    const allBlocks = Array.from(scope.querySelectorAll<HTMLElement>('.rpg-dialog-card, .dialogue-bubble'));
+    const primaryIdx = primaryCard ? allBlocks.indexOf(primaryCard) : -1;
+    if (primaryIdx >= 0) {
+      for (let i = primaryIdx + 1; i < allBlocks.length; i++) {
+        const blk = allBlocks[i];
+        const line = blk.querySelector<HTMLElement>('.rpg-dialog-line');
+        addCandidate(blk, line ?? blk);
+      }
+    } else {
+      const explicitFollowups = Array.from(scope.querySelectorAll<HTMLElement>('.dillon-followup-thought'));
+      for (const f of explicitFollowups) {
+        const innerLine = f.querySelector<HTMLElement>('.rpg-dialog-line') ?? f;
+        addCandidate(f, innerLine);
       }
     }
 
@@ -1316,49 +1318,69 @@ export class GameUI {
   }
 
   private stageSequentialFollowups(
-    followups: { el: HTMLElement; textEl: HTMLElement; fullText: string }[]
+    followups: { el: HTMLElement; textEl: HTMLElement | null; fullText: string; isRichHtml?: boolean }[]
   ): void {
     for (const f of followups) {
-      this.lockElementHeightForTyping(f.textEl);
+      if (f.textEl) this.lockElementHeightForTyping(f.textEl);
       f.el.style.opacity = '0';
       f.el.style.transform = 'translateY(6px)';
       f.el.style.transition = 'opacity 240ms ease, transform 240ms ease';
-      f.textEl.textContent = '';
+      if (f.textEl && !f.isRichHtml) {
+        f.textEl.textContent = '';
+      }
     }
   }
 
   private finishAllFollowupsImmediately(
-    followups: { el: HTMLElement; textEl: HTMLElement; fullText: string }[]
+    followups: { el: HTMLElement; textEl: HTMLElement | null; fullText: string; isRichHtml?: boolean }[]
   ): void {
     for (const f of followups) {
       if (!f.el.isConnected) continue;
       f.el.style.opacity = '1';
       f.el.style.transform = 'translateY(0)';
-      f.textEl.textContent = f.fullText;
-      f.textEl.classList.remove('is-typing');
+      if (f.textEl && !f.isRichHtml) {
+        f.textEl.textContent = f.fullText;
+        f.textEl.classList.remove('is-typing');
+      }
     }
   }
 
   private runSequentialFollowups(
-    followups: { el: HTMLElement; textEl: HTMLElement; fullText: string }[],
-    tickStyle: 'chalk' | 'parchment' | 'brass' | 'candle' | 'stone'
+    followups: { el: HTMLElement; textEl: HTMLElement | null; fullText: string; isRichHtml?: boolean }[],
+    tickStyle: 'chalk' | 'parchment' | 'brass' | 'candle' | 'stone',
+    npcSpeakerId?: string,
+    npcIsSilentMime = false
   ): void {
     if (followups.length === 0) return;
 
     const revealIndex = (idx: number) => {
       if (idx >= followups.length) return;
       const item = followups[idx];
-      if (!item.el.isConnected || !item.textEl.isConnected) return;
+      if (!item.el.isConnected) return;
 
       const startTimer = window.setTimeout(() => {
-        if (!item.el.isConnected || !item.textEl.isConnected) return;
+        if (!item.el.isConnected) return;
         item.el.style.opacity = '1';
         item.el.style.transform = 'translateY(0)';
+        if (item.isRichHtml || !item.textEl || !item.textEl.isConnected) {
+          this.sound.playTextRevealTick?.(tickStyle);
+          const nextT = window.setTimeout(() => revealIndex(idx + 1), 280);
+          this.followupRevealTimers.push(nextT);
+          return;
+        }
         const speakerHeader = (item.el.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
+        const isOccultVoice = speakerHeader.startsWith('✦');
         const isDillonVoice =
-          item.el.classList.contains('dillon-followup-thought') ||
-          /^dillon\b/i.test(speakerHeader) ||
-          /^dillon\s*:/i.test(item.fullText);
+          !isOccultVoice &&
+          (item.el.classList.contains('dillon-followup-thought') ||
+            /^dillon\b/i.test(speakerHeader) ||
+            /^dillon\s*:/i.test(item.fullText));
+        const isNpcSpokenFollowup =
+          !isDillonVoice &&
+          !isOccultVoice &&
+          Boolean(npcSpeakerId) &&
+          item.el.classList.contains('rpg-dialog-card') &&
+          speakerHeader.length > 0;
         const words = item.fullText.split(/\s+/);
         if (words.length <= 2) {
           item.textEl.textContent = item.fullText;
@@ -1366,15 +1388,18 @@ export class GameUI {
           return;
         }
         const stepMs = Math.max(24, Math.min(44, Math.round(1280 / Math.max(8, words.length))));
+        const estDur = Math.min(1.65, Math.max(0.42, (words.length * stepMs) / 1000));
         if (isDillonVoice) {
-          const dillonDur = Math.min(1.65, Math.max(0.42, (words.length * stepMs) / 1000));
-          this.sound.playDillonGibberish?.(dillonDur);
+          this.sound.playDillonGibberish?.(estDur);
+        } else if (isNpcSpokenFollowup && npcSpeakerId && !npcIsSilentMime) {
+          this.sound.playNpcGibberish?.(npcSpeakerId, estDur);
         }
         item.textEl.classList.add('is-typing');
         let wordIdx = 0;
         let pauseTicks = 0;
+        const textEl = item.textEl;
         const iv = window.setInterval(() => {
-          if (!item.textEl.isConnected) {
+          if (!textEl.isConnected) {
             window.clearInterval(iv);
             return;
           }
@@ -1383,9 +1408,13 @@ export class GameUI {
             return;
           }
           wordIdx++;
-          item.textEl.textContent = words.slice(0, wordIdx).join(' ');
+          textEl.textContent = words.slice(0, wordIdx).join(' ');
           const w = words[wordIdx - 1] ?? '';
-          if (!isDillonVoice && (wordIdx === 1 || wordIdx % 3 === 1 || /[.!?:;]$/.test(w))) {
+          if (
+            !isDillonVoice &&
+            (!isNpcSpokenFollowup || npcIsSilentMime) &&
+            (wordIdx === 1 || wordIdx % 3 === 1 || /[.!?:;]$/.test(w))
+          ) {
             this.sound.playTextRevealTick?.(tickStyle);
           }
           if (/[.!?]["”’]?$/.test(w) && wordIdx < words.length) {
@@ -1393,9 +1422,10 @@ export class GameUI {
           }
           if (wordIdx >= words.length) {
             window.clearInterval(iv);
-            item.textEl.textContent = item.fullText;
-            item.textEl.classList.remove('is-typing');
+            textEl.textContent = item.fullText;
+            textEl.classList.remove('is-typing');
             if (isDillonVoice) this.sound.stopDillonGibberish?.();
+            if (isNpcSpokenFollowup) this.sound.stopNpcGibberish?.();
             revealIndex(idx + 1);
           }
         }, stepMs);
@@ -1555,24 +1585,30 @@ export class GameUI {
       );
       let lineEl: HTMLElement | null = null;
       let primaryIsDillon = false;
-      for (const card of dialogCards) {
-        const speakerLabel = (card.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
-        if (/^dillon\b/i.test(speakerLabel)) continue;
-        const candidate = card.querySelector<HTMLElement>('.rpg-dialog-line:not(.quiet)');
-        if (candidate && (candidate.textContent ?? '').trim().length > 2) {
+
+      // 1a. If a freshly-triggered reply card is explicitly marked priority (e.g. rent haggle rebuttal, Workds copium reply,
+      //     musician rumor reply), start animating right at the new card so previously-read text above stays calm!
+      const priorityCard = this.root.querySelector<HTMLElement>(
+        '.dialog-bottom-box [data-speak-priority="1"], .modal-box [data-speak-priority="1"]'
+      );
+      if (priorityCard) {
+        const speakerLabel = (priorityCard.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
+        const candidate = priorityCard.querySelector<HTMLElement>('.rpg-dialog-line') ?? priorityCard;
+        if (candidate && candidate.children.length === 0 && (candidate.textContent ?? '').trim().length > 2) {
           lineEl = candidate;
-          break;
+          primaryIsDillon = /^dillon\b/i.test(speakerLabel);
         }
       }
-      // If only Dillon is speaking on this beat (e.g. Dillon's own spoken reply/sigh), use Dillon's distinct voice!
+
+      // 1b. Otherwise animate in exact top-to-bottom DOM reading order (including Dillon-first cards like rent pitches,
+      //     Noble choices, Myhat questions, and core NPC exchanges) so nothing ever snaps onto screen ahead of speech!
       if (!lineEl) {
         for (const card of dialogCards) {
           const speakerLabel = (card.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
-          if (!/^dillon\b/i.test(speakerLabel)) continue;
-          const candidate = card.querySelector<HTMLElement>('.rpg-dialog-line:not(.quiet)');
-          if (candidate && (candidate.textContent ?? '').trim().length > 2) {
+          const candidate = card.querySelector<HTMLElement>('.rpg-dialog-line');
+          if (candidate && candidate.children.length === 0 && (candidate.textContent ?? '').trim().length > 2) {
             lineEl = candidate;
-            primaryIsDillon = true;
+            primaryIsDillon = /^dillon\b/i.test(speakerLabel);
             break;
           }
         }
@@ -1628,7 +1664,7 @@ export class GameUI {
           this.stopNpcTypewriter();
           this.finishAllFollowupsImmediately(followups);
         } else if (!finishedAll) {
-          this.runSequentialFollowups(followups, 'parchment');
+          this.runSequentialFollowups(followups, 'parchment', speakerId, isSilentMimeDirector);
         }
       };
 
@@ -1687,7 +1723,11 @@ export class GameUI {
       return;
     }
 
+    const priorityReadable = this.root.querySelector<HTMLElement>(
+      '.dialog-bottom-box [data-speak-priority="1"] .rpg-dialog-line, .modal-box [data-speak-priority="1"] .rpg-dialog-line'
+    );
     const lineEl =
+      priorityReadable ??
       this.root.querySelector<HTMLElement>('.dialog-bottom-box .rpg-dialog-line') ??
       this.root.querySelector<HTMLElement>('.modal-box .rpg-dialog-line') ??
       this.root.querySelector<HTMLElement>('.dialog-bottom-box .dialogue-bubble') ??
@@ -1722,7 +1762,8 @@ export class GameUI {
     targetEl.textContent = '';
     targetEl.classList.add('is-typing');
     this.stageSequentialFollowups(followups);
-    const isDillonNote = /^dillon\s*:/i.test(fullText);
+    const speakerCardLabel = (targetEl.closest('.rpg-dialog-card')?.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
+    const isDillonNote = /^dillon\s*:/i.test(fullText) || /^dillon\b/i.test(speakerCardLabel);
     if (isDillonNote) {
       this.sound.playDillonGibberish?.(Math.min(1.6, Math.max(0.45, words.length * 0.042)));
     }
@@ -3844,9 +3885,9 @@ export class GameUI {
       if (r.cashAwarded > 0) bonusParts.push(`+$${r.cashAwarded} CAD`);
       if (r.nourishmentAwarded > 0) bonusParts.push(`+${r.nourishmentAwarded} Nourishment`);
       return `
-        <div class="dialogue-bubble" style="border-left-color:${col};background:rgba(24,18,34,0.76);margin-top:8px;color:#f5ebd6">
-          <div style="font-size:0.8rem;font-weight:700;color:${col};margin-bottom:3px">🎲 ${esc(r.title)}${bonusParts.length > 0 ? ` (${esc(bonusParts.join(' · '))})` : ''}</div>
-          <div style="font-size:0.9rem;line-height:1.48">${esc(r.text)}</div>
+        <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${col};background:rgba(24,18,34,0.76);margin-top:8px;min-height:0;padding:10px 14px;color:#f5ebd6">
+          <div class="rpg-speaker-name" style="color:${col}"><span>🎲 ${esc(r.title)}</span>${bonusParts.length > 0 ? `<span>${esc(bonusParts.join(' · '))}</span>` : ''}</div>
+          <div class="rpg-dialog-line" style="font-size:0.9rem;line-height:1.48">${esc(r.text)}</div>
         </div>
       `;
     }
@@ -5543,7 +5584,7 @@ export class GameUI {
                 <div style="font-size:0.84rem;color:#ead9b2;margin:6px 0 8px;line-height:1.48">${esc(TOBLERONNO_SPEC.description)}</div>
                 ${
                   m.tobleronnoConsidered
-                    ? `<div class="rpg-dialog-card" style="border-left-color:#f0c35a;margin:8px 0;padding:8px 11px;background:rgba(16,12,8,0.68)">
+                    ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#f0c35a;margin:8px 0;padding:8px 11px;background:rgba(16,12,8,0.68)">
                          <div class="rpg-speaker-name" style="color:#ffe28a"><span>Dillon (considering the Swiss triangles)</span></div>
                          <div class="rpg-dialog-line" style="font-size:0.88rem">${esc(joke)}</div>
                        </div>
@@ -6017,13 +6058,13 @@ export class GameUI {
         rapFeudHtml = `
           ${
             m.rapFeudReaction
-              ? `<div class="rpg-dialog-card" style="border-left-color:#e86b6b;margin-top:10px;background:rgba(42,18,22,0.62)">
+              ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#e86b6b;margin-top:10px;background:rgba(42,18,22,0.62)">
                    <div class="rpg-speaker-name" style="color:#ffb3b3"><span>🐉 6ixxer the Drake (Flustered)</span><span>Reaction</span></div>
                    <div class="rpg-dialog-line">“${esc(m.rapFeudReaction)}”</div>
                  </div>`
               : ''
           }
-          <div class="rpg-dialog-card" style="border-left-color:#f5b841;margin-top:10px;background:rgba(36,24,18,0.62)">
+          <div class="rpg-dialog-card" ${!m.rapFeudReaction ? 'data-speak-priority="1"' : ''} style="border-left-color:#f5b841;margin-top:10px;background:rgba(36,24,18,0.62)">
             <div class="rpg-speaker-name" style="color:#ffd878"><span>🐉 6ixxer’s Weak Diss for Hairy Magg</span><span>Carry West</span></div>
             <div class="rpg-dialog-line">“${esc(rd.drakeWeakDiss)}”</div>
           </div>
@@ -6603,11 +6644,15 @@ export class GameUI {
         const chosenIdx = m.andyNegotiateChoiceIdx ?? null;
         const chosen = chosenIdx !== null ? negRound.choices[chosenIdx] : null;
         andyBody = `
-          <div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:10px 14px;min-height:0">
-            <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (Negotiating Rent)</span><span>${esc(negRound.title)}</span></div>
-            <div class="rpg-dialog-line quiet">“${esc(negRound.dillonOpeningPitch)}”</div>
-          </div>
-          <div class="rpg-dialog-card" style="border-left-color:${accent};margin-top:8px">
+          ${
+            !chosen
+              ? `<div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:10px 14px;min-height:0">
+                   <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (Negotiating Rent)</span><span>${esc(negRound.title)}</span></div>
+                   <div class="rpg-dialog-line quiet">“${esc(negRound.dillonOpeningPitch)}”</div>
+                 </div>`
+              : ''
+          }
+          <div class="rpg-dialog-card" ${chosen ? 'data-speak-priority="1"' : ''} style="border-left-color:${accent};margin-top:${chosen ? '0' : '8px'}">
             <div class="rpg-speaker-name" style="color:${accent}"><span>💼 Andy Ryan (Threatening $${negRound.quotedRentThreatCad} CAD)</span><span>Titans: ${esc(negRound.featuredBillionaires.join(', '))}</span></div>
             <div class="rpg-dialog-line">“${esc(chosen ? chosen.andyRebuttal : negRound.andyEscalationRant)}”</div>
           </div>
@@ -6618,8 +6663,9 @@ export class GameUI {
               <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (exhausted)</span></div>
               <div class="rpg-dialog-line quiet">${esc(chosen.dillonInternalSigh)}</div>
             </div>
-            <div style="font-size:0.84rem;color:#ffe299;margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(232,189,104,0.1)">
-              💼 Andy Ryan: “${esc(negRound.andyClosingGoad)}”
+            <div class="rpg-dialog-card" style="border-left-color:${accent};margin-top:8px;padding:9px 13px;min-height:0;background:rgba(232,189,104,0.08)">
+              <div class="rpg-speaker-name" style="color:#ffe299"><span>💼 Andy Ryan</span></div>
+              <div class="rpg-dialog-line" style="font-size:0.9rem;color:#ffe299">“${esc(negRound.andyClosingGoad)}”</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
               ${
@@ -6927,7 +6973,7 @@ export class GameUI {
                 const heading = isCitadel
                   ? `🗼 ${esc(w.name)} on 6ixxer the Drake`
                   : `🐭 ${esc(w.name)} on the "Modest Mouse"`;
-                return `<div class="rpg-dialog-card" style="border-left-color:${col};margin-top:8px">
+                return `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${col};margin-top:8px">
                  <div class="rpg-speaker-name" style="color:${col}"><span>${heading}</span></div>
                  <div class="rpg-dialog-line">“${esc(m.musicianRumorReply)}”</div>
                </div>`;
@@ -6936,7 +6982,7 @@ export class GameUI {
         }
         ${
           !hasMore && m.workdsCopiumAsked && w.id === 'wanderer_the_workds'
-            ? `<div class="rpg-dialog-card" style="border-left-color:#d9385a;margin-top:8px">
+            ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#d9385a;margin-top:8px">
                  <div class="rpg-speaker-name" style="color:#ff8ea6"><span>💉 ${esc(w.name)} on Copium &amp; Herojuice</span></div>
                  <div class="rpg-dialog-line">“Look, tailor, I won’t lie—back in the dark mixtape years I was injecting copium and herojuice like it was studio espresso. Thought it kept the falsetto hovering over Queen West. Dropped the whole habit clean, though—zero needles, zero copium, just peppermint tea and overpriced vintage reverb now.”</div>
                </div>
@@ -12152,7 +12198,6 @@ export class GameUI {
             const prevRoundIdx = prevStep > 0 ? Math.min(RAP_FEUD_ROUNDS.length - 1, Math.floor((prevStep - 1) / 2)) : -1;
             this.modal.rapFeudReaction = prevRoundIdx >= 0 ? RAP_FEUD_ROUNDS[prevRoundIdx].drakeFlusteredReaction : null;
             this.modal.feedback = null;
-            this.sound.playNpcGibberish?.('secret_drake', 1.6);
           }
           this.lastSpokenSignature = '';
         } else if (this.modal?.kind === 'wanderer' && this.modal.wandererId === HAIRY_MAGG_ID) {
@@ -12167,7 +12212,6 @@ export class GameUI {
             dillonReaction: rd.hairyDillonNote
           };
           this.modal.hairyMaggBarsDropped = (this.modal.hairyMaggBarsDropped ?? 0) + 1;
-          this.sound.playNpcGibberish?.(HAIRY_MAGG_ID, 2.2);
           this.lastSpokenSignature = '';
         }
       }

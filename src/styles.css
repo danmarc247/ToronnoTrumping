@@ -846,8 +846,8 @@ body.modal-overlay-open .pickup-stack {
   padding: 12px 22px;
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 1.12rem;
-  line-height: 1.65;
+  font-size: 1.2rem;
+  line-height: 1.66;
   letter-spacing: 0.01em;
   color: #f8e8c8;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
@@ -1793,8 +1793,19 @@ summary:focus-visible {
 
 .rpg-dialog-line.quiet {
   font-style: italic;
-  font-size: 1.12rem;
-  color: #e8dcc8;
+  font-size: 1.16rem !important;
+  line-height: 1.64;
+  color: #efe2cd;
+}
+
+.dillon-followup-thought .rpg-dialog-line {
+  font-size: 1.14rem !important;
+  line-height: 1.64;
+}
+
+.dialog-bottom-box .dialogue-bubble {
+  font-size: 1.08rem !important;
+  line-height: 1.62;
 }
 
 .modal-body {
