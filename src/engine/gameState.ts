@@ -456,6 +456,10 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
       typeof p.cinemaVisitCount === 'number' && Number.isFinite(p.cinemaVisitCount)
         ? Math.max(0, Math.floor(p.cinemaVisitCount))
         : 0,
+    activeSaveSlotId:
+      typeof p.activeSaveSlotId === 'string' && (SAVE_SLOT_IDS as readonly string[]).includes(p.activeSaveSlotId)
+        ? (p.activeSaveSlotId as SaveSlotId)
+        : undefined,
     esquireCarverCooldownUntil: clampNonNegInt(p.esquireCarverCooldownUntil, 0),
     myhatEncounterCount: clampNonNegInt(p.myhatEncounterCount, 0),
     myhatSpotId:
@@ -729,6 +733,7 @@ export class GameStore {
   }
 
   public saveToSlot(slotId: SaveSlotId, customLabel?: string): SaveSlotRecord {
+    this.state.activeSaveSlotId = slotId;
     const clonedState = JSON.parse(JSON.stringify(this.state)) as SaveState;
     clonedState.phase = this.resolveActivePhase(clonedState);
     const districtName = clonedState.currentBuildingId
@@ -760,6 +765,7 @@ export class GameStore {
     const normalized = normalizeSaveState(rec.state);
     if (!normalized) return false;
     this.state = normalized;
+    this.state.activeSaveSlotId = slotId;
     this.state.phase = this.resolveActivePhase(this.state);
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
@@ -929,9 +935,110 @@ export class GameStore {
   }
 
   public returnToMainMenu(): void {
+    if (this.state.activeSaveSlotId && (SAVE_SLOT_IDS as readonly string[]).includes(this.state.activeSaveSlotId)) {
+      const slotId = this.state.activeSaveSlotId as SaveSlotId;
+      const cloned = JSON.parse(JSON.stringify(this.state)) as SaveState;
+      cloned.phase = this.resolveActivePhase(cloned);
+      const districtName = cloned.currentBuildingId
+        ? (getBuildingById(cloned.currentBuildingId)?.name ?? getDistrictAt(cloned.playerX, cloned.playerZ).name)
+        : getDistrictAt(cloned.playerX, cloned.playerZ).name;
+      const slotNum = SAVE_SLOT_IDS.indexOf(slotId) + 1;
+      const all = this.readAllSlotRecords();
+      all[slotId] = {
+        slotId,
+        label: all[slotId]?.label || `Save Slot ${slotNum} — ${districtName}`,
+        savedAt: new Date().toISOString(),
+        majorCount: this.getMajorCollectedCount(),
+        totalCards: this.getTotalCollectedCount(),
+        districtName,
+        phase: cloned.phase,
+        state: cloned
+      };
+      this.writeAllSlotRecords(all);
+    }
     this.saveToStorage();
     this.state.phase = 'title';
     this.emit({ type: 'state_changed' });
+  }
+
+  public hasMeaningfulProgress(state: SaveState = this.state): boolean {
+    if (state.collectedCardIds.length > 0) return true;
+    if ((state.spokenNpcIds ?? []).length > 0) return true;
+    if (state.ownedBookIds.length > 0) return true;
+    if ((state.musingLog ?? []).length > 1) return true;
+    if (Math.hypot(state.playerX - PLAYER_START_POS.x, state.playerZ - PLAYER_START_POS.z) > 10) return true;
+    return false;
+  }
+
+  /**
+   * Preserves any existing unslotted progress before starting a fresh run, and reports whether
+   * an empty save slot is free or all slots are occupied (with the oldest slot identified).
+   */
+  public getNewGameSlotPlan(): {
+    emptySlotId: SaveSlotId | null;
+    oldestSlotId: SaveSlotId;
+    occupiedSlots: { slotId: SaveSlotId; record: SaveSlotRecord }[];
+  } {
+    // First, if there is meaningful stored progress not yet anchored to a slot, safely back it up into an empty slot!
+    const existingRaw = this.readLatestStoredState();
+    const candidate =
+      this.hasMeaningfulProgress(this.state)
+        ? this.state
+        : existingRaw && this.hasMeaningfulProgress(existingRaw)
+          ? existingRaw
+          : null;
+    if (candidate) {
+      const all = this.readAllSlotRecords();
+      const candidateSlot =
+        candidate.activeSaveSlotId && (SAVE_SLOT_IDS as readonly string[]).includes(candidate.activeSaveSlotId)
+          ? (candidate.activeSaveSlotId as SaveSlotId)
+          : null;
+      const targetBackupSlot: SaveSlotId | null =
+        candidateSlot ?? SAVE_SLOT_IDS.find((id) => !all[id]) ?? null;
+      if (targetBackupSlot && !all[targetBackupSlot]) {
+        const prevState = this.state;
+        this.state = candidate;
+        this.state.activeSaveSlotId = targetBackupSlot;
+        this.saveToSlot(targetBackupSlot);
+        this.state = prevState;
+      }
+    }
+
+    const slots = this.listSaveSlots();
+    const empty = slots.find((s) => s.record === null);
+    const occupied = slots
+      .filter((s): s is { slotId: SaveSlotId; record: SaveSlotRecord } => s.record !== null)
+      .sort((a, b) => Date.parse(a.record.savedAt) - Date.parse(b.record.savedAt));
+    const oldestSlotId = occupied[0]?.slotId ?? SAVE_SLOT_IDS[0];
+    return {
+      emptySlotId: empty?.slotId ?? null,
+      oldestSlotId,
+      occupiedSlots: occupied
+    };
+  }
+
+  private readLatestStoredState(): SaveState | null {
+    for (const key of [SAVE_KEY, SAVE_BACKUP_KEY]) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const norm = normalizeSaveState(JSON.parse(raw));
+        if (norm) return norm;
+      } catch {
+        // ignore corrupted storage
+      }
+    }
+    return null;
+  }
+
+  public startNewGameInSlot(slotId?: SaveSlotId): SaveSlotId {
+    const plan = this.getNewGameSlotPlan();
+    const chosenSlot = slotId ?? plan.emptySlotId ?? plan.oldestSlotId;
+    this.state = createInitialSaveState();
+    this.state.phase = 'exploring_night';
+    this.state.activeSaveSlotId = chosenSlot;
+    this.saveToSlot(chosenSlot);
+    return chosenSlot;
   }
 
   public resetGame(): void {

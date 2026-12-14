@@ -689,8 +689,11 @@ export class SoundEngine {
   private mode: MusicMode = 'silent';
   private musicVolume = 0.30;
   private sfxVolume = 0.68;
+  private readonly mainVolumeBoost = 1.45;
   private muted = false;
   private started = false;
+  private payphoneRingBuffer: AudioBuffer | null = null;
+  private payphoneRingLoading = false;
 
   private stepTimer: number | null = null;
   private barStep = 0;
@@ -926,7 +929,7 @@ export class SoundEngine {
     this.guitarBus = this.ctx.createGain();
     this.sfxGain = this.ctx.createGain();
 
-    this.masterGain.gain.value = this.muted ? 0 : 1;
+    this.masterGain.gain.value = this.muted ? 0 : this.mainVolumeBoost;
     this.musicGain.gain.value = this.musicVolume;
     this.modeFadeGain.gain.value = 1;
     this.sfxGain.gain.value = this.sfxVolume;
@@ -1021,7 +1024,15 @@ export class SoundEngine {
     void this.ensureLakeWavesBuffer();
 
     this.sfxGain.connect(this.masterGain);
-    this.masterGain.connect(this.ctx.destination);
+    // Transparent output safety limiter keeps boosted main volume warm & loud without clipping
+    const masterLimiter = this.ctx.createDynamicsCompressor();
+    masterLimiter.threshold.value = -3.0;
+    masterLimiter.knee.value = 6.0;
+    masterLimiter.ratio.value = 12.0;
+    masterLimiter.attack.value = 0.003;
+    masterLimiter.release.value = 0.14;
+    this.masterGain.connect(masterLimiter);
+    masterLimiter.connect(this.ctx.destination);
 
     this.eerieSfx.attach(this.ctx, this.sfxGain, this.sfxWetScale);
     this.guitarDeck.setMasterGain(0.32);
@@ -1034,6 +1045,106 @@ export class SoundEngine {
         this.swellMusicGain(this.ctx.currentTime, 0.75, 1.0);
       }
       this.startActiveMusicEngine();
+    }
+  }
+
+  /**
+   * Plays a low-volume vintage payphone telephone ring when Dillon passes an unanswered corner payphone.
+   * Uses `./sfx/telephone-ring.mp3` if bundled, or a realistic dual-gong mechanical telephone bell synthesis.
+   */
+  public playPayphoneRing(volume = 0.2): void {
+    if (this.muted || this.sfxVolume <= 0.01) return;
+    if (!this.ctx || !this.sfxGain) return;
+    if (this.ctx.state === 'suspended') return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const targetVol = Math.max(0.05, Math.min(0.42, volume));
+
+    // Lazy-attempt optional local sample once
+    if (!this.payphoneRingBuffer && !this.payphoneRingLoading && typeof fetch === 'function') {
+      this.payphoneRingLoading = true;
+      void fetch(resolveAssetUrl('./audio/sfx/telephone-ring.mp3'))
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+        .then((buf) => {
+          if (buf) this.payphoneRingBuffer = buf;
+        })
+        .catch(() => {
+          // Use crisp synthesized Bell mechanical ringer fallback
+        });
+    }
+
+    if (this.payphoneRingBuffer) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = this.payphoneRingBuffer;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(targetVol, now + 0.04);
+        const dur = Math.min(2.4, this.payphoneRingBuffer.duration);
+        g.gain.setValueAtTime(targetVol, now + Math.max(0.2, dur - 0.18));
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(g);
+        g.connect(this.sfxGain);
+        if (this.sfxReverbSend) g.connect(this.sfxReverbSend);
+        src.start(now);
+        src.stop(now + dur + 0.05);
+        return;
+      } catch {
+        // Fallback to synthesized Bell telephone ring below
+      }
+    }
+
+    // Authentic vintage North American Bell payphone twin-gong ring (two bursts at 20Hz clapper cadence)
+    const bursts: [number, number][] = [
+      [0.0, 0.58],
+      [0.82, 0.58]
+    ];
+    for (const [offset, dur] of bursts) {
+      const start = now + offset;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, start);
+      bus.gain.linearRampToValueAtTime(targetVol * 0.55, start + 0.025);
+      bus.gain.setValueAtTime(targetVol * 0.55, start + dur - 0.06);
+      bus.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.14);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1850;
+      bp.Q.value = 1.4;
+
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 20.5; // Classic 20Hz mechanical clapper flutter
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = targetVol * 0.32;
+      lfo.connect(lfoGain);
+      lfoGain.connect(bus.gain);
+
+      const partials: [number, number][] = [
+        [1480, 0.55],
+        [2095, 0.42],
+        [2960, 0.24],
+        [440, 0.18]
+      ];
+      const oscs: OscillatorNode[] = [];
+      for (const [freq, amp] of partials) {
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const og = ctx.createGain();
+        og.gain.value = amp;
+        osc.connect(og);
+        og.connect(bp);
+        osc.start(start);
+        osc.stop(start + dur + 0.16);
+        oscs.push(osc);
+      }
+      bp.connect(bus);
+      bus.connect(this.sfxGain);
+      if (this.sfxReverbSend) bus.connect(this.sfxReverbSend);
+      lfo.start(start);
+      lfo.stop(start + dur + 0.16);
     }
   }
 
@@ -1495,8 +1606,8 @@ export class SoundEngine {
     }
     if (this.ctx && this.masterGain && this.musicGain && this.sfxGain) {
       const now = this.ctx.currentTime;
-      this.holdAudioParam(this.masterGain.gain, now, wasMuted ? 0 : 1);
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.045);
+      this.holdAudioParam(this.masterGain.gain, now, wasMuted ? 0 : this.mainVolumeBoost);
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.mainVolumeBoost, now, 0.045);
 
       if (
         this.modeTransitionTimer === null &&

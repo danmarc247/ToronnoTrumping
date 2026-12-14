@@ -440,8 +440,15 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')?.click();
       expect(tycoonSpy).toHaveBeenCalledWith('close');
 
-      // Walk through all 7 back-and-forth rounds between 6ixxer the Drake and Hairy Magg
+      // Finish 6ixxer's normal conversation first (diss questline unlocks only after meeting him!)
       expect(store.getRapFeudStep()).toBe(0);
+      ui.openSecretEntity('secret_drake');
+      expect(root.querySelector('[data-action="rap-feud-advance"]')).toBeNull();
+      store.startSecretQuest('secret_the_six');
+      store.state.chickenCount = 5;
+      store.interactSecretWorldEntity('secret_drake');
+
+      // Walk through all 7 back-and-forth rounds between 6ixxer the Drake and Hairy Magg
       for (let round = 1; round <= 7; round++) {
         // 6ixxer sends weak diss
         ui.openSecretEntity('secret_drake');

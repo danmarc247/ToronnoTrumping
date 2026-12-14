@@ -411,6 +411,8 @@ export interface SaveState {
   cinemaVisitCount?: number;
   /** Cooldown epoch ms before Esquire Johnny Carver (the sole revisitable noble) can be revisited */
   esquireCarverCooldownUntil?: number;
+  /** Active save slot bound to this playthrough so New Game never overwrites an earlier run silently */
+  activeSaveSlotId?: string;
   /** Number of times Dillon has spoken with super-rare Oracle Myhat Mycandy (he funnily pretends not to know Dillon!) */
   myhatEncounterCount?: number;
   /** Current spawn spot ID for super-rare Oracle Myhat Mycandy (relocates after vanishing into dust) */

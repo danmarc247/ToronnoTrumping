@@ -1794,7 +1794,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Yo! Step up to the streetlight, tailor, love that pointed brim! Hairy Magg on Runes-Valles keeping every cadence trim! While 6ixxer the Drake sits pouting on the Citadel’s wet rim, toss me any wild word you got — I’ll flip it on a whim!',
     ramblingTheory:
-      'Listen, bro, I never write a single line ahead of time — I catch the crimson raindrops and I weave ’em into rhyme! 6ixxer the Drake plays forty-minute ballads on King Sol patios until the crowd bolts for the five-oh-four and leaves him in the snow! One bassline rolls from Kendrix off Lake Aleister’s foam, and Sixes shuts off the Citadel lights and hides inside the dome! Me? Pure love, pure joy, no ego on the lane — give me your strangest occult nouns and watch me spark the rain!',
+      'Listen, bro, I never write a single line ahead of time — I catch the crimson raindrops and I weave ’em into rhyme! 6ixxer the Drake plays forty-minute ballads on King Sol patios until the crowd bolts for the five-oh-four and leaves him in the snow! One bassline rolls from Kendrix off Lake Aleister’s foam, and 6ixxer shuts off the Citadel lights and hides inside the dome! Me? Pure love, pure joy, no ego on the lane — give me your strangest occult nouns and watch me spark the rain!',
     questNudge:
       'Keep your phone’s Thelemapedia ready when the riddles bite, visit all twelve bookstores while the Quiet Shelf is light, ascend XXI to Zero till the Queen’s Park Tree burns bright — and grab some Staple Greens if curst tomatoes dim your stride tonight!',
     dillonAttempt:

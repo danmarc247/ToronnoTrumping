@@ -173,7 +173,7 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
   },
   {
     id: 'secret_the_six',
-    title: 'The Six: The Sixxer on the Spire',
+    title: 'The Six: 6ixxer the Drake on the Spire',
     shortTitle: 'The Six',
     tagline: 'Track down 6ixxer the Drake boasting from the ledge of The Citadel.',
     giverNpcId: 'wanderer_rene_day_carts',
@@ -242,7 +242,7 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
     ],
     rewardBook: {
       id: 'secret_book_the_six',
-      title: 'Liber VI: The Sixxer on the Citadel Ledge',
+      title: 'Liber VI: 6ixxer the Drake on the Citadel Ledge',
       subtitle: 'Vau, the Hexagram, and the Hazards of Twilight Serenades',
       author: 'René Day-Carts (Marginalia by Dillon)',
       accentHex: '#e87a48',

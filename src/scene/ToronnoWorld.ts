@@ -5014,6 +5014,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     collider: ColliderBox;
     maxHalfW: number;
     maxHalfD: number;
+    entryCircle?: THREE.Object3D;
     loaded: boolean;
   }[] = [];
   const attachShopGlb = (
@@ -5025,7 +5026,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     collider: ColliderBox,
     maxHalfW: number,
     maxHalfD: number,
-    fallbackKind: 'bookstore' | 'produce' = 'bookstore'
+    fallbackKind: 'bookstore' | 'produce' = 'bookstore',
+    entryCircle?: THREE.Object3D
   ): void => {
     void tryAttachGlbModel(slot, visual, {
       targetHeight,
@@ -5055,6 +5057,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       collider.minZ = cz - halfD;
       collider.maxZ = cz + halfD;
       indexColliderBox(collider);
+      // Snap entry circle cleanly OUTWARD past the real GLB south facade so no storefront/apothecary ever cuts it off!
+      if (entryCircle) {
+        const localX = cx - root.position.x;
+        const localZ = Math.max(4.95, realBox.max.z - root.position.z + 2.25);
+        entryCircle.position.set(localX, 0.24, localZ);
+      }
     });
   };
   let bsSlotIdx = 0;
@@ -5076,10 +5084,18 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const bsSlot = bookstoreGlbSlots[bsSlotIdx % bookstoreGlbSlots.length];
     const rawBsScale = bookstoreScaleBySlot[bsSlot] ?? { targetHeight: 10.4, maxExtent: 11.5 };
     const bsScale = harmonizeHouseScale(bsSlot, rawBsScale.targetHeight, rawBsScale.maxExtent);
+    bsSlotIdx++;
+    const glow = new THREE.Sprite(getBsGlowMat(bs.windowGlow));
+    glow.position.set(0, 3.2, 0);
+    glow.scale.set(9.5, 9.5, 1);
+    const bsEntryCircle = createAnimatedEntryCircle('bookstore', 3.25, bsSlotIdx * 0.7);
+    bsEntryCircle.position.set(0, 0.24, 5.4);
+    bsEntryCircle.userData = { interactType: 'bookstore', bookstoreId: bs.id };
+
     const dxBs = bs.x - PLAYER_START_POS.x;
     const dzBs = bs.z - PLAYER_START_POS.z;
-    if (dxBs * dxBs + dzBs * dzBs <= 115 * 115) {
-      attachShopGlb(g, visualGroup, bsSlot, bsScale.targetHeight, bsScale.maxExtent, bsCollider, 4.2, 3.4);
+    if (dxBs * dxBs + dzBs * dzBs <= 165 * 165) {
+      attachShopGlb(g, visualGroup, bsSlot, bsScale.targetHeight, bsScale.maxExtent, bsCollider, 4.2, 3.4, 'bookstore', bsEntryCircle);
     } else {
       lazyShopNodes.push({
         root: g,
@@ -5092,16 +5108,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         collider: bsCollider,
         maxHalfW: 4.2,
         maxHalfD: 3.4,
+        entryCircle: bsEntryCircle,
         loaded: false
       });
     }
-    bsSlotIdx++;
-    const glow = new THREE.Sprite(getBsGlowMat(bs.windowGlow));
-    glow.position.set(0, 3.2, 0);
-    glow.scale.set(9.5, 9.5, 1);
-    const bsEntryCircle = createAnimatedEntryCircle('bookstore', 3.25, bsSlotIdx * 0.7);
-    bsEntryCircle.position.set(0, 0.16, 4.85);
-    bsEntryCircle.userData = { interactType: 'bookstore', bookstoreId: bs.id };
 
     g.add(visualGroup, glow, bsEntryCircle);
     g.userData = { interactType: 'bookstore', bookstoreId: bs.id };
@@ -5152,10 +5162,19 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         : produceGlbSlots[psSlotIdx % produceGlbSlots.length];
     const psTargetHeight = psSlot === 'building_house_for_spirits' ? 10.2 : psSlot === 'building_two_storey_house' ? 9.8 : 9.5;
     const psMaxExtent = psSlot === 'building_house_for_spirits' ? 10.5 : 11.2;
+    const psScale = harmonizeHouseScale(psSlot, psTargetHeight, psMaxExtent);
+    psSlotIdx++;
+    const glow = new THREE.Sprite(produceSpriteMat);
+    glow.position.set(0, 3.0, 0);
+    glow.scale.set(8.5, 8.5, 1);
+    const psEntryCircle = createAnimatedEntryCircle('produce', 3.25, psSlotIdx * 0.9);
+    psEntryCircle.position.set(0, 0.24, 5.4);
+    psEntryCircle.userData = { interactType: 'produce', produceId: ps.id };
+
     const dxPs = ps.x - PLAYER_START_POS.x;
     const dzPs = ps.z - PLAYER_START_POS.z;
-    if (dxPs * dxPs + dzPs * dzPs <= 115 * 115) {
-      attachShopGlb(g, visualGroup, psSlot, psTargetHeight, psMaxExtent, psCollider, 4.0, 3.2);
+    if (dxPs * dxPs + dzPs * dzPs <= 165 * 165) {
+      attachShopGlb(g, visualGroup, psSlot, psScale.targetHeight, psScale.maxExtent, psCollider, 4.0, 3.2, 'produce', psEntryCircle);
     } else {
       lazyShopNodes.push({
         root: g,
@@ -5163,21 +5182,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         x: ps.x,
         z: ps.z,
         slot: psSlot,
-        targetHeight: psTargetHeight,
-        maxExtent: psMaxExtent,
+        targetHeight: psScale.targetHeight,
+        maxExtent: psScale.maxExtent,
         collider: psCollider,
         maxHalfW: 4.0,
         maxHalfD: 3.2,
+        entryCircle: psEntryCircle,
         loaded: false
       });
     }
-    psSlotIdx++;
-    const glow = new THREE.Sprite(produceSpriteMat);
-    glow.position.set(0, 3.0, 0);
-    glow.scale.set(8.5, 8.5, 1);
-    const psEntryCircle = createAnimatedEntryCircle('produce', 3.25, psSlotIdx * 0.9);
-    psEntryCircle.position.set(0, 0.16, 4.65);
-    psEntryCircle.userData = { interactType: 'produce', produceId: ps.id };
 
     g.add(visualGroup, glow, psEntryCircle);
     g.userData = { interactType: 'produce', produceId: ps.id };
@@ -5428,8 +5441,39 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     slot: ModelSlotId;
     targetHeight: number;
     maxExtent: number;
+    doorSide: BuildingSpec['doorSide'];
+    doorPortalEntry: { building: BuildingSpec; mesh: THREE.Group; doorX: number; doorZ: number };
     loaded: boolean;
   }[] = [];
+
+  const snapExtraHousePortal = (node: (typeof extraHouseNodes)[number]): void => {
+    node.group.updateMatrixWorld(true);
+    const glbChild = node.shell.children.find((c) => c.userData.__isGlbModel);
+    if (!glbChild) return;
+    const realBox = new THREE.Box3().setFromObject(glbChild);
+    if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
+    const cx = (realBox.min.x + realBox.max.x) * 0.5;
+    const cz = (realBox.min.z + realBox.max.z) * 0.5;
+    const pad = 2.25;
+    let nx = node.doorPortalEntry.doorX;
+    let nz = node.doorPortalEntry.doorZ;
+    if (node.doorSide === 'south') {
+      nx = cx;
+      nz = realBox.max.z + pad;
+    } else if (node.doorSide === 'north') {
+      nx = cx;
+      nz = realBox.min.z - pad;
+    } else if (node.doorSide === 'east') {
+      nx = realBox.max.x + pad;
+      nz = cz;
+    } else {
+      nx = realBox.min.x - pad;
+      nz = cz;
+    }
+    node.portal.position.set(nx, 0.24, nz);
+    node.doorPortalEntry.doorX = nx;
+    node.doorPortalEntry.doorZ = nz;
+  };
 
   const parlourSlots: ModelSlotId[] = [
     'building_extra_19',
@@ -5475,7 +5519,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     pPortal.add(parlourCircle);
     pPortal.userData = { interactType: 'building', buildingId: pb.id };
     group.add(pPortal);
-    doorPortals.push({ building: pb, mesh: pPortal, doorX: pDoor.x, doorZ: pDoor.z });
+    const pDoorEntry = { building: pb, mesh: pPortal, doorX: pDoor.x, doorZ: pDoor.z };
+    doorPortals.push(pDoorEntry);
 
     const pbSlot = parlourSlots[pIdx % parlourSlots.length];
     const pbScale = harmonizeHouseScale(pbSlot, pb.height, Math.max(pb.width, pb.depth) * 1.04);
@@ -5491,6 +5536,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       slot: pbSlot,
       targetHeight: pbScale.targetHeight,
       maxExtent: pbScale.maxExtent,
+      doorSide: pb.doorSide,
+      doorPortalEntry: pDoorEntry,
       loaded: false
     });
   });
@@ -5547,7 +5594,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     hPortal.add(hCircle, hGlow);
     hPortal.userData = { interactType: 'building', buildingId: nh.id };
     group.add(hPortal);
-    doorPortals.push({ building: nh, mesh: hPortal, doorX: hDoor.x, doorZ: hDoor.z });
+    const hDoorEntry = { building: nh, mesh: hPortal, doorX: hDoor.x, doorZ: hDoor.z };
+    doorPortals.push(hDoorEntry);
 
     const nhSlot = neighbourhoodHouseSlots[hIdx % neighbourhoodHouseSlots.length];
     const nhScale = harmonizeHouseScale(nhSlot, nh.height, Math.max(nh.width, nh.depth) * 1.06);
@@ -5563,6 +5611,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       slot: nhSlot,
       targetHeight: nhScale.targetHeight,
       maxExtent: nhScale.maxExtent,
+      doorSide: nh.doorSide,
+      doorPortalEntry: hDoorEntry,
       loaded: false
     });
   });
@@ -7416,6 +7466,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
               fallback.scale.set(node.width * 0.72, node.height * 0.72, node.depth * 0.72);
               fallback.position.y = node.height * 0.36;
               node.shell.add(fallback);
+            } else {
+              snapExtraHousePortal(node);
             }
             node.group.updateMatrixWorld(true);
           });
@@ -7436,7 +7488,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             node.maxExtent,
             node.collider,
             node.maxHalfW,
-            node.maxHalfD
+            node.maxHalfD,
+            node.root.userData?.interactType === 'produce' ? 'produce' : 'bookstore',
+            node.entryCircle
           );
         }
       }
@@ -7585,6 +7639,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
                   fallback.scale.set(node.width * 0.72, node.height * 0.72, node.depth * 0.72);
                   fallback.position.y = node.height * 0.36;
                   node.shell.add(fallback);
+                } else {
+                  snapExtraHousePortal(node);
                 }
                 node.group.updateMatrixWorld(true);
               });
@@ -7612,7 +7668,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
                 node.maxExtent,
                 node.collider,
                 node.maxHalfW,
-                node.maxHalfD
+                node.maxHalfD,
+                node.root.userData?.interactType === 'produce' ? 'produce' : 'bookstore',
+                node.entryCircle
               );
             }
           }

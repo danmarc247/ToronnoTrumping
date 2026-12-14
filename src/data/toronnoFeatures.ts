@@ -517,9 +517,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_04_osgoode_wall',
     title: 'Courtyard Balance Mark',
-    locationLabel: 'Os-Goode Courtyard Wall',
-    x: -10,
-    z: 7,
+    locationLabel: 'Os-Goode North-East Arcade Wall',
+    x: 54,
+    z: -32,
     glyph: 'VIII',
     chalkText: 'Adjust your posture before entering. The feather weighs both briefs and excuses.',
     dillonReaction: 'My back straightened immediately. Os-Goode stone has that effect on people.'
@@ -527,9 +527,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_05_bay_underpass',
     title: 'Bay of Binah Chalk Footnote',
-    locationLabel: 'Bay of Binah Rail Underpass',
-    x: 6,
-    z: 65,
+    locationLabel: 'Bay of Binah South Rail Underpass',
+    x: 42,
+    z: 96,
     glyph: 'XVI',
     chalkText: 'Every tower looks permanent until the mortgage adjusts. Bring a dry umbrella.',
     dillonReaction: 'Compact, bleak, and practical. Whoever wrote this clearly survived a Bay of Binah drizzle.'
@@ -607,9 +607,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_13_kensingtome_bazaar',
     title: 'Kensing-Tome Vintage & Alchemy Bazaar',
-    locationLabel: 'Kensing-Tome Mural Fence (Augur-Sta)',
-    x: -59,
-    z: -4,
+    locationLabel: 'Kensing-Tome North Mural Fence (Augur-Sta)',
+    x: -102,
+    z: -48,
     glyph: '93',
     chalkText: 'Vintage corduroy robes, roasted corn on sticks, and four coats of spray paint over every meter box. Bargain politely in Kensing-Tome or the mothballs win.',
     dillonReaction: 'I once bought a dry tweed jacket and a hot spicy empanada off the same folding table here. Best ten dollars I ever spent.'
@@ -617,9 +617,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_14_citadel_113th',
     title: "The Citadel's 113th Aethyr Observation Deck",
-    locationLabel: 'The Citadel West Plinth (Astral Front)',
-    x: -45,
-    z: 80,
+    locationLabel: 'Harbour-Veil South-West Plinth (Astral Front)',
+    x: -112,
+    z: 96,
     glyph: '113',
     chalkText: 'One hundred thirteen storeys above Lake Aleister at sunset. Stand on the glass floor and watch every rush-hour streetcar shrink into a glowing beetle.',
     dillonReaction: 'One hundred thirteen floors up is fine by me as long as I can keep both heels firmly on the concrete ring and leave the glass pane to braver tourists.'
@@ -627,9 +627,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_15_second_sephirah',
     title: 'The Second Sephirah Improvisation Cellar',
-    locationLabel: 'King Sol West Brick Stage Door',
-    x: -29,
-    z: 54.5,
+    locationLabel: 'Ossing-Ton West Brick Stage Door',
+    x: -144,
+    z: 66,
     glyph: 'II',
     chalkText: 'Rule One of Chokmah Comedy: always answer the cosmos with "Yes, and..." Rule Two: never hand a heckler in row two a wireless microphone.',
     dillonReaction: 'I went to a midnight sketch show down in that cellar once and laughed so hard I forgot my twelve-hour Spad-Aina shift for ninety whole minutes.'
@@ -657,9 +657,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_18_wrecked_roundhouse',
     title: 'The Wrecked Roundhouse Arcade of Fortuna',
-    locationLabel: 'Roundhouse Brick Turntable Wall',
-    x: -18,
-    z: 80,
+    locationLabel: 'Harbour-Veil East Turntable Wall',
+    x: 92,
+    z: 102,
     glyph: 'X',
     chalkText: 'Old steam locomotive bays packed with neon pinball, skeeball reels, ginger mocktails, and tarot tokens. Wheel of Fortune pays out best on the third flipper.',
     dillonReaction: 'Forty thousand ticket points gets you either a plastic compass or one tiny plush raccoon. I am already saving my tokens for the raccoon.'
@@ -687,9 +687,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_21_arcana_gallery',
     title: "Arcana Gallery of Ontar-Aeon & Gehry's Astral Ribbon",
-    locationLabel: "Dun-Da'ath Sculpted Timber Facade",
-    x: -32,
-    z: 1.5,
+    locationLabel: "Dun-Da'ath West Timber Facade",
+    x: -136,
+    z: -12,
     glyph: 'III',
     chalkText: 'Group of Seven pines inside, international canvases down the hall, and Frank Gehry’s sweeping wooden and glass ribbon floating above Dun-Da’ath like a dry hull in the mist.',
     dillonReaction: 'That curved Douglas fir gallery upstairs smells faintly of warm cedar and quiet afternoons. If my dream bookshop had half that light, I would never close.'
@@ -697,8 +697,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_22_nathan_phylactery',
     title: 'Nathan Phylactery Skating Square',
-    locationLabel: 'Twin Crescents Concrete Arch (Queen of Disks)',
-    x: 4,
+    locationLabel: 'Twin Crescents Concrete Arch (East Plinth)',
+    x: 68,
     z: 22,
     glyph: 'XXI',
     chalkText: 'Lace up rented skates, loop under the three concrete arches, and snap one blurry winter photo beside the glowing TORONNO letters before the Zamboni resets the ice.',
@@ -717,9 +717,9 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_24_osgoode_cow_gates',
     title: 'Os-Goode Victorian Bovine Barrier',
-    locationLabel: 'Os-Goode South Fence & Queen of Disks Curb',
-    x: -18,
-    z: 28,
+    locationLabel: 'Church & Carlton North-East Gate',
+    x: 84,
+    z: -48,
     glyph: 'VIII',
     chalkText: 'Cast iron 1867 kissing gates bent narrow enough to turn back stray milk cows from the appellate lawn. Law clerks tried herding a real heifer through a century later and lost on procedure.',
     dillonReaction: 'I always squeeze sideways through those iron V gates with my canvas tote, grateful I am slightly narrower than a nineteenth century dairy cow.'

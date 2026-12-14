@@ -1102,7 +1102,31 @@ export class GameSceneController {
   }
 
   public warmupStartingArea(): void {
-    this.world.warmupArea(PLAYER_START_POS.x, PLAYER_START_POS.z, 165);
+    // Preload houses, shops, bookstores, produce stalls, and nearby characters around the starting area
+    // so first start on a fresh machine feels silky-smooth right away!
+    this.world.warmupArea(PLAYER_START_POS.x, PLAYER_START_POS.z, 210);
+    const px = PLAYER_START_POS.x;
+    const pz = PLAYER_START_POS.z;
+    const warmActorSq = 95 * 95;
+    for (let i = 0; i < this.wandererNpcs.length; i++) {
+      const w = this.wandererNpcs[i];
+      const dx = w.group.position.x - px;
+      const dz = w.group.position.z - pz;
+      if (dx * dx + dz * dz <= warmActorSq && w.ensureGlbAttached) {
+        w.ensureGlbAttached();
+        w.ensureGlbAttached = undefined;
+      }
+    }
+    const warmCritterSq = 60 * 60;
+    for (let i = 0; i < this.critters.length; i++) {
+      const c = this.critters[i];
+      const dx = c.homeX - px;
+      const dz = c.homeZ - pz;
+      if (dx * dx + dz * dz <= warmCritterSq && c.ensureGlbAttached) {
+        c.ensureGlbAttached();
+        c.ensureGlbAttached = undefined;
+      }
+    }
   }
 
   public getFps(): number {
@@ -4166,7 +4190,7 @@ export class GameSceneController {
             const ddz = pz - sp.z;
             if (ddx * ddx + ddz * ddz < 324) {
               this.payphoneRingCooldown = 22;
-              this.sound.playUiSelect();
+              this.sound.playPayphoneRing?.(0.2);
               break;
             }
           }
