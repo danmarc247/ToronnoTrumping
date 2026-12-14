@@ -650,6 +650,7 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
     expect(root.textContent).toContain('Film Directors');
     expect(root.textContent).toContain(CINEMA_DIRECTORS[0].name);
     (root.querySelector('[data-action="close-modal"]') as HTMLElement | null)?.click();
+    (root.querySelector('[data-action="open-settings"]') as HTMLElement | null)?.click();
     (root.querySelector('[data-action="open-tutorial"]') as HTMLElement | null)?.click();
     (root.querySelector('[data-action="tutorial-tab"][data-tab="people"]') as HTMLElement | null)?.click();
     expect(root.textContent).toContain('Film Directors');

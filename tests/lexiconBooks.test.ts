@@ -1149,12 +1149,13 @@ describe('Lexicon Books collection & game integration', () => {
     placeClaimBtn!.click();
     expect(store.state.ownedBookIds).toContain(citadelBook.id);
 
-    // 5. Grimoire Book Stash renders collected Lexicon Books with intro text & rarity badges
+    // 5. Relics Book Collection renders collected Lexicon Books with intro text & rarity badges
     store.state.collectedCardIds.push('major_21');
+    store.state.totalStepsInBlood = 36;
     ui.render();
     root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')?.click();
-    root.querySelector<HTMLButtonElement>('[data-action="open-grimoire"]')?.click();
-    root.querySelector<HTMLButtonElement>('[data-action="grimoire-tab"][data-tab="stash"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="open-relics"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="relics-tab"][data-tab="books"]')?.click();
     expect(root.textContent).toContain(babalonBook.title);
     expect(root.textContent).toContain(citadelBook.introText);
 

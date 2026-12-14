@@ -464,11 +464,18 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     // Check Title Screen
     const titleText = root.textContent ?? '';
     expect(titleText).toContain('Toronno Trumping');
-    expect(titleText).not.toMatch(/\bToronto\b/i);
+    // The A.L. epigraph is the sole intentional use of "Toronto" on the title screen; nowhere else!
+    expect(titleText).toContain('Toronto as a city carries out the idea of Canada as a country.');
+    const titleWithoutEpigraph = titleText.replace(
+      /Toronto as a city carries out the idea of Canada as a country\.[^]*?A\.L\./i,
+      ''
+    );
+    expect(titleWithoutEpigraph).not.toMatch(/\bToronto\b/i);
     expect(titleText).not.toMatch(/OpenStreetMap/i);
 
-    // Start -> Open Guide modal -> inspect every chapter
+    // Start -> Open Menu -> Open Guide modal -> inspect every chapter
     root.querySelector<HTMLButtonElement>('#btn-start-game')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
     root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();
 
     const tabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-action="tutorial-tab"]'));
@@ -524,13 +531,13 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(root.textContent).toContain(CROWLEY_SALON_NPCS[0].name);
     root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
 
-    // 4. Grimoire Book Stash & Footnotes tab surfaces all 9 primary archives, 54 footnotes & 74 stash quotes
+    // 4. Relics -> Passages & Footnotes tab surfaces all 9 primary archives, 54 footnotes & 74 stash quotes
     expect(CROWLEY_PRIMARY_ARCHIVES).toHaveLength(9);
     expect(CROWLEY_SCHOLARLY_FOOTNOTES.length).toBeGreaterThanOrEqual(48);
     expect(DILLON_BOOK_STASH_QUOTATIONS.length).toBeGreaterThanOrEqual(65);
-    root.querySelector<HTMLButtonElement>('[data-action="open-grimoire"]')!.click();
-    root.querySelector<HTMLButtonElement>('[data-action="grimoire-tab"][data-tab="stash"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="open-relics"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="relics-tab"][data-tab="notes"]')!.click();
     expect(root.textContent).toContain('Authoritative Primary Source Archives');
-    expect(root.textContent).toContain("Dillon's Book Stash Quotations");
+    expect(root.textContent).toContain('Dillon’s Pencilled Quotations');
   });
 });

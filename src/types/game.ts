@@ -343,6 +343,18 @@ export interface DillonMusingEntry {
 
 export interface SaveState {
   version: number;
+  /** Monotonic schema migration version for patch-safe upgrades across future releases */
+  saveSchemaVersion?: number;
+  /** Build number when this save was originally created */
+  createdAtBuild?: number;
+  /** Most recent build number that persisted this save */
+  lastSavedAtBuild?: number;
+  /** Legacy/compat alias for schema build */
+  schemaBuild?: number;
+  /** If upgraded from an older build on load, records the originating build number */
+  migratedFromBuild?: number;
+  /** Extensible per-patch flags bag so future content patches never break existing saves */
+  patchFlags?: Record<string, boolean | number | string>;
   phase: GamePhase;
   playerX: number;
   playerZ: number;

@@ -464,6 +464,80 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const bookstoreFacadeTex = createBookstoreFacadeTexture();
   const modernTex = createModernGlassTexture();
 
+  // Lightweight procedural bright sunlit facade textures for daytime finale swap (limestone & heritage warm brick!)
+  const createDaytimeFacadeTexture = (style: 'limestone' | 'brick'): THREE.CanvasTexture => {
+    const fallback = new THREE.DataTexture(
+      new Uint8Array(style === 'limestone' ? [228, 222, 208, 255] : [206, 152, 128, 255]),
+      1,
+      1
+    );
+    fallback.needsUpdate = true;
+    if (typeof document === 'undefined') return fallback as unknown as THREE.CanvasTexture;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    if (!ctx) return fallback as unknown as THREE.CanvasTexture;
+
+    if (style === 'limestone') {
+      ctx.fillStyle = '#e5dfd0';
+      ctx.fillRect(0, 0, 256, 256);
+      // Warm sunlit ashlar courses
+      ctx.fillStyle = '#d6cebc';
+      for (let y = 0; y < 256; y += 32) {
+        ctx.fillRect(0, y, 256, 2);
+      }
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 4; col++) {
+          const x = 14 + col * 60;
+          const y = 14 + row * 62;
+          ctx.fillStyle = '#c4baa6';
+          ctx.fillRect(x - 3, y - 3, 38, 44);
+          const grad = ctx.createLinearGradient(x, y, x, y + 38);
+          grad.addColorStop(0, '#9bd0f2');
+          grad.addColorStop(0.6, '#d9eefc');
+          grad.addColorStop(1, '#f4f8fc');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, 32, 38);
+          ctx.fillStyle = '#f2ede0';
+          ctx.fillRect(x + 15, y, 2, 38);
+          ctx.fillRect(x, y + 18, 32, 2);
+        }
+      }
+    } else {
+      ctx.fillStyle = '#c9856d';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#e6d6c3';
+      for (let y = 0; y < 256; y += 16) {
+        ctx.fillRect(0, y, 256, 1.5);
+      }
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 4; col++) {
+          const x = 14 + col * 60;
+          const y = 14 + row * 62;
+          ctx.fillStyle = '#efe5d4';
+          ctx.fillRect(x - 3, y - 3, 38, 44);
+          const grad = ctx.createLinearGradient(x, y, x, y + 38);
+          grad.addColorStop(0, '#8bc3e8');
+          grad.addColorStop(1, '#dceefb');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, 32, 38);
+          ctx.fillStyle = '#f5efe4';
+          ctx.fillRect(x + 15, y, 2, 38);
+          ctx.fillRect(x, y + 18, 32, 2);
+        }
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const dayLimestoneTex = createDaytimeFacadeTexture('limestone');
+  const dayBrickTex = createDaytimeFacadeTexture('brick');
+
   // 1. RED LIQUID STREET PLANE (980 x 820 — extends 130m+ past all 4 expanded scenic borders into horizon fog!)
   const liquidMaterial = createRedLiquidMaterial();
   const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(980, 820, 1, 1), liquidMaterial);
@@ -473,7 +547,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   group.add(groundMesh);
 
   // 2. HERO ENTERABLE BUILDINGS (14 distinct Toronno architectural landmarks with bespoke facade materials!)
-  const gothicMaterials: { mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial; nightMap: THREE.Texture }[] = [];
+  const gothicMaterials: {
+    mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
+    nightMap: THREE.Texture;
+    dayMap?: THREE.Texture;
+    nightColorHex?: number;
+    dayColorHex?: number;
+    nightEmissiveIntensity?: number;
+  }[] = [];
   const roofMeshes: THREE.Object3D[] = [];
   const spireOnlyGroup = new THREE.Group();
   const modernTopGroup = new THREE.Group();
@@ -503,7 +584,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       emissiveHex,
       emissiveIntensity
     });
-    gothicMaterials.push({ mat, nightMap: tex });
+    gothicMaterials.push({
+      mat,
+      nightMap: tex,
+      dayMap: assetId === 'Bricks059' ? dayBrickTex : assetId === 'StoneWall016' ? dayLimestoneTex : modernTex,
+      nightColorHex: tintHex,
+      dayColorHex: 0xffffff,
+      nightEmissiveIntensity: emissiveIntensity
+    });
     return mat;
   };
 
@@ -3742,12 +3830,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     emissiveIntensity: 0.4
   });
   gothicMaterials.push(
-    { mat: finTowerMat, nightMap: finNightTex },
-    { mat: garmentLoftMat, nightMap: garmentNightTex },
-    { mat: storefrontMat, nightMap: storefrontNightTex },
-    { mat: victorianHouseMat, nightMap: victorianNightTex },
-    { mat: industrialMillMat, nightMap: industrialNightTex },
-    { mat: limestoneBlockMat, nightMap: limestoneNightTex }
+    { mat: finTowerMat, nightMap: finNightTex, dayMap: modernTex, nightColorHex: 0x74728f, dayColorHex: 0xf4f9ff, nightEmissiveIntensity: 0.44 },
+    { mat: garmentLoftMat, nightMap: garmentNightTex, dayMap: dayBrickTex, nightColorHex: 0xd6c6be, dayColorHex: 0xfff5ec, nightEmissiveIntensity: 0.4 },
+    { mat: storefrontMat, nightMap: storefrontNightTex, dayMap: dayLimestoneTex, nightColorHex: 0x7b707c, dayColorHex: 0xfffaf0, nightEmissiveIntensity: 0.42 },
+    { mat: victorianHouseMat, nightMap: victorianNightTex, dayMap: dayBrickTex, nightColorHex: 0x797188, dayColorHex: 0xfef4ec, nightEmissiveIntensity: 0.36 },
+    { mat: industrialMillMat, nightMap: industrialNightTex, dayMap: dayBrickTex, nightColorHex: 0xd2bab0, dayColorHex: 0xf8eee4, nightEmissiveIntensity: 0.34 },
+    { mat: limestoneBlockMat, nightMap: limestoneNightTex, dayMap: dayLimestoneTex, nightColorHex: 0x79748d, dayColorHex: 0xffffff, nightEmissiveIntensity: 0.4 }
   );
 
   const allCityBlocks: CityBlockSpec[] = [
@@ -5619,6 +5707,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // 6a3d. TWO OUTER ART-HOUSE CINEMAS (Glowing Marquee, Candlelit Interior, Looping archive.org Cartoons & French/Franco-Canadian Directors!)
   const cinemaSlots: ModelSlotId[] = ['building_gothic_1', 'building_gothic_2'];
+  const cinemaWallMats: THREE.MeshStandardMaterial[] = [];
   CINEMA_BUILDINGS.forEach((cb, cIdx) => {
     const cGroup = new THREE.Group();
     cGroup.position.set(cb.x, 0, cb.z);
@@ -5626,6 +5715,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
     // Art-house burgundy-obsidian cinema body with illuminated golden marquee canopy on south face
     const cinemaWallMat = new THREE.MeshStandardMaterial({ color: 0x261522, roughness: 0.78, metalness: 0.12 });
+    cinemaWallMats.push(cinemaWallMat);
     const cinemaTrimMat = new THREE.MeshStandardMaterial({ color: 0xd9a24c, roughness: 0.35, metalness: 0.65 });
     const marqueeGlowMat = new THREE.MeshBasicMaterial({ color: cIdx === 0 ? 0xffc878 : 0xffdf8e });
     const cinemaBody = new THREE.Mesh(new THREE.BoxGeometry(cb.width * 0.94, cb.height * 0.88, cb.depth * 0.9), cinemaWallMat);
@@ -5917,18 +6007,18 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const rainRibbonTexture = createRainRibbonTexture();
   const snowflakeTexture = createSnowflakeTexture();
 
-  // Rain: True 3D InstancedMesh of 260 sleek, slanted translucent silver-rose raindrop ribbons (1 draw call!)
-  const drizzleCount = 260;
+  // Rain: True 3D InstancedMesh of 460 sleek, slanted translucent silver-rose raindrop ribbons across a wide 148m field (1 draw call!)
+  const drizzleCount = 460;
   const drizzleBaseGeo = new THREE.PlaneGeometry(0.044, 1.48);
   const drizzleOrigins = new Float32Array(drizzleCount * 3);
   const drizzleSpeeds = new Float32Array(drizzleCount);
   const drizzleScales = new Float32Array(drizzleCount);
   for (let i = 0; i < drizzleCount; i++) {
-    drizzleOrigins[i * 3] = (rand() - 0.5) * 66;
-    drizzleOrigins[i * 3 + 1] = 0.5 + rand() * 25.5;
-    drizzleOrigins[i * 3 + 2] = (rand() - 0.5) * 66;
+    drizzleOrigins[i * 3] = (rand() - 0.5) * 148;
+    drizzleOrigins[i * 3 + 1] = 0.5 + rand() * 30.0;
+    drizzleOrigins[i * 3 + 2] = (rand() - 0.5) * 148;
     drizzleSpeeds[i] = -(14.5 + (i % 5) * 2.2);
-    drizzleScales[i] = 0.82 + rand() * 0.46;
+    drizzleScales[i] = 0.84 + rand() * 0.48;
   }
   drizzleBaseGeo.setAttribute('aOrigin', new THREE.InstancedBufferAttribute(drizzleOrigins, 3));
   drizzleBaseGeo.setAttribute('aSpeed', new THREE.InstancedBufferAttribute(drizzleSpeeds, 1));
@@ -5938,11 +6028,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       uTime: { value: 0 },
       uOpacity: { value: 0 },
       uMinY: { value: 0.5 },
-      uHeight: { value: 25.5 },
+      uHeight: { value: 30.0 },
       uColor: { value: new THREE.Color(0xdae4ff) },
       uMap: { value: rainRibbonTexture },
       uWrapCenter: { value: new THREE.Vector2(PLAYER_START_POS.x, PLAYER_START_POS.z) },
-      uWrapSpan: { value: 66.0 }
+      uWrapSpan: { value: 148.0 }
     },
     vertexShader: `
       attribute vec3 aOrigin;
@@ -6015,14 +6105,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   drizzleInst.frustumCulled = false;
   group.add(drizzleInst);
 
-  // Delicate luminous lake-effect snowfall flakes (128x128 dendritic snowflake texture + radial discard, GPU shader!)
-  const snowCount = 260;
+  // Delicate luminous lake-effect snowfall flakes across a wide 148m city canopy (128x128 dendritic snowflake texture + radial discard, GPU shader!)
+  const snowCount = 460;
   const snowPositions = new Float32Array(snowCount * 3);
   const snowSpeeds = new Float32Array(snowCount);
   for (let i = 0; i < snowCount; i++) {
-    snowPositions[i * 3] = (rand() - 0.5) * 70;
-    snowPositions[i * 3 + 1] = 0.5 + rand() * 24.5;
-    snowPositions[i * 3 + 2] = (rand() - 0.5) * 70;
+    snowPositions[i * 3] = (rand() - 0.5) * 148;
+    snowPositions[i * 3 + 1] = 0.5 + rand() * 30.0;
+    snowPositions[i * 3 + 2] = (rand() - 0.5) * 148;
     snowSpeeds[i] = -(1.45 + (i % 5) * 0.38);
   }
   const snowGeo = new THREE.BufferGeometry();
@@ -6030,14 +6120,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   snowGeo.setAttribute('aSpeed', new THREE.BufferAttribute(snowSpeeds, 1));
   const snowMat = createGpuParticleMaterial({
     colorHex: 0xffeef8,
-    size: 1.35,
+    size: 1.42,
     opacity: 0,
     minY: 0.5,
-    maxY: 25.0,
+    maxY: 30.5,
     map: snowflakeTexture,
     additive: true,
     shape: 'snowflake',
-    wrapSpan: 70.0
+    wrapSpan: 148.0
   });
   const snowPoints = new THREE.Points(snowGeo, snowMat);
   snowPoints.visible = false;
@@ -7240,15 +7330,42 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
         moonHalo.material.opacity = isDay ? 0.85 : 0.55;
 
-        // Swap each gothic facade cleanly to sunlit glass (and back to its own distinct architectural facade!)
+        // Swap each gothic facade cleanly to sunlit glass / warm limestone / sunlit brick (and back to its own distinct nocturnal facade!)
         for (let i = 0; i < gothicMaterials.length; i++) {
           const entry = gothicMaterials[i];
-          entry.mat.map = isDay ? modernTex : entry.nightMap;
+          entry.mat.map = isDay ? (entry.dayMap ?? modernTex) : entry.nightMap;
           entry.mat.emissiveMap = isDay ? null : entry.nightMap;
-          entry.mat.emissiveIntensity = isDay ? 0 : 0.7;
-          entry.mat.color.setHex(isDay ? 0xffffff : 0xe4dad0);
+          entry.mat.emissiveIntensity = isDay ? 0 : (entry.nightEmissiveIntensity ?? 0.7);
+          entry.mat.color.setHex(isDay ? (entry.dayColorHex ?? 0xffffff) : (entry.nightColorHex ?? 0xe4dad0));
           entry.mat.needsUpdate = true;
         }
+        // Brighten all dark nocturnal stone, roof, curb, pier, park, iron, shop, cinema & transit textures to crisp sunlit daytime palettes!
+        citadelObsidianMat.color.setHex(isDay ? 0xd9e0ea : 0x2a2638);
+        darkObsidianMat.color.setHex(isDay ? 0xcfd6e0 : 0x2a2638);
+        slateRoofMat.color.setHex(isDay ? 0x8b99ad : 0x242034);
+        cobbleCurbMat.color.setHex(isDay ? 0xd8d4c8 : 0x5c616e);
+        escarpmentRockMat.color.setHex(isDay ? 0xaab0a2 : 0x241f31);
+        pierWoodMat.color.setHex(isDay ? 0xd2b48c : 0x3b261c);
+        chimneyBrickMat.color.setHex(isDay ? 0xc4826c : 0x3d252b);
+        corniceStoneMat.color.setHex(isDay ? 0xe5e0d4 : 0x352e44);
+        wroughtIronMat.color.setHex(isDay ? 0x5c6472 : 0x1d1b2b);
+        darkBarkMat.color.setHex(isDay ? 0x876e58 : 0x261e1a);
+        islandLandMat.color.setHex(isDay ? 0x62b068 : 0x1b2822);
+        limeCopperRoofMat.color.setHex(isDay ? 0x67b8a4 : 0x24423b);
+        produceMat.color.setHex(isDay ? 0x7cb88c : 0x213b2c);
+        payphoneBodyMat.color.setHex(isDay ? 0x5382b5 : 0x1b2432);
+        sharedTramBodyMat.color.setHex(isDay ? 0xd43b4c : 0x5c111d);
+        goBodyMat.color.setHex(isDay ? 0x34915d : 0x173b2b);
+        subwayBodyMat.color.setHex(isDay ? 0xcfd6e0 : 0x261626);
+        for (let i = 0; i < cinemaWallMats.length; i++) {
+          cinemaWallMats[i].color.setHex(isDay ? 0xd8b8a8 : 0x261522);
+        }
+        parkTurfMat.emissive.setHex(isDay ? 0x3c7d42 : 0x0d1f14);
+        parkTurfMat.emissiveIntensity = isDay ? 0.55 : 0.85;
+        TORONTO_PARK_ZONES.forEach((pk, idx) => {
+          parkLawnInst.setColorAt(idx, parkCol.setHex(isDay ? 0x58a85c : pk.lawnColorHex));
+        });
+        if (parkLawnInst.instanceColor) parkLawnInst.instanceColor.needsUpdate = true;
         // Invalidate cached ghostPool material clone refs so next cutaway clones the updated day/night map
         for (let i = 0; i < ghostPool.length; i++) {
           ghostPool[i].srcMatRef = null;

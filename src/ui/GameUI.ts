@@ -244,6 +244,7 @@ import { TORONTO_OSM_ROADS, getTorontoOsmTiles, latLonToMapXY } from '../data/to
 import { renderTarotCardSVG, renderTreeOfLifeSVG } from './tarotRenderer';
 import { ThelemaGatheringSim } from '../scene/ThelemaSimulation';
 import { SAVE_SLOT_IDS, getCosmeticToronnoTime, type GameStore, type SaveSlotId } from '../engine/gameState';
+import { getDebugNpcRealName } from '../data/debugRealNames';
 import type { FloatingWorldLabel, GameSceneController } from '../scene/GameSceneController';
 import type { BrowserEngineMode, BuildingId, OccultAspect, QualityTier, SephirahId, TarotCard, TarotSuit } from '../types/game';
 
@@ -251,13 +252,17 @@ type ActiveModal =
   | null
   | {
       kind: 'grimoire';
-      tab: 'major' | 'tree' | 'minor' | 'relics' | 'unified' | 'stash';
+      tab: 'major' | 'tree' | 'minor' | 'unified';
       sephirahFilter: SephirahId | 'all' | 'courts';
       suitFilter: TarotSuit | 'all';
       selectedCardId: string | null;
       selectedSephirah?: SephirahId | null;
       revealFullTree?: boolean;
       revealAllMajor?: boolean;
+    }
+  | {
+      kind: 'relics';
+      tab: 'relics' | 'books' | 'notes';
     }
   | { kind: 'citadel_sealed' }
   | {
@@ -610,6 +615,8 @@ export class GameUI {
   private introWelcomeClearTimer: number | null = null;
   private lastRadarKey = '';
   private lastRadarMarkup = '';
+  private openBookReaderId: string | null = null;
+  private openBookReaderCloseTimer: number | null = null;
   private debugButtonVisible = false;
   private debugKeyPresses: number[] = [];
 
@@ -731,6 +738,10 @@ export class GameUI {
         return;
       }
       if (k === 'escape') {
+        if (this.openBookReaderId) {
+          this.closeBookReader();
+          return;
+        }
         if (this.treeOrbitActive) {
           this.scene.stopTreeAerialOrbit?.();
           return;
@@ -754,11 +765,13 @@ export class GameUI {
       } else if (k === 'g') {
         if (this.modal?.kind === 'grimoire') {
           this.toggleGrimoire(this.modal.tab);
+        } else if (this.store.isGrimoireRevealed()) {
+          this.toggleGrimoire('major');
         } else {
-          this.toggleGrimoire(this.store.isGrimoireRevealed() ? 'major' : 'relics');
+          this.toggleRelics('relics');
         }
       } else if (k === 'i') {
-        this.toggleGrimoire('relics');
+        this.toggleRelics('relics');
       } else if (k === 'm') {
         this.modal = this.modal?.kind === 'map' ? null : { kind: 'map' };
         this.render();
@@ -872,6 +885,7 @@ export class GameUI {
     this.sixxerCinematicActive = active;
     if (active) {
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = false;
     }
     this.render();
@@ -881,6 +895,7 @@ export class GameUI {
     this.cinematicTourMode = mode;
     if (mode) {
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = false;
     } else {
       this.clearCinematicTourOverlay();
@@ -966,6 +981,7 @@ export class GameUI {
 
   private startTreeAwakeningAerialSequence(): void {
     this.modal = null;
+    this.openBookReaderId = null;
     this.phoneOpen = false;
     this.store.state.treeAwakenedSeen = true;
     this.store.setPhase('tree_awakened');
@@ -993,6 +1009,7 @@ export class GameUI {
 
   private startDaylightEndingAerialSequence(): void {
     this.modal = null;
+    this.openBookReaderId = null;
     this.phoneOpen = false;
     this.sound.playDaylightEndingChoir?.(17.5);
     this.render();
@@ -1124,6 +1141,7 @@ export class GameUI {
 
   private closeCurrentModal(): void {
     this.revealedVoiceKey = null;
+    this.openBookReaderId = null;
     const closingTycoonOrLandlord =
       this.modal?.kind === 'wanderer' &&
       (isBillionaireId(this.modal.wandererId) || this.modal.wandererId === ANDY_RYAN_WANDERER_ID);
@@ -1165,6 +1183,7 @@ export class GameUI {
       this.modal = { kind: next, step: 0 };
     } else {
       this.modal = null;
+    this.openBookReaderId = null;
     }
     this.render();
     if (!this.modal && this.pendingTomatoThought) {
@@ -1243,6 +1262,7 @@ export class GameUI {
       this.thelemapediaHandle = null;
     }
     this.modal = null;
+    this.openBookReaderId = null;
     this.dialogZoomOn = false;
     this.scene.setDialogZoom?.(false);
     this.ridingStreetcarLabel = null;
@@ -3018,10 +3038,11 @@ export class GameUI {
     this.render();
   }
 
-  private toggleGrimoire(tab: 'major' | 'tree' | 'minor' | 'relics' | 'unified' | 'stash'): void {
-    if (this.modal?.kind === 'grimoire' && this.modal.tab === tab) {
+  private toggleGrimoire(tab: 'major' | 'tree' | 'minor' | 'unified'): void {
+    if (this.modal?.kind === 'grimoire') {
       this.sound.playUiClose?.();
       this.modal = null;
+    this.openBookReaderId = null;
     } else {
       this.stopThelemaLiveTimer();
       this.sound.playUiOpen?.('grimoire');
@@ -3036,6 +3057,54 @@ export class GameUI {
       };
     }
     this.render();
+  }
+
+  private toggleRelics(tab: 'relics' | 'books' | 'notes' = 'relics'): void {
+    if (this.modal?.kind === 'relics') {
+      this.sound.playUiClose?.();
+      this.modal = null;
+    this.openBookReaderId = null;
+    } else {
+      this.stopThelemaLiveTimer();
+      this.sound.playUiOpen?.('grimoire');
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.78 });
+      this.modal = {
+        kind: 'relics',
+        tab
+      };
+    }
+    this.render();
+  }
+
+  private openBookReader(bookId: string): void {
+    if (!this.getReadableBookDetails(bookId)) return;
+    if (this.openBookReaderCloseTimer !== null) {
+      window.clearTimeout(this.openBookReaderCloseTimer);
+      this.openBookReaderCloseTimer = null;
+    }
+    this.openBookReaderId = bookId;
+    this.sound.playGothicCue?.('page_turn', { volumeScale: 0.92 });
+    this.render();
+  }
+
+  private closeBookReader(): void {
+    if (!this.openBookReaderId) return;
+    this.sound.playGothicCue?.('page_turn', { volumeScale: 0.62 });
+    const overlay = this.root.querySelector<HTMLElement>('.book-reader-backdrop');
+    if (!overlay || this.isHeadlessTestEnv()) {
+      this.openBookReaderId = null;
+      this.render();
+      return;
+    }
+    overlay.classList.add('is-closing');
+    if (this.openBookReaderCloseTimer !== null) {
+      window.clearTimeout(this.openBookReaderCloseTimer);
+    }
+    this.openBookReaderCloseTimer = window.setTimeout(() => {
+      this.openBookReaderCloseTimer = null;
+      this.openBookReaderId = null;
+      this.render();
+    }, 250);
   }
 
   public pushPickupNotice(title: string, subtitle: string, kind: 'poultry' | 'relic'): void {
@@ -3385,19 +3454,19 @@ export class GameUI {
               </button>`
             : ''
         }
-        <button class="dock-btn ${this.modal?.kind === 'quest_log' ? 'active' : ''}" style="border-color:rgba(232,189,104,0.52)" data-action="open-quest-log">
+        <button class="dock-btn ${this.modal?.kind === 'quest_log' ? 'active' : ''}" data-action="open-quest-log">
           📋 Quests
         </button>
         ${
           hasGrimoire
-            ? `<button class="dock-btn ${this.modal?.kind === 'grimoire' && this.modal.tab !== 'relics' ? 'active' : ''}" data-action="open-grimoire">
+            ? `<button class="dock-btn ${this.modal?.kind === 'grimoire' ? 'active' : ''}" data-action="open-grimoire">
                 🃏 Grimoire
               </button>`
             : ''
         }
         ${
           hasExploreTools
-            ? `<button class="dock-btn ${this.modal?.kind === 'grimoire' && this.modal.tab === 'relics' ? 'active' : ''}" data-action="open-relics">
+            ? `<button class="dock-btn ${this.modal?.kind === 'relics' ? 'active' : ''}" data-action="open-relics">
                 🕯️ Relics
               </button>
               <button class="dock-btn ${this.modal?.kind === 'map' ? 'active' : ''}" data-action="open-map">
@@ -3405,10 +3474,7 @@ export class GameUI {
               </button>`
             : ''
         }
-        <button class="dock-btn ${this.modal?.kind === 'tutorial' ? 'active' : ''}" data-action="open-tutorial">
-          📖 Guide
-        </button>
-        <button class="dock-btn ${this.modal?.kind === 'settings' ? 'active' : ''}" data-action="open-settings">
+        <button class="dock-btn ${this.modal?.kind === 'settings' || this.modal?.kind === 'tutorial' ? 'active' : ''}" data-action="open-settings">
           ⚙️ Menu
         </button>
       </div>
@@ -3431,6 +3497,7 @@ export class GameUI {
       }
       ${this.phoneOpen ? this.renderPhone() : ''}
       ${this.modal ? this.renderModal() : ''}
+      ${this.openBookReaderId ? this.renderOpenBookReaderOverlay() : ''}
     `;
     const prevPhoneScreen = this.root.querySelector<HTMLElement>('.phone-screen');
     const prevPhoneScrollTop = prevPhoneScreen ? prevPhoneScreen.scrollTop : null;
@@ -3546,7 +3613,11 @@ export class GameUI {
           <div style="width:168px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
           <h1 class="title-heading" style="font-weight:300;letter-spacing:0.26em;font-size:clamp(2.3rem,5.2vw,4.2rem);margin:6px 0">Toronno Trumping</h1>
           <div style="width:230px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
-          <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:24px">
+          <blockquote class="title-epigraph">
+            <em>“Toronto as a city carries out the idea of Canada as a country. It is a calculated crime both against the aspirations of the soul and the affections of the heart.”</em>
+            <span class="title-epigraph-attr">A.L.</span>
+          </blockquote>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:20px">
             <button class="btn-primary" id="btn-start-game" style="min-width:168px" ${startLocked ? 'disabled' : ''}>${startLocked ? `Loading (${pct}%)…` : 'Start'}</button>
             ${hasSave ? `<button class="btn-secondary" id="btn-load-game" style="min-width:168px;font-size:1rem;padding:0.82rem 1.8rem;letter-spacing:0.1em;text-transform:uppercase">Load Game</button>` : ''}
             <button class="btn-secondary" id="btn-manage-saves" style="min-width:152px;font-size:0.9rem;padding:0.82rem 1.4rem;letter-spacing:0.08em;text-transform:uppercase">Save Slots</button>
@@ -4025,6 +4096,7 @@ export class GameUI {
     if (!this.modal) return '';
 
     if (this.modal.kind === 'grimoire') return this.renderGrimoireModal();
+    if (this.modal.kind === 'relics') return this.renderRelicsModal();
     if (this.modal.kind === 'citadel_sealed') return this.renderCitadelSealedModal();
     if (this.modal.kind === 'npc') return this.renderNpcModal();
     if (this.modal.kind === 'wanderer') return this.renderWandererModal();
@@ -4600,42 +4672,287 @@ export class GameUI {
             .join('')}
         </div>
       `;
-    } else if (m.tab === 'stash') {
-      const ownedBooksCount = this.store.state.ownedBookIds.length;
-      const collectedCount = this.store.state.collectedCardIds.length;
-      const readChalkCount = (this.store.state.readMarginaliaIds ?? []).length;
-      // Progressive one-by-one unlock: never dump a giant wall of footnotes at the start of the game!
-      const unlockedQuoteCount = Math.min(
-        DILLON_BOOK_STASH_QUOTATIONS.length,
-        1 + ownedBooksCount * 2 + Math.floor(collectedCount / 2)
-      );
-      const unlockedFootnoteCount = Math.min(
-        CROWLEY_SCHOLARLY_FOOTNOTES.length,
-        1 + ownedBooksCount + Math.floor((readChalkCount + collectedCount) / 2)
-      );
-      const archiveById = new Map(CROWLEY_PRIMARY_ARCHIVES.map((a) => [a.id, a]));
-      const unlockedSecretIds = new Set(this.store.state.unlockedSecretBookIds ?? []);
-      const unlockedSecretBooks = [
-        ...SECRET_QUESTS.filter((sq) => unlockedSecretIds.has(sq.rewardBook.id)).map((sq) => sq.rewardBook),
-        ...(unlockedSecretIds.has(RAP_FEUD_BOOK_ID) ? [RAP_FEUD_BOOK] : []),
-        ...(unlockedSecretIds.has(BARRON_OBORMA_BOOK_ID) ? [BARRON_OBORMA_BOOK] : []),
-        ...BILLIONAIRE_RARE_BOOKS.filter((bk) => unlockedSecretIds.has(bk.id))
-      ];
-      const ownedLexiconBooks = LEXICON_BOOKS.filter((lb) => this.store.state.ownedBookIds.includes(lb.id));
-      const totalCarriedBooks = ownedBooksCount + unlockedSecretBooks.length;
-      const carryStatusHtml = '';
+    }
+
+    const showDeckTabs = this.store.isGrimoireRevealed();
+    const showTreeTab = this.store.isTreeOfQabalahRevealed();
+    const showMinorTab = this.store.isMinorArcanaTabRevealed();
+    const showUnifiedTab = this.store.isUnifiedSystemRevealed();
+
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box fixed-tabbed-modal">
+          <div class="modal-header">
+            <div class="modal-title">✦ Liber Toronno — Grimoire</div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="tabs-row">
+              ${showDeckTabs ? `<button class="tab-btn ${m.tab === 'major' ? 'active' : ''}" data-action="grimoire-tab" data-tab="major">Major Arcana (${this.store.getMajorCollectedCount()})</button>` : ''}
+              ${showTreeTab ? `<button class="tab-btn ${m.tab === 'tree' ? 'active' : ''}" data-action="grimoire-tab" data-tab="tree">🌳 Tree of Qabalah</button>` : ''}
+              ${showMinorTab ? `<button class="tab-btn ${m.tab === 'minor' ? 'active' : ''}" data-action="grimoire-tab" data-tab="minor">Minor Arcana (${this.store.getMinorCollectedCount()})</button>` : ''}
+              ${showUnifiedTab ? `<button class="tab-btn ${m.tab === 'unified' ? 'active' : ''}" data-action="grimoire-tab" data-tab="unified">✦ Unified System (0 = 2)</button>` : ''}
+            </div>
+            <div class="tab-panel-animated" data-tab-key="${esc(m.tab)}">
+              ${bodyHtml}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private getReadableBookDetails(bookId: string): {
+    id: string;
+    title: string;
+    subtitle: string;
+    author: string;
+    topic: string;
+    rarityLabel: string;
+    rarityColor: string;
+    rarityBg: string;
+    mainText: string;
+    extraNotes?: string;
+    quotes: { text: string; author: string; source: string }[];
+    marginNote: string;
+    provenance: string;
+  } | null {
+    const secretList = [
+      ...SECRET_QUESTS.map((sq) => ({ book: sq.rewardBook, provenance: `Rare Folio · ${sq.title}` })),
+      { book: RAP_FEUD_BOOK, provenance: 'Legendary Folio · 6ixxer the Drake vs. Hairy Magg' },
+      { book: BARRON_OBORMA_BOOK, provenance: 'Rare Folio · Barron O’Borma' },
+      ...BILLIONAIRE_RARE_BOOKS.map((bk) => ({ book: bk, provenance: 'Rare Folio · Toronno Billionaire Collection' }))
+    ];
+    const secHit = secretList.find((x) => x.book.id === bookId);
+    if (secHit) {
+      const rarity = getBookRarity(secHit.book.id);
+      const rMeta = BOOK_RARITY_META[rarity];
+      return {
+        id: secHit.book.id,
+        title: secHit.book.title,
+        subtitle: secHit.book.subtitle,
+        author: secHit.book.author,
+        topic: 'Secret & Rare Folio',
+        rarityLabel: rMeta.label,
+        rarityColor: rMeta.color,
+        rarityBg: rMeta.bg,
+        mainText: secHit.book.synopsis,
+        quotes: secHit.book.crowleyQuotes,
+        marginNote: secHit.book.dillonMarginNote,
+        provenance: secHit.provenance
+      };
+    }
+
+    const lexHit = LEXICON_BOOKS.find((lb) => lb.id === bookId);
+    if (lexHit) {
+      const rarity = getBookRarity(lexHit.id, parseBaseDollar(lexHit.dollarDisplay));
+      const rMeta = BOOK_RARITY_META[rarity];
+      return {
+        id: lexHit.id,
+        title: lexHit.title,
+        subtitle: lexHit.topic,
+        author: lexHit.author,
+        topic: lexHit.topic,
+        rarityLabel: rMeta.label,
+        rarityColor: rMeta.color,
+        rarityBg: rMeta.bg,
+        mainText: lexHit.introText,
+        extraNotes: lexHit.synopsis && lexHit.synopsis !== lexHit.introText ? lexHit.synopsis : undefined,
+        quotes: [lexHit.quote],
+        marginNote: lexHit.dillonComment,
+        provenance: `Toronno Lexicon Imprint · ${lexHit.dollarDisplay}`
+      };
+    }
+
+    const stdList = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
+    const stdHit = stdList.find((b) => b.id === bookId);
+    if (stdHit) {
+      const rarity = getBookRarity(stdHit.id, parseBaseDollar(stdHit.dollarDisplay));
+      const rMeta = BOOK_RARITY_META[rarity];
+      return {
+        id: stdHit.id,
+        title: stdHit.title,
+        subtitle: stdHit.topic,
+        author: stdHit.author,
+        topic: stdHit.topic,
+        rarityLabel: rMeta.label,
+        rarityColor: rMeta.color,
+        rarityBg: rMeta.bg,
+        mainText: stdHit.synopsis,
+        quotes: [stdHit.quote],
+        marginNote: stdHit.dillonComment,
+        provenance: `Spad-Aina Acquisition · ${stdHit.dollarDisplay}`
+      };
+    }
+    return null;
+  }
+
+  private renderOpenBookReaderOverlay(): string {
+    if (!this.openBookReaderId) return '';
+    const book = this.getReadableBookDetails(this.openBookReaderId);
+    if (!book) return '';
+    return `
+      <div class="book-reader-backdrop pointer-auto" data-book-reader-backdrop="1" role="dialog" aria-modal="true" aria-label="${esc(book.title)}">
+        <div class="book-spread">
+          <div class="book-spread-topbar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span style="font-family:var(--font-serif);color:var(--gold);font-size:0.96rem;letter-spacing:0.06em">📖 Open Volume</span>
+              <span class="book-rarity-badge" style="color:${esc(book.rarityColor)};background:${esc(book.rarityBg)}">${esc(book.rarityLabel)}</span>
+            </div>
+            <button class="btn-secondary" style="font-size:0.78rem;padding:5px 12px" data-action="close-book-reader">✕ Close Book (Esc)</button>
+          </div>
+          <div class="book-spread-pages">
+            <div class="book-page book-page-left">
+              <div class="book-running-head">
+                <span>${esc(book.topic)}</span>
+                <span>Folio I</span>
+              </div>
+              <h2 class="book-title-display">${esc(book.title)}</h2>
+              <div class="book-subtitle-display">${esc(book.subtitle)}</div>
+              <div class="book-meta-row">
+                <span class="book-meta-pill">Author: <strong>${esc(book.author)}</strong></span>
+                <span class="book-meta-pill">${esc(book.rarityLabel)} Edition</span>
+              </div>
+              <p class="book-body-prose">${esc(book.mainText)}</p>
+              ${
+                book.extraNotes
+                  ? `<p style="font-size:0.98rem;line-height:1.68;color:#3a2819;margin:0 0 14px">${esc(book.extraNotes)}</p>`
+                  : ''
+              }
+              <div class="book-colophon">
+                <span>${esc(book.provenance)}</span>
+                <span>✦ 93 ✦</span>
+              </div>
+            </div>
+            <div class="book-page book-page-right">
+              <div class="book-running-head">
+                <span>Selected Passages &amp; Marginalia</span>
+                <span>Folio II</span>
+              </div>
+              ${book.quotes
+                .map(
+                  (q) => `
+                <blockquote class="book-quote-leaf">
+                  “${esc(q.text)}”
+                  <span class="book-quote-leaf-attr">— ${esc(q.author)}${q.source ? `, <em>${esc(q.source)}</em>` : ''}</span>
+                </blockquote>
+              `
+                )
+                .join('')}
+              <div class="book-margin-note-box">
+                <div class="book-margin-note-label">✒️ Dillon’s Pencilled Margin Note</div>
+                <div class="book-margin-note-text">“${esc(book.marginNote)}”</div>
+              </div>
+              <div class="book-colophon">
+                <span>${this.store.state.dillonStoreRented ? 'Shelved in Dillon’s Spad-Aina Bookshop' : 'Carried in Dillon’s Overcoat Pocket'}</span>
+                <span>Ex Libris Dillon</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderRelicsModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'relics' }>;
+    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
+    const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
+    const owned = COLLECTIBLES.filter((i) => (this.store.state.inventory[i.id] ?? 0) > 0);
+    const ownedBooks = allBooks.filter((b) => this.store.state.ownedBookIds.includes(b.id));
+    const ownedProduce = allProduce.filter((p) => this.store.state.ownedProduceIds.includes(p.id));
+    const unlockedSecretIds = new Set(this.store.state.unlockedSecretBookIds ?? []);
+    const unlockedSecretBooks = [
+      ...SECRET_QUESTS.filter((sq) => unlockedSecretIds.has(sq.rewardBook.id)).map((sq) => sq.rewardBook),
+      ...(unlockedSecretIds.has(RAP_FEUD_BOOK_ID) ? [RAP_FEUD_BOOK] : []),
+      ...(unlockedSecretIds.has(BARRON_OBORMA_BOOK_ID) ? [BARRON_OBORMA_BOOK] : []),
+      ...BILLIONAIRE_RARE_BOOKS.filter((bk) => unlockedSecretIds.has(bk.id))
+    ];
+    const totalBooksOwned = ownedBooks.length + unlockedSecretBooks.length;
+
+    let bodyHtml = '';
+    if (m.tab === 'relics') {
+      const aspects = this.store.getPlayerAspects();
       bodyHtml = `
-        <p style="font-size:0.9rem;color:var(--text-muted);margin-top:0;line-height:1.5">
+        <div class="ritual-box" style="margin-top:0;margin-bottom:12px">
+          <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.96rem;margin-bottom:8px">✦ Dillon’s Occult Aspects &amp; Provisions</div>
+          <div class="aspect-bar" style="margin-bottom:8px">
+            ${(['will', 'fluid', 'fascination', 'matter', 'silence'] as OccultAspect[])
+              .map(
+                (asp) => `
+              <span class="aspect-chip" title="${esc(ASPECT_META[asp].name)}: ${esc(ASPECT_META[asp].description)}" style="border-color:${ASPECT_META[asp].color}88">
+                <span style="color:${ASPECT_META[asp].color}">${ASPECT_META[asp].glyph}</span>
+                <span>${ASPECT_META[asp].name.split(' ')[0]}</span>
+                <strong>${aspects[asp]}</strong>
+              </span>
+            `
+              )
+              .join('')}
+          </div>
+          <div style="font-size:0.84rem;color:var(--text-muted)">
+            Poultry: <strong style="color:var(--gold)">🍗 ${this.store.state.chickenCount}</strong> · Cash: <strong style="color:var(--gold)">$${this.store.state.dollars ?? 0}</strong> · Relics: <strong>${owned.length}/${COLLECTIBLES.length}</strong> · Books: <strong>${totalBooksOwned}</strong> · Produce: <strong>${ownedProduce.length}/${allProduce.length}</strong>
+          </div>
+        </div>
+        <div class="item-grid">
+          ${
+            owned.length === 0 && ownedProduce.length === 0
+              ? `<div class="item-card">Your dark shroud pockets hold only lint and one damp lunchbox drumstick. Walk across glowing street relics, visit produce stands, or check the <strong>Book Collection</strong> tab for your volumes.</div>`
+              : [
+                  ...owned.map(
+                    (i) => `
+                <div class="item-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <strong style="color:${esc(this.ensureReadableTextHex(i.color))};font-family:var(--font-serif)">${esc(i.iconSymbol)} ${esc(i.name)}</strong>
+                    <span class="hud-pill">×${this.store.state.inventory[i.id]}</span>
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);margin:5px 0">${esc(i.description)}</div>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0">
+                    ${(Object.entries(i.aspects) as [OccultAspect, number][])
+                      .map(
+                        ([asp, val]) =>
+                          `<span class="aspect-chip">${ASPECT_META[asp].glyph} +${val} ${ASPECT_META[asp].name.split(' ')[0]}</span>`
+                      )
+                      .join('')}
+                  </div>
+                  <div class="quote-block" style="font-size:0.78rem;margin:6px 0 0">
+                    “${esc(i.quote.text)}”
+                    <span class="quote-attr">— ${esc(i.quote.author)}, <em>${esc(i.quote.source)}</em></span>
+                  </div>
+                </div>
+              `
+                  ),
+                  ...ownedProduce.map(
+                    (p) => `
+                <div class="item-card" style="border-color:#7be39688">
+                  <strong style="color:#7be396;font-family:var(--font-serif)">🥬 ${esc(p.name)} (${esc(p.priceTag)})</strong>
+                  <div style="font-size:0.78rem;margin:5px 0">${esc(p.dillonOutrage)}</div>
+                  <div class="quote-block" style="font-size:0.76rem;margin:6px 0 0">“${esc(p.quote.text)}”<span class="quote-attr">— ${esc(p.quote.author)}</span></div>
+                </div>
+              `
+                  )
+                ].join('')
+          }
+        </div>
+      `;
+    } else if (m.tab === 'books') {
+      const ownedLexiconBooks = LEXICON_BOOKS.filter((lb) => this.store.state.ownedBookIds.includes(lb.id));
+      const ownedRegularBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...CINEMA_DIRECTOR_BOOKS].filter((b) =>
+        this.store.state.ownedBookIds.includes(b.id)
+      );
+      bodyHtml = `
+        <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;line-height:1.5">
           ${this.store.state.dillonStoreRented ? 'On your Spad-Aina bookshop shelves' : 'Tucked in Dillon’s overcoat pockets'}:
-          <strong style="color:var(--gold)">${totalCarriedBooks}</strong> volume${totalCarriedBooks === 1 ? '' : 's'}${
+          <strong style="color:var(--gold)">${totalBooksOwned}</strong> volume${totalBooksOwned === 1 ? '' : 's'}${
             unlockedSecretBooks.length > 0
               ? ` · Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
               : ''
-          } ·
-          Passages: <strong style="color:var(--gold)">${unlockedQuoteCount}</strong> ·
-          Footnotes: <strong style="color:var(--gold)">${unlockedFootnoteCount}</strong>.
+          }. <span style="color:var(--gold-soft)">Double-click any book to open it full-spread.</span>
         </p>
-        ${carryStatusHtml}
+        ${
+          totalBooksOwned === 0
+            ? `<div class="item-card" style="padding:18px;text-align:center;color:var(--text-muted);font-style:italic">No volumes acquired yet. Browse Toronno’s late-night bookstores, outwit billionaires, or speak with art-house cinema directors to build your library.</div>`
+            : ''
+        }
         ${
           unlockedSecretBooks.length > 0
             ? `
@@ -4646,24 +4963,18 @@ export class GameUI {
                 const rarity = getBookRarity(bk.id);
                 const rMeta = BOOK_RARITY_META[rarity];
                 return `
-              <div class="item-card" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
+              <div class="item-card book-card-interactive" data-open-book="${esc(bk.id)}" title="Double-click to open ${esc(bk.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
                   <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(rMeta.color)};font-weight:700">${esc(bk.title)}</div>
                   <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
                 </div>
                 <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">${esc(bk.subtitle)} | ${esc(bk.author)}</div>
-                <div style="font-size:0.9rem;line-height:1.5;margin-bottom:8px">${esc(bk.synopsis)}</div>
-                ${bk.crowleyQuotes
-                  .map(
-                    (cq) => `
-                  <div class="quote-block" style="font-size:0.88rem;margin:0 0 6px">
-                    "${esc(cq.text)}"
-                    <span class="quote-attr">${esc(cq.author)}, <em>${esc(cq.source)}</em></span>
-                  </div>
-                `
-                  )
-                  .join('')}
-                <div style="font-size:0.9rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon's margin note: ${esc(bk.dillonMarginNote)}</div>
+                <div style="font-size:0.88rem;line-height:1.5;margin-bottom:8px">${esc(bk.synopsis)}</div>
+                <div style="font-size:0.86rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(bk.dillonMarginNote)}</div>
+                <div class="book-card-open-hint">
+                  <span>Double-click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(bk.id)}">📖 Open</button>
+                </div>
               </div>
             `;
               })
@@ -4675,25 +4986,25 @@ export class GameUI {
         ${
           ownedLexiconBooks.length > 0
             ? `
-          <div style="font-size:0.94rem;color:var(--gold);margin:8px 0 6px;font-weight:600">📖 Collected Lexicon Books (${ownedLexiconBooks.length})</div>
+          <div style="font-size:0.94rem;color:var(--gold);margin:8px 0 6px;font-weight:600">📖 Collected Lexicon Volumes (${ownedLexiconBooks.length})</div>
           <div class="item-grid" style="margin-bottom:14px">
             ${ownedLexiconBooks
               .map((lb) => {
                 const rarity = getBookRarity(lb.id);
                 const rMeta = BOOK_RARITY_META[rarity];
                 return `
-              <div class="item-card" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
+              <div class="item-card book-card-interactive" data-open-book="${esc(lb.id)}" title="Double-click to open ${esc(lb.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
                   <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(rMeta.color)};font-weight:700">${esc(lb.title)}</div>
                   <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
                 </div>
                 <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">${esc(lb.author)} | ${esc(lb.topic)}</div>
-                <div style="font-size:0.9rem;line-height:1.5;margin-bottom:8px">${esc(lb.introText)}</div>
-                <div class="quote-block" style="font-size:0.86rem;margin:0 0 6px">
-                  “${esc(lb.quote.text)}”
-                  <span class="quote-attr">— ${esc(lb.quote.author)}, <em>${esc(lb.quote.source)}</em></span>
+                <div style="font-size:0.88rem;line-height:1.5;margin-bottom:8px">${esc(lb.introText)}</div>
+                <div style="font-size:0.86rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(lb.dillonComment)}</div>
+                <div class="book-card-open-hint">
+                  <span>Double-click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(lb.id)}">📖 Open</button>
                 </div>
-                <div style="font-size:0.88rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(lb.dillonComment)}</div>
               </div>
             `;
               })
@@ -4702,6 +5013,55 @@ export class GameUI {
         `
             : ''
         }
+        ${
+          ownedRegularBooks.length > 0
+            ? `
+          <div style="font-size:0.94rem;color:var(--gold);margin:8px 0 6px;font-weight:600">📚 Acquired Books &amp; Monographs (${ownedRegularBooks.length})</div>
+          <div class="item-grid" style="margin-bottom:14px">
+            ${ownedRegularBooks
+              .map((b) => {
+                const rarity = getBookRarity(b.id, parseBaseDollar(b.dollarDisplay));
+                const rMeta = BOOK_RARITY_META[rarity];
+                return `
+              <div class="item-card book-card-interactive" data-open-book="${esc(b.id)}" title="Double-click to open ${esc(b.title)}" style="border-color:${esc(rMeta.color)}88;border-left:3px solid ${esc(rMeta.color)}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
+                  <strong style="color:${esc(rMeta.color)};font-family:var(--font-serif)">📚 ${esc(b.title)}</strong>
+                  <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
+                </div>
+                <div style="font-size:0.76rem;color:var(--text-muted);margin-top:2px">${esc(b.author)} | ${esc(b.topic)}</div>
+                <div style="font-size:0.84rem;margin:6px 0">${esc(b.synopsis)}</div>
+                <div style="font-size:0.82rem;color:#f2e4c8;font-style:italic;margin:4px 0">Dillon’s margin note: ${esc(b.dillonComment)}</div>
+                <div class="book-card-open-hint">
+                  <span>Double-click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(b.id)}">📖 Open</button>
+                </div>
+              </div>
+            `;
+              })
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+      `;
+    } else {
+      const ownedBooksCount = this.store.state.ownedBookIds.length;
+      const collectedCount = this.store.state.collectedCardIds.length;
+      const readChalkCount = (this.store.state.readMarginaliaIds ?? []).length;
+      const unlockedQuoteCount = Math.min(
+        DILLON_BOOK_STASH_QUOTATIONS.length,
+        1 + ownedBooksCount * 2 + Math.floor(collectedCount / 2)
+      );
+      const unlockedFootnoteCount = Math.min(
+        CROWLEY_SCHOLARLY_FOOTNOTES.length,
+        1 + ownedBooksCount + Math.floor((readChalkCount + collectedCount) / 2)
+      );
+      const archiveById = new Map(CROWLEY_PRIMARY_ARCHIVES.map((a) => [a.id, a]));
+      bodyHtml = `
+        <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;line-height:1.5">
+          Passages: <strong style="color:var(--gold)">${unlockedQuoteCount}</strong> ·
+          Scholarly Footnotes: <strong style="color:var(--gold)">${unlockedFootnoteCount}</strong>.
+        </p>
         <details class="lore-disclosure" style="margin-bottom:10px">
           <summary>🏛️ Authoritative Primary Source Archives</summary>
           <div class="item-grid" style="margin-top:8px">
@@ -4715,21 +5075,21 @@ export class GameUI {
             ).join('')}
           </div>
         </details>
-        <div style="font-size:0.82rem;color:var(--gold);margin:10px 0 6px;font-weight:600">📖 Dillon's Book Stash Quotations (${unlockedQuoteCount})</div>
+        <div style="font-size:0.84rem;color:var(--gold);margin:10px 0 6px;font-weight:600">📖 Dillon’s Pencilled Quotations (${unlockedQuoteCount})</div>
         <div class="item-grid" style="margin-bottom:14px">
           ${DILLON_BOOK_STASH_QUOTATIONS.slice(0, unlockedQuoteCount)
             .map((q) => {
               const arch = archiveById.get(q.archiveId);
               return `
                 <div class="item-card" style="border-color:rgba(232,189,104,0.34)">
-                  <div class="quote-block" style="font-size:0.94rem;margin:0 0 8px">
-                    "${esc(q.quote)}"
+                  <div class="quote-block" style="font-size:0.92rem;margin:0 0 8px">
+                    “${esc(q.quote)}”
                     <span class="quote-attr">${esc(q.workTitle)} (${esc(q.citation)})</span>
                   </div>
-                  <div style="font-size:0.94rem;color:#f0e4c8;font-style:italic;margin-bottom:6px;line-height:1.54">Dillon's margin note: ${esc(q.dillonMarginNote)}</div>
+                  <div style="font-size:0.9rem;color:#f0e4c8;font-style:italic;margin-bottom:6px;line-height:1.54">Dillon’s margin note: ${esc(q.dillonMarginNote)}</div>
                   <details class="lore-disclosure">
                     <summary>▸ Footnote (${esc(arch?.shortName ?? q.archiveId)})</summary>
-                    <div style="font-size:0.88rem;line-height:1.52;margin-top:4px">${esc(q.footnote)}</div>
+                    <div style="font-size:0.86rem;line-height:1.52;margin-top:4px">${esc(q.footnote)}</div>
                   </details>
                 </div>
               `;
@@ -4761,118 +5121,22 @@ export class GameUI {
           }
         </details>
       `;
-    } else {
-      // Relics, Books, Overpriced Produce & Quotations inventory
-      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
-      const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
-      const owned = COLLECTIBLES.filter((i) => (this.store.state.inventory[i.id] ?? 0) > 0);
-      const ownedBooks = allBooks.filter((b) => this.store.state.ownedBookIds.includes(b.id));
-      const ownedProduce = allProduce.filter((p) => this.store.state.ownedProduceIds.includes(p.id));
-      const aspects = this.store.getPlayerAspects();
-      bodyHtml = `
-        <div class="ritual-box" style="margin-top:0;margin-bottom:12px">
-          <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.96rem;margin-bottom:8px">✦ Dillon’s Occult Aspects &amp; Provisions</div>
-          <div class="aspect-bar" style="margin-bottom:8px">
-            ${(['will', 'fluid', 'fascination', 'matter', 'silence'] as OccultAspect[])
-              .map(
-                (asp) => `
-              <span class="aspect-chip" title="${esc(ASPECT_META[asp].name)}: ${esc(ASPECT_META[asp].description)}" style="border-color:${ASPECT_META[asp].color}88">
-                <span style="color:${ASPECT_META[asp].color}">${ASPECT_META[asp].glyph}</span>
-                <span>${ASPECT_META[asp].name.split(' ')[0]}</span>
-                <strong>${aspects[asp]}</strong>
-              </span>
-            `
-              )
-              .join('')}
-          </div>
-          <div style="font-size:0.84rem;color:var(--text-muted)">
-            Poultry: <strong style="color:var(--gold)">🍗 ${this.store.state.chickenCount}</strong> · Cash: <strong style="color:var(--gold)">$${this.store.state.dollars ?? 0}</strong> · Relics: <strong>${owned.length}/${COLLECTIBLES.length}</strong> · Books: <strong>${ownedBooks.length}/${allBooks.length}</strong> · Produce: <strong>${ownedProduce.length}/${allProduce.length}</strong>
-          </div>
-        </div>
-        <div class="item-grid">
-          ${
-            owned.length === 0 && ownedBooks.length === 0 && ownedProduce.length === 0
-              ? `<div class="item-card">Your dark shroud pockets hold only lint and one damp lunchbox drumstick. Walk across glowing street relics, visit bookstores, or pick up raw chicken pieces!</div>`
-              : [
-                  ...owned.map(
-                    (i) => `
-                <div class="item-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center">
-                    <strong style="color:${esc(this.ensureReadableTextHex(i.color))};font-family:var(--font-serif)">${esc(i.iconSymbol)} ${esc(i.name)}</strong>
-                    <span class="hud-pill">×${this.store.state.inventory[i.id]}</span>
-                  </div>
-                  <div style="font-size:0.78rem;color:var(--text-muted);margin:5px 0">${esc(i.description)}</div>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0">
-                    ${(Object.entries(i.aspects) as [OccultAspect, number][])
-                      .map(
-                        ([asp, val]) =>
-                          `<span class="aspect-chip">${ASPECT_META[asp].glyph} +${val} ${ASPECT_META[asp].name.split(' ')[0]}</span>`
-                      )
-                      .join('')}
-                  </div>
-                  <div class="quote-block" style="font-size:0.78rem;margin:6px 0 0">
-                    “${esc(i.quote.text)}”
-                    <span class="quote-attr">— ${esc(i.quote.author)}, <em>${esc(i.quote.source)}</em></span>
-                  </div>
-                </div>
-              `
-                  ),
-                  ...ownedBooks.map((b) => {
-                    const rarity = getBookRarity(b.id, parseBaseDollar(b.dollarDisplay));
-                    const rMeta = BOOK_RARITY_META[rarity];
-                    return `
-                <div class="item-card" style="border-color:${esc(rMeta.color)}88;border-left:3px solid ${esc(rMeta.color)}">
-                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
-                    <strong style="color:${esc(rMeta.color)};font-family:var(--font-serif)">📚 ${esc(b.title)}</strong>
-                    <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
-                  </div>
-                  <div style="font-size:0.74rem;color:var(--text-muted)">${esc(b.author)} | ${esc(b.topic)}</div>
-                  <div style="font-size:0.78rem;margin:5px 0">${esc(b.synopsis)}</div>
-                  <div style="font-size:0.76rem;color:#f2e4c8;font-style:italic;margin:4px 0">${esc(b.dillonComment)}</div>
-                  <div class="quote-block" style="font-size:0.76rem;margin:6px 0 0">“${esc(b.quote.text)}”<span class="quote-attr">— ${esc(b.quote.author)}</span></div>
-                </div>
-              `;
-                  }),
-                  ...ownedProduce.map(
-                    (p) => `
-                <div class="item-card" style="border-color:#7be39688">
-                  <strong style="color:#7be396;font-family:var(--font-serif)">🥬 ${esc(p.name)} (${esc(p.priceTag)})</strong>
-                  <div style="font-size:0.78rem;margin:5px 0">${esc(p.dillonOutrage)}</div>
-                  <div class="quote-block" style="font-size:0.76rem;margin:6px 0 0">“${esc(p.quote.text)}”<span class="quote-attr">— ${esc(p.quote.author)}</span></div>
-                </div>
-              `
-                  )
-                ].join('')
-          }
-        </div>
-      `;
     }
-
-    const showDeckTabs = this.store.isGrimoireRevealed();
-    const showTreeTab = this.store.isTreeOfQabalahRevealed();
-    const showMinorTab = this.store.isMinorArcanaTabRevealed();
-    const showUnifiedTab = this.store.isUnifiedSystemRevealed();
-    const modalHeading = showDeckTabs
-      ? '✦ Liber Toronno'
-      : '🕯️ Dillon’s Satchel & Notes';
 
     return `
       <div class="modal-backdrop pointer-auto">
         <div class="modal-box fixed-tabbed-modal">
           <div class="modal-header">
-            <div class="modal-title">${modalHeading}</div>
+            <div class="modal-title">🕯️ Relics, Provisions &amp; Book Collection</div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
             <div class="tabs-row">
-              ${showDeckTabs ? `<button class="tab-btn ${m.tab === 'major' ? 'active' : ''}" data-action="grimoire-tab" data-tab="major">Major Arcana (${this.store.getMajorCollectedCount()})</button>` : ''}
-              ${showTreeTab ? `<button class="tab-btn ${m.tab === 'tree' ? 'active' : ''}" data-action="grimoire-tab" data-tab="tree">🌳 Tree of Qabalah</button>` : ''}
-              ${showMinorTab ? `<button class="tab-btn ${m.tab === 'minor' ? 'active' : ''}" data-action="grimoire-tab" data-tab="minor">Minor Arcana (${this.store.getMinorCollectedCount()})</button>` : ''}
-              ${showUnifiedTab ? `<button class="tab-btn ${m.tab === 'unified' ? 'active' : ''}" data-action="grimoire-tab" data-tab="unified">✦ Unified System (0 = 2)</button>` : ''}
-              <button class="tab-btn ${m.tab === 'stash' ? 'active' : ''}" data-action="grimoire-tab" data-tab="stash">📚 Book Stash &amp; Footnotes</button>
-              <button class="tab-btn ${m.tab === 'relics' ? 'active' : ''}" data-action="grimoire-tab" data-tab="relics">🕯️ Relics &amp; Aspects</button>
+              <button class="tab-btn ${m.tab === 'relics' ? 'active' : ''}" data-action="relics-tab" data-tab="relics">🕯️ Relics &amp; Provisions (${owned.length})</button>
+              <button class="tab-btn ${m.tab === 'books' ? 'active' : ''}" data-action="relics-tab" data-tab="books">📚 Book Collection (${totalBooksOwned})</button>
+              <button class="tab-btn ${m.tab === 'notes' ? 'active' : ''}" data-action="relics-tab" data-tab="notes">📑 Passages &amp; Footnotes</button>
             </div>
-            <div class="tab-panel-animated" data-tab-key="${esc(m.tab)}">
+            <div class="tab-panel-animated" data-tab-key="relics-${esc(m.tab)}">
               ${bodyHtml}
             </div>
           </div>
@@ -8407,7 +8671,7 @@ export class GameUI {
       tabBody = `
         ${nextCardHtml}
         <div style="font-size:0.86rem;color:var(--gold-soft);margin:12px 0 8px">Ascending Path of the 22 Trumps (XXI The Universe to 0 The Fool):</div>
-        <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;padding-right:4px">
+        <div style="display:flex;flex-direction:column;gap:6px;padding-right:4px">
           ${roadmapHtml}
         </div>
       `;
@@ -8429,12 +8693,11 @@ export class GameUI {
           <button class="tab-btn ${m.sideFilter === 'active' ? 'active' : ''}" data-action="quest-log-filter" data-filter="active">○ Remaining (${56 - minorCount})</button>
           <button class="tab-btn ${m.sideFilter === 'done' ? 'active' : ''}" data-action="quest-log-filter" data-filter="done">✓ Completed (${minorCount})</button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
+        <div style="display:flex;flex-direction:column;gap:8px;padding-right:4px">
           ${
             sideCards.length === 0
               ? `<div class="item-card">No Minor Arcana quests in this filter right now. Switch to <strong>Remaining</strong> to browse open threads.</div>`
               : sideCards
-                  .slice(0, 28)
                   .map((c) => {
                     const done = collected.has(c.id);
                     const isTracked = s.activeQuestCardId === c.id && (s.trackedQuestKind ?? 'card') === 'card';
@@ -8558,7 +8821,7 @@ export class GameUI {
           <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:8px">
             People Dillon has spoken with (<strong style="color:var(--gold)">${metList.length}</strong>).
           </div>
-          <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
+          <div style="display:flex;flex-direction:column;gap:8px;padding-right:4px">
             ${groups
               .map((grp) => {
                 const members = metList.filter((e) => e.group === grp);
@@ -8590,7 +8853,7 @@ export class GameUI {
           ? `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">No walking musings recorded yet. Wander the streets of Toronno or click crows, cats, and mice to hear Dillon's passing thoughts.</div>`
           : `
             <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:8px">Every passing thought, crow whisper, bookstore sigh, and late-night observation is saved here (${musings.length} recorded).</div>
-            <div style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;padding-right:4px">
+            <div style="display:flex;flex-direction:column;gap:8px;padding-right:4px">
               ${musings
                 .map(
                   (entry) => `
@@ -9308,7 +9571,7 @@ export class GameUI {
     const fps = typeof this.scene.getFps === 'function' ? this.scene.getFps() : 60;
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:480px">
+        <div class="modal-box settings-modal-wide">
           <div class="modal-header">
             <div>
               <div class="modal-title">⚙️ Menu &amp; Options</div>
@@ -9317,88 +9580,99 @@ export class GameUI {
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
-            <div style="margin-bottom:12px">
-              <label style="display:block;font-size:0.84rem;margin-bottom:4px">Music: ${Math.round(musicVolume * 100)}%</label>
-              <input type="range" id="vol-music" min="0" max="1" step="0.05" value="${musicVolume}" style="width:100%" />
-            </div>
-            <div style="margin-bottom:14px">
-              <label style="display:block;font-size:0.84rem;margin-bottom:4px">Sound Effects: ${Math.round(sfxVolume * 100)}%</label>
-              <input type="range" id="vol-sfx" min="0" max="1" step="0.05" value="${sfxVolume}" style="width:100%" />
-            </div>
-            <div style="margin-bottom:14px;padding:10px;border:1px solid rgba(232,189,104,0.22);border-radius:6px;background:rgba(255,255,255,0.03)">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <div>
-                  <div style="font-size:0.8rem;color:var(--gold)">🎸 Nocturnal Ambient Audio</div>
-                  <div style="font-size:0.71rem;color:var(--text-muted)">Slow acoustic guitar &amp; hushed gothic interludes</div>
-                </div>
-                <button class="btn-secondary" style="font-size:0.74rem" data-action="toggle-mute">${muted ? '🔇 Unmute' : '🔊 Mute'}</button>
-              </div>
-            </div>
-            <div style="margin-bottom:14px;padding:10px;border:1px solid rgba(232,189,104,0.22);border-radius:6px;background:rgba(255,255,255,0.03)">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
-                <div>
-                  <div style="font-size:0.82rem;color:var(--gold)">⚡ Low Performance Mode</div>
-                  <div style="font-size:0.72rem;color:var(--text-muted)">Lighter rendering for Firefox &amp; older GPUs (~${fps} FPS)</div>
-                </div>
-                <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-low-perf">${lowPerformanceMode ? '✓ ON' : 'OFF'}</button>
-              </div>
-              <div style="border-top:1px solid rgba(232,189,104,0.14);padding-top:8px;display:flex;flex-direction:column;gap:7px">
-                <div>
-                  <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
-                  <div style="display:flex;gap:6px">
-                    <button class="${activePreset === 'low-end' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="low-end">Low-End</button>
-                    <button class="${activePreset === 'balanced' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="balanced">Balanced</button>
-                    <button class="${activePreset === 'high-gothic' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="high-gothic">High Gothic</button>
+            <div class="settings-two-col">
+              <div class="settings-col">
+                <div class="settings-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+                    <div>
+                      <div style="font-size:0.84rem;color:var(--gold)">🎸 Audio &amp; Atmosphere</div>
+                      <div style="font-size:0.71rem;color:var(--text-muted)">Slow acoustic guitar &amp; hushed gothic interludes</div>
+                    </div>
+                    <button class="btn-secondary" style="font-size:0.74rem" data-action="toggle-mute">${muted ? '🔇 Unmute' : '🔊 Mute'}</button>
+                  </div>
+                  <div style="margin-bottom:10px">
+                    <label style="display:block;font-size:0.8rem;margin-bottom:4px">Music: ${Math.round(musicVolume * 100)}%</label>
+                    <input type="range" id="vol-music" min="0" max="1" step="0.05" value="${musicVolume}" style="width:100%" />
+                  </div>
+                  <div>
+                    <label style="display:block;font-size:0.8rem;margin-bottom:4px">Sound Effects: ${Math.round(sfxVolume * 100)}%</label>
+                    <input type="range" id="vol-sfx" min="0" max="1" step="0.05" value="${sfxVolume}" style="width:100%" />
                   </div>
                 </div>
-                <div>
-                  <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Textures &amp; Shader</div>
-                  <div style="display:flex;gap:6px">${tierButtons('set-texture-quality', activeTex)}</div>
-                </div>
-                <div>
-                  <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">World Detail &amp; Draw Distance</div>
-                  <div style="display:flex;gap:6px">${tierButtons('set-detail-quality', activeDetail)}</div>
-                </div>
-                ${(() => {
-                  const diag = typeof this.scene.getEngineDiagnostics === 'function' ? this.scene.getEngineDiagnostics() : null;
-                  const activeEngineMode: BrowserEngineMode = this.store.state.settings.browserEngineMode ?? diag?.mode ?? 'auto';
-                  const modes: { id: BrowserEngineMode; label: string }[] = [
-                    { id: 'auto', label: 'Auto' },
-                    { id: 'chromium', label: 'Chrome' },
-                    { id: 'firefox', label: 'Firefox' },
-                    { id: 'webkit', label: 'Safari' },
-                    { id: 'electron', label: 'Electron' }
-                  ];
-                  return `
-                  <div style="margin-top:4px;border-top:1px solid rgba(232,189,104,0.14);padding-top:8px">
-                    <div style="font-size:0.78rem;color:var(--gold);margin-bottom:3px">🧭 Three.js Browser Engine Profile</div>
-                    ${diag ? `<div style="font-family:var(--font-sans);font-size:0.74rem;line-height:1.45;color:var(--text-muted);margin-bottom:7px">${esc(diag.profileLabel)} (Detected: ${esc(diag.detectedEngine)}) · ${esc(diag.profileSummary)}</div>` : ''}
-                    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">
-                      ${modes
-                        .map(
-                          (mo) =>
-                            `<button class="${activeEngineMode === mo.id ? 'btn-primary' : 'btn-secondary'}" style="font-family:var(--font-sans);font-size:0.72rem;letter-spacing:0.03em;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none" data-action="set-browser-engine" data-engine="${mo.id}">${esc(mo.label)}</button>`
-                        )
-                        .join('')}
+                <div class="settings-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <div>
+                      <div style="font-size:0.82rem;color:var(--gold)">🌱 Remove chicken references</div>
+                      <div style="font-size:0.72rem;color:var(--text-muted)">Replace poultry references with Tofu across the UI</div>
                     </div>
-                  </div>`;
-                })()}
-              </div>
-            </div>
-            <div style="margin-bottom:14px;padding:10px;border:1px solid rgba(232,189,104,0.22);border-radius:6px;background:rgba(255,255,255,0.03)">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <div>
-                  <div style="font-size:0.82rem;color:var(--gold)">🌱 Remove chicken references</div>
-                  <div style="font-size:0.72rem;color:var(--text-muted)">Replace all chicken &amp; poultry references with Tofu across the UI</div>
+                    <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-remove-chicken">${this.store.state.settings.removeChickenReferences ? '✓ ON' : 'OFF'}</button>
+                  </div>
                 </div>
-                <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-remove-chicken">${this.store.state.settings.removeChickenReferences ? '✓ ON' : 'OFF'}</button>
+                <div class="settings-card">
+                  <div style="font-size:0.82rem;color:var(--gold);margin-bottom:8px">🧭 Game, Saves &amp; Guide</div>
+                  <div class="settings-actions-grid">
+                    <button class="btn-primary" style="font-size:0.8rem;padding:8px 10px" data-action="open-saves">💾 Savegames (6 Slots)</button>
+                    <button class="btn-secondary" style="font-size:0.8rem;padding:8px 10px" data-action="open-tutorial">📖 Field Guide</button>
+                    <button class="btn-secondary" style="font-size:0.8rem;padding:8px 10px" data-action="save-game-now">⚡ Quick Save</button>
+                    <button class="btn-secondary" style="font-size:0.8rem;padding:8px 10px" data-action="return-main-menu">🏠 Main Menu</button>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <button class="btn-primary" style="font-size:0.86rem;padding:8px" data-action="open-saves">💾 Savegames (6 Slots &amp; Local .json File)</button>
-              <button class="btn-secondary" style="font-size:0.82rem;padding:7px" data-action="open-tutorial">📖 Field Guide &amp; Interactive Tutorial</button>
-              <button class="btn-secondary" style="font-size:0.82rem;padding:7px" data-action="save-game-now">⚡ Quick Save (Autosave)</button>
-              <button class="btn-secondary" data-action="return-main-menu">🏠 Return to Main Menu</button>
+              <div class="settings-col">
+                <div class="settings-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+                    <div>
+                      <div style="font-size:0.84rem;color:var(--gold)">⚡ Low Performance Mode</div>
+                      <div style="font-size:0.72rem;color:var(--text-muted)">Lighter rendering for Firefox &amp; older GPUs (~${fps} FPS)</div>
+                    </div>
+                    <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-low-perf">${lowPerformanceMode ? '✓ ON' : 'OFF'}</button>
+                  </div>
+                  <div style="border-top:1px solid rgba(232,189,104,0.14);padding-top:8px;display:flex;flex-direction:column;gap:8px">
+                    <div>
+                      <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
+                      <div style="display:flex;gap:6px">
+                        <button class="${activePreset === 'low-end' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="low-end">Low-End</button>
+                        <button class="${activePreset === 'balanced' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="balanced">Balanced</button>
+                        <button class="${activePreset === 'high-gothic' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="high-gothic">High Gothic</button>
+                      </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                      <div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Textures &amp; Shader</div>
+                        <div style="display:flex;gap:4px">${tierButtons('set-texture-quality', activeTex)}</div>
+                      </div>
+                      <div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">World Detail</div>
+                        <div style="display:flex;gap:4px">${tierButtons('set-detail-quality', activeDetail)}</div>
+                      </div>
+                    </div>
+                    ${(() => {
+                      const diag = typeof this.scene.getEngineDiagnostics === 'function' ? this.scene.getEngineDiagnostics() : null;
+                      const activeEngineMode: BrowserEngineMode = this.store.state.settings.browserEngineMode ?? diag?.mode ?? 'auto';
+                      const modes: { id: BrowserEngineMode; label: string }[] = [
+                        { id: 'auto', label: 'Auto' },
+                        { id: 'chromium', label: 'Chrome' },
+                        { id: 'firefox', label: 'Firefox' },
+                        { id: 'webkit', label: 'Safari' },
+                        { id: 'electron', label: 'Electron' }
+                      ];
+                      return `
+                      <div style="margin-top:2px;border-top:1px solid rgba(232,189,104,0.14);padding-top:8px">
+                        <div style="font-size:0.78rem;color:var(--gold);margin-bottom:3px">🧭 Three.js Browser Engine Profile</div>
+                        ${diag ? `<div style="font-family:var(--font-sans);font-size:0.72rem;line-height:1.42;color:var(--text-muted);margin-bottom:7px">${esc(diag.profileLabel)} (Detected: ${esc(diag.detectedEngine)})</div>` : ''}
+                        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">
+                          ${modes
+                            .map(
+                              (mo) =>
+                                `<button class="${activeEngineMode === mo.id ? 'btn-primary' : 'btn-secondary'}" style="font-family:var(--font-sans);font-size:0.71rem;letter-spacing:0.03em;padding:5px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none" data-action="set-browser-engine" data-engine="${mo.id}">${esc(mo.label)}</button>`
+                            )
+                            .join('')}
+                        </div>
+                      </div>`;
+                    })()}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -9661,6 +9935,12 @@ export class GameUI {
         spokenSet.has(id)
           ? '<span style="color:#7be396;font-size:0.72rem;margin-left:6px">✓ Met</span>'
           : '<span style="color:var(--text-muted);font-size:0.72rem;margin-left:6px">Unmet</span>';
+      const realNameBadge = (id: string) => {
+        const real = getDebugNpcRealName(id);
+        return real
+          ? `<span style="color:#9ad8ff;font-size:0.72rem;margin-left:6px;padding:1px 6px;border-radius:4px;background:rgba(120,185,255,0.12);border:1px solid rgba(120,185,255,0.26)">Real: ${esc(real)}</span>`
+          : '';
+      };
       const allCoreNpcs = Array.from(this.store.npcMap.values()).filter(
         (n) => !INDOOR_RESIDENTS.some((r) => r.id === n.id) && !CROWLEY_SALON_NPCS.some((sn) => sn.id === n.id)
       );
@@ -9690,7 +9970,7 @@ export class GameUI {
                 (w) => `
               <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <div>
-                  <strong style="color:#f8ebd2;font-size:0.84rem">${esc(w.name)}</strong>${metBadge(w.id)}
+                  <strong style="color:#f8ebd2;font-size:0.84rem">${esc(w.name)}</strong>${realNameBadge(w.id)}${metBadge(w.id)}
                   <div style="font-size:0.74rem;color:var(--text-muted)">${esc(w.title)} · ${esc(w.district)} (${w.pos.x}, ${w.pos.z})</div>
                 </div>
                 <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-jump-wanderer" data-wanderer="${esc(w.id)}">🧭 Jump &amp; Talk</button>
@@ -9725,7 +10005,7 @@ export class GameUI {
                 (dir) => `
                 <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div>
-                    <strong style="color:${esc(dir.accentColor)};font-size:0.84rem">🎬 ${esc(dir.name)}</strong>${metBadge(dir.id)}
+                    <strong style="color:${esc(dir.accentColor)};font-size:0.84rem">🎬 ${esc(dir.name)}</strong>${realNameBadge(dir.id)}${metBadge(dir.id)}
                     <div style="font-size:0.74rem;color:var(--text-muted)">${esc(dir.title)}</div>
                   </div>
                   <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-enter-cinema-director" data-cinema="${esc(dir.homeCinemaId)}" data-director="${esc(dir.id)}">🎬 Enter Cinema</button>
@@ -9737,6 +10017,22 @@ export class GameUI {
           ${renderWandererGroup('👑 Nobles', '#e2b8ff', nobles, true)}
           ${renderWandererGroup('💰 Billionaires', '#ffd878', billionaires, true)}
           ${renderWandererGroup('🎸 Musicians (incl. Hairy Magg)', '#ff9ec8', musicians, true)}
+          <details class="lore-disclosure" style="margin-bottom:8px" open>
+            <summary style="color:#ffcf78;font-weight:600">🐉 Secret Entities (${SECRET_WORLD_ENTITIES.length})</summary>
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">
+              ${SECRET_WORLD_ENTITIES.map(
+                (se) => `
+                <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div>
+                    <strong style="color:#ffe4a8;font-size:0.84rem">${esc(se.name)}</strong>${realNameBadge(se.id)}${metBadge(se.id)}
+                    <div style="font-size:0.74rem;color:var(--text-muted)">${esc(se.subtitle)} · ${esc(se.locationLabel)} (${se.pos.x}, ${se.pos.z})</div>
+                  </div>
+                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-teleport-secret-entity" data-entity="${esc(se.id)}">🧭 Jump</button>
+                </div>
+              `
+              ).join('')}
+            </div>
+          </details>
           ${renderWandererGroup('🔑 Landlord & Locals', '#f2b872', locals, true)}
 
           <details class="lore-disclosure" style="margin-bottom:8px">
@@ -9782,7 +10078,7 @@ export class GameUI {
                   return `
                     <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                       <div>
-                        <strong style="color:#ffe4a8;font-size:0.84rem">${esc(n.name)}</strong>${metBadge(n.id)}
+                        <strong style="color:#ffe4a8;font-size:0.84rem">${esc(n.name)}</strong>${realNameBadge(n.id)}${metBadge(n.id)}
                         <div style="font-size:0.74rem;color:var(--text-muted)">${esc(n.archetype)} · ${esc(loc)}</div>
                       </div>
                       <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-open-npc" data-npc="${esc(n.id)}">💬 Talk</button>
@@ -9802,7 +10098,7 @@ export class GameUI {
                   return `
                     <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                       <div>
-                        <strong style="color:#e6f7f5;font-size:0.84rem">${esc(r.name)}</strong>${metBadge(r.id)}
+                        <strong style="color:#e6f7f5;font-size:0.84rem">${esc(r.name)}</strong>${realNameBadge(r.id)}${metBadge(r.id)}
                         <div style="font-size:0.74rem;color:var(--text-muted)">${esc(bName)}</div>
                       </div>
                       <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-enter-building" data-building="${esc(r.buildingId)}">🏠 Enter</button>
@@ -10331,6 +10627,24 @@ export class GameUI {
       });
     });
 
+    this.root.querySelectorAll<HTMLElement>('[data-open-book]').forEach((card) => {
+      card.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        const bookId = card.dataset.openBook;
+        if (bookId) this.openBookReader(bookId);
+      });
+    });
+
+    const bookBackdrop = this.root.querySelector<HTMLElement>('[data-book-reader-backdrop]');
+    if (bookBackdrop) {
+      bookBackdrop.addEventListener('click', (e) => {
+        if (e.target === bookBackdrop) {
+          e.stopPropagation();
+          this.closeBookReader();
+        }
+      });
+    }
+
     // Ensure clicking the live minimap NEVER leaks pointerdown to the 3D street canvas
     const radarBtn = this.root.querySelector<HTMLElement>('#mini-radar-slot');
     if (radarBtn) {
@@ -10489,10 +10803,10 @@ export class GameUI {
     const scStart = this.root.querySelector<HTMLElement>('.phone-screen');
     if (scStart) scStart.scrollTop = scStart.scrollHeight;
     if (this.coalbucketDelayTimer !== null) window.clearTimeout(this.coalbucketDelayTimer);
-    // Realistic Disbar typing pause proportional to Coalbucket's message length (~1.5s - 3.4s in browsers; compact in JSDOM tests)
+    // Deliberate Disbar typing pause proportional to Coalbucket's message length (~2.8s - 5.8s in browsers; compact in JSDOM tests)
     const delayMs = this.isHeadlessTestEnv()
       ? Math.max(450, Math.min(950, 420 + Math.round(msg.text.length * 1.8)))
-      : Math.max(1500, Math.min(3400, 1150 + Math.round(msg.text.length * 9.5)));
+      : Math.max(2800, Math.min(5800, 2100 + Math.round(msg.text.length * 18)));
     this.coalbucketDelayTimer = window.setTimeout(() => {
       this.coalbucketDelayTimer = null;
       this.coalbucketTyping = false;
@@ -10702,6 +11016,7 @@ export class GameUI {
       this.render();
     } else if (action === 'enter-dillon-store-now') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.enterBuildingScene('dillon_bookstore', true, () => this.render());
     } else if (action === 'open-andy-ryan') {
       this.openWanderer(ANDY_RYAN_WANDERER_ID);
@@ -10842,6 +11157,7 @@ export class GameUI {
     } else if (action === 'debug-trigger-misadventure') {
       const mid = (el.dataset.misadventure as MisadventureId | undefined) ?? 'misadv_atlas_shrugged';
       this.modal = null;
+    this.openBookReaderId = null;
       this.queueMisadventure(mid, true);
     } else if (action === 'debug-trigger-not-die') {
       const nonDeaths: MisadventureId[] = [
@@ -10852,6 +11168,7 @@ export class GameUI {
       const pick = nonDeaths[this.debugNotDieCursor % nonDeaths.length];
       this.debugNotDieCursor++;
       this.modal = null;
+    this.openBookReaderId = null;
       this.queueMisadventure(pick, true);
     } else if (action === 'debug-discover-all-thoughts') {
       for (const th of OVERCOAT_THOUGHTS) {
@@ -10982,6 +11299,7 @@ export class GameUI {
       // Close the mobile phone FIRST, then play the golden-violet astral teleportation animation!
       this.phoneOpen = false;
       this.modal = null;
+    this.openBookReaderId = null;
       this.render();
       this.sound.playPhoneAppSound?.('astral_teleport');
       if (typeof this.scene.playAstralUberTeleport === 'function') {
@@ -11364,7 +11682,27 @@ export class GameUI {
     } else if (action === 'open-grimoire') {
       this.toggleGrimoire('major');
     } else if (action === 'open-relics') {
-      this.toggleGrimoire('relics');
+      this.toggleRelics('relics');
+    } else if (action === 'relics-tab' && this.modal?.kind === 'relics') {
+      this.modal.tab = (el.dataset.tab as 'relics' | 'books' | 'notes') ?? 'relics';
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'open-book-reader') {
+      const bookId = el.dataset.book ?? '';
+      if (bookId) this.openBookReader(bookId);
+    } else if (action === 'close-book-reader') {
+      this.closeBookReader();
+    } else if (action === 'debug-teleport-secret-entity') {
+      const entityId = el.dataset.entity ?? '';
+      const se = SECRET_WORLD_ENTITIES.find((x) => x.id === entityId);
+      if (se) {
+        this.modal = null;
+        this.openBookReaderId = null;
+        this.store.exitBuilding();
+        this.store.setPlayerPosition(se.pos.x, se.pos.z + 2.4);
+        this.scene.teleportExterior(se.pos.x, se.pos.z + 2.4);
+        this.openSecretEntity(se.id);
+      }
     } else if (action === 'open-map') {
       const opening = this.modal?.kind !== 'map';
       this.stopThelemaLiveTimer();
@@ -11403,6 +11741,7 @@ export class GameUI {
       const sz = Number(el.dataset.z ?? 0);
       if (Number.isFinite(sx) && Number.isFinite(sz)) {
         this.modal = null;
+    this.openBookReaderId = null;
         this.scene.teleportExterior(sx, sz);
         this.render();
       }
@@ -11423,6 +11762,7 @@ export class GameUI {
       this.render();
     } else if (action === 'debug-space-zoom') {
       this.modal = null;
+    this.openBookReaderId = null;
       if (this.store.state.currentBuildingId) this.scene.exitBuildingScene();
       this.scene.playSpaceZoomIntro?.(620, 4.4);
       this.render();
@@ -11438,16 +11778,19 @@ export class GameUI {
       const bid = el.dataset.building as BuildingId;
       if (bid) {
         this.modal = null;
+    this.openBookReaderId = null;
         this.phoneOpen = false;
         this.scene.enterBuildingScene(bid, true, undefined, true);
         this.render();
       }
     } else if (action === 'debug-exit-street') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.teleportExterior(PLAYER_START_POS.x, PLAYER_START_POS.z);
       this.render();
     } else if (action === 'debug-port-tree') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 14);
       this.scene.playSpaceZoomIntro?.(225, 2.5);
       this.render();
@@ -11461,6 +11804,7 @@ export class GameUI {
       };
       const [tx, tz] = targets[edge] ?? [-265, -18];
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.teleportExterior(tx, tz);
       this.scene.playSpaceZoomIntro?.(225, 2.5);
       this.render();
@@ -11482,6 +11826,7 @@ export class GameUI {
     } else if (action === 'debug-summon-hidden-npc') {
       this.store.setForceSpawnAllSecondaryNpcs(true);
       this.modal = null;
+    this.openBookReaderId = null;
       const pos = this.scene.summonHiddenNpcNearPlayer?.();
       this.scene.syncProgressVisuals();
       this.pushToast(
@@ -11495,6 +11840,7 @@ export class GameUI {
     } else if (action === 'debug-unlock-citadel') {
       this.store.unlockCitadelDebug();
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.syncProgressVisuals();
       this.sound.playRitualHum();
       this.scene.enterBuildingScene('citadel', true);
@@ -11507,6 +11853,7 @@ export class GameUI {
     } else if (action === 'debug-before-daytime-scatter') {
       this.stopThelemaLiveTimer();
       this.modal = null;
+    this.openBookReaderId = null;
       if (this.store.state.currentBuildingId) {
         this.scene.exitBuildingScene();
       }
@@ -11519,6 +11866,7 @@ export class GameUI {
     } else if (action === 'debug-all-22-majors') {
       this.stopThelemaLiveTimer();
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 16);
       this.store.debugTriggerAll22Majors();
       this.scene.syncProgressVisuals();
@@ -11531,6 +11879,7 @@ export class GameUI {
       }
     } else if (action === 'debug-ending-burn') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.store.debugTriggerTrueEnding(false);
       this.scene.syncProgressVisuals();
       if (!this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
@@ -11541,6 +11890,7 @@ export class GameUI {
       }
     } else if (action === 'debug-ending-light') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.cancelBurningFinale?.();
       if (this.store.state.currentBuildingId) this.scene.exitBuildingScene();
       this.store.debugTriggerTrueEnding(true);
@@ -11550,6 +11900,7 @@ export class GameUI {
       this.render();
     } else if (action === 'debug-thelema-port') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.triggerThelemaGatheringNow();
       this.scene.enterBuildingScene('thelema_lodge', true, () => {
         this.sound.setMode('indoor_traditional');
@@ -11557,6 +11908,7 @@ export class GameUI {
       });
     } else if (action === 'debug-enter-bookstore') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.enterBuildingScene('dillon_bookstore', true, () => {
         this.sound.setMode('daytime_toronto');
         this.render();
@@ -11570,6 +11922,7 @@ export class GameUI {
       this.render();
     } else if (action === 'debug-board-streetcar') {
       this.modal = null;
+    this.openBookReaderId = null;
       if (this.store.state.currentBuildingId) this.scene.exitBuildingScene(false);
       const name = this.scene.boardNearestStreetcar?.();
       if (!name) this.pushToast('Streetcar', 'Step outside onto the street to board a streetcar.', 'info');
@@ -11616,6 +11969,7 @@ export class GameUI {
       this.render();
     } else if (action === 'open-finstergram-spotted') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = true;
       this.phoneApp = 'finstergram';
       this.sound.playPhoneAppSound?.('finstergram');
@@ -11685,6 +12039,7 @@ export class GameUI {
       this.render();
     } else if (action === 'debug-event-lady') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.teleportExterior(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 5);
       this.openImmaculateLadyBench();
     } else if (action === 'debug-event-poultry') {
@@ -11698,6 +12053,7 @@ export class GameUI {
     } else if (action === 'debug-event-coalbucket') {
       const entry = this.store.debugForceCoalbucketMessage();
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = true;
       this.phoneApp = 'disbar';
       this.disbarView = 'coalbucket';
@@ -11707,21 +12063,25 @@ export class GameUI {
       this.render();
     } else if (action === 'debug-event-thought') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.triggerAmbientThought();
       this.render();
     } else if (action === 'debug-event-finstergram') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = true;
       this.phoneApp = 'finstergram';
       this.render();
     } else if (action === 'debug-event-rabbit') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = true;
       this.phoneApp = 'rabbit';
       this.advanceRabbitBan(false);
       this.render();
     } else if (action === 'debug-event-y') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = true;
       this.phoneApp = 'y_app';
       this.phoneState.yBarkSeed = Math.floor(Math.random() * 10000);
@@ -11747,7 +12107,7 @@ export class GameUI {
       this.scene.exitBuildingScene();
       this.render();
     } else if (action === 'grimoire-tab' && this.modal?.kind === 'grimoire') {
-      this.modal.tab = (el.dataset.tab as 'major' | 'tree' | 'minor' | 'relics' | 'unified' | 'stash') ?? 'major';
+      this.modal.tab = (el.dataset.tab as 'major' | 'tree' | 'minor' | 'unified') ?? 'major';
       this.modal.selectedCardId = null;
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.78 });
       this.render();
@@ -11808,6 +12168,7 @@ export class GameUI {
       if (card) {
         this.travelToCardLocation(card);
         this.modal = null;
+    this.openBookReaderId = null;
         this.render();
       }
     } else if (action === 'fast-travel-active') {
@@ -11841,6 +12202,7 @@ export class GameUI {
         this.phoneApp = 'disbar';
         this.disbarView = 'coalbucket';
         this.modal = null;
+    this.openBookReaderId = null;
         this.render();
       }
     } else if (action === 'teleport-coords') {
@@ -11859,6 +12221,7 @@ export class GameUI {
       this.scene.playSpaceZoomIntro?.(225, 2.5);
       this.sound.playRitualHum();
       this.modal = null;
+    this.openBookReaderId = null;
       this.phoneOpen = false;
       this.render();
       if (lbl) {
@@ -12405,6 +12768,7 @@ export class GameUI {
       const spot = this.scene.getActiveThelemaSpot();
       if (spot) {
         this.modal = null;
+    this.openBookReaderId = null;
         this.phoneOpen = false;
         this.scene.pointWayTo?.(spot.x, spot.z, 'Lantern-Lit Door', 0xf5c542);
         const bearing = this.formatCompassBearing(
@@ -12423,6 +12787,7 @@ export class GameUI {
     } else if (action === 'spawn-thelema-now') {
       const spot = this.scene.triggerThelemaGatheringNow();
       this.modal = null;
+    this.openBookReaderId = null;
       this.notifyThelemaGathering(spot.name, spot.x, spot.z, true);
       this.render();
     } else if (action === 'prev-mood') {
@@ -12510,6 +12875,7 @@ export class GameUI {
       if (res.ok) {
         if (!this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
           this.modal = null;
+    this.openBookReaderId = null;
           this.startDaylightEndingAerialSequence();
         } else {
           this.render();
@@ -12517,6 +12883,7 @@ export class GameUI {
       }
     } else if (action === 'visit-tree') {
       this.modal = null;
+    this.openBookReaderId = null;
       if (!this.isHeadlessTestEnv() && typeof this.scene.playTreeAwakeningTour === 'function') {
         this.startTreeAwakeningAerialSequence();
       } else if (this.scene.playTreeAwakeningCinematic) {
@@ -12528,6 +12895,7 @@ export class GameUI {
       this.render();
     } else if (action === 'trigger-burn-ending') {
       this.modal = null;
+    this.openBookReaderId = null;
       if (!this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
         this.startDaylightEndingAerialSequence();
       } else {
@@ -12631,6 +12999,7 @@ export class GameUI {
           typeof this.scene.playSixxerRimCinematic === 'function'
         ) {
           this.modal = null;
+    this.openBookReaderId = null;
           this.phoneOpen = false;
           this.render();
           this.scene.playSixxerRimCinematic(() => {
@@ -12801,6 +13170,7 @@ export class GameUI {
           ? (this.store.state.metSecretEntityIds ?? []).includes(sq.worldEntity.id)
           : true;
         this.modal = null;
+    this.openBookReaderId = null;
         this.phoneOpen = false;
         let target = sq.worldEntity && !interacted ? sq.worldEntity.pos : sq.giverPos;
         let label = sq.worldEntity && !interacted ? sq.worldEntity.name : sq.shortTitle;
@@ -12848,6 +13218,7 @@ export class GameUI {
       const sq = getSecretQuestById(sid);
       if (sq) {
         this.modal = null;
+    this.openBookReaderId = null;
         this.scene.teleportExterior(sq.giverPos.x, sq.giverPos.z + 2.8);
         this.openWanderer(sq.giverNpcId);
       }
@@ -12860,6 +13231,7 @@ export class GameUI {
           this.scene.syncProgressVisuals();
         }
         this.modal = null;
+    this.openBookReaderId = null;
         this.scene.teleportExterior(sq.worldEntity.pos.x, sq.worldEntity.pos.z + 3.4);
         this.render();
       }
@@ -12896,6 +13268,7 @@ export class GameUI {
       const card = this.store.cardMap.get(cid);
       if (card) {
         this.modal = null;
+    this.openBookReaderId = null;
         if (card.quest.locationType === 'building') {
           const b = getBuildingById(card.quest.locationId);
           if (b) {
@@ -12943,6 +13316,7 @@ export class GameUI {
       }
     } else if (action === 'debug-toggle-idle-orbit') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.render();
       this.scene.toggleIdleOrbitCamera?.();
     } else if (action === 'debug-toggle-map-fog') {
@@ -12955,10 +13329,12 @@ export class GameUI {
       this.render();
     } else if (action === 'debug-jump-pier') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.teleportExterior(0, 136.5);
       this.render();
     } else if (action === 'debug-jump-turing') {
       this.modal = null;
+    this.openBookReaderId = null;
       this.scene.teleportExterior(-154, -187);
       this.render();
     } else if (action === 'debug-enter-cinema-director') {
@@ -12966,6 +13342,7 @@ export class GameUI {
       const directorId = el.dataset.director;
       if (cinemaId && directorId) {
         this.modal = null;
+    this.openBookReaderId = null;
         this.scene.enterCinemaWithDirector?.(cinemaId, directorId);
         this.render();
       }
@@ -13077,6 +13454,7 @@ export class GameUI {
         this.store.setForceSpawnAllSecondaryNpcs(true);
         this.scene.forceSpawnSecondaryNpcs?.();
         this.modal = null;
+    this.openBookReaderId = null;
         const targetPos = wid === MYHAT_MYCANDY_ID ? this.store.getMyhatCurrentSpot() : w.pos;
         this.scene.teleportExterior(targetPos.x, targetPos.z + 2.8);
         this.openWanderer(w.id);

@@ -15,6 +15,52 @@ export interface CoalbucketBickerExchange {
 
 export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   {
+    id: 'bicker_uncle_al_nickname',
+    triggerLabel: 'Ask what Coalbucket actually thinks of “Uncle Al”',
+    topic: 'Uncle Al & Honest Notebooks',
+    turns: [
+      {
+        speaker: 'Dillon',
+        text: 'Be honest with me for once, Coalbucket—do you secretly respect Uncle Al even a tiny bit, or do you just like teasing me whenever I bring him up?'
+      },
+      {
+        speaker: 'Coalbucket',
+        text: 'Ach, Uncle Al! Look, the old rascal climbed real mountains and told people to stop fooling themselves with pious daydreams—that part I respect. It is just the seventy pounds of Latin velvet you drape over him at 3 AM that makes me groan.'
+      },
+      {
+        speaker: 'Dillon',
+        text: 'See?! You just admitted Uncle Al was basically doing empirical Zen with better vocabulary! I knew it! I am writing that straight into my margin notes.'
+      },
+      {
+        speaker: 'Coalbucket',
+        text: 'Himmel, give me back my sentence immediately. If Uncle Al were sitting in this room he would laugh his head off and tell you to wash your socks too.'
+      }
+    ]
+  },
+  {
+    id: 'bicker_uncle_al_bookbinding',
+    triggerLabel: 'Worry about Uncle Al’s editions & who can bind books anymore',
+    topic: 'Uncle Al & Hand Bookbinding',
+    turns: [
+      {
+        speaker: 'Dillon',
+        text: 'Sometimes it really depresses me, Coalbucket. Uncle Al got his own books sewn in heavy buckram and gold-stamped cloth, and meanwhile I have my own self-written occult manuscripts sitting loose in folders because nobody I know even knows how to bind a book anymore.'
+      },
+      {
+        speaker: 'Coalbucket',
+        text: 'Na, don’t hang your head like that, Dillon. Uncle Al bankrupting three printers for fancy white vellum did not make a single bad sentence wiser—and loose pages stacked neatly on a dry table still hold every word you meant.'
+      },
+      {
+        speaker: 'Dillon',
+        text: 'Easy to say, but there is something heartbreaking about a manuscript with no spine to hold its pages together. What if I end up learning French link-stitch myself by candlelight?'
+      },
+      {
+        speaker: 'Coalbucket',
+        text: 'There! A bone folder, waxed linen thread, two pieces of board, and your own two hands—that is already more Zen than half the lectures in Toronno. Just don’t glue your fingers to Uncle Al’s Liber 777.'
+      }
+    ]
+  },
+  {
     id: 'bicker_billionaires_books',
     triggerLabel: 'Bring up billionaires vs. arcane books',
     topic: 'Billionaires & Arcane Books',

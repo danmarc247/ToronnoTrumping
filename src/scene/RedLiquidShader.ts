@@ -532,11 +532,11 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
               0.0,
               1.0
             );
-            vec3 dayRoad = cobbleTex * vec3(0.68, 0.68, 0.70) + vec3(0.05);
-            dayRoad = mix(dayRoad, vec3(0.84, 0.82, 0.78), crosswalkMask * 0.65);
-            vec3 dayWalk = flagTex * vec3(0.82, 0.84, 0.88) + vec3(0.10) + vec3(0.08) * curbLip;
+            vec3 dayRoad = cobbleTex * vec3(0.84, 0.85, 0.88) + vec3(0.11);
+            dayRoad = mix(dayRoad, vec3(0.95, 0.94, 0.90), crosswalkMask * 0.72);
+            vec3 dayWalk = flagTex * vec3(0.92, 0.93, 0.95) + vec3(0.16) + vec3(0.08) * curbLip;
             vec3 dayPave = mix(dayRoad, dayWalk, isSidewalk);
-            vec3 grass = vec3(0.24, 0.54, 0.26);
+            vec3 grass = vec3(0.34, 0.66, 0.34);
             finalCol = mix(finalCol, mix(dayPave, grass, isPark), uDaylight);
           }
           if (p.y > 136.5) {
@@ -781,12 +781,12 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
             0.0,
             1.0
           );
-          vec3 dayRoad = cobbleTex * mix(vec3(0.62, 0.62, 0.65), vec3(0.72, 0.71, 0.73), isBoulevard) + vec3(0.04);
-          dayRoad = mix(dayRoad, vec3(0.86, 0.84, 0.80), crosswalkMask * 0.72);
-          dayRoad = mix(dayRoad, vec3(0.22, 0.22, 0.25), railGroove * 0.75);
-          vec3 dayWalk = flagTex * vec3(0.80, 0.82, 0.86) + vec3(0.11) + vec3(0.08) * curbLip;
+          vec3 dayRoad = cobbleTex * mix(vec3(0.80, 0.81, 0.84), vec3(0.88, 0.87, 0.89), isBoulevard) + vec3(0.10);
+          dayRoad = mix(dayRoad, vec3(0.95, 0.94, 0.90), crosswalkMask * 0.76);
+          dayRoad = mix(dayRoad, vec3(0.36, 0.38, 0.42), railGroove * 0.70);
+          vec3 dayWalk = flagTex * vec3(0.92, 0.93, 0.95) + vec3(0.16) + vec3(0.08) * curbLip;
           vec3 dayPave = mix(dayRoad, dayWalk, isSidewalk);
-          vec3 grass = vec3(0.24, 0.54, 0.26) + (thickness - 0.5) * 0.05;
+          vec3 grass = vec3(0.34, 0.66, 0.34) + (thickness - 0.5) * 0.05;
           finalCol = mix(finalCol, mix(dayPave, grass, isPark), uDaylight);
         }
 

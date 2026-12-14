@@ -1050,13 +1050,17 @@ export function createInteriorScene(
       new THREE.MeshBasicMaterial({
         map: sigilTex,
         transparent: true,
-        opacity: 0.68,
+        opacity: 0.72,
         blending: THREE.AdditiveBlending,
-        depthWrite: false
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4
       })
     );
     sigilPlane.rotation.x = -Math.PI / 2;
-    sigilPlane.position.set(0, 0.035, 0.4);
+    sigilPlane.position.set(0, 0.072, 0.4);
+    sigilPlane.renderOrder = 8;
     group.add(sigilPlane);
   }
 
@@ -2707,10 +2711,12 @@ export function createInteriorScene(
     const addSalonRug = (rx: number, rz: number, rw: number, rd: number): void => {
       const border = new THREE.Mesh(new THREE.PlaneGeometry(rw + 0.44, rd + 0.44), parlourRugTrimMat);
       border.rotation.x = -Math.PI / 2;
-      border.position.set(rx, 0.02, rz);
+      border.position.set(rx, 0.018, rz);
+      border.renderOrder = 1;
       const rug = new THREE.Mesh(new THREE.PlaneGeometry(rw, rd), parlourRugMat);
       rug.rotation.x = -Math.PI / 2;
-      rug.position.set(rx, 0.026, rz);
+      rug.position.set(rx, 0.024, rz);
+      rug.renderOrder = 2;
       group.add(border, rug);
     };
     addSalonRug(0, -3.2, 5.2, 6.2);
@@ -3194,10 +3200,12 @@ export function createInteriorScene(
       const carpetTrimMat = fastLambert('Jacquard001', houseProfile.carpetBorderColor, 2, 6);
       const carpetRunner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, roomD - 5.4), carpetMat);
       carpetRunner.rotation.x = -Math.PI / 2;
-      carpetRunner.position.set(0, 0.025, 0.4);
+      carpetRunner.position.set(0, 0.024, 0.4);
+      carpetRunner.renderOrder = 2;
       const carpetBorder = new THREE.Mesh(new THREE.PlaneGeometry(4.56, roomD - 5.0), carpetTrimMat);
       carpetBorder.rotation.x = -Math.PI / 2;
-      carpetBorder.position.set(0, 0.02, 0.4);
+      carpetBorder.position.set(0, 0.018, 0.4);
+      carpetBorder.renderOrder = 1;
       group.add(carpetBorder, carpetRunner);
 
       // Pair of house-colored side tapestries with gothic jacquard weave & antique metallic trim bars

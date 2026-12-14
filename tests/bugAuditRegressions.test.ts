@@ -331,6 +331,7 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     store.startGame();
     new GameUI(root, store, createMockScene(), createMockSound());
 
+    root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
     root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();
     expect(root.textContent).toContain('Toronno Field Guide');
     expect(root.textContent).toContain('glowing arcana circle');

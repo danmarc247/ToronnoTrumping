@@ -1740,7 +1740,14 @@ export const DILLON_IDEAS_SHORT_MUSINGS: string[] = [
   'Those candlelit outer art-house cinemas smell like old celluloid and warm butter—exactly how a bookstore back room should feel.',
   'Sometimes the wisest thing in Liber 777 is simply realizing two completely different symbols can point to the same quiet room.',
   'I like that nobody in Toronno agrees on what time it is between 23:00 and 01:00. Takes the pressure off.',
-  'Every time I say "93!" to a regular person and they ask if that’s a bus route, I remember why I keep my thoughts mostly to myself.'
+  'Every time I say "93!" to a regular person and they ask if that’s a bus route, I remember why I keep my thoughts mostly to myself.',
+  // Bookbinding despair (2 variants)
+  'Sometimes a quiet dread catches me in the ribs: I have stacks of my own hand-written occult manuscripts sitting in loose signatures at home, and not a single person I know anymore even remembers how to sew linen tape and bind a real book.',
+  'Who is ever going to bind my own self-written occult books? Every craft binder I ever heard of vanished years ago, and the thought of my life’s marginalia living forever in rubber-banded stacks genuinely sinks my heart.',
+  // "Uncle Al" musings
+  'Uncle Al would have taken one look at Toronno’s midnight slush, ordered two pots of strong tea, and still insisted on writing three footnotes before dawn.',
+  'Whenever someone acts terrified of Uncle Al’s reputation, I just remember the man mostly wanted people to keep honest diaries and stop lying to themselves.',
+  'Honestly, Uncle Al had terrible luck with landlords too—maybe that is the one magical grade I have genuinely mastered.'
 ];
 
 export type BookRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';

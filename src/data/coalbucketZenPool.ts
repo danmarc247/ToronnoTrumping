@@ -31,13 +31,26 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     zenQuote:
       'The true person of no rank is constantly going in and out of the portals of your face.',
     coalbucketScold:
-      'Himmel, listen to the old man: no robes, no initiate grades, no "Neophyte of the Outer Porch"! Just cold Toronno air going in your nostrils and warm breath fogging out past your freezing nose. Feel your own lungs move for three seconds without grading them!',
+      'Himmel, listen to the old man: no robes, no initiate grades, no "Neophyte of the Outer Porch"! Even your beloved Uncle Al could not grade the cold Toronno air going in your nostrils and warm breath fogging out past your freezing nose. Feel your own lungs move for three seconds without grading them!',
     dillonMisread:
-      'Oh! "No rank" means transcending the A∴A∴ grade hierarchy from Malkuth straight to Kether’s 0 = 2, while the "portals of the face" clearly denote the seven cranial openings of the Lesser Countenance, Microprosopus, radiating Mesmer-Eyes’s Universal Fluid!',
+      'Oh! "No rank" means transcending Uncle Al’s A∴A∴ grade hierarchy from Malkuth straight to Kether’s 0 = 2, while the "portals of the face" clearly denote the seven cranial openings of the Lesser Countenance, Microprosopus, radiating Mesmer-Eyes’s Universal Fluid!',
     coalbucketSigh:
-      'Herrje… I asked you to breathe through your nose and you turned your sinuses into a Qabalistic headquarters. At least blow your nose into a clean handkerchief, Herr Microprosopus.',
+      'Herrje… I asked you to breathe through your nose and you turned your sinuses into Uncle Al’s Qabalistic headquarters. At least blow your nose into a clean handkerchief, Herr Microprosopus.',
     helpfulTip:
       'Keep an eye out for unfeathered chicken pieces tucked into alleys and street corners—Toronno’s whole nocturnal economy runs on them, from beeswax to secondhand grimoires.'
+  },
+  {
+    id: 'zen_02b_uncle_al_teacup',
+    master: 'Nanquan Puyuan (Nansen)',
+    zenQuote: 'Ordinary mind is the Way.',
+    coalbucketScold:
+      'Ach, Dillon, stop quoting Uncle Al at the streetlamps like they owe you an initiation! Uncle Al loved dramatic cloaks and gilded titles, ja, but ordinary mind is just your cold fingers wrapped around a cracked porcelain mug while the kettle clicks off. Nothing grander, nothing missing.',
+    dillonMisread:
+      'Wait—ordinary mind IS Uncle Al’s "method of science, aim of religion" once you strip away the astral melodrama! Which means my cracked mug on Spad-Aina is practically a consecrated Cup of Babalon!',
+    coalbucketSigh:
+      'Mein Gott, even when you agree with me you still baptize your dishware in Uncle Al’s footnotes. Just drink the tea before it goes cold, Junge.',
+    helpfulTip:
+      'Double-click any book in your Book Collection inside Relics to open it full-spread and inspect all of Dillon’s margin notes.'
   },
   {
     id: 'zen_03_linji_ordinary',

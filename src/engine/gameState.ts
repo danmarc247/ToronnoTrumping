@@ -98,6 +98,7 @@ const SAVE_BACKUP_KEY = 'toronno_trumping_save_v1_backup';
 const SAVE_SLOTS_KEY = 'toronno_trumping_slots_v1';
 const SAVE_SLOTS_BACKUP_KEY = 'toronno_trumping_slots_v1_backup';
 const PRE_DAWN_SAVE_KEY = 'toronno_trumping_pre_dawn_safety_save_v1';
+export const SAVE_SCHEMA_VERSION = 2;
 
 export const SAVE_SLOT_IDS = ['slot_1', 'slot_2', 'slot_3', 'slot_4', 'slot_5', 'slot_6'] as const;
 export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number];
@@ -251,6 +252,68 @@ function sanitizeNumberRecord(value: unknown, fallback: Record<string, number>, 
   return out;
 }
 
+function sanitizePatchFlags(
+  value: unknown
+): Record<string, boolean | number | string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: Record<string, boolean | number | string> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'string') out[k] = v.slice(0, 240);
+  }
+  return out;
+}
+
+/**
+ * Ordered, idempotent save-schema migration pipeline.
+ * Add new step entries here whenever a future patch introduces structural changes —
+ * old saves from Build 1 onward will automatically upgrade without data loss.
+ */
+const SAVE_SCHEMA_MIGRATIONS: Array<{
+  toVersion: number;
+  migrate: (state: Record<string, unknown>) => Record<string, unknown>;
+}> = [
+  {
+    toVersion: 2,
+    migrate: (state) => {
+      const prevBuild =
+        typeof state.lastSavedAtBuild === 'number' && Number.isFinite(state.lastSavedAtBuild)
+          ? state.lastSavedAtBuild
+          : typeof state.schemaBuild === 'number' && Number.isFinite(state.schemaBuild)
+            ? state.schemaBuild
+            : 1;
+      return {
+        ...state,
+        createdAtBuild:
+          typeof state.createdAtBuild === 'number' && Number.isFinite(state.createdAtBuild)
+            ? state.createdAtBuild
+            : prevBuild,
+        migratedFromBuild: prevBuild < BUILD_NUMBER ? prevBuild : state.migratedFromBuild,
+        patchFlags: sanitizePatchFlags(state.patchFlags),
+        saveSchemaVersion: 2
+      };
+    }
+  }
+];
+
+export function migrateSavePayload(raw: Record<string, unknown>): Record<string, unknown> {
+  let working: Record<string, unknown> = { ...raw };
+  let curSchema =
+    typeof working.saveSchemaVersion === 'number' && Number.isFinite(working.saveSchemaVersion)
+      ? Math.max(1, Math.floor(working.saveSchemaVersion))
+      : 1;
+
+  for (const step of SAVE_SCHEMA_MIGRATIONS) {
+    if (curSchema < step.toVersion) {
+      working = step.migrate(working);
+      curSchema = step.toVersion;
+    }
+  }
+  working.saveSchemaVersion = Math.max(curSchema, SAVE_SCHEMA_VERSION);
+  return working;
+}
+
 export function normalizeSaveState(parsed: unknown): SaveState | null {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
   // Unwrap legacy or exported wrapper envelopes ({ state: ... }, { save: ... }, { data: ... })
@@ -265,18 +328,24 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
       candidate = inner as Record<string, unknown>;
     }
   }
-  const rawObj = candidate;
-  const p = candidate as Partial<SaveState>;
+  const pCheck = candidate as Partial<SaveState>;
   // Forward & backward compatible: accept version >= 1, or legacy saves lacking version that carry phase/collectedCardIds/playerX
-  const hasValidVersion = typeof p.version === 'number' && Number.isFinite(p.version) && p.version >= 1;
+  const hasValidVersion =
+    typeof pCheck.version === 'number' && Number.isFinite(pCheck.version) && pCheck.version >= 1;
   const looksLikeLegacySave =
-    p.version === undefined &&
-    (typeof p.phase === 'string' ||
-      Array.isArray(p.collectedCardIds) ||
-      typeof p.playerX === 'number' ||
-      typeof p.totalStepsInBlood === 'number');
+    pCheck.version === undefined &&
+    (typeof pCheck.phase === 'string' ||
+      Array.isArray(pCheck.collectedCardIds) ||
+      typeof pCheck.playerX === 'number' ||
+      typeof pCheck.totalStepsInBlood === 'number');
   if (!hasValidVersion && !looksLikeLegacySave) return null;
+
   const defaults = createInitialSaveState();
+  const migratedObj = migrateSavePayload(candidate);
+  // Base-merge defaults underneath migratedObj so ANY brand-new field added in a future patch
+  // automatically receives its safe default on old saves while preserving every existing & future key.
+  const rawObj: Record<string, unknown> = { ...defaults, ...migratedObj };
+  const p = rawObj as Partial<SaveState>;
   const rawSettingsObj =
     p.settings && typeof p.settings === 'object' && !Array.isArray(p.settings)
       ? (p.settings as Record<string, unknown>)
@@ -340,19 +409,39 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
   const resolvedPhase: GamePhase = isGamePhase(p.phase) ? p.phase : defaults.phase;
   const resolvedEndingSeen = typeof p.endingSeen === 'boolean' ? p.endingSeen : defaults.endingSeen;
   const dillonStoreRented =
-    typeof p.dillonStoreRented === 'boolean'
-      ? p.dillonStoreRented
+    typeof migratedObj.dillonStoreRented === 'boolean'
+      ? migratedObj.dillonStoreRented
       : resolvedPhase === 'modern_toronto';
 
   // Preserve unknown future fields (and future settings keys) so forward/backward schema evolution never breaks saves.
+  const rawSchemaBuild =
+    typeof migratedObj.schemaBuild === 'number' && Number.isFinite(migratedObj.schemaBuild)
+      ? Math.floor(migratedObj.schemaBuild)
+      : null;
+  const prevSavedBuild =
+    typeof migratedObj.lastSavedAtBuild === 'number' && Number.isFinite(migratedObj.lastSavedAtBuild)
+      ? Math.floor(migratedObj.lastSavedAtBuild)
+      : rawSchemaBuild ?? BUILD_NUMBER;
   const normalizedBase = {
     ...rawObj,
     version: 1 as const,
-    schemaBuild:
-      typeof (rawObj as { schemaBuild?: unknown }).schemaBuild === 'number' &&
-      Number.isFinite((rawObj as { schemaBuild?: number }).schemaBuild)
-        ? (rawObj as { schemaBuild: number }).schemaBuild
-        : BUILD_NUMBER,
+    saveSchemaVersion:
+      typeof p.saveSchemaVersion === 'number' && Number.isFinite(p.saveSchemaVersion)
+        ? Math.max(SAVE_SCHEMA_VERSION, Math.floor(p.saveSchemaVersion))
+        : SAVE_SCHEMA_VERSION,
+    createdAtBuild:
+      typeof p.createdAtBuild === 'number' && Number.isFinite(p.createdAtBuild)
+        ? Math.floor(p.createdAtBuild)
+        : prevSavedBuild,
+    lastSavedAtBuild: Math.max(BUILD_NUMBER, prevSavedBuild),
+    schemaBuild: rawSchemaBuild ?? BUILD_NUMBER,
+    migratedFromBuild:
+      typeof p.migratedFromBuild === 'number' && Number.isFinite(p.migratedFromBuild)
+        ? Math.floor(p.migratedFromBuild)
+        : prevSavedBuild < BUILD_NUMBER
+          ? prevSavedBuild
+          : undefined,
+    patchFlags: sanitizePatchFlags(p.patchFlags),
     phase: resolvedPhase,
     playerX,
     playerZ,
@@ -527,6 +616,11 @@ export function createInitialSaveState(): SaveState {
   const defaultTier: QualityTier = isFirefox ? 'low' : 'medium';
   return {
     version: 1,
+    saveSchemaVersion: SAVE_SCHEMA_VERSION,
+    createdAtBuild: BUILD_NUMBER,
+    lastSavedAtBuild: BUILD_NUMBER,
+    schemaBuild: BUILD_NUMBER,
+    patchFlags: {},
     phase: 'title',
     playerX: PLAYER_START_POS.x,
     playerZ: PLAYER_START_POS.z,
@@ -646,7 +740,14 @@ export class GameStore {
   public saveToStorage(): void {
     try {
       if (typeof localStorage !== 'undefined') {
-        const payload = JSON.stringify({ ...this.state, schemaBuild: BUILD_NUMBER });
+        const stamped: SaveState = {
+          ...this.state,
+          saveSchemaVersion: Math.max(SAVE_SCHEMA_VERSION, this.state.saveSchemaVersion ?? SAVE_SCHEMA_VERSION),
+          createdAtBuild: this.state.createdAtBuild ?? BUILD_NUMBER,
+          lastSavedAtBuild: BUILD_NUMBER,
+          schemaBuild: BUILD_NUMBER
+        };
+        const payload = JSON.stringify(stamped);
         // Keep previous known-good save in rolling backup key before overwriting primary
         const prev = localStorage.getItem(SAVE_KEY);
         if (prev && prev.length > 20) {
