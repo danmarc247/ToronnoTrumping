@@ -3151,7 +3151,7 @@ export class GameUI {
             <div class="hud-location-name" style="font-size:0.98rem">
               ${s.phase === 'modern_toronto' ? '☀️ Daytime Toronno' : curBuilding ? `🕯️ ${esc(curBuilding.name)}` : `🌙 ${esc(district.name)}`}
             </div>
-            <span class="cosmetic-clock-pill" title="Cosmetic Toronno Night Clock (23:00–01:00)">${s.phase === 'modern_toronto' ? '☀️' : '🕛'} ${esc(this.getCosmeticClock())}</span>
+            <span class="cosmetic-clock-pill" title="Toronno Night Clock">${s.phase === 'modern_toronto' ? '☀️' : '🕛'} ${esc(this.getCosmeticClock())}</span>
           </div>
           ${compactChips.length > 0 ? `<div class="hud-compact-row">${compactChips.join('')}</div>` : ''}
         </div>
@@ -4376,20 +4376,16 @@ export class GameUI {
       ];
       const ownedLexiconBooks = LEXICON_BOOKS.filter((lb) => this.store.state.ownedBookIds.includes(lb.id));
       const totalCarriedBooks = ownedBooksCount + unlockedSecretBooks.length;
-      const carryStatusHtml = !this.store.state.dillonStoreRented && totalCarriedBooks > 0
-        ? `<div class="dialogue-bubble" style="border-left-color:#c87cff;margin:6px 0 10px;font-size:0.86rem">🎒 <strong>Overcoat Archive:</strong> Dillon is symbolically carrying all <strong>${totalCarriedBooks}</strong> volume${totalCarriedBooks === 1 ? '' : 's'} stuffed into his deep velvet pockets until he leases his Spad-Aina bookshop.</div>`
-        : this.store.state.dillonStoreRented && totalCarriedBooks > 0
-          ? `<div class="dialogue-bubble" style="border-left-color:#63e28b;margin:6px 0 10px;font-size:0.86rem">📚 <strong>Bookshop Shelves:</strong> All <strong>${totalCarriedBooks}</strong> volume${totalCarriedBooks === 1 ? '' : 's'} now rest safely on oak shelves in your Spad-Aina bookshop.</div>`
-          : '';
+      const carryStatusHtml = '';
       bodyHtml = `
         <p style="font-size:0.9rem;color:var(--text-muted);margin-top:0;line-height:1.5">
-          Dillon's book stash fills one passage and footnote at a time as he buys books, reads alley chalk, and binds Arcana.
-          Books owned: <strong style="color:var(--gold)">${ownedBooksCount}</strong>${
+          ${this.store.state.dillonStoreRented ? 'On your Spad-Aina bookshop shelves' : 'Tucked in Dillon’s overcoat pockets'}:
+          <strong style="color:var(--gold)">${totalCarriedBooks}</strong> volume${totalCarriedBooks === 1 ? '' : 's'}${
             unlockedSecretBooks.length > 0
-              ? ` | Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
+              ? ` · Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
               : ''
-          } |
-          Passages unlocked: <strong style="color:var(--gold)">${unlockedQuoteCount}</strong> |
+          } ·
+          Passages: <strong style="color:var(--gold)">${unlockedQuoteCount}</strong> ·
           Footnotes: <strong style="color:var(--gold)">${unlockedFootnoteCount}</strong>.
         </p>
         ${carryStatusHtml}
@@ -5577,7 +5573,7 @@ export class GameUI {
                 return `
               <div class="item-card" style="margin-top:12px;border:2px solid #f0c35a;background:linear-gradient(135deg, rgba(118,84,22,0.42), rgba(28,18,8,0.74));box-shadow:0 0 18px rgba(240,195,90,0.22);padding:12px 14px">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                  <span style="font-size:0.78rem;letter-spacing:0.06em;font-weight:700;color:#ffe28a">🍫 LEGENDARY COUNTER FIND · RARE MARKDOWN</span>
+                  <span style="font-size:0.78rem;letter-spacing:0.06em;font-weight:700;color:#ffe28a">🍫 COUNTER SPECIAL</span>
                   <span class="hud-pill" style="border-color:#f0c35a;color:#ffe9a6"><s style="opacity:0.65;margin-right:4px">${esc(TOBLERONNO_SPEC.usualPriceDisplay)}</s> ${esc(TOBLERONNO_SPEC.goodPriceDisplay)}</span>
                 </div>
                 <strong style="color:#fff0c2;font-family:var(--font-serif);font-size:1.04rem">${esc(TOBLERONNO_SPEC.name)}</strong>
@@ -8224,7 +8220,7 @@ export class GameUI {
         const groups = Array.from(new Set(metList.map((e) => e.group)));
         tabBody = `
           <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:8px">
-            Only people Dillon has spoken with appear here (<strong style="color:var(--gold)">${metList.length}</strong> met so far — unmet strangers stay nameless).
+            People Dillon has spoken with (<strong style="color:var(--gold)">${metList.length}</strong>).
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
             ${groups
@@ -8483,7 +8479,7 @@ export class GameUI {
       ? `Warm light falls across tall oak bookshelves stocked with your ${booksOwned} collected books, a worn leather reading armchair, a velvet settee, a ticking grandfather clock, a brass counter with a copper peppermint bowl, and a black cat curled calmly on the cushion.`
       : isRented
         ? `The brass key turns smoothly in the oak door of ${shopName}. Your ${booksOwned} collected books wait inside beneath warm lamps.`
-        : `Dusty floorboards, bare brick walls, and a sternly worded lease flyer signed by "Andy Ryan, Landlord Extraordinaire." Currently asking $${currentRent} CAD initial rent — and somehow he always seems to raise it just ahead of your wallet early on.`;
+        : `Dusty floorboards, bare brick walls, and a sternly worded lease flyer signed by "Andy Ryan, Landlord Extraordinaire." Currently asking $${currentRent} CAD initial rent.`;
     return `
       <div class="dialog-bottom-backdrop pointer-auto">
         <div class="dialog-bottom-box" style="border-color:#f2c16b">
@@ -8717,7 +8713,7 @@ export class GameUI {
         <div style="display:flex;flex-direction:column;gap:10px">
           <div class="item-card" style="border-left:3px solid #ffae42">
             <strong style="color:#ffcf80;font-family:var(--font-serif)">📚 Books, Rarities &amp; Overcoat Carrying</strong>
-            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Books are color-coded from <span style="color:#c8c3bc">Common</span> and <span style="color:#63e28b">Uncommon</span> to <span style="color:#5cb3ff">Rare</span>, <span style="color:#c87cff">Epic</span>, and <span style="color:#ffae42">Legendary</span>. Until Dillon leases his Spad-Aina bookshop, he symbolically carries all <strong>${totalBooks}</strong> collected volume${totalBooks === 1 ? '' : 's'} stuffed inside his coat pockets.</p>
+            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Books are color-coded from <span style="color:#c8c3bc">Common</span> and <span style="color:#63e28b">Uncommon</span> to <span style="color:#5cb3ff">Rare</span>, <span style="color:#c87cff">Epic</span>, and <span style="color:#ffae42">Legendary</span>. Collected volumes stay tucked in Dillon’s coat pockets (${totalBooks} so far) until he opens his Spad-Aina bookshop.</p>
           </div>
           <div class="item-card" style="border-left:3px solid #f08a6c">
             <strong style="color:#ffb89e;font-family:var(--font-serif)">💼 Spad-Aina Rent &amp; Economy</strong>
@@ -8725,7 +8721,7 @@ export class GameUI {
           </div>
           <div class="item-card" style="border-left:3px solid #a896ff">
             <strong style="color:#d2c8ff;font-family:var(--font-serif)">📱 Phone &amp; Saving</strong>
-            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Press <strong>P</strong> for your phone (click outside it or ✕ to close). Open <strong>Menu</strong> for audio, graphics, cosmetic clock (${esc(this.getCosmeticClock())}), and 6 save slots + JSON backup.</p>
+            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Press <strong>P</strong> for your phone (click outside it or ✕ to close). Open <strong>Menu</strong> for audio, graphics, clock (${esc(this.getCosmeticClock())}), and 6 save slots + JSON backup.</p>
           </div>
         </div>
       `;
