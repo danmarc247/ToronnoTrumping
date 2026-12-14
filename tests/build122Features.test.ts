@@ -109,7 +109,7 @@ describe('Build 122 — Epigraph, Musings, Separated Grimoire/Relics, Open Book 
     expect(epigraph!.textContent).toContain(
       'Toronto as a city carries out the idea of Canada as a country. It is a calculated crime both against the aspirations of the soul and the affections of the heart.'
     );
-    expect(epigraph!.textContent).toContain('A.L.');
+    expect(epigraph!.textContent).toContain('A.C.');
 
     // Enter gameplay
     root.querySelector<HTMLButtonElement>('#btn-start-game')!.click();

@@ -413,7 +413,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
     }
   };
-  const GHOST_POOL_SIZE = 8;
+  const GHOST_POOL_SIZE = 16;
   const ghostUnitGeo = new THREE.BoxGeometry(1, 1, 1);
   const ghostPool: {
     mesh: THREE.Mesh;
@@ -7476,9 +7476,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
               slot.mat.dispose();
               const cloned = srcMat.clone() as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
               cloned.transparent = true;
-              cloned.depthWrite = true;
+              cloned.alphaTest = 0;
+              cloned.depthWrite = false;
               cloned.side = THREE.FrontSide;
               cloned.opacity = slot.currentOpacity;
+              cloned.needsUpdate = true;
               slot.mat = cloned;
               slot.srcMatRef = srcMat;
               slot.mesh.material = cloned;

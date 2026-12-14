@@ -864,7 +864,8 @@ export function createInteriorScene(
   roomNpcs: NpcSpec[],
   roomCollectibles: { item: CollectibleItem; spawnKey: string; index: number }[],
   glowTex: THREE.Texture,
-  cinemaOpts?: { director: CinemaDirectorSpec; reel: CinemaCartoonReel }
+  cinemaOpts?: { director: CinemaDirectorSpec; reel: CinemaCartoonReel },
+  ownedBookCount = 0
 ): InteriorHandle {
   const group = new THREE.Group();
   const roomW = 24;
@@ -2542,7 +2543,7 @@ export function createInteriorScene(
       group.add(pool);
     }
 
-    // Cedar bookcases packed with colorful arcane spines along both walls
+    // Cedar bookcases progressively filling with colorful arcane spines as Dillon collects more books!
     const spineMats = [
       new THREE.MeshLambertMaterial({ color: 0x8f2d38 }),
       new THREE.MeshLambertMaterial({ color: 0x2d5e48 }),
@@ -2552,22 +2553,58 @@ export function createInteriorScene(
       new THREE.MeshLambertMaterial({ color: 0x9c5530 })
     ];
     const bookGeo = new THREE.BoxGeometry(0.16, 0.42, 0.28);
-    for (const side of [-1, 1]) {
-      const bx = side * (roomW / 2 - 0.85);
-      const caseBack = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.8, 9.2), darkWoodMat);
-      caseBack.position.set(bx, 2.4, -0.4);
-      group.add(caseBack);
-      for (let shelf = 0; shelf < 4; shelf++) {
-        const sy = 0.9 + shelf * 1.05;
+    // Start modest (~14 spines) and steadily pack all 224 wall slots as Dillon gathers volumes (0 -> 55+ books)
+    const maxShelfBooks = 224;
+    const targetShelfBooks = Math.min(maxShelfBooks, 14 + Math.max(0, ownedBookCount) * 4);
+    let placedShelfBooks = 0;
+    for (let shelf = 0; shelf < 4; shelf++) {
+      const sy = 0.9 + shelf * 1.05;
+      for (const side of [-1, 1]) {
+        const bx = side * (roomW / 2 - 0.85);
+        if (shelf === 0) {
+          const caseBack = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.8, 9.2), darkWoodMat);
+          caseBack.position.set(bx, 2.4, -0.4);
+          group.add(caseBack);
+        }
         const plank = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 9.0), planksMat);
         plank.position.set(bx - side * 0.08, sy, -0.4);
         group.add(plank);
         for (let b = 0; b < 28; b++) {
+          if (placedShelfBooks >= targetShelfBooks) continue;
+          placedShelfBooks++;
           const book = new THREE.Mesh(bookGeo, spineMats[(b + shelf * 3) % spineMats.length]);
-          book.position.set(bx - side * 0.22, sy + 0.25, -4.6 + b * 0.31);
+          const hScale = 0.86 + ((b * 7 + shelf * 5) % 5) * 0.07;
+          book.scale.set(1, hScale, 1);
+          book.position.set(bx - side * 0.22, sy + 0.04 + 0.21 * hScale, -4.6 + b * 0.31);
           book.rotation.y = Math.PI / 2;
           group.add(book);
         }
+      }
+    }
+
+    // Progressive floor & counter folio stacks appearing as Dillon's personal collection grows (every 4+ books!)
+    const stackSpots: Array<{ x: number; z: number; baseY: number; minBooks: number; count: number }> = [
+      { x: -0.75, z: -5.15, baseY: 1.16, minBooks: 2, count: 4 },
+      { x: 0.72, z: -5.25, baseY: 1.16, minBooks: 5, count: 5 },
+      { x: -4.2, z: -3.2, baseY: 0, minBooks: 8, count: 6 },
+      { x: 4.3, z: -1.1, baseY: 0, minBooks: 12, count: 7 },
+      { x: -5.6, z: 0.5, baseY: 0, minBooks: 18, count: 8 },
+      { x: 5.2, z: -3.8, baseY: 0, minBooks: 24, count: 8 },
+      { x: -2.4, z: 2.2, baseY: 0, minBooks: 32, count: 9 },
+      { x: 2.6, z: 2.4, baseY: 0, minBooks: 40, count: 9 },
+      { x: -7.1, z: -3.0, baseY: 0, minBooks: 50, count: 10 },
+      { x: 7.1, z: -3.0, baseY: 0, minBooks: 60, count: 10 }
+    ];
+    const flatBookGeo = new THREE.BoxGeometry(0.46, 0.11, 0.34);
+    for (let sIdx = 0; sIdx < stackSpots.length; sIdx++) {
+      const sp = stackSpots[sIdx];
+      if (ownedBookCount < sp.minBooks) continue;
+      const visibleInStack = Math.min(sp.count, 2 + Math.floor((ownedBookCount - sp.minBooks) / 2));
+      for (let k = 0; k < visibleInStack; k++) {
+        const fb = new THREE.Mesh(flatBookGeo, spineMats[(sIdx * 3 + k) % spineMats.length]);
+        fb.position.set(sp.x, sp.baseY + 0.055 + k * 0.112, sp.z);
+        fb.rotation.y = ((sIdx * 17 + k * 11) % 7 - 3) * 0.12;
+        group.add(fb);
       }
     }
 
@@ -2625,7 +2662,14 @@ export function createInteriorScene(
     group.add(kettleCounterHolder, kettleHolder);
 
     const steamPuff = new THREE.Sprite(
-      new THREE.SpriteMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 })
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xfff5e4,
+        transparent: true,
+        opacity: 0.26,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
     );
     steamPuff.position.set(3.4, 1.65, -2.5);
     steamPuff.scale.set(0.65, 0.65, 1);
@@ -3983,23 +4027,43 @@ export function createInteriorScene(
     screenBorder.position.set(0, 4.15, -8.94);
     cinemaGroup.add(leftCurtain, rightCurtain, topValance, screenBorder);
 
-    // Subtle vintage silver-screen light glow + soft projector beam cone
+    // Subtle vintage silver-screen light glow + soft projector beam expanding SMALL-TO-LARGE from rear projector lens to silver screen
     cinemaScreenLight = new THREE.PointLight(0xeef0ff, 2.2, 16, 1.5);
     cinemaScreenLight.position.set(0, 4.1, -6.2);
     cinemaGroup.add(cinemaScreenLight);
 
+    // Vintage brass/iron film projector housing mounted at the rear booth (+z)
+    const projBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.72, 1.05),
+      new THREE.MeshStandardMaterial({ color: 0x1e1820, roughness: 0.55, metalness: 0.5 })
+    );
+    projBox.position.set(0, 6.25, 6.1);
+    const projLens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.2, 0.34, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff6dc })
+    );
+    projLens.rotation.x = Math.PI / 2;
+    projLens.position.set(0, 6.15, 5.5);
+    cinemaGroup.add(projBox, projLens);
+
     cinemaBeamMat = new THREE.MeshBasicMaterial({
       color: 0xf6eed6,
       transparent: true,
-      opacity: 0.055,
+      opacity: 0.058,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide
     });
     localSpriteMats.push(cinemaBeamMat);
-    const beamCone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 14.5, 16, 1, true), cinemaBeamMat);
-    beamCone.position.set(0, 5.1, -1.6);
-    beamCone.rotation.x = -Math.PI * 0.45;
+    // CylinderGeometry(topRadius=narrow lens, bottomRadius=wide screen spread) oriented cleanly from rear projector (+z) to silver screen (-z)
+    const beamLen = 14.35;
+    const beamCone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 4.45, beamLen, 20, 1, true),
+      cinemaBeamMat
+    );
+    beamCone.position.set(0, 5.15, -1.62);
+    // Local +Y (narrow 0.18 lens end) points back/up to projector (0, 6.15, +5.5); local -Y (wide 4.45 screen end) opens onto silver screen (0, 4.15, -8.85)!
+    beamCone.rotation.x = Math.PI * 0.5 - Math.atan2(2.0, beamLen);
     cinemaGroup.add(beamCone);
 
     // Rows of plush crimson-velvet cinema seats on left & right of the central candlelit aisle

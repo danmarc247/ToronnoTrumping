@@ -673,7 +673,14 @@ export class GameSceneController {
   private occluderRay = new THREE.Raycaster();
   private fadedMaterials = new Map<
     THREE.Material,
-    { mat: THREE.Material; origOpacity: number; origTransparent: boolean; origDepthWrite: boolean; targetOpacity: number }
+    {
+      mat: THREE.Material;
+      origOpacity: number;
+      origTransparent: boolean;
+      origDepthWrite: boolean;
+      origAlphaTest: number;
+      targetOpacity: number;
+    }
   >();
   private occluderCheckAccum = 0;
   private ambientThoughtTimer = 22;
@@ -2903,12 +2910,15 @@ export class GameSceneController {
         cinemaOpts = { director, reel };
       }
 
+      const ownedBookCount =
+        this.store.state.ownedBookIds.length + (this.store.state.unlockedSecretBookIds?.length ?? 0);
       this.currentInterior = createInteriorScene(
         building,
         roomNpcs,
         roomItems,
         this.world.glowTexture,
-        cinemaOpts
+        cinemaOpts,
+        ownedBookCount
       );
       this.interiorNpcLabels = this.currentInterior.npcs.map((n) => ({
         id: `npc_${n.spec.id}`,
@@ -5672,11 +5682,12 @@ export class GameSceneController {
                 origOpacity: m.opacity,
                 origTransparent: m.transparent,
                 origDepthWrite: m.depthWrite,
-                targetOpacity: 0.32
+                origAlphaTest: m.alphaTest,
+                targetOpacity: 0.34
               };
               this.fadedMaterials.set(m, rec);
             }
-            rec.targetOpacity = 0.32;
+            rec.targetOpacity = 0.34;
           }
         });
       }
@@ -5694,19 +5705,26 @@ export class GameSceneController {
     const ease = 1 - Math.exp(-dt * 12);
     this.fadedMaterials.forEach((rec, m) => {
       if (rec.targetOpacity < rec.origOpacity) {
-        if (!m.transparent) {
+        if (!m.transparent || m.alphaTest > 0 || m.depthWrite) {
           m.transparent = true;
-          // Keep depthWrite = true so multi-mesh gothic buildings preserve crisp exterior textures & windows
-          // instead of collapsing into murky untextured double-blended silhouettes.
-          m.depthWrite = true;
+          // Clear GLB alphaTest (e.g. alphaMode MASK = 0.5) so lowering opacity below 0.5 NEVER discards the whole building!
+          m.alphaTest = 0;
+          m.depthWrite = false;
+          m.needsUpdate = true;
         }
       }
       m.opacity = THREE.MathUtils.lerp(m.opacity, rec.targetOpacity, ease);
       if (Math.abs(m.opacity - rec.origOpacity) < 0.02 && rec.targetOpacity >= rec.origOpacity) {
         m.opacity = rec.origOpacity;
-        if (m.transparent !== rec.origTransparent || m.depthWrite !== rec.origDepthWrite) {
+        if (
+          m.transparent !== rec.origTransparent ||
+          m.depthWrite !== rec.origDepthWrite ||
+          m.alphaTest !== rec.origAlphaTest
+        ) {
           m.transparent = rec.origTransparent;
           m.depthWrite = rec.origDepthWrite;
+          m.alphaTest = rec.origAlphaTest;
+          m.needsUpdate = true;
         }
         this.fadedMaterials.delete(m);
       }

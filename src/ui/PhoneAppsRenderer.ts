@@ -885,14 +885,14 @@ export function renderExtendedPhoneAppScreen(
       ${
         ps.rabbitActiveBan
           ? `
-        <div class="rabbit-ban-banner">
-          <div class="rabbit-ban-title">⛔ PERMANENTLY BANNED FROM r/zen</div>
-          <div class="rabbit-ban-meta">
+        <div class="rabbit-ban-banner" data-ban-seq="${ps.rabbitBansCollected}">
+          <div class="rabbit-ban-title rabbit-ban-step" data-step="0">⛔ PERMANENTLY BANNED FROM r/zen</div>
+          <div class="rabbit-ban-meta rabbit-ban-step" data-step="1">
             <span>Mod: <strong>${esc(ban.modName)}</strong></span>
             <span>Duration: <strong>${esc(ban.banDuration)}</strong></span>
           </div>
-          <div class="rabbit-rule-chip">Code of Misconduct | ${esc(ban.ruleCode)}: ${esc(ban.ruleTitle)}</div>
-          <div class="rabbit-ban-body">${esc(ban.reason)}</div>
+          <div class="rabbit-rule-chip rabbit-ban-step" data-step="2">Code of Misconduct | ${esc(ban.ruleCode)}: ${esc(ban.ruleTitle)}</div>
+          <div class="rabbit-ban-body rabbit-ban-step" data-step="3">${esc(ban.reason)}</div>
         </div>
 
         <button class="rabbit-btn-delete" data-action="rabbit-delete-ban">🗑️ Delete Ban Message</button>
@@ -900,7 +900,7 @@ export function renderExtendedPhoneAppScreen(
         ${
           appealDenial
             ? `
-          <div class="rabbit-appeal-box">
+          <div class="rabbit-appeal-box rabbit-ban-step" data-step="4">
             <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#ffb4a8;margin-bottom:3px">
               <strong>⚡ Auto-Appeal Verdict (${esc(appealDenial.latency)})</strong>
               <span>${esc(appealDenial.modName)}</span>

@@ -464,10 +464,11 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     // Check Title Screen
     const titleText = root.textContent ?? '';
     expect(titleText).toContain('Toronno Trumping');
-    // The A.L. epigraph is the sole intentional use of "Toronto" on the title screen; nowhere else!
+    // The A.C. epigraph is the sole intentional use of "Toronto" on the title screen; nowhere else!
     expect(titleText).toContain('Toronto as a city carries out the idea of Canada as a country.');
+    expect(titleText).toContain('A.C.');
     const titleWithoutEpigraph = titleText.replace(
-      /Toronto as a city carries out the idea of Canada as a country\.[^]*?A\.L\./i,
+      /Toronto as a city carries out the idea of Canada as a country\.[^]*?A\.C\./i,
       ''
     );
     expect(titleWithoutEpigraph).not.toMatch(/\bToronto\b/i);

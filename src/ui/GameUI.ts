@@ -245,6 +245,7 @@ import { renderTarotCardSVG, renderTreeOfLifeSVG } from './tarotRenderer';
 import { ThelemaGatheringSim } from '../scene/ThelemaSimulation';
 import { SAVE_SLOT_IDS, getCosmeticToronnoTime, type GameStore, type SaveSlotId } from '../engine/gameState';
 import { getDebugNpcRealName } from '../data/debugRealNames';
+import { getRelationshipOpinionsForNpc } from '../data/npcRelationships';
 import type { FloatingWorldLabel, GameSceneController } from '../scene/GameSceneController';
 import type { BrowserEngineMode, BuildingId, OccultAspect, QualityTier, SephirahId, TarotCard, TarotSuit } from '../types/game';
 
@@ -617,6 +618,7 @@ export class GameUI {
   private lastRadarMarkup = '';
   private openBookReaderId: string | null = null;
   private openBookReaderCloseTimer: number | null = null;
+  private activeRelationKey: string | null = null;
   private debugButtonVisible = false;
   private debugKeyPresses: number[] = [];
 
@@ -733,8 +735,29 @@ export class GameUI {
         }
         return;
       }
-      // Prevent hotkeys (P/G/I/M) from overwriting card_reveal while milestones are queued
+      // Prevent hotkeys from overwriting card_reveal while milestones are queued
       if (this.modal?.kind === 'card_reveal' && k !== 'escape') {
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const dir: -1 | 1 = e.key === 'ArrowLeft' ? -1 : 1;
+        if (this.openBookReaderId) {
+          e.preventDefault();
+          this.stepOpenBookReader(dir);
+          return;
+        }
+        if (this.modal?.kind === 'grimoire' && this.modal.selectedCardId) {
+          e.preventDefault();
+          this.stepGrimoireSelectedCard(dir);
+          return;
+        }
+        return;
+      }
+      if (e.key === ' ') {
+        if (!this.modal && !this.phoneOpen && !this.openBookReaderId) {
+          e.preventDefault();
+          this.triggerAmbientThought(true);
+        }
         return;
       }
       if (k === 'escape') {
@@ -762,6 +785,19 @@ export class GameUI {
           this.tutorialOpenedPhone = true;
         }
         this.render();
+      } else if (k === 'q') {
+        const opening = this.modal?.kind !== 'quest_log';
+        this.stopThelemaLiveTimer();
+        if (opening) {
+          this.sound.playUiOpen?.('grimoire');
+          this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
+          this.modal = { kind: 'quest_log', tab: 'main', sideFilter: 'active', hintStep: 0 };
+        } else {
+          this.sound.playUiClose?.();
+          this.modal = null;
+          this.openBookReaderId = null;
+        }
+        this.render();
       } else if (k === 'g') {
         if (this.modal?.kind === 'grimoire') {
           this.toggleGrimoire(this.modal.tab);
@@ -770,10 +806,32 @@ export class GameUI {
         } else {
           this.toggleRelics('relics');
         }
-      } else if (k === 'i') {
+      } else if (k === 'r' || k === 'i') {
         this.toggleRelics('relics');
       } else if (k === 'm') {
-        this.modal = this.modal?.kind === 'map' ? null : { kind: 'map' };
+        const opening = this.modal?.kind !== 'map';
+        this.stopThelemaLiveTimer();
+        if (opening) {
+          this.sound.playUiOpen?.('map');
+          this.sound.playGothicCue?.('page_turn', { volumeScale: 0.76 });
+          this.modal = { kind: 'map' };
+        } else {
+          this.sound.playUiClose?.();
+          this.modal = null;
+          this.openBookReaderId = null;
+        }
+        this.render();
+      } else if (k === 'o') {
+        const opening = this.modal?.kind !== 'settings';
+        this.stopThelemaLiveTimer();
+        if (opening) {
+          this.sound.playUiOpen?.('settings');
+          this.modal = { kind: 'settings' };
+        } else {
+          this.sound.playUiClose?.();
+          this.modal = null;
+          this.openBookReaderId = null;
+        }
         this.render();
       }
     });
@@ -1141,6 +1199,7 @@ export class GameUI {
 
   private closeCurrentModal(): void {
     this.revealedVoiceKey = null;
+    this.activeRelationKey = null;
     this.openBookReaderId = null;
     const closingTycoonOrLandlord =
       this.modal?.kind === 'wanderer' &&
@@ -2656,13 +2715,16 @@ export class GameUI {
     if (feed) feed.scrollTop = feed.scrollHeight;
   }
 
-  public triggerAmbientThought(): void {
+  public triggerAmbientThought(force = false): void {
     if (this.modal || this.phoneOpen || this.sixxerCinematicActive || this.cinematicTourMode || this.store.state.phase === 'title') return;
-    // Calm breathing buffer: never interrupt an active musing or fire right after one fades or a dialog closes
-    if (!this.isHeadlessTestEnv()) {
+    // Calm breathing buffer: never interrupt an active musing or fire right after one fades or a dialog closes (unless player pressed Space!)
+    if (!force && !this.isHeadlessTestEnv()) {
       if (this.thoughtHost.children.length > 0) return;
       if (Date.now() - this.lastModalClosedAtMs < 6000) return;
       if (this.lastThoughtClearedAtMs > 0 && Date.now() - this.lastThoughtClearedAtMs < 8500) return;
+    }
+    if (force) {
+      this.clearInnerThoughtImmediate();
     }
     if (this.tomatoMiseryActive) {
       const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
@@ -3074,6 +3136,101 @@ export class GameUI {
       };
     }
     this.render();
+  }
+
+  private getOwnedReadableBookIds(): string[] {
+    const unlockedSecretIds = new Set(this.store.state.unlockedSecretBookIds ?? []);
+    const secretIds = [
+      ...SECRET_QUESTS.filter((sq) => unlockedSecretIds.has(sq.rewardBook.id)).map((sq) => sq.rewardBook.id),
+      ...(unlockedSecretIds.has(RAP_FEUD_BOOK_ID) ? [RAP_FEUD_BOOK_ID] : []),
+      ...(unlockedSecretIds.has(BARRON_OBORMA_BOOK_ID) ? [BARRON_OBORMA_BOOK_ID] : []),
+      ...BILLIONAIRE_RARE_BOOKS.filter((bk) => unlockedSecretIds.has(bk.id)).map((bk) => bk.id)
+    ];
+    const ownedSet = new Set(this.store.state.ownedBookIds);
+    const lexIds = LEXICON_BOOKS.filter((lb) => ownedSet.has(lb.id)).map((lb) => lb.id);
+    const stdIds = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...CINEMA_DIRECTOR_BOOKS]
+      .filter((b) => ownedSet.has(b.id))
+      .map((b) => b.id);
+    return Array.from(new Set([...secretIds, ...lexIds, ...stdIds]));
+  }
+
+  private stepOpenBookReader(dir: -1 | 1): void {
+    if (!this.openBookReaderId) return;
+    const ids = this.getOwnedReadableBookIds();
+    if (ids.length <= 1) return;
+    const idx = ids.indexOf(this.openBookReaderId);
+    const nextIdx = idx < 0 ? 0 : (idx + dir + ids.length) % ids.length;
+    this.openBookReaderId = ids[nextIdx];
+    this.sound.playGothicCue?.('page_turn', { volumeScale: 0.85 });
+    this.render();
+  }
+
+  private getVisibleGrimoireCardIds(): string[] {
+    if (this.modal?.kind !== 'grimoire') return [];
+    const m = this.modal;
+    const collected = this.store.getCollectedSet();
+    if (m.tab === 'minor') {
+      return this.store.minorCards
+        .filter((c) => {
+          if (m.suitFilter !== 'all' && c.suit !== m.suitFilter) return false;
+          if (m.sephirahFilter === 'courts') return c.number >= 11;
+          if (m.sephirahFilter !== 'all') return c.sephirah === m.sephirahFilter && c.number <= 10;
+          return true;
+        })
+        .map((c) => c.id);
+    }
+    const nextMajor = this.store.getNextMajorArcana();
+    const showAllSlots = Boolean(m.revealAllMajor) || this.store.getMajorCollectedCount() >= 10;
+    const list = showAllSlots
+      ? this.store.majorCards
+      : this.store.majorCards.filter((c) => collected.has(c.id) || (nextMajor !== null && c.id === nextMajor.id));
+    return list.map((c) => c.id);
+  }
+
+  private stepGrimoireSelectedCard(dir: -1 | 1): void {
+    if (this.modal?.kind !== 'grimoire' || !this.modal.selectedCardId) return;
+    const ids = this.getVisibleGrimoireCardIds();
+    if (ids.length <= 1) return;
+    const idx = ids.indexOf(this.modal.selectedCardId);
+    const nextIdx = idx < 0 ? 0 : (idx + dir + ids.length) % ids.length;
+    this.modal.selectedCardId = ids[nextIdx];
+    this.sound.playGothicCue?.('page_turn', { volumeScale: 0.78 });
+    this.render();
+  }
+
+  private getRelationTriggerButtons(speakerId: string): { html: string; count: number } {
+    if (this.store.state.phase === 'modern_toronto') return { html: '', count: 0 };
+    const ops = getRelationshipOpinionsForNpc(speakerId);
+    if (ops.length === 0) return { html: '', count: 0 };
+    const html = ops
+      .map((op) => {
+        const isActive = this.activeRelationKey === `${speakerId}::${op.targetId}`;
+        return `<button type="button" class="btn-secondary ${isActive ? 'active' : ''}" style="font-size:0.84rem;padding:7px 12px;border-color:rgba(168,205,255,0.46);color:#dcecff" data-action="ask-npc-relation" data-speaker="${esc(speakerId)}" data-target="${esc(op.targetId)}">🗣️ Did you know about ${esc(op.targetName)}?</button>`;
+      })
+      .join('');
+    return { html, count: ops.length };
+  }
+
+  private renderRelationOpinionCard(speakerId: string, speakerName: string, accentColor: string): string {
+    if (!this.activeRelationKey || !this.activeRelationKey.startsWith(`${speakerId}::`)) return '';
+    const targetId = this.activeRelationKey.slice(speakerId.length + 2);
+    const op = getRelationshipOpinionsForNpc(speakerId).find((o) => o.targetId === targetId);
+    if (!op) return '';
+    const stanceTag =
+      op.stance === 'warm' ? 'Old Bond' : op.stance === 'rival' ? 'Old Rivalry' : 'Complicated History';
+    return `
+      <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${esc(accentColor)};margin-top:10px">
+        <div class="rpg-speaker-name" style="color:${esc(accentColor)}">
+          <span>${esc(speakerName)} on ${esc(op.targetName)}</span>
+          <span style="font-size:0.74rem;opacity:0.82">${stanceTag}</span>
+        </div>
+        <div class="rpg-dialog-line">“${esc(op.opinion)}”</div>
+      </div>
+      <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);margin-top:8px">
+        <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+        <div class="rpg-dialog-line quiet">“${esc(op.dillonReply)}”</div>
+      </div>
+    `;
   }
 
   private openBookReader(bookId: string): void {
@@ -3615,7 +3772,7 @@ export class GameUI {
           <div style="width:230px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,189,104,0.82),transparent)"></div>
           <blockquote class="title-epigraph">
             <em>“Toronto as a city carries out the idea of Canada as a country. It is a calculated crime both against the aspirations of the soul and the affections of the heart.”</em>
-            <span class="title-epigraph-attr">A.L.</span>
+            <span class="title-epigraph-attr">A.C.</span>
           </blockquote>
           <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:20px">
             <button class="btn-primary" id="btn-start-game" style="min-width:168px" ${startLocked ? 'disabled' : ''}>${startLocked ? `Loading (${pct}%)…` : 'Start'}</button>
@@ -4319,8 +4476,22 @@ export class GameUI {
         const isUnlocked = collected.has(card.id);
         const npc = this.store.npcMap.get(card.quest.giverNpcId);
         const req = this.store.checkRitualRequirements(card.id);
+        const visibleCardIds = this.getVisibleGrimoireCardIds();
+        const cardPos = visibleCardIds.indexOf(card.id);
+        const canPageCards = visibleCardIds.length > 1;
         bodyHtml = `
-          <button class="btn-secondary" style="margin-bottom:12px" data-action="grimoire-back">← Back to Grimoire</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <button class="btn-secondary" data-action="grimoire-back">← Back to Grimoire</button>
+            ${
+              canPageCards
+                ? `<div class="book-reader-nav">
+                     <button class="btn-secondary" style="font-size:0.78rem;padding:5px 11px" data-action="grimoire-card-step" data-dir="-1" title="Previous Arcana (←)">← Prev Arcana</button>
+                     <span class="book-reader-counter">${cardPos >= 0 ? `${cardPos + 1} / ${visibleCardIds.length}` : `${visibleCardIds.length}`}</span>
+                     <button class="btn-secondary" style="font-size:0.78rem;padding:5px 11px" data-action="grimoire-card-step" data-dir="1" title="Next Arcana (→)">Next Arcana →</button>
+                   </div>`
+                : ''
+            }
+          </div>
           <div class="card-detail-layout">
             <div>${renderTarotCardSVG(card, isUnlocked)}</div>
             <div>
@@ -4791,6 +4962,9 @@ export class GameUI {
     if (!this.openBookReaderId) return '';
     const book = this.getReadableBookDetails(this.openBookReaderId);
     if (!book) return '';
+    const ownedIds = this.getOwnedReadableBookIds();
+    const curIdx = ownedIds.indexOf(book.id);
+    const canPage = ownedIds.length > 1;
     return `
       <div class="book-reader-backdrop pointer-auto" data-book-reader-backdrop="1" role="dialog" aria-modal="true" aria-label="${esc(book.title)}">
         <div class="book-spread">
@@ -4799,7 +4973,18 @@ export class GameUI {
               <span style="font-family:var(--font-serif);color:var(--gold);font-size:0.96rem;letter-spacing:0.06em">📖 Open Volume</span>
               <span class="book-rarity-badge" style="color:${esc(book.rarityColor)};background:${esc(book.rarityBg)}">${esc(book.rarityLabel)}</span>
             </div>
-            <button class="btn-secondary" style="font-size:0.78rem;padding:5px 12px" data-action="close-book-reader">✕ Close Book (Esc)</button>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              ${
+                canPage
+                  ? `<div class="book-reader-nav">
+                       <button class="btn-secondary" style="font-size:0.78rem;padding:5px 11px" data-action="book-reader-step" data-dir="-1" title="Previous Book (←)">← Prev</button>
+                       <span class="book-reader-counter">Book ${curIdx >= 0 ? curIdx + 1 : 1} / ${ownedIds.length}</span>
+                       <button class="btn-secondary" style="font-size:0.78rem;padding:5px 11px" data-action="book-reader-step" data-dir="1" title="Next Book (→)">Next →</button>
+                     </div>`
+                  : ''
+              }
+              <button class="btn-secondary" style="font-size:0.78rem;padding:5px 12px" data-action="close-book-reader">✕ Close Book (Esc)</button>
+            </div>
           </div>
           <div class="book-spread-pages">
             <div class="book-page book-page-left">
@@ -5339,8 +5524,12 @@ export class GameUI {
           `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="npc-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>`
         );
       }
+      const npcRelBtns = this.getRelationTriggerButtons(npc.id);
       const npcSubmenuHtml = this.renderDialogSubmenuHtml(
-        [{ label: 'Asides & Volumes', buttonsHtml: npcExtraBtns.join(''), count: npcExtraBtns.length }],
+        [
+          { label: 'Asides & Volumes', buttonsHtml: npcExtraBtns.join(''), count: npcExtraBtns.length },
+          { label: 'Did You Know About…', buttonsHtml: npcRelBtns.html, count: npcRelBtns.count }
+        ],
         'More Options'
       );
       stageHtml = `
@@ -5349,6 +5538,7 @@ export class GameUI {
           <div class="rpg-dialog-line">“${esc(curBeat.text)}”</div>
           ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(npc.greeting)}”</span>` : ''}
         </div>
+        ${this.renderRelationOpinionCard(npc.id, npc.name, npc.accentColor)}
         <div class="dialog-action-deck">
           <div class="dialog-actions-primary">
             ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
@@ -6968,18 +7158,26 @@ export class GameUI {
           `;
         } else if (stageIdx < 0) {
           const nobleMind = this.getMindTriggerButtons('noble', spec.id);
+          const nobleRels = this.getRelationTriggerButtons(spec.id);
           bodyHtml = `
             <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>${esc(spec.district)}</span></div>
               <div class="rpg-dialog-line">“${esc(applyTofuText(spec.greeting, tofuOn))}”</div>
             </div>
+            ${this.renderRelationOpinionCard(spec.id, spec.name, spec.accentColor)}
             ${this.renderMindOutcomesHtml('noble', spec.id)}
             <div class="dialog-action-deck">
               <div class="dialog-actions-primary">
                 <button class="btn-primary" data-action="noble-next-stage">💬 Speak With ${esc(spec.name)} →</button>
                 <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Step Back</button>
               </div>
-              ${this.renderDialogSubmenuHtml([{ label: 'Dillon’s Mind', buttonsHtml: nobleMind.html, count: nobleMind.count }], 'Dillon’s Mind')}
+              ${this.renderDialogSubmenuHtml(
+                [
+                  { label: 'Did You Know About…', buttonsHtml: nobleRels.html, count: nobleRels.count },
+                  { label: 'Dillon’s Mind', buttonsHtml: nobleMind.html, count: nobleMind.count }
+                ],
+                nobleRels.count > 0 ? 'More Topics & Inner Mind' : 'Dillon’s Mind'
+              )}
             </div>
           `;
         } else if (stageIdx < spec.stages.length) {
@@ -7115,7 +7313,17 @@ export class GameUI {
                 <button class="btn-primary" data-action="billionaire-start-test">💼 Endure His Test — ${esc(activeTest.round.topicLabel)}</button>
                 <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Walk Away Quietly</button>
               </div>
-              ${this.renderDialogSubmenuHtml([{ label: 'Dillon’s Mind', buttonsHtml: billMind.html, count: billMind.count }], 'Dillon’s Mind')}
+              ${this.renderRelationOpinionCard(spec.id, spec.name, spec.accentColor)}
+              ${(() => {
+                const billRels = this.getRelationTriggerButtons(spec.id);
+                return this.renderDialogSubmenuHtml(
+                  [
+                    { label: 'Did You Know About…', buttonsHtml: billRels.html, count: billRels.count },
+                    { label: 'Dillon’s Mind', buttonsHtml: billMind.html, count: billMind.count }
+                  ],
+                  billRels.count > 0 ? 'More Topics & Inner Mind' : 'Dillon’s Mind'
+                );
+              })()}
             </div>
           `;
         } else if (stage === 'test') {
@@ -7677,15 +7885,18 @@ export class GameUI {
                   );
                 }
 
+                const wandererRels = this.getRelationTriggerButtons(w.id);
                 const submenuHtml = this.renderDialogSubmenuHtml(
                   [
                     { label: 'Conversation & Asides', buttonsHtml: convoBtns.join(''), count: convoBtns.length },
+                    { label: 'Did You Know About…', buttonsHtml: wandererRels.html, count: wandererRels.count },
                     { label: 'Dillon’s Mind', buttonsHtml: mindBtns.html, count: mindBtns.count }
                   ],
                   mindBtns.count > 0 ? 'More Topics & Inner Mind' : 'More Topics'
                 );
 
                 return `
+                  ${this.renderRelationOpinionCard(w.id, w.name, accent)}
                   <div class="dialog-action-deck">
                     ${
                       questBtns.length > 0
@@ -9154,14 +9365,19 @@ export class GameUI {
         </div>
       `;
     } else if (m.stageIdx < 0) {
+      const dirRels = this.getRelationTriggerButtons(dir.id);
       bodyHtml = `
         <div class="rpg-dialog-card" style="border-left-color:${esc(accent)}">
           <div class="rpg-speaker-name" style="color:${esc(accent)}"><span>🎬 ${esc(dir.name)}</span><span>${dir.isMime ? 'Silent Pantomime' : 'Candlelit Screening'}</span></div>
           <div class="rpg-dialog-line">${dir.isMime ? esc(dir.greeting) : `“${esc(dir.greeting)}”`}</div>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
-          <button type="button" class="btn-secondary" data-action="close-modal">Step Back to the Seats</button>
-          <button type="button" class="btn-primary" style="border-color:${esc(accent)}" data-action="cinema-dir-start">🎬 Sit Beside Him &amp; Talk Cinema →</button>
+        ${this.renderRelationOpinionCard(dir.id, dir.name, accent)}
+        <div class="dialog-action-deck">
+          <div class="dialog-actions-primary">
+            <button type="button" class="btn-primary" style="border-color:${esc(accent)}" data-action="cinema-dir-start">🎬 Sit Beside Him &amp; Talk Cinema →</button>
+            <button type="button" class="btn-secondary dialog-leave-btn" data-action="close-modal">Step Back to the Seats</button>
+          </div>
+          ${this.renderDialogSubmenuHtml([{ label: 'Did You Know About…', buttonsHtml: dirRels.html, count: dirRels.count }], 'Ask About Other Directors')}
         </div>
       `;
     } else {
@@ -9382,6 +9598,22 @@ export class GameUI {
           <div class="item-card" style="border-left:3px solid #9be6b2">
             <strong style="color:var(--gold);font-family:var(--font-serif)">🗺️ Map &amp; AstralÜber Transit</strong>
             <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Press <strong>M</strong> or click the minimap to inspect districts and landmarks. To fast-travel across Toronno, open <strong>📱 Phone → AstralÜber</strong> for a small CAD fare.</p>
+          </div>
+          <div class="item-card" style="border-left:3px solid #d4a8ff">
+            <strong style="color:var(--gold);font-family:var(--font-serif)">⌨️ Keyboard Shortcuts</strong>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;margin-top:7px;font-size:0.86rem;line-height:1.48;color:var(--text-main)">
+              <div><strong>P</strong> — Toggle Phone</div>
+              <div><strong>Q</strong> — Toggle Quests</div>
+              <div><strong>G</strong> — Toggle Grimoire</div>
+              <div><strong>R</strong> — Toggle Relics &amp; Books</div>
+              <div><strong>M</strong> — Toggle Map</div>
+              <div><strong>O</strong> — Toggle Menu &amp; Options</div>
+              <div><strong>Space</strong> — New Walking Musing</div>
+              <div><strong>T</strong> — Toggle Orbiting Camera</div>
+              <div><strong>+ / - / 0</strong> — Zoom In / Out / Reset</div>
+              <div><strong>← / →</strong> — Page Open Books &amp; Arcana</div>
+              <div><strong>Esc</strong> — Close Window / Stop Orbit</div>
+            </div>
           </div>
         </div>
       `;
@@ -9636,15 +9868,13 @@ export class GameUI {
                         <button class="${activePreset === 'high-gothic' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="high-gothic">High Gothic</button>
                       </div>
                     </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                      <div>
-                        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Textures &amp; Shader</div>
-                        <div style="display:flex;gap:4px">${tierButtons('set-texture-quality', activeTex)}</div>
-                      </div>
-                      <div>
-                        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">World Detail</div>
-                        <div style="display:flex;gap:4px">${tierButtons('set-detail-quality', activeDetail)}</div>
-                      </div>
+                    <div>
+                      <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Textures &amp; Shader</div>
+                      <div style="display:flex;gap:6px">${tierButtons('set-texture-quality', activeTex)}</div>
+                    </div>
+                    <div>
+                      <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">World Detail &amp; Draw Distance</div>
+                      <div style="display:flex;gap:6px">${tierButtons('set-detail-quality', activeDetail)}</div>
                     </div>
                     ${(() => {
                       const diag = typeof this.scene.getEngineDiagnostics === 'function' ? this.scene.getEngineDiagnostics() : null;
@@ -11692,6 +11922,21 @@ export class GameUI {
       if (bookId) this.openBookReader(bookId);
     } else if (action === 'close-book-reader') {
       this.closeBookReader();
+    } else if (action === 'book-reader-step') {
+      const dir: -1 | 1 = Number(el.dataset.dir) < 0 ? -1 : 1;
+      this.stepOpenBookReader(dir);
+    } else if (action === 'grimoire-card-step') {
+      const dir: -1 | 1 = Number(el.dataset.dir) < 0 ? -1 : 1;
+      this.stepGrimoireSelectedCard(dir);
+    } else if (action === 'ask-npc-relation') {
+      const spk = el.dataset.speaker ?? '';
+      const tgt = el.dataset.target ?? '';
+      if (spk && tgt) {
+        this.activeRelationKey = `${spk}::${tgt}`;
+        this.lastSpokenSignature = '';
+        this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.6 });
+        this.render();
+      }
     } else if (action === 'debug-teleport-secret-entity') {
       const entityId = el.dataset.entity ?? '';
       const se = SECRET_WORLD_ENTITIES.find((x) => x.id === entityId);
