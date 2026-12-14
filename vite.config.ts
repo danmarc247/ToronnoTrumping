@@ -47,6 +47,7 @@ export default defineConfig({
           if (
             id.includes('/src/data/shopsAndEvents') ||
             id.includes('/src/data/bookstoreExpanded') ||
+            id.includes('/src/data/lexiconBooks') ||
             id.includes('/src/data/economyPricing') ||
             id.includes('/src/data/secretQuests') ||
             id.includes('/src/data/modestMouseQuest') ||

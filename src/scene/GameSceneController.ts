@@ -872,7 +872,8 @@ export class GameSceneController {
     this.spawnStreetCollectibles();
 
     // Populate ambient alley cats, scurrying mice, and 18 circling/perched gothic crows!
-    this.critters = createAmbientCritters(14, 42);
+    // Populate generous street black cats & darting mice across downtown & outer wards (distance-culled for Firefox speed!)
+    this.critters = createAmbientCritters(40, 108);
     for (const c of this.critters) {
       this.exteriorGroup.add(c.group);
     }

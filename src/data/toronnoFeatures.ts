@@ -437,22 +437,72 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
   {
     id: 'am_01_spadina_garment',
     title: 'Loading Dock Chalk Ledger',
-    locationLabel: 'Spad-Aina Garment Alley',
-    x: -28,
-    z: 38,
+    locationLabel: 'Outer Spad-Aina Garment Alley',
+    x: -148,
+    z: 62,
     glyph: '0=2',
     chalkText: '0 = 2 bolts of midnight wool. Whoever borrowed the brass shears, return them before Saturn rises.',
-    dillonReaction: 'Someone mixed Qabalistic cosmogony with a tailoring complaint. That feels right at home on Spad-Aina.'
+    dillonReaction: 'Someone mixed Qabalistic cosmogony with a tailoring complaint. That feels right at home out here.'
   },
   {
     id: 'am_02_rush_lane',
     title: 'Velvet Quarter Chalk Equation',
-    locationLabel: 'Rune-Rush Lane Graffiti Wall',
-    x: -64,
-    z: 30.5,
+    locationLabel: 'Runes-Valles Outer Graffiti Wall',
+    x: -214,
+    z: 34,
     glyph: '93',
     chalkText: '93 = Love = Will = Two cups of oat milk at the corner grocer.',
     dillonReaction: 'Finally, a gematria equivalence I can check against a grocery receipt.'
+  },
+  {
+    id: 'am_outer_highpark_oak',
+    title: 'Umbra-Humber Trail Chalk Circle',
+    locationLabel: 'Umbra-Humber Western Woods',
+    x: -252,
+    z: -124,
+    glyph: '0',
+    chalkText: 'The Fool walked past the last streetlamp and found the owls had better manners than landlords.',
+    dillonReaction: 'Out on the western edge even the chalk feels quieter.'
+  },
+  {
+    id: 'am_outer_forest_seal',
+    title: 'Ravensgate Stone Postscript',
+    locationLabel: 'Forest Seal North Ridge',
+    x: -144,
+    z: -194,
+    glyph: 'IX',
+    chalkText: '93! Carry your own lantern north of Du-Pontiff. The hedges remember every whispered footstep.',
+    dillonReaction: 'A northern Hermit warning scrawled right onto wet limestone.'
+  },
+  {
+    id: 'am_outer_rosicrucian_ravine',
+    title: 'Ravine Footbridge Chalk Glyph',
+    locationLabel: 'Rosicrucian-Dale North Bridge',
+    x: 146,
+    z: -188,
+    glyph: 'XIV',
+    chalkText: 'Mix cold lake fog with warm tea. Neither rush nor hesitate.',
+    dillonReaction: 'Practical alchemy written beside a mossy bridge railing.'
+  },
+  {
+    id: 'am_outer_scarab_bluffs',
+    title: 'Scarab-Borough Bluffs Chalk Mark',
+    locationLabel: 'Scarab-Borough Eastern Overlook',
+    x: 248,
+    z: -98,
+    glyph: 'XIX',
+    chalkText: 'Even at the far eastern edge of the map, someone still owes the library two volumes of Equinox.',
+    dillonReaction: 'Honestly, whoever chalked that on the eastern bluffs deserves free coffee.'
+  },
+  {
+    id: 'am_outer_eastern_quay',
+    title: 'Eastern Quay Pier Chalk Notice',
+    locationLabel: 'Chalk-Town Far Eastern Quay',
+    x: 246,
+    z: 58,
+    glyph: 'XVII',
+    chalkText: '93 93/93. Feed the shoreline gulls nothing but silence and decent rhymes.',
+    dillonReaction: 'Good advice. The gulls down on the eastern quay already look suspiciously organized.'
   },
   {
     id: 'am_03_kensington_tin',

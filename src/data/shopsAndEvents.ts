@@ -1666,6 +1666,45 @@ export const TOBLERONNO_FADE_MUSINGS: string[] = [
   'And there goes the last warm glow of the Tobleronno sugar rush. Back to damp wool, empty pockets, and dreaming of bookshelves… though I am still smiling a tiny bit.'
 ];
 
+/**
+ * 32 fresh, punchy, often shorter thoughts about Dillon's ideas:
+ * his bookstore concepts, Crowley/Qabalah hunches, mesmerism, Toronno quirks, and stray midnight notions.
+ */
+export const DILLON_IDEAS_SHORT_MUSINGS: string[] = [
+  'Idea: shelve Crowley right beside baking manuals so nobody feels intimidated.',
+  'What if the 501 streetcar route is secretly a horizontal Tree of Life?',
+  'When I open my bookshop, the front window gets one armchair and a kettle.',
+  'Maybe hypnotism is just listening to someone without interrupting them once.',
+  'Idea for a pamphlet: "Why Nobody Needs Three Billion Dollars When Used Paperbacks Exist."',
+  'I should put a "Books I Haven’t Finished Either" table right near the door.',
+  'Crowley’s best joke was hiding plain common sense inside scary Latin titles.',
+  'Half of occultism is just breathing slowly and noticing the room you are already in.',
+  'Idea: rent a cat for the bookstore. Wait—Toronno cats don’t even work for free.',
+  'What if Mesmer’s fluid was just good lighting and a dry pair of socks?',
+  'Someday I’m going to alphabetize a shelf purely by how damp the cover smells.',
+  'Every billionaire I meet makes me want to lower my future book prices by five dollars.',
+  'Note to self: stock zero self-help books that use the word "disrupt."',
+  'I wonder if Liber 777 has a column for lukewarm corner-store oolong.',
+  'Idea: a "No Lecturing Customers" plaque nailed right over my register.',
+  'The Citadel looks less ominous once you picture 6ixxer sulking in a puffer jacket up there.',
+  'If I ever write a book on Qabalah, Chapter One is just "Sit down and exhale."',
+  'Funny idea: what if the whole endless night only ends when I stop hoarding cards?',
+  'I should keep a jar of spare bookmarks cut from scrap Spad-Aina velvet.',
+  'Maybe "True Will" is just knowing which corner you actually want to turn down.',
+  'Idea: host a silent reading night where nobody is allowed to pronounce Greek aloud.',
+  'If you stack enough used paperbacks, they probably qualify as structural insulation.',
+  'I bet Aleister Crowley never once paid nineteen dollars for six artisanal carrots.',
+  'A good bookstore should feel slightly warmer than the street and twice as forgiving.',
+  'What if every chalk note in these alleys was written by somebody who couldn’t sleep either?',
+  'Idea: trade Andy Ryan one unread copy of Atlas Shrugged for six months of free rent. He’d probably weep.',
+  'Sometimes the smartest thing to do with a mysterious rumor is just shrug and walk on.',
+  'Wait—could a whole neighbourhood be hypnotized just by one flickering neon sign?',
+  'Idea: a tiny shelf labeled "Absurdly Rare, Actually Very Silly."',
+  'I’d rather carry twelve damp paperbacks in my coat than one briefcase of corporate jargon.',
+  'If a street mouse knows Egyptian theology, I definitely have no excuse to skip reading tonight.',
+  'Small mercy: you don’t have to solve the universe before your next cup of tea.'
+];
+
 export type BookRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
 export const BOOK_RARITY_META: Record<

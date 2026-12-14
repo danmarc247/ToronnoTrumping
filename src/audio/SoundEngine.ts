@@ -695,8 +695,8 @@ export class SoundEngine {
   private stepTimer: number | null = null;
   private barStep = 0;
   private chordIndex = 0;
-  private moodIndex = 0;
-  private indoorBalladIndex = 0;
+  private moodIndex = Math.floor(Math.random() * STREET_SONGS.length);
+  private indoorBalladIndex = Math.floor(Math.random() * INDOOR_BALLADS.length);
   private stepToggle = false;
   private streetShuffleBag: number[] = [];
   private indoorShuffleBag: number[] = [];

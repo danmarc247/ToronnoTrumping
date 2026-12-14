@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>TORONNO TRUMPING</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="shortcut icon" href="./favicon.svg" />
@@ -65,9 +68,64 @@
         color: rgba(235, 222, 198, 0.78);
         font-style: italic;
       }
+      #mobile-desktop-warning {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: radial-gradient(circle at 50% 35%, #23112a 0%, #09060d 78%, #040207 100%);
+        color: #f3e6cc;
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        padding: 28px 24px;
+        text-align: center;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+      #mobile-desktop-warning h1 {
+        font-family: 'Cinzel Decorative', Georgia, serif;
+        font-size: 1.5rem;
+        letter-spacing: 0.14em;
+        color: #f2d493;
+        margin: 0;
+      }
+      #mobile-desktop-warning p {
+        max-width: 420px;
+        font-size: 1.18rem;
+        line-height: 1.6;
+        margin: 0;
+        color: #eadcc4;
+      }
+      #mobile-desktop-warning .desktop-only-badge {
+        border: 1px solid rgba(232, 189, 104, 0.55);
+        background: rgba(232, 189, 104, 0.12);
+        color: #ffe299;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-family: 'Josefin Sans', sans-serif;
+        font-size: 0.85rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      @media (max-width: 820px), (hover: none) and (pointer: coarse) and (max-width: 1024px) {
+        #mobile-desktop-warning {
+          display: flex;
+        }
+      }
     </style>
   </head>
   <body>
+    <div id="mobile-desktop-warning" role="alert" aria-live="assertive">
+      <div class="desktop-only-badge">Desktop Required</div>
+      <h1>Toronno Trumping</h1>
+      <p>
+        <strong>This game MUST be played on a desktop computer.</strong>
+      </p>
+      <p style="font-size:1.05rem;opacity:0.88">
+        Your screen resolution looks like a phone or small mobile device. Please open Toronno Trumping on a desktop or laptop monitor with a mouse or trackpad.
+      </p>
+    </div>
     <div id="preloader-overlay" aria-live="polite">
       <div class="preloader-rule"></div>
       <div class="preloader-title">Toronno Trumping</div>
@@ -80,14 +138,41 @@
       <div id="ui-root"></div>
     </div>
     <script>
-      // Dismiss the preloader after 4.2s on slow networks.
-      window.setTimeout(function () {
-        var el = document.getElementById('preloader-overlay');
-        if (el) {
-          el.classList.add('done');
-          window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600);
+      (function () {
+        // Auto-recover once with a cache-busting query param if Firefox/browser served a stale cached index.html
+        // pointing to replaced Vite chunk hashes after a new deploy.
+        function tryCacheBustReload() {
+          try {
+            if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+            var key = 'toronno_cache_bust_once';
+            var last = Number(sessionStorage.getItem(key) || '0');
+            if (Date.now() - last < 15000) return;
+            sessionStorage.setItem(key, String(Date.now()));
+            var u = new URL(window.location.href);
+            u.searchParams.set('v', String(Date.now()));
+            window.location.replace(u.toString());
+          } catch (_) {}
         }
-      }, 4200);
+        window.addEventListener('error', function (ev) {
+          var t = ev && ev.target;
+          if (t && t.tagName === 'SCRIPT' && t.type === 'module') {
+            tryCacheBustReload();
+          }
+        }, true);
+        // Dismiss the preloader after 4.2s on slow networks; recover once if app never booted by 6.5s.
+        window.setTimeout(function () {
+          var el = document.getElementById('preloader-overlay');
+          if (el) {
+            el.classList.add('done');
+            window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600);
+          }
+        }, 4200);
+        window.setTimeout(function () {
+          if (!window.__toronnoAppBooted) {
+            tryCacheBustReload();
+          }
+        }, 6500);
+      })();
     </script>
     <script type="module" src="/src/main.ts"></script>
   </body>

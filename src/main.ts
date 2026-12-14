@@ -6,6 +6,9 @@ import { Fallback2DSceneController } from './scene/Fallback2DScene';
 import { preloadEssentialModels } from './scene/ModelRegistry';
 import { GameUI } from './ui/GameUI';
 
+// Mark module boot so the index.html cache-bust watchdog knows the fresh bundle loaded cleanly.
+(window as unknown as { __toronnoAppBooted?: boolean }).__toronnoAppBooted = true;
+
 function updatePreloader(pct: number, statusText: string): void {
   const bar = document.getElementById('preloader-bar');
   const status = document.getElementById('preloader-status');

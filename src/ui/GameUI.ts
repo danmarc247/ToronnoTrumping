@@ -30,6 +30,7 @@ import {
   BOOKSTORE_SIGHS,
   BOOK_RARITY_META,
   CITY_INSCRIPTIONS,
+  DILLON_IDEAS_SHORT_MUSINGS,
   DILLON_INNER_MONOLOGUE,
   DILLON_RARE_PHONE_THOUGHTS,
   EDGY_BOOKS,
@@ -308,6 +309,7 @@ type ActiveModal =
       nobleRewardClaimed?: boolean;
       myhatSelectedTribe?: ToronnoTribeId | null;
       workdsCopiumAsked?: boolean;
+      said93Reply?: { dillonLine: string; confusedNpcLine: string } | null;
     }
   | {
       kind: 'quest_mouse';
@@ -591,6 +593,11 @@ export class GameUI {
   private tobleronnoMoodWasActive = false;
   private tobleronnoMusingCursor = 0;
   private tobleronnoJokeCursor = 0;
+  private thoughtShuffleBag: string[] = [];
+  private revealedVoiceKey: string | null = null;
+  private lastTypedDisbarDillonId = '';
+  private disbarTypeTimer: number | null = null;
+  private pendingDisbarScrollToLatestCb = false;
   private treeOrbitActive = false;
   private sixxerCinematicActive = false;
   private introWelcomeFallbackTimer: number | null = null;
@@ -763,6 +770,68 @@ export class GameUI {
         }
       }
     });
+
+    // Animate every shop / grimoire <details class="lore-disclosure"> one block at a time when clicked open!
+    this.root.addEventListener(
+      'toggle',
+      (ev) => {
+        const det = ev.target as HTMLDetailsElement | null;
+        if (!det || det.tagName !== 'DETAILS' || !det.open) return;
+        if (!det.classList.contains('lore-disclosure')) return;
+        if (this.isHeadlessTestEnv()) return;
+        this.sound.playGothicCue?.('page_turn', { volumeScale: 0.42 });
+        const children = Array.from(det.children).filter(
+          (c): c is HTMLElement => c.tagName !== 'SUMMARY' && (c.textContent ?? '').trim().length > 2
+        );
+        if (children.length === 0) return;
+        const staged = children.map((c) => {
+          const isLeaf = c.children.length === 0;
+          const fullText = (c.textContent ?? '').trim();
+          c.style.opacity = '0';
+          c.style.transform = 'translateY(5px)';
+          c.style.transition = 'opacity 220ms ease, transform 220ms ease';
+          if (isLeaf) c.textContent = '';
+          return { el: c, isLeaf, fullText };
+        });
+        const showStep = (idx: number) => {
+          if (idx >= staged.length || !det.open || !det.isConnected) return;
+          const cur = staged[idx];
+          cur.el.style.opacity = '1';
+          cur.el.style.transform = 'translateY(0)';
+          if (!cur.isLeaf) {
+            this.sound.playTextRevealTick?.('parchment');
+            window.setTimeout(() => showStep(idx + 1), 260);
+            return;
+          }
+          const words = cur.fullText.split(/\s+/);
+          if (words.length <= 2) {
+            cur.el.textContent = cur.fullText;
+            window.setTimeout(() => showStep(idx + 1), 180);
+            return;
+          }
+          let wIdx = 0;
+          const stepMs = Math.max(20, Math.min(36, Math.round(900 / Math.max(8, words.length))));
+          const iv = window.setInterval(() => {
+            if (!det.open || !cur.el.isConnected) {
+              window.clearInterval(iv);
+              return;
+            }
+            wIdx++;
+            cur.el.textContent = words.slice(0, wIdx).join(' ');
+            if (wIdx === 1 || wIdx % 4 === 1) {
+              this.sound.playTextRevealTick?.('parchment');
+            }
+            if (wIdx >= words.length) {
+              window.clearInterval(iv);
+              cur.el.textContent = cur.fullText;
+              window.setTimeout(() => showStep(idx + 1), 180);
+            }
+          }, stepMs);
+        };
+        showStep(0);
+      },
+      true
+    );
 
     this.render();
   }
@@ -1048,6 +1117,7 @@ export class GameUI {
   }
 
   private closeCurrentModal(): void {
+    this.revealedVoiceKey = null;
     const closingTycoonOrLandlord =
       this.modal?.kind === 'wanderer' &&
       (isBillionaireId(this.modal.wandererId) || this.modal.wandererId === ANDY_RYAN_WANDERER_ID);
@@ -2612,65 +2682,43 @@ export class GameUI {
       return;
     }
 
-    // Every 4th walking thought, Dillon revisits whether Crowley was a hypnotist without concluding.
-    if (step % 4 === 1) {
-      this.showInnerThought(this.store.getNextHypnotistDoubtThought());
-      return;
-    }
-
-    // Quiet, completely sincere thought of the immaculate Lady (zero irony, zero cynicism!)
-    if (step > 2 && step % 9 === 0) {
-      const ladyLine =
-        IMMACULATE_LADY_WALKING_THOUGHTS[this.immaculateLadyThoughtCursor % IMMACULATE_LADY_WALKING_THOUGHTS.length];
-      this.immaculateLadyThoughtCursor++;
-      this.showInnerThought(ladyLine);
-      return;
-    }
-
-    // Egyptian mythology street contemplation
-    if (step > 1 && step % 7 === 0) {
-      const frag = EGYPTIAN_MYTH_FRAGMENTS[this.phoneState.egyptianMythCursor % EGYPTIAN_MYTH_FRAGMENTS.length];
-      this.phoneState.egyptianMythCursor++;
-      this.showInnerThought(`☥ ${frag.title} (${frag.deity}): ${frag.reflection}`);
-      return;
-    }
-
-    // Rarely (approx 1 in 12 thoughts), Dillon wishes he had a better phone!
-    const allPhoneThoughts = [...DILLON_RARE_PHONE_THOUGHTS, ...EXTRA_RARE_PHONE_THOUGHTS];
-    if (step > 3 && step % 12 === 0) {
-      const p = allPhoneThoughts[Math.floor(step / 12) % allPhoneThoughts.length];
-      this.showInnerThought(p);
-      return;
-    }
-
-    // Dillon's recurring internal lamentations: billionaires & arcane books, theoretical commute, Toronno weather, and lazy cats!
     const DILLON_LAMENT_THOUGHTS = [
       'Honestly, billionaires should not even exist. Imagine hoarding all that wealth instead of spending every penny on rare arcane books and tiny cedar-shelved bookshops.',
       'If billionaires did not exist and all that hoarded cash went into printing annotated Hermetic editions instead, half of Toronno would have dry boots and decent tea.',
       'Why does anyone own three private jets when they could fund a public lending library of first-edition Equinox volumes? Billionaires are a complete waste of good ink.',
       'My commute is honestly brutal, even though I dwell in an endless night. Well, theoretically. If I were actually clocking in for a shift, the commute would definitely be long. Probably. Maybe.',
-      'Standing here in endless 3:33 AM drizzle makes me think about how awful my commute is. Technically time is stopped and I am not even at work, yet hypothetically it would take forever. Probably.',
-      'Even in eternal night I somehow feel worn out by the commute. I mean, if morning ever came back and I had to take two streetcars to sew velvet collars, it would be exhausting. Maybe.',
       'The weather in Toronno is unbelievable: always too cold or too warm, never once comfortable, and always damp enough to curl every paperback in my coat.',
-      'Freezing at my ankles, muggy around my collar, and perpetually clammy off the lake. Toronno weather has zero restraint.',
-      'Too cold in the wind, too warm in a coat, and always moist off Lake Aleister. Feels like someone draped a wet wool blanket over the entire lakefront.',
       'Look at the cats in Toronno these days. Dozens of mice are literally running laps across the red bricks and not one cat even stands up. Did Aleister Crowley even know how lazy cats are?',
-      'Cats these days refuse to move an inch. In Liber 777 Crowley associates the cat with Bast and solar fire, yet every cat on Spadina just sits there blinking while street mice run a marathon around its paws.',
       'I genuinely wonder if Crowley ever met an actual modern cat. Zero hunting, zero astral dignity, just sitting on a damp curb pretending the mice do not exist.'
     ];
-    if (step > 1 && step % 6 === 3) {
-      this.showInnerThought(DILLON_LAMENT_THOUGHTS[Math.floor(step / 6) % DILLON_LAMENT_THOUGHTS.length]);
-      return;
-    }
-
+    const allPhoneThoughts = [...DILLON_RARE_PHONE_THOUGHTS, ...EXTRA_RARE_PHONE_THOUGHTS];
     const allThoughts = [
+      ...DILLON_IDEAS_SHORT_MUSINGS,
+      ...DILLON_IDEAS_SHORT_MUSINGS,
       ...DILLON_LAMENT_THOUGHTS,
       ...DILLON_INNER_MONOLOGUE,
       ...EXTRA_DILLON_THOUGHTS,
       ...DEEP_DILLON_MONOLOGUE,
+      ...IMMACULATE_LADY_WALKING_THOUGHTS.slice(0, 6),
+      ...allPhoneThoughts.slice(0, 3),
+      ...EGYPTIAN_MYTH_FRAGMENTS.slice(0, 8).map((f) => `☥ ${f.title} (${f.deity}): ${f.reflection}`),
       ...STREET_CORNER_VIGNETTES.map((v) => `${v.vignette} (${v.inscription})`)
     ];
-    const line = allThoughts[step % allThoughts.length];
+    // True Fisher-Yates shuffle bag so Dillon's thoughts vary wildly in random order every playthrough!
+    if (this.thoughtShuffleBag.length === 0) {
+      const fresh = [...allThoughts];
+      for (let i = fresh.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+      }
+      this.thoughtShuffleBag = fresh;
+    }
+    // Regularly revisit whether Crowley was a hypnotist while keeping all other thoughts wildly shuffled!
+    if (step % 4 === 1) {
+      this.showInnerThought(this.store.getNextHypnotistDoubtThought());
+      return;
+    }
+    const line = this.thoughtShuffleBag.pop() ?? allThoughts[Math.floor(Math.random() * allThoughts.length)];
     this.showInnerThought(line);
   }
 
@@ -3375,10 +3423,69 @@ export class GameUI {
       ${this.phoneOpen ? this.renderPhone() : ''}
       ${this.modal ? this.renderModal() : ''}
     `;
+    const prevPhoneScreen = this.root.querySelector<HTMLElement>('.phone-screen');
+    const prevPhoneScrollTop = prevPhoneScreen ? prevPhoneScreen.scrollTop : null;
     this.root.innerHTML = applyTofuHtml(renderedHtml, Boolean(s.settings.removeChickenReferences));
 
     this.bindInteractiveEvents();
     this.startNpcTypewriterIfNeeded();
+
+    const nextPhoneScreen = this.root.querySelector<HTMLElement>('.phone-screen');
+    if (nextPhoneScreen && this.phoneOpen) {
+      if (this.pendingDisbarScrollToLatestCb) {
+        this.pendingDisbarScrollToLatestCb = false;
+        const alignCb = () => {
+          const sc = this.root.querySelector<HTMLElement>('.phone-screen');
+          const cbMsgs = sc?.querySelectorAll<HTMLElement>('.disbar-msg.coalbucket');
+          const latestCb = cbMsgs && cbMsgs.length > 0 ? cbMsgs[cbMsgs.length - 1] : null;
+          if (sc && latestCb) {
+            const topRel = latestCb.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 10;
+            sc.scrollTop = Math.max(0, topRel);
+          }
+        };
+        alignCb();
+        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(alignCb);
+      } else if (prevPhoneScrollTop !== null) {
+        nextPhoneScreen.scrollTop = prevPhoneScrollTop;
+      }
+
+      if (this.phoneApp === 'disbar' && !this.isHeadlessTestEnv()) {
+        const lastMsg = this.coalbucketChat[this.coalbucketChat.length - 1];
+        if (lastMsg && lastMsg.author === 'dillon' && lastMsg.id !== this.lastTypedDisbarDillonId) {
+          this.lastTypedDisbarDillonId = lastMsg.id;
+          const el = nextPhoneScreen.querySelector<HTMLElement>(`.disbar-msg[data-msgid="${lastMsg.id}"] .disbar-text`);
+          if (el) {
+            const fullText = (el.textContent ?? '').trim();
+            const words = fullText.split(/\s+/).filter(Boolean);
+            if (words.length > 1) {
+              if (this.disbarTypeTimer !== null) window.clearInterval(this.disbarTypeTimer);
+              el.textContent = '';
+              el.classList.add('is-typing');
+              let wIdx = 0;
+              const stepMs = Math.max(24, Math.min(48, Math.round(920 / Math.max(6, words.length))));
+              this.disbarTypeTimer = window.setInterval(() => {
+                if (!el.isConnected) {
+                  if (this.disbarTypeTimer !== null) window.clearInterval(this.disbarTypeTimer);
+                  this.disbarTypeTimer = null;
+                  return;
+                }
+                wIdx++;
+                el.textContent = words.slice(0, wIdx).join(' ');
+                if (wIdx === 1 || wIdx % 3 === 1) this.sound.playTextRevealTick?.('parchment');
+                const scNow = this.root.querySelector<HTMLElement>('.phone-screen');
+                if (scNow) scNow.scrollTop = scNow.scrollHeight;
+                if (wIdx >= words.length) {
+                  if (this.disbarTypeTimer !== null) window.clearInterval(this.disbarTypeTimer);
+                  this.disbarTypeTimer = null;
+                  el.textContent = fullText;
+                  el.classList.remove('is-typing');
+                }
+              }, stepMs);
+            }
+          }
+        }
+      }
+    }
 
     // Smoothly animate newly opened menus, dialogs, and phone (never abrupt, never re-animating on tab clicks!)
     const curModalKind = this.modal?.kind ?? '';
@@ -3613,7 +3720,7 @@ export class GameUI {
                         ? this.buildCoalbucketExplanation(msg)
                         : '');
                     return `
-                <div class="disbar-msg ${msg.author === 'coalbucket' ? 'coalbucket' : ''}">
+                <div class="disbar-msg ${msg.author === 'coalbucket' ? 'coalbucket' : ''}" data-msgid="${esc(msg.id)}">
                   <div class="disbar-author"><span>${msg.author === 'coalbucket' ? 'coalbucket' : 'Dillon'}</span></div>
                   <div class="disbar-text">${msg.author === 'coalbucket' && msg.text.length > 150 ? this.formatParagraphsHtml(msg.text, 2) : esc(msg.text)}</div>
                   ${
@@ -3738,6 +3845,9 @@ export class GameUI {
                     <button class="disbar-reply-btn" style="border-color:rgba(232,189,104,0.36);background:rgba(232,189,104,0.08);color:#f0dec0;font-style:italic" data-action="cb-rumor-start" data-rumor="${esc(nextR.id)}">
                       … ${esc(nextR.triggerLabel)}
                     </button>
+                    <button class="disbar-reply-btn" style="border-color:rgba(232,189,104,0.44);background:rgba(232,189,104,0.10);color:#ffe299" data-action="cb-say-93">
+                      ✦ Greet coalbucket with “93 93/93!”
+                    </button>
                   </div>
                 </details>
               </div>
@@ -3859,13 +3969,23 @@ export class GameUI {
 
     const hit = pickOccultVoiceInterjection(context, speakerKey, this.store.getPlayerAspects());
     const outcomeTag = `${hit.difficultyLabel}: ${hit.passed ? 'Success' : 'Failure'}`;
+    const voiceKey = `${context}:${speakerKey}`;
+    if (this.revealedVoiceKey !== voiceKey) {
+      return `
+        <div style="margin-top:8px">
+          <button type="button" class="btn-secondary" style="font-size:0.88rem;padding:7px 13px;border-color:${esc(hit.voice.color)}88;color:${esc(hit.voice.color)}" data-action="reveal-inner-voice" data-voice-key="${esc(voiceKey)}">
+            ✦ Inner Thought: ${esc(hit.voice.label)} [${esc(outcomeTag)}]
+          </button>
+        </div>
+      `;
+    }
     return `
-      <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:${esc(hit.voice.color)};background:rgba(16,12,26,0.78);margin-top:8px;min-height:0;padding:10px 14px">
-        <div class="rpg-speaker-name" style="color:${esc(hit.voice.color)};font-size:0.78rem;letter-spacing:0.06em">
+      <div class="rpg-dialog-card dillon-followup-thought" data-speak-priority="1" style="border-left-color:${esc(hit.voice.color)};background:rgba(16,12,26,0.78);margin-top:8px;min-height:0;padding:10px 14px">
+        <div class="rpg-speaker-name" style="color:${esc(hit.voice.color)};letter-spacing:0.06em">
           <span>✦ ${esc(hit.voice.label)} [${esc(outcomeTag)}]</span>
           <span style="opacity:0.78">${esc(hit.voice.tagline)}</span>
         </div>
-        <div class="rpg-dialog-line quiet" style="font-size:0.94rem;color:#ebe3d4">${esc(hit.text)}</div>
+        <div class="rpg-dialog-line quiet" style="color:#ebe3d4">${esc(hit.text)}</div>
       </div>
     `;
   }
@@ -6977,6 +7097,18 @@ export class GameUI {
             : ''
         }
         ${
+          !hasMore && m.said93Reply
+            ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:var(--gold);margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+                 <div class="rpg-dialog-line">“${esc(m.said93Reply.dillonLine)}”</div>
+               </div>
+               <div class="rpg-dialog-card" style="border-left-color:${accent};margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)} (baffled)</span></div>
+                 <div class="rpg-dialog-line">“${esc(m.said93Reply.confusedNpcLine)}”</div>
+               </div>`
+            : ''
+        }
+        ${
           !hasMore && m.workdsCopiumAsked && w.id === 'wanderer_the_workds'
             ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#d9385a;margin-top:8px">
                  <div class="rpg-speaker-name" style="color:#ff8ea6"><span>💉 ${esc(w.name)} on Copium &amp; Herojuice</span></div>
@@ -7024,6 +7156,17 @@ export class GameUI {
             ${
               w.id === 'wanderer_the_workds'
                 ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 15px;border-color:#d9385a99;color:#ffb4c4" data-action="workds-copium-habit">💉 Ask About Copium &amp; Herojuice</button>`
+                : ''
+            }
+            ${
+              !m.said93Reply &&
+              this.store.state.phase !== 'modern_toronto' &&
+              (() => {
+                let h = 0;
+                for (let i = 0; i < w.id.length; i++) h = (h * 31 + w.id.charCodeAt(i)) >>> 0;
+                return h % 5 === 1;
+              })()
+                ? `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:rgba(232,189,104,0.52);color:#ffe4a8" data-action="say-93-greeting">✦ Say “93!”</button>`
                 : ''
             }
             <button class="btn-primary" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
@@ -7330,6 +7473,7 @@ export class GameUI {
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
               <button class="btn-primary" style="font-size:0.84rem;padding:8px 14px" data-action="thelema-step-live">👂 Listen a moment longer</button>
               <button class="btn-secondary" data-action="thelema-dillon-say">🗣️ Say something about Crowley</button>
+              <button class="btn-secondary" data-action="thelema-say-93">✦ Greet “93 93/93!”</button>
               <button class="btn-secondary" data-action="thelema-copium-rehab">💊 Ask about “copium rehab”</button>
               <button class="btn-secondary" data-action="thelema-beer">🍺 Have a beer (${this.store.state.thelemaBeersDrunk})</button>
               <button class="btn-secondary" data-action="close-modal">Walk Away</button>
@@ -8444,9 +8588,14 @@ export class GameUI {
           </div>
           <div class="modal-body">
             <div class="dialogue-bubble">${esc(m.whisperText)}</div>
-            ${m.feedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:#68d69a;color:#d6ffe8">${esc(m.feedback)}</div>` : ''}
+            ${m.feedback ? `<div class="dialogue-bubble" data-speak-priority="1" style="margin-top:8px;border-left-color:#68d69a;color:#d6ffe8">${esc(m.feedback)}</div>` : ''}
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
               <button class="btn-primary" data-action="cat-snap">📸 Snap for FinsterGram</button>
+              ${
+                m.feedback && m.feedback.includes('FinsterGram')
+                  ? `<button class="btn-secondary" style="border-color:#c87cff;color:#f0d8ff" data-action="open-finstergram-spotted">📱 View on FinsterGram</button>`
+                  : ''
+              }
               <button class="btn-secondary" data-action="cat-feed">🍗 Share Poultry Scrap (${chickenCount})</button>
               <button class="btn-secondary" data-action="close-modal">Leave</button>
             </div>
@@ -10012,15 +10161,8 @@ export class GameUI {
         this.coalbucketChat.splice(0, this.coalbucketChat.length - 16);
       }
       this.sound.playDisbarPing();
+      this.pendingDisbarScrollToLatestCb = true;
       this.render();
-      // Frame the start of Coalbucket's new message rather than yanking straight down to the reply buttons
-      const sc = this.root.querySelector<HTMLElement>('.phone-screen');
-      const cbMsgs = sc?.querySelectorAll<HTMLElement>('.disbar-msg.coalbucket');
-      const latestCb = cbMsgs && cbMsgs.length > 0 ? cbMsgs[cbMsgs.length - 1] : null;
-      if (sc && latestCb) {
-        const targetTop = Math.max(0, latestCb.offsetTop - 16);
-        sc.scrollTop = targetTop;
-      }
     }, delayMs);
   }
 
@@ -11110,8 +11252,63 @@ export class GameUI {
       this.render();
     } else if (action === 'cat-snap' && this.modal?.kind === 'cat_spot') {
       this.store.spotCatOnFinstergram(this.modal.catId, this.modal.name, this.modal.locationLabel, this.modal.whisperText);
-      this.modal.feedback = `Saved ${this.modal.name} to FinsterGram -> Spotted Tonight.`;
+      this.sound.playPhoneAppSound?.('finstergram');
+      const totalSnapped = (this.store.state.spottedCats ?? []).length;
+      this.modal.feedback = `📸 Snapshot captured! Saved ${this.modal.name} to FinsterGram → Spotted Tonight (${totalSnapped} cat${totalSnapped === 1 ? '' : 's'} photographed tonight).`;
       this.render();
+    } else if (action === 'open-finstergram-spotted') {
+      this.modal = null;
+      this.phoneOpen = true;
+      this.phoneApp = 'finstergram';
+      this.sound.playPhoneAppSound?.('finstergram');
+      this.render();
+    } else if (action === 'reveal-inner-voice') {
+      const vk = el.dataset.voiceKey ?? null;
+      this.revealedVoiceKey = vk;
+      this.sound.playTextRevealTick?.('parchment');
+      this.render();
+    } else if (action === 'say-93-greeting' && this.modal?.kind === 'wanderer') {
+      const salutations = [
+        {
+          dillonLine: '93! Do what thou wilt shall be the whole of the Law.',
+          confusedNpcLine: 'Ninety-three? Wait—ninety-three dollars? Are you quoting me an invoice or a TTC bus number? Who talks like that at three in the morning?'
+        },
+        {
+          dillonLine: '93, 93/93 — Love is the law, love under will.',
+          confusedNpcLine: 'Hold on… ninety-three divided by ninety-three is literally just ONE. Why didn’t you just say “one”? Are you feeling alright, buddy?'
+        },
+        {
+          dillonLine: '93! (Wait—sorry, informal Thelemic greeting.)',
+          confusedNpcLine: 'Ninety-three exclamation mark?! Is that a discount code? Look, pal, I have no idea what club you’re in, just watch out for the wet streetcar tracks.'
+        }
+      ];
+      let h = 0;
+      for (let i = 0; i < this.modal.wandererId.length; i++) h = (h * 31 + this.modal.wandererId.charCodeAt(i)) >>> 0;
+      this.modal.said93Reply = salutations[h % salutations.length];
+      this.render();
+    } else if (action === 'thelema-say-93' && this.modal?.kind === 'thelema') {
+      const sim = this.getThelemaSim();
+      sim.addDillonLine('93! Do what thou wilt shall be the whole of the Law. 93 93/93!');
+      this.modal.beerMsg = 'All eight acolytes slam their mugs down in perfect unison: “93! 93 93/93! Love is the law, love under will!” (For once, nobody even looks confused.)';
+      this.sound.playBeerClink();
+      this.render();
+      const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    } else if (action === 'cb-say-93') {
+      const dillon93 = '93! Do what thou wilt shall be the whole of the Law. 93 93/93!';
+      const cbMocks = [
+        '93/93 is literally 1, Dillon. You wrote a whole Victorian fraction on a cracked phone just to say 1. Go wash your bowl.',
+        'Oh good, math cosplay. Ninety-three over ninety-three reduces to one, which is coincidentally the exact number of people in Toronno impressed by it.',
+        '93! Congratulations, you just texted me the room temperature in Fahrenheit of a broken sauna. Put the numerology down and look at the street.'
+      ];
+      const pick = cbMocks[this.coalbucketChat.length % cbMocks.length];
+      this.coalbucketChat.push({ id: `d_93_${Date.now()}`, author: 'dillon', text: dillon93 });
+      this.pushCoalbucketDelayed({
+        id: `cb_93_${Date.now()}`,
+        author: 'coalbucket',
+        text: pick,
+        explanation: 'Coalbucket has zero patience for Thelemic shorthand or fractions that simplify to 1.'
+      });
     } else if (action === 'cat-rename' && this.modal?.kind === 'cat_spot') {
       const idx = CAT_OCCULT_NAMES.indexOf(this.modal.name);
       this.modal.name = CAT_OCCULT_NAMES[(idx + 1) % CAT_OCCULT_NAMES.length];

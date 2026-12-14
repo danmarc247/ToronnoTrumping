@@ -2464,52 +2464,49 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     });
   });
 
-  // Uneven, dynamic district-coded Victorian streetlamp halos + 1-draw-call wet-street glow pools!
-  // Zero extra dynamic PointLights (100% Firefox-fast) with bold dark pockets, dramatic hero pools, off-grid alley glows & subtle flicker.
+  // Uneven, dynamic district-coded Victorian streetlamp halos + asymmetric wet-street glow pools!
+  // Zero extra dynamic PointLights (100% Firefox-fast) with deep dark stretches, elliptical spills, off-grid alley glows & subtle flicker.
   const allLampHalos = [...lampPositions, ...outerLampPositions];
-  const pickStreetLampMood = (lx: number, lz: number, idx: number): { hex: number; bright: number; radius: number; flickers: boolean } => {
+  const pickStreetLampMood = (lx: number, lz: number, idx: number): { hex: number; bright: number; radiusX: number; radiusZ: number; rot: number; flickers: boolean } => {
     const h = Math.abs(Math.imul(Math.round(lx * 7 + lz * 13 + idx * 31), 2654435761)) >>> 0;
     const roll = h % 100;
-    if (roll < 26) {
-      // Burnt-out or barely glowing gas mantle -> genuine dark shadowy stretches between bright pools!
-      return { hex: 0x45283a, bright: 0.1, radius: 4.5, flickers: false };
+    if (roll < 38) {
+      // ~38% burnt-out or barely glowing mantles -> real dark shadow stretches & moody unlit alleys!
+      return { hex: 0x3b2234, bright: 0.08, radiusX: 0, radiusZ: 0, rot: 0, flickers: false };
     }
-    if (roll < 40) {
-      // Dim lonely sodium stub -> tight warm pocket
-      return { hex: 0xd9843b, bright: 0.36, radius: 5.8, flickers: false };
+    if (roll < 52) {
+      // Tight dim lonely sodium stub
+      return { hex: 0xd97d36, bright: 0.34, radiusX: 5.5, radiusZ: 7.2, rot: ((h >>> 4) % 314) * 0.01, flickers: false };
     }
-    const isHeroPool = roll >= 78; // ~22% dramatic wide atmospheric light pools
+    const isHeroPool = roll >= 78; // ~22% bold wide asymmetric light pools
     const flickers = roll >= 88; // ~12% subtle guttering/buzzing streetlamps
     let hex = 0xffba52;
     if (lz > 62) {
-      // Harbourfront & Lake Aleister mist -> eerie cyan-jade / seafoam / electric blue harbour phosphor
-      hex = h % 4 === 0 ? 0x44f0cc : h % 4 === 1 ? 0x62bfff : h % 4 === 2 ? 0xffb85c : 0x8e86ff;
+      hex = h % 4 === 0 ? 0x38f4cc : h % 4 === 1 ? 0x58b8ff : h % 4 === 2 ? 0xffb85c : 0x8e7eff;
     } else if (lx > 95) {
-      // Eastern Quay / Chalk-Town -> rusty copper, eerie emerald & amber pockets
-      hex = h % 3 === 0 ? 0xff7838 : h % 3 === 1 ? 0x5ae88a : 0xffc25c;
+      hex = h % 3 === 0 ? 0xff7030 : h % 3 === 1 ? 0x4ae886 : 0xffc658;
     } else if (lx > 18 && lz < 26 && lz > -72) {
-      // Bay / Financial / Old City Hall -> stark mercury-vapor ice-blue vs warm gold sodium contrast
-      hex = h % 3 === 0 ? 0x7cc8ff : h % 3 === 1 ? 0xb4dcff : 0xffb44c;
+      hex = h % 3 === 0 ? 0x6ec4ff : h % 3 === 1 ? 0xb8e0ff : 0xffaa42;
     } else if (lx < -18 && lz > -30 && lz < 48) {
-      // Spadina / Citadel / Queen West -> crimson-magenta theatre spills, arcane violet & amber
-      hex = h % 4 === 0 ? 0xff4c6a : h % 4 === 1 ? 0xc068ff : h % 4 === 2 ? 0xffba52 : 0x5ee0b8;
+      hex = h % 4 === 0 ? 0xff4268 : h % 4 === 1 ? 0xc262ff : h % 4 === 2 ? 0xffba48 : 0x4ee2b4;
     } else if (lz < -72) {
-      // Northern Annex / Bloo-Ur / Ravines -> warm porch honey, mossy jade & mystic lavender
-      hex = h % 3 === 0 ? 0xffa644 : h % 3 === 1 ? 0x5ae0a0 : 0xd094ff;
+      hex = h % 3 === 0 ? 0xff9e3c : h % 3 === 1 ? 0x4ce29c : 0xd08eff;
     } else {
-      hex = h % 4 === 0 ? 0xffba52 : h % 4 === 1 ? 0xff5e6c : h % 4 === 2 ? 0x78b8ff : 0xc67eff;
+      hex = h % 4 === 0 ? 0xffba48 : h % 4 === 1 ? 0xff5268 : h % 4 === 2 ? 0x6cb4ff : 0xc676ff;
     }
-    const bright = isHeroPool ? 1.08 : 0.62 + ((h >>> 8) % 36) * 0.011;
-    const radius = isHeroPool
-      ? 14.5 + ((h >>> 16) % 65) * 0.1 // dramatic 14.5m .. 21.0m hero spill!
-      : 7.5 + ((h >>> 16) % 52) * 0.1; // varied 7.5m .. 12.7m
-    return { hex, bright, radius, flickers };
+    const bright = isHeroPool ? 1.24 : 0.56 + ((h >>> 8) % 44) * 0.012;
+    const baseRad = isHeroPool
+      ? 15.0 + ((h >>> 16) % 75) * 0.1
+      : 7.2 + ((h >>> 16) % 58) * 0.1;
+    const stretch = 0.72 + ((h >>> 22) % 62) * 0.01; // elliptical 0.72..1.34 aspect ratio!
+    const rot = ((h >>> 5) % 314) * 0.01;
+    return { hex, bright, radiusX: baseRad, radiusZ: baseRad * stretch, rot, flickers };
   };
 
   const lampHaloCoords = new Float32Array(allLampHalos.length * 3);
   const lampHaloColors = new Float32Array(allLampHalos.length * 3);
-  const steadyPools: Array<{ x: number; z: number; radius: number; color: THREE.Color }> = [];
-  const flickerPools: Array<{ x: number; z: number; radius: number; color: THREE.Color }> = [];
+  const steadyPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
+  const flickerPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
   const tmpLampCol = new THREE.Color();
   for (let i = 0; i < allLampHalos.length; i++) {
     const lx = allLampHalos[i][0];
@@ -2518,43 +2515,56 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     lampHaloCoords[i * 3] = lx;
     lampHaloCoords[i * 3 + 1] = 4.65;
     lampHaloCoords[i * 3 + 2] = lz;
-    tmpLampCol.setHex(mood.hex).multiplyScalar(mood.bright);
+    tmpLampCol.setHex(mood.hex).multiplyScalar(Math.min(1.15, mood.bright));
     lampHaloColors[i * 3] = tmpLampCol.r;
     lampHaloColors[i * 3 + 1] = tmpLampCol.g;
     lampHaloColors[i * 3 + 2] = tmpLampCol.b;
-    if (mood.bright > 0.25) {
-      const entry = { x: lx, z: lz, radius: mood.radius, color: tmpLampCol.clone() };
+    if (mood.radiusX > 1) {
+      const poolCol = new THREE.Color(mood.hex).multiplyScalar(mood.bright);
+      const entry = { x: lx, z: lz, rx: mood.radiusX, rz: mood.radiusZ, rot: mood.rot, color: poolCol };
       if (mood.flickers) flickerPools.push(entry);
       else steadyPools.push(entry);
     }
   }
-  // Add 22 uneven off-grid atmospheric alley, theatre marquee, bookshop & harbour accent pools (0 extra draw calls!)
-  const offGridAccentPools: Array<[number, number, number, number]> = [
-    [-54, 42, 18.5, 0xff5270], // Spad-Aina crimson garment marquee spill
-    [-32, 12, 19.0, 0xba68ff], // Citadel shadow violet aura
-    [-12, 54, 16.5, 0xffbe4a], // Queen West warm bookshop lantern glow
-    [14, 38, 17.0, 0x62c4ff], // King Sol cool mercury theatre pocket
-    [36, 18, 18.0, 0x4ee8b8], // Financial side-alley eerie jade steam vent
-    [58, 46, 16.0, 0xff7e42], // St. Lawrence warm copper hearth glow
-    [-76, 18, 19.5, 0x6ce89c], // Kensing-Tome herbal emerald pocket
-    [-92, -22, 17.5, 0xff9a44], // West Queen cozy amber intersection
-    [82, -16, 18.5, 0xc478ff], // Qabalah-Town arcane purple pocket
-    [22, -42, 17.0, 0x72c6ff], // Bloo-Ur midnight blue shadow-edge
-    [-44, -56, 18.0, 0xffaa4c], // Annex porchlight spill
-    [0, 82, 21.0, 0x46ecd0], // Lake Aleister pier eerie turquoise phosphor
-    [-64, 78, 18.5, 0x74b8ff], // Western Harbour cold blue beacon spill
-    [74, 76, 19.0, 0x52e6b0], // Eastern Quay jade fog glow
-    [126, 28, 17.5, 0xff6e48], // Chalk-Town fiery alley pocket
-    [-124, 48, 18.0, 0xd47cff], // Runes-Valles violet cipher glow
-    [-18, -14, 16.0, 0xff5a68], // Downtown crimson lantern cluster
-    [48, -52, 17.0, 0x68e4a8], // Jarvis cloister pale green lamp
-    [-86, 62, 17.5, 0xffc658], // Southwestern corner honey glow
-    [104, -44, 18.5, 0x7ab8ff], // River-Veil cold bridge glow
-    [-148, -28, 19.0, 0xff8a54], // Outer west cinema marquee warmth
-    [156, 68, 19.5, 0x58e8c8] // Outer east harbour lantern glow
+  // Add 34 uneven off-grid atmospheric alley, theatre marquee, bookshop & harbour accent pools (0 extra draw calls!)
+  const offGridAccentPools: Array<[number, number, number, number, number, number]> = [
+    [-54, 42, 21.0, 13.5, 0.3, 0xff466a],
+    [-32, 12, 22.0, 15.0, 1.1, 0xb85eff],
+    [-12, 54, 18.0, 11.5, 0.2, 0xffbe42],
+    [14, 38, 19.5, 13.0, 2.1, 0x56c0ff],
+    [36, 18, 20.5, 12.0, 0.8, 0x3ceeb8],
+    [58, 46, 17.5, 12.5, 1.5, 0xff7438],
+    [-76, 18, 22.0, 14.5, 0.4, 0x58ec98],
+    [-92, -22, 19.0, 13.0, 2.4, 0xff943c],
+    [82, -16, 21.0, 14.0, 0.9, 0xc470ff],
+    [22, -42, 18.5, 12.0, 1.7, 0x6ac2ff],
+    [-44, -56, 20.0, 13.0, 0.5, 0xffa444],
+    [0, 82, 24.0, 15.5, 0.1, 0x38f2d2],
+    [-64, 78, 20.5, 13.0, 1.2, 0x6ab4ff],
+    [74, 76, 21.5, 14.0, 2.6, 0x46eaac],
+    [126, 28, 19.5, 12.5, 0.7, 0xff623e],
+    [-124, 48, 20.0, 13.5, 1.9, 0xd472ff],
+    [-18, -14, 17.5, 11.0, 0.6, 0xff4e62],
+    [48, -52, 18.5, 12.5, 2.2, 0x5ae6a4],
+    [-86, 62, 19.0, 12.0, 1.3, 0xffc64e],
+    [104, -44, 20.5, 13.5, 0.4, 0x70b4ff],
+    [-148, -28, 21.0, 14.0, 1.8, 0xff824a],
+    [156, 68, 22.0, 14.5, 0.9, 0x4ceec8],
+    [-42, 66, 16.5, 10.5, 0.2, 0xffa640],
+    [-62, 54, 17.0, 11.5, 1.5, 0xffd268],
+    [8, 14, 15.5, 9.5, 2.0, 0x86c8ff],
+    [-26, 36, 18.5, 11.0, 0.7, 0xe864a8],
+    [44, 34, 16.0, 10.5, 1.1, 0xff8a46],
+    [-68, -6, 19.0, 12.0, 2.5, 0x64e2b8],
+    [28, -12, 17.5, 11.0, 0.3, 0x9c84ff],
+    [-6, -34, 18.0, 11.5, 1.6, 0xffb24c],
+    [66, 10, 19.5, 12.5, 0.8, 0x54d8ff],
+    [-108, 26, 20.0, 13.0, 2.1, 0xff5a72],
+    [112, 56, 18.5, 12.0, 0.5, 0x4ae898],
+    [-22, 74, 20.5, 13.5, 1.4, 0x52e0e8]
   ];
-  for (const [ax, az, aRad, aHex] of offGridAccentPools) {
-    steadyPools.push({ x: ax, z: az, radius: aRad, color: new THREE.Color(aHex).multiplyScalar(0.95) });
+  for (const [ax, az, aRx, aRz, aRot, aHex] of offGridAccentPools) {
+    steadyPools.push({ x: ax, z: az, rx: aRx, rz: aRz, rot: aRot, color: new THREE.Color(aHex).multiplyScalar(1.08) });
   }
   const lampHaloGeo = new THREE.BufferGeometry();
   lampHaloGeo.setAttribute('position', new THREE.BufferAttribute(lampHaloCoords, 3));
@@ -2572,14 +2582,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const lampHaloPoints = new THREE.Points(lampHaloGeo, lampHaloMat);
   group.add(lampHaloPoints);
 
-  // 1-draw-call GPU-instanced colored streetlamp glow pools painted right onto the wet cobblestones
+  // 1-draw-call GPU-instanced asymmetric wet-cobblestone light pools
   const poolPlaneGeo = new THREE.PlaneGeometry(1, 1);
   poolPlaneGeo.rotateX(-Math.PI * 0.5);
   const steadyPoolMat = new THREE.MeshBasicMaterial({
     map: glowTexture,
     color: 0xffffff,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.44,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
@@ -2588,7 +2598,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   for (let i = 0; i < steadyPools.length; i++) {
     const p = steadyPools[i];
     poolDummy.position.set(p.x, 0.065, p.z);
-    poolDummy.scale.set(p.radius, 1, p.radius);
+    poolDummy.rotation.set(0, p.rot, 0);
+    poolDummy.scale.set(p.rx, 1, p.rz);
     poolDummy.updateMatrix();
     steadyPoolInst.setMatrixAt(i, poolDummy.matrix);
     steadyPoolInst.setColorAt(i, p.color);
@@ -2603,7 +2614,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     map: glowTexture,
     color: 0xffffff,
     transparent: true,
-    opacity: 0.38,
+    opacity: 0.48,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
@@ -2611,7 +2622,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   for (let i = 0; i < flickerPools.length; i++) {
     const p = flickerPools[i];
     poolDummy.position.set(p.x, 0.072, p.z);
-    poolDummy.scale.set(p.radius * 1.08, 1, p.radius * 1.08);
+    poolDummy.rotation.set(0, p.rot, 0);
+    poolDummy.scale.set(p.rx * 1.1, 1, p.rz * 1.1);
     poolDummy.updateMatrix();
     flickerPoolInst.setMatrixAt(i, poolDummy.matrix);
     flickerPoolInst.setColorAt(i, p.color);
@@ -4457,6 +4469,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     map?: THREE.Texture;
     additive?: boolean;
     shape?: 'default' | 'rain_streak' | 'snowflake';
+    wrapSpan?: number;
   }): THREE.ShaderMaterial => {
     const heightRange = Math.max(0.5, opts.maxY - opts.minY);
     const shapeMode = opts.shape === 'rain_streak' ? 1.0 : opts.shape === 'snowflake' ? 2.0 : 0.0;
@@ -4471,7 +4484,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         uHeight: { value: heightRange },
         uMap: { value: opts.map ?? null },
         uHasMap: { value: opts.map ? 1.0 : 0.0 },
-        uShape: { value: shapeMode }
+        uShape: { value: shapeMode },
+        uWrapCenter: { value: new THREE.Vector2(PLAYER_START_POS.x, PLAYER_START_POS.z) },
+        uWrapSpan: { value: opts.wrapSpan ?? 0.0 }
       },
       vertexShader: `
         attribute float aSpeed;
@@ -4481,6 +4496,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         uniform float uMinY;
         uniform float uHeight;
         uniform float uShape;
+        uniform vec2 uWrapCenter;
+        uniform float uWrapSpan;
         varying float vEdgeFade;
         varying float vPhase;
         void main() {
@@ -4489,12 +4506,17 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           p.y = uMinY + mod(mod(raw, uHeight) + uHeight, uHeight);
           vPhase = position.x * 0.37 + position.z * 0.29;
           if (uShape > 1.5) {
-            // Gentle lakeside snowfall flutter & shimmer
+            // Gentle lakeside snowfall flutter & shimmer in world space
             p.x += sin(uTime * 0.85 + vPhase + p.y * 0.24) * 0.78;
             p.z += cos(uTime * 0.72 + vPhase * 1.3 + p.y * 0.19) * 0.62;
           } else if (uShape > 0.5) {
             // Subtle wind slant on falling rain streaks
             p.x += (uHeight - (p.y - uMinY)) * 0.08;
+          }
+          if (uWrapSpan > 0.5) {
+            // Wrap fixed world-space particles cleanly around player without dragging them!
+            vec2 rel = mod(p.xz - uWrapCenter + uWrapSpan * 0.5, uWrapSpan) - uWrapSpan * 0.5;
+            p.xz = uWrapCenter + rel;
           }
           float frac = (p.y - uMinY) / uHeight;
           vEdgeFade = smoothstep(0.0, 0.07, frac) * (1.0 - smoothstep(0.88, 1.0, frac));
@@ -5829,7 +5851,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       uMinY: { value: 0.5 },
       uHeight: { value: 25.5 },
       uColor: { value: new THREE.Color(0xdae4ff) },
-      uMap: { value: rainRibbonTexture }
+      uMap: { value: rainRibbonTexture },
+      uWrapCenter: { value: new THREE.Vector2(PLAYER_START_POS.x, PLAYER_START_POS.z) },
+      uWrapSpan: { value: 66.0 }
     },
     vertexShader: `
       attribute vec3 aOrigin;
@@ -5838,14 +5862,18 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       uniform float uTime;
       uniform float uMinY;
       uniform float uHeight;
+      uniform vec2 uWrapCenter;
+      uniform float uWrapSpan;
       varying vec2 vUv;
       varying float vEdgeFade;
       void main() {
         vec3 center = aOrigin;
         float raw = (center.y - uMinY) + uTime * aSpeed;
         center.y = uMinY + mod(mod(raw, uHeight) + uHeight, uHeight);
-        // Wind-slanted rainfall path
+        // Wind-slanted rainfall path anchored in world space (never dragged with Dillon!)
         center.x += (uHeight - (center.y - uMinY)) * 0.085;
+        vec2 rel = mod(center.xz - uWrapCenter + uWrapSpan * 0.5, uWrapSpan) - uWrapSpan * 0.5;
+        center.xz = uWrapCenter + rel;
         float frac = (center.y - uMinY) / uHeight;
         vEdgeFade = smoothstep(0.0, 0.08, frac) * (1.0 - smoothstep(0.86, 1.0, frac));
         vec4 mvCenter = modelViewMatrix * vec4(center, 1.0);
@@ -5919,7 +5947,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     maxY: 25.0,
     map: snowflakeTexture,
     additive: true,
-    shape: 'snowflake'
+    shape: 'snowflake',
+    wrapSpan: 70.0
   });
   const snowPoints = new THREE.Points(snowGeo, snowMat);
   snowPoints.visible = false;
@@ -7850,13 +7879,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       drizzleMat.uniforms.uOpacity.value = drizzleBlend * 0.72;
       drizzleInst.visible = drizzleBlend > 0.015;
       if (drizzleInst.visible) {
-        drizzleInst.position.set(playerX, 0, playerZ);
+        (drizzleMat.uniforms.uWrapCenter.value as THREE.Vector2).set(playerX, playerZ);
         drizzleMat.uniforms.uTime.value = time;
       }
       snowMat.uniforms.uOpacity.value = snowBlend * 0.88;
       snowPoints.visible = snowBlend > 0.015;
       if (snowPoints.visible) {
-        snowPoints.position.set(playerX, 0, playerZ);
+        (snowMat.uniforms.uWrapCenter.value as THREE.Vector2).set(playerX, playerZ);
         snowMat.uniforms.uTime.value = time;
       }
 
@@ -7872,11 +7901,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         flickerPoolInst.visible = showStreetPools && flickerPools.length > 0;
         if (showStreetPools) {
           lampHaloMat.opacity = 0.78 * nightFactor;
-          steadyPoolMat.opacity = (0.32 + Math.sin(time * 0.9) * 0.03) * nightFactor;
+          steadyPoolMat.opacity = (0.42 + Math.sin(time * 0.9) * 0.03) * nightFactor;
           // Subtle sodium-lamp buzz & gutter on the flickering subset
           const buzz =
-            0.22 +
-            Math.max(0, Math.sin(time * 2.3) * 0.14 + Math.sin(time * 7.9) * 0.09 + Math.sin(time * 19.7) * 0.06);
+            0.26 +
+            Math.max(0, Math.sin(time * 2.3) * 0.16 + Math.sin(time * 7.9) * 0.11 + Math.sin(time * 19.7) * 0.07);
           flickerPoolMat.opacity = buzz * nightFactor;
         }
       }
