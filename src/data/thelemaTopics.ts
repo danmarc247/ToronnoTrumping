@@ -235,7 +235,7 @@ export const THELEMA_NIGHT_TOPICS: ThelemaNightTopic[] = [
     id: 'tn_snooze_button',
     topicOfTheNight: 'Hitting the 06:30 Alarm Snooze Four Times: Cyclic Time vs. Eternal Recurrence',
     talkingPoints: [
-      { speaker: 'Dellon', line: 'Nietzsche’s Eternal Return wasn’t supposed to happen every nine minutes on a cracked phone!' },
+      { speaker: 'Dellon', line: 'Knee-Ache’s Eternal Return wasn’t supposed to happen every nine minutes on a cracked phone!' },
       { speaker: 'Dorron', line: 'That nine-minute snooze interval is literally Yesod—the ninth Sephirah of lucid dreaming!' },
       { speaker: 'Darron', line: 'Bro, I dream I’m already dressed and on the streetcar, then wake up still in my shroud!' },
       { speaker: 'Dirron', line: 'Changing your alarm chime to Tibetan singing bowls just made me hate enlightenment!' },

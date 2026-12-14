@@ -1621,7 +1621,7 @@ export const Y_APP_BARKS: readonly YBark[] = [
     badge: '☤ Hermetic Quant',
     postedAgo: '53m',
     category: 'market_occult',
-    text: 'Our quant desk tracks how many black cats sit facing Lake Aleister after 2 AM. Tonight the count hit 19, which historically precedes a 12 percent spike in secondhand Nietzsche prices!',
+    text: 'Our quant desk tracks how many black cats sit facing Lake Aleister after 2 AM. Tonight the count hit 19, which historically precedes a 12 percent spike in secondhand Knee-Ache prices!',
     horoscopeTag: 'Venus Sextile Moon | Feline Beta',
     mysticalHint: 'Cats watch the dark water because it moves; markets invent charts afterward.',
     rebarks: 2290,
@@ -1919,7 +1919,7 @@ export const DILLON_QUOTE_BARK_REPLIES: readonly string[] = [
 
 export const Y_PANIC_TICKER_ITEMS: readonly string[] = [
   'TORONNO PANIC INDEX: 88.4 (HIGH) | Beeswax +14% | Oat Milk HALTED',
-  'TORONNO PANIC INDEX: 93.0 (PEAK) | Secondhand Nietzsche +22% | Pigeons Unverified',
+  'TORONNO PANIC INDEX: 93.0 (PEAK) | Secondhand Knee-Ache +22% | Pigeons Unverified',
   'TORONNO PANIC INDEX: 79.2 (JITTERY) | Lake Aleister Mist Thickening | Copper Flat',
   'TORONNO PANIC INDEX: 91.8 (URGENT) | Bay St. ATMs Mumbling | Turnips Resilient',
   'TORONNO PANIC INDEX: 84.6 (NERVOUS) | Saturn Stationary | 501 Streetcars Clustered'

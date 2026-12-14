@@ -144,7 +144,7 @@ export const EGYPTIAN_CAT_WHISPERS: EgyptianCritterWhisper[] = [
   {
     id: 'cat_khonsu_traveller',
     deityOrMyth: 'Khonsu, the Lunar Traveller of Thebes',
-    line: 'Silver crescent upon his brow, crossing the sky to heal a princess by three passes of the hand—if Baron du Potet had whiskers, he’d claim Khonsu as his thesis advisor.',
+    line: 'Silver crescent upon his brow, crossing the sky to heal a princess by three passes of the hand—if Baron du Pot-Kettle had whiskers, he’d claim Khonsu as his thesis advisor.',
     sourceNote: 'Bentresh Stele (Louvre C 284) & Karnak Khonsu Temple',
   },
   {
@@ -363,7 +363,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Isis & Ra',
     hieroglyphicConcept: 'Ren (The True & Secret Name)',
     reflection:
-      'Aging Ra drooled along the path, and Isis—Weret-Hekau, Great of Magic—kneaded that royal spittle with dust into a venomous worm that struck his heel until his jaw chattered with fire. No priest could cure him; only by surrendering his hidden Ren from breast to breast did the poison relent. Baron du Potet wrote that the true hypnotist never fights the subject’s outer pride, only uncovers the secret name humming behind the pulse. Tonight in Toronno every wet curbstone glistens like a test of whether I know my own Ren—or only the payroll number stitched on my overgarment tag.',
+      'Aging Ra drooled along the path, and Isis—Weret-Hekau, Great of Magic—kneaded that royal spittle with dust into a venomous worm that struck his heel until his jaw chattered with fire. No priest could cure him; only by surrendering his hidden Ren from breast to breast did the poison relent. Baron du Pot-Kettle wrote that the true hypnotist never fights the subject’s outer pride, only uncovers the secret name humming behind the pulse. Tonight in Toronno every wet curbstone glistens like a test of whether I know my own Ren—or only the payroll number stitched on my overgarment tag.',
     primarySource: 'Turin Papyrus 1993 (Legend of Isis and the Secret Name of Ra)',
   },
   {
@@ -372,7 +372,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Ra & Khepri',
     hieroglyphicConcept: 'Mandjet (Day-Barque) & Mesektet (Night-Barque)',
     reflection:
-      'By day Ra rides the Mandjet boat from the turquoise sycomores of the east; by dusk he steps aboard the Mesektet barque and sinks into the western ridge of Manu as a ram-headed corpse. Watching Lake Aleister’s black swell slap the concrete piers at Harbourfront, I can almost see the tow-rope vanishing into the fog. Mesmer insisted the human frame mirrors the earth as a two-poled magnet: waking tension at one end, nocturnal somnambulism at the other. Toronno after midnight belongs entirely to the Mesektet—passengers staring straight ahead, ferried through dark hours they will swear by morning never happened.',
+      'By day Ra rides the Mandjet boat from the turquoise sycomores of the east; by dusk he steps aboard the Mesektet barque and sinks into the western ridge of Manu as a ram-headed corpse. Watching Lake Aleister’s black swell slap the concrete piers at Harbourfront, I can almost see the tow-rope vanishing into the fog. Mesmer-Eyes insisted the human frame mirrors the earth as a two-poled magnet: waking tension at one end, nocturnal somnambulism at the other. Toronno after midnight belongs entirely to the Mesektet—passengers staring straight ahead, ferried through dark hours they will swear by morning never happened.',
     primarySource: 'Pyramid Texts & Coffin Texts, Spells 1030–1035',
   },
   {
@@ -381,7 +381,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Anubis & Sem-Priest',
     hieroglyphicConcept: 'Wep-er (Opening of the Mouth)',
     reflection:
-      'Before a funerary statue could eat bread or speak its spell in the Duat, priests touched its stone lips with an adze forged from bja-n-pet—iron fallen from heaven—alongside the foreleg of a calf and a forked pesesh-kef blade. In the Wax Foundry off Queen West, melting tallow smells eerily like cedar resin and natron. Puységur discovered at Buzancy that under magnetic passes a mute peasant’s voice suddenly opened into lucidity, speaking diagnoses no waking doctor knew. Half the citizens of Toronno walk around with their mouths still shut like unpainted limestone, waiting for iron from the sky to crack the seal.',
+      'Before a funerary statue could eat bread or speak its spell in the Duat, priests touched its stone lips with an adze forged from bja-n-pet—iron fallen from heaven—alongside the foreleg of a calf and a forked pesesh-kef blade. In the Wax Foundry off Queen West, melting tallow smells eerily like cedar resin and natron. Puysé-Gourd discovered at Buzancy that under magnetic passes a mute peasant’s voice suddenly opened into lucidity, speaking diagnoses no waking doctor knew. Half the citizens of Toronno walk around with their mouths still shut like unpainted limestone, waiting for iron from the sky to crack the seal.',
     primarySource: 'Ritual of the Opening of the Mouth (Tomb of Rekhmire, TT100)',
   },
   {
@@ -399,7 +399,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Auf-Ra & the Watchful Baboons',
     hieroglyphicConcept: 'Duat (The Threshold of Night)',
     reflection:
-      'In the First Hour of the Amduat, nine baboons open the western gate and sing to Ra as his solar flesh crosses the waters of Wernes—three hundred leagues of twilight river where the dead wake only when the barque passes their bank. At the Lower Don viaduct tonight, raccoons and night-hawks chatter from the concrete pilings with the exact sarcastic fidelity of Hermopolitan apes. Nietzsche asked how long we can bear staring into the abyss before the abyss stares back; the Egyptians answered more practically: bring a flashlight, know the gatekeeper’s title, and keep paddling before the beam moves on.',
+      'In the First Hour of the Amduat, nine baboons open the western gate and sing to Ra as his solar flesh crosses the waters of Wernes—three hundred leagues of twilight river where the dead wake only when the barque passes their bank. At the Lower Don viaduct tonight, raccoons and night-hawks chatter from the concrete pilings with the exact sarcastic fidelity of Hermopolitan apes. Knee-Ache asked how long we can bear staring into the abyss before the abyss stares back; the Egyptians answered more practically: bring a flashlight, know the gatekeeper’s title, and keep paddling before the beam moves on.',
     primarySource: 'Amduat, Hours 1–3 (Tomb of Seti I, Valley of the Kings)',
   },
   {
@@ -426,8 +426,8 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Khepri & Mehen',
     hieroglyphicConcept: 'Kheper (Self-Transformation at Dawn)',
     reflection:
-      'In the Twelfth Hour of the Amduat, twelve gods pull the sun-barque backward through the giant serpent called Life-of-the-Gods: Ra goes in at the tail as an exhausted ram and bursts out of the mouth at sunrise as Khepri, the green scarab, leaving Osiris’s mummy coiled safely behind in the dark. Nietzsche’s Eternal Recurrence feels suddenly less like a German headache and more like a night boat: you do not escape the tunnel by wishing it straight; you shed your stale corpse at the far wall and crawl out damp into dawn. Even Spadina looks forgivable at five a.m. if you enter tail-first.',
-    primarySource: 'Amduat, Hour 12 & Nietzsche, Thus Spoke Zarathustra III ("The Convalescent")',
+      'In the Twelfth Hour of the Amduat, twelve gods pull the sun-barque backward through the giant serpent called Life-of-the-Gods: Ra goes in at the tail as an exhausted ram and bursts out of the mouth at sunrise as Khepri, the green scarab, leaving Osiris’s mummy coiled safely behind in the dark. Knee-Ache’s Eternal Recurrence feels suddenly less like a German headache and more like a night boat: you do not escape the tunnel by wishing it straight; you shed your stale corpse at the far wall and crawl out damp into dawn. Even Spadina looks forgivable at five a.m. if you enter tail-first.',
+    primarySource: 'Amduat, Hour 12 & Knee-Ache, Thus Spoke Zarathustra III ("The Convalescent")',
   },
   {
     id: 'frag_weighing_heart_ani',
@@ -444,7 +444,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Tefnut & Thoth',
     hieroglyphicConcept: 'Sefekh (Pacification of Fury)',
     reflection:
-      'When raging Tefnut stalked off to Nubia, Thoth tracked her down disguised as an ape and didn’t dare fight her claws; instead he told her the fable of a tiny mouse gnawing a hunter’s rope net free from around a trapped lion. Inside Allan Gardens’ steamy glasshouse, under palms fogged with tropical condensation, the lesson lands with quiet comedy: brute force snaps against iron, whereas patience and a sharp tooth undo the snare. Mesmer observed the exact same law at his oak baquet—you never wrestle a convulsion; you tune the fluid until the lioness remembers she wanted to go home.',
+      'When raging Tefnut stalked off to Nubia, Thoth tracked her down disguised as an ape and didn’t dare fight her claws; instead he told her the fable of a tiny mouse gnawing a hunter’s rope net free from around a trapped lion. Inside Allan Gardens’ steamy glasshouse, under palms fogged with tropical condensation, the lesson lands with quiet comedy: brute force snaps against iron, whereas patience and a sharp tooth undo the snare. Mesmer-Eyes observed the exact same law at his oak baquet—you never wrestle a convulsion; you tune the fluid until the lioness remembers she wanted to go home.',
     primarySource: 'Myth of the Sun’s Eye (Demotic Papyrus Leiden I 384)',
   },
   {
@@ -471,8 +471,8 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Khonsu the Plan-Maker',
     hieroglyphicConcept: 'Sa (Protective Magnetic Fluid)',
     reflection:
-      'According to the Bentresh Stele, Pharaoh sent the portable shrine of Khonsu-pa-ir-sekher seventeen months eastward to heal a possessed princess; the statue simply made a sa-protection pass over her head, and the stubborn spirit bowed politely and departed after demanding a banquet. Franz Mesmer would have framed that granite slab in walnut! What ancient Thebans called sa—the vital current poured from crown to spine by the fingertips—Mesmer called animal magnetism, and Puységur proved it required neither brass bells nor incense, only quiet attention and unhurried hands in a dark room.',
-    primarySource: 'Bentresh Stele (Louvre C 284) & Mesmer, Mémoire sur la Découverte du Magnétisme Animal',
+      'According to the Bentresh Stele, Pharaoh sent the portable shrine of Khonsu-pa-ir-sekher seventeen months eastward to heal a possessed princess; the statue simply made a sa-protection pass over her head, and the stubborn spirit bowed politely and departed after demanding a banquet. Franz Mesmer-Eyes would have framed that granite slab in walnut! What ancient Thebans called sa—the vital current poured from crown to spine by the fingertips—Mesmer-Eyes called animal magnetism, and Puysé-Gourd proved it required neither brass bells nor incense, only quiet attention and unhurried hands in a dark room.',
+    primarySource: 'Bentresh Stele (Louvre C 284) & Mesmer-Eyes, Mémoire sur la Découverte du Magnétisme Animal',
   },
   {
     id: 'frag_eloquent_peasant',
@@ -480,7 +480,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Thoth & Ma’at',
     hieroglyphicConcept: 'Ma’at (Righteous Balance in Speech)',
     reflection:
-      'A humble salt-trader named Khun-Anup lost his donkeys to a greedy landowner’s linen trick, marched to the magistrate, and delivered nine speeches so piercing on the nature of Ma’at that the king secretly ordered the scribe to keep him talking just to record every sentence. Near Queen’s Park tonight, watching damp flyers peel off lampposts, I admire that stubborn Egyptian conviction that crooked politics hates nothing worse than well-crafted prose. Nietzsche mocked pious moralizers, yet even Zarathustra demanded speech that strikes like a hammer—never whining, always aiming straight at the false balance.',
+      'A humble salt-trader named Khun-Anup lost his donkeys to a greedy landowner’s linen trick, marched to the magistrate, and delivered nine speeches so piercing on the nature of Ma’at that the king secretly ordered the scribe to keep him talking just to record every sentence. Near Queen’s Park tonight, watching damp flyers peel off lampposts, I admire that stubborn Egyptian conviction that crooked politics hates nothing worse than well-crafted prose. Knee-Ache mocked pious moralizers, yet even Zarathustra demanded speech that strikes like a hammer—never whining, always aiming straight at the false balance.',
     primarySource: 'The Eloquent Peasant (Papyrus Berlin 3023 & 3025)',
   },
   {
@@ -534,7 +534,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Osiris & the Ba-Bird',
     hieroglyphicConcept: 'Ba (Mobile Soul) & Sheut (Shadow)',
     reflection:
-      'Egyptian tomb-chapels always carved a false door on the west wall—never meant to swing on hinges, only to let the human-headed ba-bird slip out at sunrise and perch among palm tops before flying back down the shaft to warm its mummy at night. Along the Annex’s crooked front porches, watching curtains stir behind dark bay windows, I think of Baron du Potet peering into his charcoal-ink magnetic mirror until consciousness detached from the chair. We carry a falcon inside a ribcage and a shadow pinned to our heels; Toronno only looks cramped to people who never check the false door.',
+      'Egyptian tomb-chapels always carved a false door on the west wall—never meant to swing on hinges, only to let the human-headed ba-bird slip out at sunrise and perch among palm tops before flying back down the shaft to warm its mummy at night. Along the Annex’s crooked front porches, watching curtains stir behind dark bay windows, I think of Baron du Pot-Kettle peering into his charcoal-ink magnetic mirror until consciousness detached from the chair. We carry a falcon inside a ribcage and a shadow pinned to our heels; Toronno only looks cramped to people who never check the false door.',
     primarySource: 'Book of the Dead, Spell 89 & Spell 92 ("Opening the Tomb to the Soul and Shadow")',
   },
   {
@@ -552,7 +552,7 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Ma’at & Isfet',
     hieroglyphicConcept: 'Ma’at (Harmony) vs. Isfet (Unraveling)',
     reflection:
-      'Isfet never meant "sin" in the nervous Sunday-school sense; it meant the river breaking its dyke, the plumb-line leaning half an inch left, the lie told to save an afternoon’s inconvenience. Riding past Riverdale Viaduct above the dark valley, I see how easily Toronno slips toward Isfet—not with brimstone, just damp neglect, broken bulbs, and the cynical shrug of people too tired to mend a hinge. Nietzsche wrote that one must still have chaos in oneself to give birth to a dancing star; Egypt added the counterweight: you still have to keep the irrigation canal straight.',
+      'Isfet never meant "sin" in the nervous Sunday-school sense; it meant the river breaking its dyke, the plumb-line leaning half an inch left, the lie told to save an afternoon’s inconvenience. Riding past Riverdale Viaduct above the dark valley, I see how easily Toronno slips toward Isfet—not with brimstone, just damp neglect, broken bulbs, and the cynical shrug of people too tired to mend a hinge. Knee-Ache wrote that one must still have chaos in oneself to give birth to a dancing star; Egypt added the counterweight: you still have to keep the irrigation canal straight.',
     primarySource: 'Admonitions of Ipuwer (Papyrus Leiden I 344) & Prophecies of Neferti',
   },
   {
@@ -570,8 +570,8 @@ export const EGYPTIAN_MYTH_FRAGMENTS: EgyptianMythFragment[] = [
     deity: 'Bastet & Hathor',
     hieroglyphicConcept: 'Sesheshet (The Pacifying Sistrum)',
     reflection:
-      'Temple priestesses shook the arched sesheshet-sistrum so its loose metal crossbars hissed like wind through papyrus reeds, soothing the fiery Eye of Ra before it scorched the floor. Inside the Velvet Salon off Queen West, Franz Mesmer’s own glass harmonica hums with damp fingertips circling crystal rims until guests slump sideways in tearful release. Whether you call it Hathor’s rattle or magnetic resonance, the nerve-strings of Toronno are wound tight as piano wire tonight; a single clear ring can undo ten hours of clenching.',
-    primarySource: 'Dendera Sistrum Hymns & Mesmer, Précis Historique des Faits Relatifs au Magnétisme Animal',
+      'Temple priestesses shook the arched sesheshet-sistrum so its loose metal crossbars hissed like wind through papyrus reeds, soothing the fiery Eye of Ra before it scorched the floor. Inside the Velvet Salon off Queen West, Franz Mesmer-Eyes’s own glass harmonica hums with damp fingertips circling crystal rims until guests slump sideways in tearful release. Whether you call it Hathor’s rattle or magnetic resonance, the nerve-strings of Toronno are wound tight as piano wire tonight; a single clear ring can undo ten hours of clenching.',
+    primarySource: 'Dendera Sistrum Hymns & Mesmer-Eyes, Précis Historique des Faits Relatifs au Magnétisme Animal',
   },
   {
     id: 'frag_nemes_uraeus',

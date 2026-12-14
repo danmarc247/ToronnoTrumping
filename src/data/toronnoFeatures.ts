@@ -122,7 +122,7 @@ export const PAYPHONE_CALLS: PayphoneCall[] = [
   {
     id: 'call_04_bookstore_hours',
     callerLabel: 'Midnight Book Browser',
-    line1: 'Hi, are you the quiet Spadina bookstore with the tea kettle and the secondhand Nietzsche shelf?',
+    line1: 'Hi, are you the quiet Spadina bookstore with the tea kettle and the secondhand Knee-Ache shelf?',
     dillonReply: 'Not yet. I am still working out the lease math in my head.',
     line2: 'Well, keep the kettle hot when you open. I need a clean copy of The Gay Science.',
     dillonAfterthought: 'One future customer already. That practically counts as a business plan.'
@@ -1050,7 +1050,7 @@ export const MARGINALIA_VARIANT_TEXTS: AlleyMarginaliaVariant[] = [
     title: 'Three Faded Letters Under Ivy',
     locationLabel: 'Bloo-Ur & Univers-Aethyr Wall',
     glyph: 'EWK',
-    chalkText: 'EWK was here with two warm mugs and zero umbrellas. Left the Nietzsche paperback on the dry sill.',
+    chalkText: 'EWK was here with two warm mugs and zero umbrellas. Left the Knee-Ache paperback on the dry sill.',
     dillonReaction: 'My chest went quiet for a second. Even washed thin by drizzle, the letters look steady.'
   },
   {
@@ -1468,7 +1468,7 @@ export const STREETCAR_OVERHEARD_LINES: string[] = [
   'Look at the sparks on the overhead wire. Best free fireworks in Toronno.',
   'My boots have been damp since October and I have made peace with it.',
   'Someone left a whole bunch of fresh dill on the back seat. Smells lovely, honestly.',
-  'I tried reading Nietzsche on the 504 and missed my stop by six blocks.',
+  'I tried reading Knee-Ache on the 504 and missed my stop by six blocks.',
   'The heater under this bench only warms my left ankle, which is still half a win.',
   'Three streetcars in a row after twenty minutes of nothing. Classic Queen Street.',
   'Do you think the wizard loft on Spadina actually pays overtime, or just compliments?',
@@ -1481,7 +1481,7 @@ export const STREETCAR_OVERHEARD_LINES: string[] = [
   'The 501 bends around the corner like an iron caterpillar that drank too much tea.',
   'Wait, is that man at the front carrying a brass astrolabe in a grocery tote?',
   'Best seat on the 510 is right behind the driver where the mist cannot reach.',
-  'I only came downtown for onions and somehow ended up in a debate about Spinoza.',
+  'I only came downtown for onions and somehow ended up in a debate about Spin-Oozer.',
   'Tell me honestly: does midnight fog smell like cedar, or am I just tired?',
   'Ring the cord before Parliament or we are riding all the way to the kilns.',
   'My landlord raised rent because the hallway mirror apparently reflects Astral Light.',
@@ -1751,7 +1751,7 @@ export const TAROT_PULL_DOMAINS: TarotPullDomains = {
     'Keep one quiet corner chair near the radiator for readers with damp boots.',
     'Your daydream lease looks steadier when you price the tea fairly and skip velvet drapes.',
     'A stray black cat claims the counter stool on opening night and triples foot traffic.',
-    'Secondhand Nietzsche moves fast, though your shelf on quiet walks sells out first.',
+    'Secondhand Knee-Ache moves fast, though your shelf on quiet walks sells out first.',
     'The spread favours cedar bookshelves, handwritten price cards, and zero loud music.',
     'Someone from Queen West will donate a crate of clean occult quartos just when you need stock.',
     'Your ledger balances cleanly as long as you stop keeping the best editions for yourself.',

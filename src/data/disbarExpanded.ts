@@ -160,7 +160,7 @@ export const EXTRA_DISBAR_POSTS: DisbarChannelPost[] = [
     badge: 'VELVET SALON',
     timestamp: '02:02',
     content:
-      'Nietzsche asked whether you could say "Once more!" to this exact red night, these exact wet boots, this exact absurd city. If your answer is yes, at least wipe the ankle-deep sludge off your cuffs first.',
+      'Knee-Ache asked whether you could say "Once more!" to this exact red night, these exact wet boots, this exact absurd city. If your answer is yes, at least wipe the ankle-deep sludge off your cuffs first.',
     relatedCardId: 'major_15'
   },
   {
@@ -447,7 +447,7 @@ export const EXTRA_DISBAR_POSTS: DisbarChannelPost[] = [
     badge: 'THELEMA BROS',
     timestamp: '02:10',
     content:
-      'Help!! My friend Dirron stared into a black mirror after reading Baron du Potet and now insists the reflection in the Kensington butcher window is our landlord’s astral double. How do I snap him out?!',
+      'Help!! My friend Dirron stared into a black mirror after reading Baron du Pot-Kettle and now insists the reflection in the Kensington butcher window is our landlord’s astral double. How do I snap him out?!',
     relatedCardId: 'major_18'
   },
   {
@@ -607,7 +607,7 @@ export const EXTRA_DISBAR_POSTS: DisbarChannelPost[] = [
     badge: 'BUZANCY SOMNAMBULIST',
     timestamp: '01:12',
     content:
-      'Curious observation at Harbourfront: an unfeathered poultry wing floated slowly past a magnetized iron bucket as though obeying Mesmer’s mineral fluid—until a seagull confiscated it with great material vigour.',
+      'Curious observation at Harbourfront: an unfeathered poultry wing floated slowly past a magnetized iron bucket as though obeying Mesmer-Eyes’s mineral fluid—until a seagull confiscated it with great material vigour.',
     relatedCardId: 'cups_6'
   },
   {
@@ -1053,7 +1053,7 @@ export const EXTRA_SWEATSHOP_MEMOS: string[] = [
   'SWEATSHIFT™ HR MEMO #18 — BREAKROOM FRIDGE KALE PURGE: Unlabeled bags of $19 organic kale wilting inside the breakroom refrigerator have begun weeping dark chlorophyll onto Management’s mustard. All kale not claimed by 01:00 will be sewn into hood linings.',
   'SWEATSHIFT™ HR MEMO #19 — UNAUTHORIZED LIBER RESH STATIONS: Facing East, South, West, and North to perform Crowley’s fourfold solar adorations mid-shift interferes with steam-press traffic. Adore Helios strictly with your eyes fixed on the sleeve seam.',
   'SWEATSHIFT™ HR MEMO #20 — METAL FOIL IN BREAKROOM MICROWAVE: Following last Tuesday’s Peh-grade microwave arc, wrapping scavenged street-chicken pieces in metallic foil while chanting "Abrahadabra" is strictly prohibited.',
-  'SWEATSHIFT™ HR MEMO #21 — LOCKER #14 QUARANTINE: Staff are reminded NEVER to attempt opening padlocked Locker #14 belonging to former employee [ewk]. Disregard any faint scratching noises, Derrida paperbacks, or dry wool odors.',
+  'SWEATSHIFT™ HR MEMO #21 — LOCKER #14 QUARANTINE: Staff are reminded NEVER to attempt opening padlocked Locker #14 belonging to former employee [ewk]. Disregard any faint scratching noises, Derriereda paperbacks, or dry wool odors.',
   'SWEATSHIFT™ HR MEMO #22 — 0 = 2 PAYROLL POLICY: Accounting wishes to clarify that Crowley’s metaphysical equation 0 = 2 applies exclusively to overtime hours worked versus overtime wages paid—never to hem defects.',
   'SWEATSHIFT™ HR MEMO #23 — PUYSÉGUR EYE-CONTACT RESTRICTION: Attempting to induce calm somnambulism in Foreman Malachi by staring serenely at his monocle during quota audits is classified as Attempted Sedition.',
   'SWEATSHIFT™ HR MEMO #24 — STAR-COUNT ZERO TOLERANCE: Bay Street warlocks count every embroidered star on delivery. Submitting a 417-star cloak and calling it "a deliberately incomplete Wu gesture" results in immediate mandatory Saturday serging.',
@@ -1061,7 +1061,7 @@ export const EXTRA_SWEATSHOP_MEMOS: string[] = [
   'SWEATSHIFT™ HR MEMO #26 — IGNIS TAX-EXEMPT INQUIRIES: Stop asking SweatShift™ Payroll why Ignis the Dragon enjoys 0% tax in the Distillery while human stitchers pay a 14% Crimson Tide Levy. Obtain wings and a Victorian copper alembic or resume pedaling.',
   'SWEATSHIFT™ HR MEMO #27 — 93 GREETING MANDATE: While "Do what thou wilt" remains fashionable in Toronno lounges, inside SweatShift™ walls "What thou wilt" is strictly defined as double-topstitching wizard collars until 06:00.',
   'SWEATSHIFT™ HR MEMO #28 — BABALON SALON RUSH ORDERS: When Madame Babalon sends an urgent order for three scarlet evening cloaks, complaints about eye strain will be redirected to the Philosophy Department at Philosopher’s Walk.',
-  'SWEATSHIFT™ HR MEMO #29 — NO HERMETIC MIRRORS BY THE PRESS: Polishing the industrial steam-iron soleplate into a du Potet black scrying mirror delays collar pressing by 22% and terrifies the night janitor.',
+  'SWEATSHIFT™ HR MEMO #29 — NO HERMETIC MIRRORS BY THE PRESS: Polishing the industrial steam-iron soleplate into a du Pot-Kettle black scrying mirror delays collar pressing by 22% and terrifies the night janitor.',
   'SWEATSHIFT™ HR MEMO #30 — FORBIDDEN BOOKSTORE BROCHURES: Leaving real-estate flyers for charming Queen West retail spaces inside employee aprons undermines workforce retention. Dreaming of cedar bookshelves is a Class III distraction.',
   'SWEATSHIFT™ HR MEMO #31 — COALBUCKET DISBAR BLOCKED ON WI-FI: SweatShift™ IT has attempted to block incoming messages from user "coalbucket" advising workers to "eat hot soup and quit." Unfortunately, his cranky packets bypass all firewalls.',
   'SWEATSHIFT™ HR MEMO #32 — NIETZSCHE AMOR FATI POSTERS: Do not scribble "Even THIS red puddle?" in red marker beneath the breakroom Eternal Recurrence poster. Management confirms: yes, even this red puddle.',
@@ -1075,7 +1075,7 @@ export const EXTRA_SWEATSHOP_MEMOS: string[] = [
   'SWEATSHIFT™ HR MEMO #40 — NO STAR RUBY IN THE FREIGHT ELEVATOR: Performing banishing rituals inside a moving freight elevator stops the counterweight between Floors 1 and 2 and traps Foreman Malachi with his lukewarm thermos.',
   'SWEATSHIFT™ HR MEMO #41 — TIME-CLOCK GREASE CLEANING: Employees must scrape any poultry grease off their fingers before punching the brass time-clock. Last night’s drumstick residue jammed Monday forever.',
   'SWEATSHIFT™ HR MEMO #42 — HERMES TRISMEGISTUS QUOTES: Stenciling "As above, so below" inside pant-legs to explain why the ankles are soaked in crimson water is clever, but still fails quality assurance.',
-  'SWEATSHIFT™ HR MEMO #43 — SILENT SOMNAMBULISM QUOTA: Workers found nodding peacefully upright over their sewing machines claiming "Dr. Puységur’s lucid sleep" will be revived with cold black coffee and assigned extra hems.',
+  'SWEATSHIFT™ HR MEMO #43 — SILENT SOMNAMBULISM QUOTA: Workers found nodding peacefully upright over their sewing machines claiming "Dr. Puysé-Gourd’s lucid sleep" will be revived with cold black coffee and assigned extra hems.',
   'SWEATSHIFT™ HR MEMO #44 — TORONNO TRANSIT TARDINESS: A streetcar delay caused by an unfeathered chicken wing blocking the Spadina track switch requires a signed photograph from two witnesses and a pigeon.',
   'SWEATSHIFT™ HR MEMO #45 — RADIATOR DRYING BAN: Hanging wet wool socks across the steam pipes creates a humid broth-fog that turns ceremonial stiffened wizard hoods limp within four minutes.',
   'SWEATSHIFT™ HR MEMO #46 — ABRAHADABRA SPELLING TEST: Any tailor who mis-stitches "ABRAHADABRA" as "ABRACADABRA" across a high-tier velvet back-panel must unpick all eleven letters by teeth and fingernail.',

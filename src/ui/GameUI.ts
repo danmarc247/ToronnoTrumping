@@ -4423,7 +4423,7 @@ export class GameUI {
                 <div><strong>Hellenic God:</strong> ${esc(n.hellenicGod)}</div>
                 <div><strong>Christian Mysticism:</strong> ${esc(n.christianMysticism)}</div>
                 <div><strong>Magnetism / Hypnotism:</strong> ${esc(n.magnetismHypnotism)}</div>
-                <div><strong>Nietzsche:</strong> ${esc(n.nietzscheConcept)}</div>
+                <div><strong>Knee-Ache:</strong> ${esc(n.nietzscheConcept)}</div>
                 <div><strong>Semiotics:</strong> ${esc(n.semioticMirror)}</div>
                 <div style="color:#ffd88a"><strong>Self-Reference Loop:</strong> ${esc(n.selfReferenceProof)}</div>
               </div>
@@ -9915,7 +9915,7 @@ export class GameUI {
                   ${esc(card.personalInsight)}
                 </p>
                 <details class="lore-disclosure">
-                  <summary>📜 Read Crowley &amp; Nietzsche Citations</summary>
+                  <summary>📜 Read Crowley &amp; Knee-Ache Citations</summary>
                   <div class="quote-block" style="margin:6px 0">
                     “${esc(card.crowleyQuote.text)}”
                     <span class="quote-attr">— ${esc(card.crowleyQuote.author)}, <em>${esc(card.crowleyQuote.source)}</em></span>
@@ -10022,7 +10022,7 @@ export class GameUI {
           <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.82rem;opacity:0.78">2 / 4</span></div>
           <div class="rpg-dialog-line">
             <p class="cinematic-para">Crowley warned that anyone who mistakes the map of the Universe for the territory gets scorched by the Aeon.</p>
-            <p class="cinematic-para">Nietzsche asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and step back into the world.</p>
+            <p class="cinematic-para">Knee-Ache asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and step back into the world.</p>
           </div>
         </div>
       `;

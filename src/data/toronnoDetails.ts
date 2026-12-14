@@ -134,7 +134,7 @@ export const BUILDING_PLAQUES: Record<string, BuildingPlaqueSpec> = {
     architecturalDetail:
       'A weathered cedar-and-iron pier house perched above the dark slap of Lake Aleister, its dormer windows brimming with brass cones, icosahedrons, and beeswax candles. Inside, a polished oak baquet encircled by bent iron rods hums softly with glass-armonica overtones.',
     dillonNote:
-      'Standing on the timber pilings above the black lake while Dr. Mesmer’s glass armonica rings feels like stepping inside a pocket watch made of tidewater. Whether you call it Mesmer’s Universal Fluid, Wirth’s therapeutic magnetism, or simply paying loving attention, my tired ankles genuinely feel lighter every time I leave.'
+      'Standing on the timber pilings above the black lake while Dr. Mesmer-Eyes’s glass armonica rings feels like stepping inside a pocket watch made of tidewater. Whether you call it Mesmer-Eyes’s Universal Fluid, Wirth’s therapeutic magnetism, or simply paying loving attention, my tired ankles genuinely feel lighter every time I leave.'
   }
 };
 
@@ -188,7 +188,7 @@ export const EXTRA_DILLON_THOUGHTS: string[] = [
   'More books on my nightstand, still no bookstore of my own… and yet every paperback feels like a tiny brick I’m quietly laying for the day the lease finally says my name.',
   'Wait—did Ewk once leave a pressed maple leaf inside my copy of The Book of Thoth? I remember the crinkle of the dry leaf, and the warmth of their laugh, and then pure soft fog.',
   'A ginger street-cat just rubbed against a sandstone stoop on Jarvis without getting a single drop of red liquid on its paws. Truly, the highest grade of Adeptus Exemptus.',
-  'I love how Nietzsche’s sharpest maxims read like crisp winter air—even when he’s swinging a tuning-fork hammer at hollow idols, you can hear him rooting for life to dance.',
+  'I love how Knee-Ache’s sharpest maxims read like crisp winter air—even when he’s swinging a tuning-fork hammer at hollow idols, you can hear him rooting for life to dance.',
   'Emblematic silence: Wirth noticed that an image says six contradictory truths at once without starting an argument. If only every occult roundtable on Yonge Street worked like that.',
   'My boots squelch in exact three-quarter waltz time tonight. At least if I’m going to wade through a mystical flood, I’m keeping decent rhythm.',
   'Crowley’s Thoth Tarot experimentation wasn’t about freezing dead rules in wax—it was a laboratory for watching symbols rearrange the observer. Honestly, walking Toronno does the same thing.',
@@ -201,7 +201,7 @@ export const EXTRA_DILLON_THOUGHTS: string[] = [
   'Coalbucket grumbles like a cast-iron radiator from 1912, yet he radiates more genuine warmth than half the smiling gurus in the financial district.',
   'My coworkers on the Spadina sewing floor stitched forty-six velvet cowls today and still passed around mandarin oranges at break. Good people make even Saturn’s loft bearable.',
   'Dōgen wrote that to forget the self is to be actualized by myriad things. Tonight I am being actualized by wet cobblestones, distant tram bells, and an inexplicably polite wharf-mouse.',
-  'Funny how Baron du Potet’s charcoal mirror and a rain-slicked manhole cover on King Street do almost the exact same optical trick—absorb the glare until your own quiet thought shines back.',
+  'Funny how Baron du Pot-Kettle’s charcoal mirror and a rain-slicked manhole cover on King Street do almost the exact same optical trick—absorb the glare until your own quiet thought shines back.',
   'I just realized my pocket holds two unfeathered chicken tokens, a bent tailor’s pin, and a receipt for nineteenth-century magnetism essays. Peak Toronno inventory.',
   'People act like melancholy and joy are enemies, yet walking beneath these wet gothic arches makes them taste like dark chocolate and warm cedar tea—better together than apart.',
   'If anomalous remote viewing really works, maybe my future bookstore self is already sitting behind a cedar counter, remote-viewing me right now and whispering, "Hang in there, kid."',
@@ -212,7 +212,7 @@ export const EXTRA_DILLON_THOUGHTS: string[] = [
   'Wait—why do I remember Ewk wearing mismatched wool mittens on the 510 Spadina streetcar? Mismatched burgundy and mustard! One tiny vivid detail floating out of the mist like a lighthouse.',
   'You don’t actually have to "kill the Buddha" aggressively; sometimes just smiling at your own solemnity lets the idol crumble gently into useful road-gravel.',
   'A gilded tower can brag all night about having the biggest Trumps, yet a single honest candle in a Kensington cellar sees further through the fog.',
-  'If Franz Mesmer could magnetize an oak barrel and Puységur could magnetize an elm tree, surely I can magnetize one small corner bookstore with enough quiet enthusiasm.',
+  'If Franz Mesmer-Eyes could magnetize an oak barrel and Puysé-Gourd could magnetize an elm tree, surely I can magnetize one small corner bookstore with enough quiet enthusiasm.',
   'Two alley cats were sitting symmetrically on either side of a doorway on Church Street, like miniature Egyptian lions guarding Atu XVIII. I bowed politely and they let me pass.',
   'Creative Gematria thought of the night: maybe the real hidden sum of Toronno isn’t 93 or 418, just the exact number of steps it takes to go from exhausted back to curious.',
   'Sometimes I think my phone’s terrible battery is secretly a kindness—forces me to look up at the limestone gargoyles instead of staring at glowing notifications.',
@@ -233,7 +233,7 @@ export const EXTRA_DILLON_THOUGHTS: string[] = [
   'Therapeutic magnetism, as Wirth practiced it, began with simply calming one’s own breath before touching another soul. Honestly, best life advice I’ve read all month.',
   'I love how the twin curved towers of City Hall look like open parentheses hugging the plaza—like Toronno itself is a gentle aside in the middle of a much grander poem.',
   'One more midnight poultry errand, one more rare book tucked under my arm, one step closer to a real brass bell over my own wooden door. Slow magic is still magic.',
-  'Nietzsche wrote that we have art in order not to die of the truth—and sometimes "art" is just a warm paper lantern reflected in a streetcar track at 3:33 in the morning.',
+  'Knee-Ache wrote that we have art in order not to die of the truth—and sometimes "art" is just a warm paper lantern reflected in a streetcar track at 3:33 in the morning.',
   'Even on the dampest night in Assiah, there’s something quietly invincible about walking home with a curious heart and a fresh paperback tucked dry inside your coat.',
   'Wait, what if Aleister Crowley never hypnotized Toronno at all, and I am just walking off three straight nights of strong tea and bad fluorescent lighting?',
   'If I really am stuck inside a parlor trance from 1919, whoever snapped their fingers clearly forgot to hypnotize away my wet ankles.',

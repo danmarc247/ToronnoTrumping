@@ -75,7 +75,7 @@ export const OCCULT_VOICE_INTERJECTIONS: OccultVoiceInterjection[] = [
     difficultyLabel: 'Medium',
     threshold: 3,
     successLine:
-      'Notice how Andy Ryan’s left eyelid twitches whenever he mentions Ayn Rand’s railroad timetables. His entire philosophy collapses if you ask who built the public sewers under his bookstore.',
+      'Notice how Andy Ryan’s left eyelid twitches whenever he mentions Anny Rant’s railroad timetables. His entire philosophy collapses if you ask who built the public sewers under his bookstore.',
     failureLine:
       'Wait—maybe a 400-page monologue about pig-iron smelters really IS the secret to owning dry socks. No, stop, shake that off immediately.'
   },
@@ -143,7 +143,7 @@ export const OCCULT_VOICE_INTERJECTIONS: OccultVoiceInterjection[] = [
     successLine:
       'Do not flinch at the faux-intellectual sneer. You know Liber 777 by heart while this doctor only skimmed the back blurb.',
     failureLine:
-      'He pronounced "Derrida" with such aggressive disdain that you briefly forgot how to spell your own first name.'
+      'He pronounced "Derriereda" with such aggressive disdain that you briefly forgot how to spell your own first name.'
   },
   {
     id: 'voice_bookstore_2',
@@ -319,7 +319,7 @@ export const OVERCOAT_THOUGHTS: OvercoatThoughtSpec[] = [
     accentColor: '#ffae52',
     stepsRequired: 40,
     researchProblem:
-      'Landlord Andy Ryan keeps threatening to resurrect Ayn Rand and drop 1,168 pages of railroad philosophy on your head. How does an occult bookseller endure pure Objectivist bluster?',
+      'Landlord Andy Ryan keeps threatening to resurrect Anny Rant and drop 1,168 pages of railroad philosophy on your head. How does an occult bookseller endure pure Objectivist bluster?',
     internalizedSolution:
       'You simply nod gently while calculating his municipal property-tax arrears in your head. Andy Ryan gets flustered and knocks $10 CAD off his recurring rent demands (+1 Will, -$10 rent).',
     effectSummary: '-$10 CAD on Spad-Aina rent · +1 Will',
@@ -570,7 +570,7 @@ export const BOLD_GAMBIT_BY_CONTEXT: Record<VoiceContextTag, BoldGambitSpec> = {
     successNourishment: 5,
     failTitle: 'FAILED FORWARD — Hilariously Tangled Metaphor!',
     failText:
-      'You accidentally connect Freud, mesmeric eels, and Spadina streetcar transfers in one breathless run-on sentence. They are so amused they hand you $7 CAD for the free entertainment!',
+      'You accidentally connect Frayed, mesmeric eels, and Spadina streetcar transfers in one breathless run-on sentence. They are so amused they hand you $7 CAD for the free entertainment!',
     failCash: 7,
     failNourishment: 4
   },
@@ -618,7 +618,7 @@ export function getDynamicWordOnTheStreet(state: SaveState): string[] {
       'The faux-intellectual doctors at Toronno’s rival bookshops are furious: "That alarming upstart on Spad-Aina actually treats customers politely and doesn’t even sneer at them!"'
     );
     rumors.push(
-      'Word on Spad-Aina: Dillon’s new bookshop window is glowing warm amber through the crimson rain, and Andy Ryan is still muttering about Ayn Rand outside.'
+      'Word on Spad-Aina: Dillon’s new bookshop window is glowing warm amber through the crimson rain, and Andy Ryan is still muttering about Anny Rant outside.'
     );
   }
   const billionaireWins = Object.values(state.billionaireCompletions ?? {}).reduce((a, b) => a + b, 0);
@@ -746,7 +746,7 @@ export const TORONNO_MISADVENTURES: MisadventureSpec[] = [
   {
     id: 'misadv_foucault_citation',
     badgeIcon: '🧐',
-    badgeName: 'Foucault Eye-Roll Survivor',
+    badgeName: 'Fou-Coat Eye-Roll Survivor',
     headline: 'CRITICALLY WOUNDED BY UNSOLICITED CONDESCENSION!',
     causeOfCatastrophe: 'Cause of Mild Catastrophe: Questioning Retail Markup in Toronno',
     narration:

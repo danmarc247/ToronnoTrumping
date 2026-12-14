@@ -164,7 +164,7 @@ export const STREET_CORNER_VIGNETTES: StreetCornerVignette[] = [
     district: 'Bay',
     title: 'The 3:33 AM Uroboros Roundabout',
     vignette:
-      'A nocturnal bicycle courier loops endlessly around a granite Bay Street plaza, headlights drawing a clean ring across the wet stone. It looks unmistakably like Erich Neumann’s Uroboros—the ancient circular container biting its own tail before waking ego steps into linear daylight. Dillon resists shouting a Nietzsche footnote and simply waves as the headlight sweeps past again.',
+      'A nocturnal bicycle courier loops endlessly around a granite Bay Street plaza, headlights drawing a clean ring across the wet stone. It looks unmistakably like Erich Neumann’s Uroboros—the ancient circular container biting its own tail before waking ego steps into linear daylight. Dillon resists shouting a Knee-Ache footnote and simply waves as the headlight sweeps past again.',
     inscription:
       'NEUMANN’S UROBOROS — Everything circular comforts the sleeper until consciousness dares to step off the rim.'
   },
@@ -204,7 +204,7 @@ export const STREET_CORNER_VIGNETTES: StreetCornerVignette[] = [
     district: 'Yonge',
     title: 'Charcoal Mirrors in the Pawn Window',
     vignette:
-      'Behind iron grilles on Yonge, an antique shop displays tarnished silver-backed hand mirrors, brass pendulums, and one framed print of Baron du Potet beside a Viennese baquet. Dillon catches his own sleepy reflection—dark smudges under warm eyes, wool lint on his collar—and remembers Crowley’s parlor demonstrations of fixed gaze and quiet fascination. Even a tired reflection looks weirdly luminous after midnight.',
+      'Behind iron grilles on Yonge, an antique shop displays tarnished silver-backed hand mirrors, brass pendulums, and one framed print of Baron du Pot-Kettle beside a Viennese baquet. Dillon catches his own sleepy reflection—dark smudges under warm eyes, wool lint on his collar—and remembers Crowley’s parlor demonstrations of fixed gaze and quiet fascination. Even a tired reflection looks weirdly luminous after midnight.',
     inscription:
       'DU POTET & MESMER — Magnetic fluid intensifies and reflects in mirrors, just like unspoken attention.'
   },
@@ -253,7 +253,7 @@ export const STREET_CORNER_VIGNETTES: StreetCornerVignette[] = [
     district: 'Bloor',
     title: 'Shadow of the Magnetized Elm',
     vignette:
-      'A gnarled sidewalk elm near St. George drips dark water over red pavement, humming faintly as if remembering Puységur’s magnetized tree at Buzancy. Oswald Wirth insisted that therapeutic magnetism works best without theatrical waving—just steady presence, calm hands, and listening beneath words. Standing under the wet branches, Dillon feels the ache between his shoulder blades soften by half.',
+      'A gnarled sidewalk elm near St. George drips dark water over red pavement, humming faintly as if remembering Puysé-Gourd’s magnetized tree at Buzancy. Oswald Wirth insisted that therapeutic magnetism works best without theatrical waving—just steady presence, calm hands, and listening beneath words. Standing under the wet branches, Dillon feels the ache between his shoulder blades soften by half.',
     inscription:
       'THERAPEUTIC MAGNETISM — Steady rapport asks nothing louder than quiet breathing beneath wet leaves.'
   },
@@ -455,7 +455,7 @@ export const STREET_CORNER_VIGNETTES: StreetCornerVignette[] = [
     vignette:
       'Under a faint smear of high stars, the sheltered slip at Queens Quay breathes up and down like a vast iron-ringed Mesmeric baquet filled with dark silver fluid. Even the sleeping ring-billed gulls tuck their beaks under one wing *In Silentio*, refusing to argue over tomorrow. Watching them, Dillon feels the tight knot in his neck finally let go.',
     inscription:
-      'UNIVERSAL FLUID — Mesmer’s subtle tide rocks every harbour sleeper without asking for a fee.'
+      'UNIVERSAL FLUID — Mesmer-Eyes’s subtle tide rocks every harbour sleeper without asking for a fee.'
   },
 
   // =========================================================================
@@ -466,7 +466,7 @@ export const STREET_CORNER_VIGNETTES: StreetCornerVignette[] = [
     district: 'Annex',
     title: 'Glass Porch-Box on Madison',
     vignette:
-      'Beneath Annex gables dripping soft crimson rain, a little wooden porch-library glows like a lantern, packed with bruised French theory and a coverless *Book of Lies*. Inside the front flyleaf of a slim Nietzsche volume, Dillon spots "Ewk" pencilled lightly above a tiny doodle of a teacup. His chest tightens warmly—even vanished friends leave generous bread-crumbs along quiet streets.',
+      'Beneath Annex gables dripping soft crimson rain, a little wooden porch-library glows like a lantern, packed with bruised French theory and a coverless *Book of Lies*. Inside the front flyleaf of a slim Knee-Ache volume, Dillon spots "Ewk" pencilled lightly above a tiny doodle of a teacup. His chest tightens warmly—even vanished friends leave generous bread-crumbs along quiet streets.',
     inscription:
       'EWK’S FLY-LEAF — Some people stay in a city as half-erased pencil notes that still cheer you up.'
   },
@@ -738,7 +738,7 @@ export const STREET_CORNER_VIGNETTES: StreetCornerVignette[] = [
     district: 'Yonge',
     title: 'Peeling Mesmerism Handbill',
     vignette:
-      'Half torn off a grey steel lamp post on Yonge, a faded poster promises "LUCID SLEEP WITHOUT CONVULSIONS" above a crooked ink drawing of an elm tree. Dillon touches the damp paper edge, wondering whether Puységur ever imagined his calm 1784 tree surviving beside a Toronno subway entrance.',
+      'Half torn off a grey steel lamp post on Yonge, a faded poster promises "LUCID SLEEP WITHOUT CONVULSIONS" above a crooked ink drawing of an elm tree. Dillon touches the damp paper edge, wondering whether Puysé-Gourd ever imagined his calm 1784 tree surviving beside a Toronno subway entrance.',
     inscription:
       'PUYSEGUR AT YONGE: Calm attention survives loud centuries better than velvet theatre.'
   },
@@ -1006,7 +1006,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'SEVENTEEN DOLLARS for twelve dandelion leaves?! They literally crack sidewalks for free across Queen West! ...Oh, they come with tiny toasted walnut oil instructions? Ugh, fine—my liver probably deserves an apology anyway.',
     quote: {
       text: 'A free man thinks of nothing less than of death, and his wisdom is a meditation not of death, but of life.',
-      author: 'Baruch Spinoza',
+      author: 'Baruch Spin-Oozer',
       source: 'Ethics (1677), Part IV, Prop. 67'
     },
     aspects: { matter: 1, will: 1 }
@@ -1086,7 +1086,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'TWENTY-FIVE FIFTY for a purple cauliflower the size of my fist?! They put tiny parasols over a cabbage cousin and billed me for resort fees! ...Wait, look at that indigo colour though—it matches my favorite ink bottle. Fine!',
     quote: {
       text: 'I would believe only in a god who could dance.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra (1883), "On Reading and Writing"'
     },
     aspects: { fascination: 1 }
@@ -1118,7 +1118,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'TWENTY-EIGHT FIFTY for three sticks of pink celery?! Celery is literally crunchy water with posture! ...Wait, why are the stalks glowing rose-gold under the shop lamp? Oh, bother—take my poultry.',
     quote: {
       text: 'There exists a mutual influence between the Heavenly Bodies, the Earth, and Animated Bodies.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 1'
     },
     aspects: { fluid: 2 }
@@ -1150,7 +1150,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'THIRTY-TWO DOLLARS for fruit leather in a tiny pine coffin?! Who authorized luxury marmalade pricing in a recession?! ...Wait, it pairs with sharp aged cheddar at three in the morning? Okay, yes, obviously I’m buying it.',
     quote: {
       text: 'Amor fati: let that be my love henceforth!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science (1882), §276'
     },
     aspects: { will: 1, matter: 1 }
@@ -1246,7 +1246,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'FORTY-THREE DOLLARS for nut paste?! Who spends forty-three bucks on emerald toast spread?! That’s two hardcover books! ...Wait—did you say zero palm oil, purely toasted green nuts? Don’t look at me, just take the drumsticks.',
     quote: {
       text: '‘I have done that,’ says my memory. ‘I cannot have done that,’ says my pride, and remains inexorable. Eventually—memory yields.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil (1886), §68'
     },
     aspects: { fascination: 2 }
@@ -1294,7 +1294,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'FORTY-EIGHT DOLLARS?! FORTY-EIGHT ACTUAL DOLLARS FOR BEE SPIT?! That is pure moral decadence! That is the fall of the Old Aeon in a hexagon! ...Look how dark and velvety the comb is though. Give me the jar before I regain my senses.',
     quote: {
       text: 'If we have our own why of life, we shall get along with almost any how.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols (1889), "Maxims and Arrows" §12'
     },
     aspects: { matter: 1, will: 1 }
@@ -1390,7 +1390,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'TWENTY SIX DOLLARS for a tiny sack of nut dust?! I can buy four paperbacks on Spadina for twenty six dollars! ...Hold on, it smells like warm toasted waffles inside a cedar forest. Give me the sack.',
     quote: {
       text: 'He who has a why to live for can bear almost any how.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols (1889), "Maxims and Arrows" §12'
     },
     aspects: { matter: 1, will: 1 }
@@ -1470,7 +1470,7 @@ export const EXTRA_ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'FORTY DOLLARS for a handful of yellow forest umbrellas?! Forty actual dollars for fungi in a tiny birch basket! ...Wait, they genuinely smell like ripe apricots and wet pine moss. Fine, I surrender.',
     quote: {
       text: 'One must still have chaos in oneself to be able to give birth to a dancing star.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §5'
     },
     aspects: { fascination: 1, silence: 1 }

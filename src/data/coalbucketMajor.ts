@@ -142,15 +142,15 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
   {
     id: 'cb_major_16',
     targetCardId: 'major_16',
-    zenParadoxTitle: 'A Loose Brick Does Not Need Nietzsche',
+    zenParadoxTitle: 'A Loose Brick Does Not Need Knee-Ache',
     dillonOpener:
       'Coalbucket, everything I thought was solid in my life feels ready to crack apart. Should I fortify my astral defences against Atu XVI: The Tower?',
     coalbucketRant:
-      'Fortify what? Your precious cardboard fortress of anxious habits? Let it fall! When a sudden thunderclap shakes the fillings in your molars, you do not have time to quote Nietzsche’s hammer or babble about Mars and Peh—for half a heartbeat, every pretentious thought gets blasted clean out of your head and only the raw sting of ozone and cold rain remains. Look up at the cracked black masonry at Bay and King sometime: even granite gives up pretending to be eternal when lightning hits it. Stop bracing so hard and feel the plain ground under your heels.',
+      'Fortify what? Your precious cardboard fortress of anxious habits? Let it fall! When a sudden thunderclap shakes the fillings in your molars, you do not have time to quote Knee-Ache’s hammer or babble about Mars and Peh—for half a heartbeat, every pretentious thought gets blasted clean out of your head and only the raw sting of ozone and cold rain remains. Look up at the cracked black masonry at Bay and King sometime: even granite gives up pretending to be eternal when lightning hits it. Stop bracing so hard and feel the plain ground under your heels.',
     dillonReplies: [
       {
         label:
-          'Lightning striking the cracked black spires at Bay and King! Mars, Peh, and Mesmer’s magnetic crisis—I must welcome the foreclosure of my ego-spire!',
+          'Lightning striking the cracked black spires at Bay and King! Mars, Peh, and Mesmer-Eyes’s magnetic crisis—I must welcome the foreclosure of my ego-spire!',
         coalbucketComeback:
           'I told you to feel the ground under your heels and you immediately volunteered to get struck by lightning in the Financial District! Dillon, please do not stand under sparking steel awnings holding metal sewing shears. You are going to give me gray hair on top of my gray hair.'
       },
@@ -173,7 +173,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
     dillonOpener:
       'I feel bound by invisible chains of desire and dread every time I walk past the glaring neon downtown. Is the dark fascination of Atu XV: The Devil enslaving my will?',
     coalbucketRant:
-      'Nobody is enslaving you except your own solemn face, Dillon! Look straight at the world with a clean, bright eye—no squinting, no moral drama—and laugh! Those flashing signs over at Yonge-Dundas are just hot gas in glass tubes, and your "chains" are nothing more than taking every silly appetite so tragically seriously. Baron du Potet could not hypnotize a man who is too busy laughing at his own goat-stubbornness. Open your eyes—*Ayin*, pure bare looking, without preaching to yourself—and see how absurdly alive the street is right in front of your nose!',
+      'Nobody is enslaving you except your own solemn face, Dillon! Look straight at the world with a clean, bright eye—no squinting, no moral drama—and laugh! Those flashing signs over at Yonge-Dundas are just hot gas in glass tubes, and your "chains" are nothing more than taking every silly appetite so tragically seriously. Baron du Pot-Kettle could not hypnotize a man who is too busy laughing at his own goat-stubbornness. Open your eyes—*Ayin*, pure bare looking, without preaching to yourself—and see how absurdly alive the street is right in front of your nose!',
     dillonReplies: [
       {
         label:
@@ -264,7 +264,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Of course! Surrendering frantic surface intellect in the waters of Union Crypt isn’t Osirian martyrdom—it’s Puységur’s lucid inversion!',
+          'Of course! Surrendering frantic surface intellect in the waters of Union Crypt isn’t Osirian martyrdom—it’s Puysé-Gourd’s lucid inversion!',
         coalbucketComeback:
           'Every word I say turns into French mesmerism in your ears! Truly, it is a gift. Watch the wet marble stairs in Union Crypt; gravity does not care how lucid your inversion is if you slip.'
       }
@@ -291,7 +291,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'What a revelation! Mesmer’s Baquet overflows when I stop suppressing vitality—I’ll face the Velvet Salon with fearless rapture!',
+          'What a revelation! Mesmer-Eyes’s Baquet overflows when I stop suppressing vitality—I’ll face the Velvet Salon with fearless rapture!',
         coalbucketComeback:
           'I just wanted you to unclench your jaw! My dentist bill hurts just listening to you! Go on then, go ride your metaphysical lion—and for heaven’s sake straighten your collar before you walk in.'
       }
@@ -345,7 +345,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Aha! James Braid’s monoideism—withdrawing attention to the single seed-point of Yod inside Philosopher’s Walk Cloister!',
+          'Aha! James Braid-Knot’s monoideism—withdrawing attention to the single seed-point of Yod inside Philosopher’s Walk Cloister!',
         coalbucketComeback:
           'Look at you turning "take a nice walk" into nineteenth-century Scottish hypnotism! Ach, my friend, when you step under those stone arches, please leave your notebook in your pocket for at least thirty seconds and just smell the wet moss.'
       }
@@ -428,7 +428,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
         label:
           'Solve before Coagula! Polar attraction requires difference—I must enter the Allan Gardens Hermetic Glass-House to crown the Orphic Egg!',
         coalbucketComeback:
-          'Only you could stand surrounded by orchids and moist tropical air and think about Mesmer’s eleventh proposition. Do me one favor: smell one actual flower while you are in there—no symbolism, just petals and dirt.'
+          'Only you could stand surrounded by orchids and moist tropical air and think about Mesmer-Eyes’s eleventh proposition. Do me one favor: smell one actual flower while you are in there—no symbolism, just petals and dirt.'
       }
     ]
   },
@@ -453,7 +453,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Of course! Puységur’s wordless transmission passes straight through the organ chord at St. James—sovereign partnership replacing servile priesthood!',
+          'Of course! Puysé-Gourd’s wordless transmission passes straight through the organ chord at St. James—sovereign partnership replacing servile priesthood!',
         coalbucketComeback:
           'Look, if it gets you to stop apologizing to every wizard in a tall hat, I suppose I can tolerate one more cathedral visit. Sit for one full minute after the music stops, Dillon, and hear how quiet the stone really is.'
       }
@@ -507,7 +507,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Mesmer’s receptive organic sympathy! I’ll bring birch bark and tenderness to Trinity Birch-Hollow to balance Sulfur with Salt!',
+          'Mesmer-Eyes’s receptive organic sympathy! I’ll bring birch bark and tenderness to Trinity Birch-Hollow to balance Sulfur with Salt!',
         coalbucketComeback:
           'Please do not peel huge strips off living birch trees—just pick up a fallen flake from the grass, alright? Even an Empress prefers polite park etiquette.'
       }
@@ -534,7 +534,7 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Puységur’s pure lunar mirror! When I dissolve surface ripples in the ROM Crystal Vault, Kether reflects directly across Path 13!',
+          'Puysé-Gourd’s pure lunar mirror! When I dissolve surface ripples in the ROM Crystal Vault, Kether reflects directly across Path 13!',
         coalbucketComeback:
           'You are so close to noticing the silence, Dillon, and then you immediately put a shiny Greek label on it! Fine, cross your Abyss—just promise me you will actually sleep once the night is over.'
       }
@@ -713,7 +713,7 @@ export const DISBAR_CHANNEL_POSTS: DisbarChannelPost[] = [
     badge: 'WAX APPRENTICE',
     timestamp: '02:02',
     content:
-      'My apartment radiator started humming in tune with Mesmer’s Baquet and now my roommate is levitating four inches off the futon reciting Puységur. Is this normal for Queen West?',
+      'My apartment radiator started humming in tune with Mesmer-Eyes’s Baquet and now my roommate is levitating four inches off the futon reciting Puysé-Gourd. Is this normal for Queen West?',
     relatedCardId: 'major_11'
   },
   {
@@ -893,9 +893,9 @@ export const SWEATSHOP_HR_MEMOS: string[] = [
   'HR MEMO #03 — BREAKROOM MICROWAVE INCIDENT: Do NOT heat scavenged unfeathered street-chicken pieces in the second-floor microwave. Tuesday’s poultry steam opened a minor Pisces rift and stained fourteen ceremonial velvet cowls.',
   'HR MEMO #04 — PROHIBITION OF DISBAR DURING SERGING: Checking messages from cranky German elders while operating high-speed arcane sewing machines is strictly forbidden. "Direct perception" does not exempt employees from hem-quota targets.',
   'HR MEMO #05 — OVERGARMENT STAR-COUNT AUDITS: Every hooded cloak shipped to the Financial District must contain exactly 418 hand-stitched stars. Acolytes caught substituting 417 stars and calling it "ironic Thelema" will be docked two poultry vouchers.',
-  'HR MEMO #06 — FOREMAN MALACHI’S MONOCLE: Staring directly into Foreman Malachi’s monocle in hopes of inducing Puységur’s magnetic somnambulism to escape shift duties has been reclassified as Time Theft.',
+  'HR MEMO #06 — FOREMAN MALACHI’S MONOCLE: Staring directly into Foreman Malachi’s monocle in hopes of inducing Puysé-Gourd’s magnetic somnambulism to escape shift duties has been reclassified as Time Theft.',
   'HR MEMO #07 — PROPER USE OF CHALK-LINES: Tailoring chalk is for black wool bolts only—NOT for drawing protective pentagrams around your sewing stool or banishing middle management.',
-  'HR MEMO #08 — MORALE & AMOR FATI: Management has posted Nietzsche’s doctrine of Amor Fati above the time-clock. Please love your fate quietly and at a minimum speed of six velvet sleeves per hour.',
+  'HR MEMO #08 — MORALE & AMOR FATI: Management has posted Knee-Ache’s doctrine of Amor Fati above the time-clock. Please love your fate quietly and at a minimum speed of six velvet sleeves per hour.',
   'HR MEMO #09 — UNAUTHORIZED ENLIGHTENMENT: Achieving liberation from the Wheel of Samsara, crossing the Abyss, or attaining Knowledge and Conversation of your Holy Guardian Angel does NOT constitute valid two weeks’ notice.',
   'HR MEMO #10 — SOCKS ON THE STEAM PRESS: Drying blood-soaked socks on the ceremonial robe-press creates a distinct iron-and-cotton odor unacceptable to our Queen West Velvet Salon clientele. Use your own radiators.',
   'HR MEMO #11 — TAX-EXEMPT DRAGONS: Please stop asking HR why Ignis in the Distillery pays zero corporate tax while garment workers pay 12% crimson-slush surcharge. Ignis is a registered Victorian alembic; you are mortal.',

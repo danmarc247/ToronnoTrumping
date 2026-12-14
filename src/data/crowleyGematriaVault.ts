@@ -326,7 +326,7 @@ export const GEMATRIA_EQUATIONS: GematriaEquationEntry[] = [
     dillonSpark:
       '"Silence" and "Palace" and "Adonai" all share sixty-five—which means the quietest corner of a warm room with tea and books is already a temple.',
     coalbucketDeadpan:
-      '"Hush!" is my favorite Hebrew word so far. Practice it every time you feel a lecture about Mesmer coming on.'
+      '"Hush!" is my favorite Hebrew word so far. Practice it every time you feel a lecture about Mesmer-Eyes coming on.'
   },
   {
     value: 70,
@@ -1078,7 +1078,7 @@ export const DILLON_BOOKSTORE_BLUEPRINTS: DillonBookstoreBlueprint[] = [
   },
   {
     id: 'blueprint_08_nietzsche_hammer',
-    sectionName: 'Nietzsche & The Gay Science Bay',
+    sectionName: 'Knee-Ache & The Gay Science Bay',
     shelfSign: 'Philosophizing With a Tuning Fork (Please Do Not Dent the Pine)',
     dillonDream:
       'Thus Spoke Zarathustra, The Birth of Tragedy, and The Gay Science arranged beside a little brass tuning fork on a cord—so anyone can tap hollow idols softly before deciding whether to bring them home.'
@@ -1099,10 +1099,10 @@ export const DILLON_BOOKSTORE_BLUEPRINTS: DillonBookstoreBlueprint[] = [
   },
   {
     id: 'blueprint_11_animal_magnetism',
-    sectionName: 'Mesmer, Puységur & Du Potet’s Baquet Cabinet',
+    sectionName: 'Mesmer-Eyes, Puysé-Gourd & Du Potet’s Baquet Cabinet',
     shelfSign: 'Animal Magnetism & Lucid Somnambulism (No Streetcar Hypnosis)',
     dillonDream:
-      'Eighteenth-century Mesmeric treatises, Baron du Potet’s Magic Unveiled, and copper-wire bookmarks—plus a gentle house rule forbidding anyone from making magnetic passes over the tea kettle.'
+      'Eighteenth-century Mesmeric treatises, Baron du Pot-Kettle’s Magic Unveiled, and copper-wire bookmarks—plus a gentle house rule forbidding anyone from making magnetic passes over the tea kettle.'
   },
   {
     id: 'blueprint_12_egyptian_kemet',
@@ -1179,7 +1179,7 @@ export const DILLON_BOOKSTORE_BLUEPRINTS: DillonBookstoreBlueprint[] = [
     sectionName: 'Dillon’s "Things Connected at 3 A.M." Guestbook',
     shelfSign: 'Write Down Two Unrelated Things That Suddenly Rhymed',
     dillonDream:
-      'A thick clothbound ledger chained gently to the counter where any lonely Toronno passerby can jot down a strange coincidence, a line from Nietzsche, or the exact color of a streetcar spark.'
+      'A thick clothbound ledger chained gently to the counter where any lonely Toronno passerby can jot down a strange coincidence, a line from Knee-Ache, or the exact color of a streetcar spark.'
   },
   {
     id: 'blueprint_23_midnight_reading_hours',

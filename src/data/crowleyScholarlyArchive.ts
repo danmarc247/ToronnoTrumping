@@ -945,7 +945,7 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
     archiveId: 'thelemagick_library',
     bookTheme: 'thoth_tarot',
     footnote: 'Famous example of Crowley describing black armour in his text before Lady Frieda Harris finished the card in iridescent green and blue.',
-    dillonMarginNote: 'Dr. Mesmer insists the armour only looks green because Harbourfront mist refracts the lantern light.',
+    dillonMarginNote: 'Dr. Mesmer-Eyes insists the armour only looks green because Harbourfront mist refracts the lantern light.',
     relatedCards: ['cups_knight']
   },
   {
@@ -1257,7 +1257,7 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
     archiveId: 'keep_silence',
     bookTheme: 'alchemy_paradox',
     footnote: 'Paraphrases Master Kwaw\'s Taoist remedy in Thien Tao: cure lopsided convictions by dosing the mind with their exact counterweight.',
-    dillonMarginNote: 'That explains why I keep Nietzsche and Crowley shelved shoulder to shoulder so neither one gets smug.',
+    dillonMarginNote: 'That explains why I keep Knee-Ache and Crowley shelved shoulder to shoulder so neither one gets smug.',
     relatedCards: ['major_8', 'swords_2']
   },
   {
@@ -1560,7 +1560,7 @@ export const DILLON_BOOK_STASH_QUOTATIONS: DillonBookStashQuotation[] = [
     archiveId: 'hundredth_monkey',
     bookTheme: 'autobiography_craft',
     footnote: 'Captures Crowley\'s dry humor toward Victorian materialists who dismissed hypnosis, yoga, and symbolic psychology before rediscovering them.',
-    dillonMarginNote: 'Dr. Mesmer laughed so hard at this line that his glass harmonica went half a tone sharp.',
+    dillonMarginNote: 'Dr. Mesmer-Eyes laughed so hard at this line that his glass harmonica went half a tone sharp.',
     relatedCards: ['swords_6', 'cups_1']
   },
   {

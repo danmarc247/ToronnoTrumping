@@ -58,7 +58,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Dense, rubbery, and philosophically heavy—like a three-hour lecture on Binah delivered in a damp basement. Exchanges briskly for beeswax shapes.',
     quote: {
       text: 'He who has a why to live for can bear almost any how.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Maxims and Arrows §12'
     },
     aspects: { matter: 2, silence: 1 },
@@ -81,7 +81,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'A translucent V-shaped collarbone rinsed clean by Toronno’s scarlet tide. Snap it only if you are prepared to cross Choronzon without a raincoat.',
     quote: {
       text: 'And if you gaze long enough into an abyss, the abyss will gaze back into you.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §146'
     },
     aspects: { matter: 1, silence: 1 },
@@ -127,7 +127,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Marinated indefinitely in Toronno’s ankle-deep scarlet street-fluid. Local mesmerists claim it conducts the Universal Magnetic Tide better than copper.',
     quote: {
       text: 'A fluid universally diffused, so continuous as not to admit of a vacuum, incomparably subtle, and naturally susceptible of receiving, propagating, and communicating all motor impressions, is the medium of this influence.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 2'
     },
     aspects: { matter: 1, fluid: 1 },
@@ -150,7 +150,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'A modest, lugubrious neck-piece in the earliest stage of the nigredo. Dragons consider it an hors d’oeuvre; Coalbucket calls it "typical Toronno gastronomy."',
     quote: {
       text: 'You must be ready to burn yourself in your own flame: how could you become new, if you had not first become ashes?',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On the Way of the Creator'
     },
     aspects: { matter: 1, will: 1 },
@@ -194,7 +194,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Diviners in Kensington read tomorrow’s streetcar delays from its lobes. Unfeathered by definition, glistening in the neon drizzle.',
     quote: {
       text: 'There are no facts, only interpretations.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Nachlass / The Will to Power §481'
     },
     aspects: { matter: 1, fluid: 1 },
@@ -214,13 +214,13 @@ export const COLLECTIBLES: CollectibleItem[] = [
   // =========================================================================
   {
     id: 'mag_baquet_rod',
-    name: 'Mesmer’s Baquet Iron Rod',
+    name: 'Mesmer-Eyes’s Baquet Iron Rod',
     category: 'magnetism',
     description:
       'A bent bar of magnetized iron pried from an oak tub filled with ground glass, iron filings, and dark water. Vibrates faintly whenever Lake Aleister shifts.',
     quote: {
       text: 'Properties are manifested, particularly in the human body, analogous to those of the magnet; one distinguishes in it poles that are equally different and opposite, which can be communicated, changed, destroyed, and reinforced.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 9'
     },
     aspects: { fluid: 3, will: 1 },
@@ -233,13 +233,13 @@ export const COLLECTIBLES: CollectibleItem[] = [
   },
   {
     id: 'mag_du_potet_mirror',
-    name: 'Baron du Potet’s Magic Mirror',
+    name: 'Baron du Pot-Kettle’s Magic Mirror',
     category: 'magnetism',
     description:
       'A portable slate square dusted with finely sifted wood charcoal. Stare into its negative blackness too long and your own nervous impressions crawl out wearing hats.',
     quote: {
       text: 'He assists the vital projection of this light by means of an absorbent apparatus which he calls the Magic Mirror—a circle or square covered with powdered charcoal, finely sifted.',
-      author: 'Éliphas Lévi (on Baron du Potet)',
+      author: 'Éliphas Lévi (on Baron du Pot-Kettle)',
       source: 'The History of Magic, Book VII'
     },
     aspects: { fascination: 3, silence: 2 },
@@ -252,13 +252,13 @@ export const COLLECTIBLES: CollectibleItem[] = [
   },
   {
     id: 'mag_puysegur_pendulum',
-    name: 'Puységur’s Somnambulic Pendulum',
+    name: 'Puysé-Gourd’s Somnambulic Pendulum',
     category: 'magnetism',
     description:
       'A brass plumb suspended from braided horsehair. Swings in calm, lucid arcs that persuade exhausted garment workers to diagnose their own souls.',
     quote: {
       text: 'The entire doctrine of Animal Magnetism is contained in the two words: Believe and Want. I believe that I have the power to set into action the vital principle of my fellow-men; I want to make use of it; this is all my science and all my means.',
-      author: 'Marquis de Puységur',
+      author: 'Marquis de Puysé-Gourd',
       source: 'Address to the Société Harmonique des Amis Réunis, Strasbourg (1785)'
     },
     aspects: { fascination: 3, fluid: 1 },
@@ -277,7 +277,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'A rough lump of magnetite bound in bruised brass. Attracts iron filings, stray needles from Dillon’s coat, and the wandering gaze of Bay Street brokers.',
     quote: {
       text: 'The property of the animal body which renders it susceptible to the influence of heavenly bodies, and to the reciprocal action of those which surround it, manifested by its analogy with the magnet, has led me to call it Animal Magnetism.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 10'
     },
     aspects: { fluid: 2, matter: 2 },
@@ -296,7 +296,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Smoked Bohemian glass ground for unblinking hypnotic passes. Wearing it makes Toronno’s billboards read aloud in polite 19th-century French.',
     quote: {
       text: 'It is, like light, augmented and reflected by mirrors.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 15'
     },
     aspects: { fascination: 3 },
@@ -315,7 +315,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Coiled verdigris wire meant to link sufferers into a magnetic chain. Smells faintly of ozone, wet pennies, and municipal bureaucracy.',
     quote: {
       text: 'This magnetic virtue may be accumulated, concentrated, and transported.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 17'
     },
     aspects: { fluid: 2, fascination: 1 },
@@ -331,10 +331,10 @@ export const COLLECTIBLES: CollectibleItem[] = [
     name: 'Magnetized Leaf of Buzancy’s Elm',
     category: 'magnetism',
     description:
-      'A pressed, silver-veined elm leaf said to descend from the great tree Puységur magnetized in 1784. Still hums when held near Trinity Bellwoods’ white birches.',
+      'A pressed, silver-veined elm leaf said to descend from the great tree Puysé-Gourd magnetized in 1784. Still hums when held near Trinity Bellwoods’ white birches.',
     quote: {
       text: 'Its action takes place at a distance, without the aid of any intermediate body.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 14'
     },
     aspects: { fluid: 2, silence: 2 },
@@ -350,10 +350,10 @@ export const COLLECTIBLES: CollectibleItem[] = [
     name: 'Cracked Glass Armonica Bowl',
     category: 'magnetism',
     description:
-      'A rim of blown lead crystal from Mesmer’s own salon instrument. Wet a finger in Toronno’s red puddle and it sings an unearthly B-flat that stills restless nerves.',
+      'A rim of blown lead crystal from Mesmer-Eyes’s own salon instrument. Wet a finger in Toronno’s red puddle and it sings an unearthly B-flat that stills restless nerves.',
     quote: {
       text: 'It is communicated, propagated, and augmented by sound.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 16'
     },
     aspects: { fluid: 2, fascination: 2 },
@@ -570,7 +570,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'A battered Reclam paperback dropped into University Avenue’s crimson tide. Every aphorism about mountain air now squelches slightly when turned.',
     quote: {
       text: 'I would believe only in a god who could dance.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On Reading and Writing'
     },
     aspects: { will: 2, fascination: 2 },
@@ -589,7 +589,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Not a sledgehammer, as philistines suppose, but a resonant steel auscultation mallet for tapping inflated statues, solemn bishops, and Bay Street debt covenants.',
     quote: {
       text: 'To sound out idols... this time idols are not merely idols of the age, but eternal idols, which are here touched with a hammer as with a tuning fork.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Preface'
     },
     aspects: { will: 3, fascination: 1 },
@@ -608,7 +608,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Six thousand feet beyond man and time, bottled in clear apothecary glass. Keeps one’s perspective sharp during humid Toronno nights.',
     quote: {
       text: 'In the mountains the shortest way is from peak to peak: but for that one must have long legs.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On Reading and Writing'
     },
     aspects: { silence: 2, will: 2 },
@@ -627,7 +627,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'A mahogany clockwork tick-box whose pendulum never winds down. Each click asks whether you would cheerfully sew wizard sleeves again for eternity.',
     quote: {
       text: 'The eternal hourglass of existence is turned upside down again and again, and you with it, speck of dust!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §341'
     },
     aspects: { silence: 3, will: 1 },
@@ -646,7 +646,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Pressed magnesium carbonate for gripping high cables strung between Beast and Overman—or between Spadina and Bay.',
     quote: {
       text: 'Man is a rope, tied between beast and overman—a rope over an abyss.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §4'
     },
     aspects: { will: 2, silence: 1 },
@@ -665,7 +665,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'A flawed optical prism that refracts sodium streetlights into unstable constellations. Refuses to project straight lines.',
     quote: {
       text: 'One must still have chaos in oneself to be able to give birth to a dancing star.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §5'
     },
     aspects: { fascination: 2, will: 2 },
@@ -684,7 +684,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Stamped with a smiling skull wading calmly through puddles. Reminds its bearer to want nothing different—not even soggy boots.',
     quote: {
       text: 'My formula for greatness in a human being is amor fati: that one wants nothing to be different, not forward, not backward, not in all eternity.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Ecce Homo, Why I Am So Clever §10'
     },
     aspects: { fluid: 2, silence: 2 },
@@ -703,7 +703,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Smells of whale oil, wet wool, and disappointed epistemology. Still searching Queen’s Park for one honest bureaucrat.',
     quote: {
       text: 'All truly great thoughts are conceived while walking.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Maxims and Arrows §34'
     },
     aspects: { fascination: 2, silence: 1 },
@@ -783,7 +783,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Punched in indigo ink at 18:00 and again at 06:00, though the sun never actually rose in between. Counts as legal evidence of Saturnian endurance.',
     quote: {
       text: 'Was that life? Well then! Once more!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part III: On the Vision and the Riddle §1'
     },
     aspects: { matter: 2, silence: 1 },
@@ -821,7 +821,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Spun down to its last three inches of thread. Heavy enough to anchor a floating astral body or silence a chattering sewing pedal.',
     quote: {
       text: 'What does not destroy me, makes me stronger.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Maxims and Arrows §8'
     },
     aspects: { matter: 3 },
@@ -1031,7 +1031,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'Twenty equilateral panes containing a single teardrop of calm water that remains level no matter how wildly Toronno tilts.',
     quote: {
       text: 'There exists a mutual influence between the heavenly bodies, the earth, and animated bodies.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 1'
     },
     aspects: { fluid: 3, silence: 1 },
@@ -1091,7 +1091,7 @@ export const COLLECTIBLES: CollectibleItem[] = [
       'A stamped silvered-tin charm hung by cured somnambulists. Quietens nervous palpitations, pranayama cramps, and Foreman Malachi’s deadlines.',
     quote: {
       text: 'These facts will show, in accordance with the practical rules I shall establish, that this principle can cure nervous disorders immediately, and other disorders mediately.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 23'
     },
     aspects: { fluid: 2, silence: 2 },

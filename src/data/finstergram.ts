@@ -28,7 +28,7 @@ export const FINSTERGRAM_POSTS: readonly FinstergramPost[] = [
     location: 'Spadina Bookstack, 3:14 AM',
     postedAgo: '4m ago',
     likes: 93,
-    caption: 'Knocked three paperback editions of Nietzsche off the table. Felt cute, might stare into the Abyss later.',
+    caption: 'Knocked three paperback editions of Knee-Ache off the table. Felt cute, might stare into the Abyss later.',
     hashtags: '#VoidLife #DoWhatMeowWilt #BlackCatEnergy',
     topCommentAuthor: 'coalbucket',
     topComment: 'Notice the cat did not need a 400-page commentary to knock the book down.'

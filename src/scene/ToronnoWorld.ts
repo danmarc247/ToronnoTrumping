@@ -1383,19 +1383,19 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         thelema_lodge: 'building_dark_3'         // Nocturnal Gothic Lodge Hall
       };
       const heroScaleById: Partial<Record<BuildingSpec['id'], { targetHeight: number; maxExtent: number }>> = {
-        casa_loma: { targetHeight: 16.5, maxExtent: 17.4 },
-        union_crypt: { targetHeight: 13.5, maxExtent: 17.5 },
-        velvet_salon: { targetHeight: 13.5, maxExtent: 14.0 },
-        miracle_chapel: { targetHeight: 12.5, maxExtent: 13.0 },
-        st_james_nave: { targetHeight: 19.5, maxExtent: 19.5 },
-        osgoode_hall: { targetHeight: 14.5, maxExtent: 15.0 },
-        rom_vault: { targetHeight: 16.8, maxExtent: 17.0 },
-        philosopher_cloister: { targetHeight: 14.5, maxExtent: 15.0 },
-        distillery_crucible: { targetHeight: 13.5, maxExtent: 16.5 },
-        wax_foundry: { targetHeight: 11.2, maxExtent: 14.2 },
-        sweatshop: { targetHeight: 13.5, maxExtent: 14.0 },
-        allan_glasshouse: { targetHeight: 11.5, maxExtent: 14.5 },
-        star_cistern: { targetHeight: 11.8, maxExtent: 13.5 }
+        casa_loma: { targetHeight: 15.2, maxExtent: 17.4 },
+        union_crypt: { targetHeight: 13.4, maxExtent: 17.5 },
+        velvet_salon: { targetHeight: 12.6, maxExtent: 14.0 },
+        miracle_chapel: { targetHeight: 12.4, maxExtent: 13.5 },
+        st_james_nave: { targetHeight: 17.4, maxExtent: 18.8 },
+        osgoode_hall: { targetHeight: 13.6, maxExtent: 15.5 },
+        rom_vault: { targetHeight: 15.0, maxExtent: 16.8 },
+        philosopher_cloister: { targetHeight: 13.6, maxExtent: 15.0 },
+        distillery_crucible: { targetHeight: 12.8, maxExtent: 16.2 },
+        wax_foundry: { targetHeight: 11.8, maxExtent: 15.0 },
+        sweatshop: { targetHeight: 12.8, maxExtent: 14.2 },
+        allan_glasshouse: { targetHeight: 11.4, maxExtent: 15.8 },
+        star_cistern: { targetHeight: 11.4, maxExtent: 15.8 }
       };
       const heroSlot = heroModelById[b.id];
       if (heroSlot) {
@@ -3392,6 +3392,43 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ...DOWNTOWN_GOTHIC_BUILDINGS
   ];
 
+  const WIDE_BUILDING_SLOTS = new Set<ModelSlotId>([
+    'building_extra_1',
+    'building_extra_5',
+    'building_extra_6',
+    'building_extra_14',
+    'building_extra_24',
+    'building_haunted_house',
+    'building_wooden_house',
+    'building_medieval_lowpoly',
+    'building_two_storey_house'
+  ]);
+  const TALL_SKINNY_BUILDING_SLOTS = new Set<ModelSlotId>([
+    'building_extra_9',
+    'building_extra_12',
+    'building_extra_17',
+    'building_extra_18',
+    'building_extra_25',
+    'building_extra_29',
+    'building_dark_3'
+  ]);
+  const harmonizeHouseScale = (
+    slot: ModelSlotId,
+    rawTargetH: number,
+    rawMaxExt: number
+  ): { targetHeight: number; maxExtent: number } => {
+    let targetHeight = Math.max(9.6, Math.min(13.6, rawTargetH));
+    let maxExtent = Math.max(10.6, Math.min(14.8, rawMaxExt));
+    if (WIDE_BUILDING_SLOTS.has(slot)) {
+      targetHeight = Math.max(9.8, Math.min(11.6, targetHeight));
+      maxExtent = Math.max(13.8, maxExtent);
+    } else if (TALL_SKINNY_BUILDING_SLOTS.has(slot)) {
+      targetHeight = Math.max(10.8, Math.min(13.0, targetHeight));
+      maxExtent = Math.min(11.8, Math.max(9.6, maxExtent));
+    }
+    return { targetHeight, maxExtent };
+  };
+
   const glbNudges: [number, number][] = [
     [0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [6, 6], [-6, 6], [6, -6], [-6, -6]
   ];
@@ -3424,13 +3461,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       maxZ: placedZ + halfFoot
     };
     addCollider(lmCollider);
+    const lmScale = harmonizeHouseScale(lm.slot, lm.targetHeight, lm.maxExtent);
     outerDistrictGlbNodes.push({
       group: lmGroup,
       x: placedX,
       z: placedZ,
       slot: lm.slot,
-      targetHeight: lm.targetHeight,
-      maxExtent: lm.maxExtent,
+      targetHeight: lmScale.targetHeight,
+      maxExtent: lmScale.maxExtent,
       collider: lmCollider,
       loaded: false
     });
@@ -3932,7 +3970,21 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
     return ewCoords.some((ew) => Math.abs(z - ew.coord) <= ew.half + margin);
   };
+  // Clear ALL streetcar tracks (501 Queen z=24, 504 King z=50, 510 Spadina x=-56) & GO Rail (z=112) of floor boxes, curbs, and benches!
+  const isOnTransitTrack = (x: number, z: number, pad = 2.6): boolean => {
+    // 501 Queen Streetcar (z = 24, x in [-214, 214])
+    if (Math.abs(z - 24) < pad + 1.85 && x >= -216 && x <= 216) return true;
+    // 504 King Streetcar (z = 50, x in [-214, 214])
+    if (Math.abs(z - 50) < pad + 1.85 && x >= -216 && x <= 216) return true;
+    // 510 Spadina Streetcar (x = -56, z in [-60, 74])
+    if (Math.abs(x - -56) < pad + 1.85 && z >= -62 && z <= 76) return true;
+    // Union GO Rail Train (z = 112, x in [-248, 248])
+    if (Math.abs(z - TORONTO_TRANSIT_CORRIDORS.unionRailZ) < pad + 2.35 && x >= -250 && x <= 250) return true;
+    return false;
+  };
+
   const isPropSpotClear = (x: number, z: number, minPad = 1.6): boolean => {
+    if (isOnTransitTrack(x, z, minPad)) return false;
     if (Math.hypot(x - PLAYER_START_POS.x, z - PLAYER_START_POS.z) < 6.5) return false;
     if (overlapsAnyCollider(x, z, minPad)) return false;
     for (const dp of doorPortals) {
@@ -3970,7 +4022,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const curbWidth = 1.65;
   const curbHeight = 0.15;
   const sortedNsCoords = [...nsCoords].sort((a, b) => a.coord - b.coord);
-  const sortedEwCoords = [...ewCoords].sort((a, b) => a.coord - b.coord);
+  const sortedEwCoords = [
+    ...ewCoords,
+    { coord: TORONTO_TRANSIT_CORRIDORS.unionRailZ, half: 3.6 }
+  ].sort((a, b) => a.coord - b.coord);
   const curbTransforms: { x: number; z: number; rotY: number; len: number }[] = [];
   for (const s of STREETS) {
     const sideOffset = s.width / 2 + curbWidth / 2;
@@ -4001,6 +4056,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           const cx = s.axis === 'ew' ? pos : s.coord + side * sideOffset;
           const cz = s.axis === 'ew' ? s.coord + side * sideOffset : pos;
           if (Math.hypot(cx - TREE_OF_LIFE_POS.x, cz - TREE_OF_LIFE_POS.z) < 17.2) continue;
+          if (isOnTransitTrack(cx, cz, s.axis === 'ns' ? 2.4 + pieceLen * 0.5 : 1.4)) continue;
           if (overlapsAnyCollider(cx, cz, 0.45)) continue;
           curbTransforms.push({ x: cx, z: cz, rotY: s.axis === 'ew' ? 0 : Math.PI / 2, len: pieceLen });
         }
@@ -4039,10 +4095,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       bollardSpecs.push([bx, bz]);
     }
   }
-  // Trinity Bellwoods benches
+  // Trinity Bellwoods benches (strictly north of the 501 Queen streetcar corridor at z = 24!)
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI * 2) / 6;
-    benchSpecs.push({ x: -96 + Math.cos(a) * 11, z: 24 + Math.sin(a) * 11, rotY: -a + Math.PI / 2 });
+    const bx = -96 + Math.cos(a) * 10.5;
+    const bz = 14 + Math.sin(a) * 8.5;
+    if (!isOnTransitTrack(bx, bz, 2.8)) {
+      benchSpecs.push({ x: bx, z: bz, rotY: -a + Math.PI / 2 });
+    }
   }
   // University Avenue Ceremonial Boulevard stone bollards framing the grand corridor (Queen -> College)
   for (let uz = -24; uz <= 18; uz += 7) {
@@ -5014,7 +5074,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     addCollider(bsCollider);
 
     const bsSlot = bookstoreGlbSlots[bsSlotIdx % bookstoreGlbSlots.length];
-    const bsScale = bookstoreScaleBySlot[bsSlot] ?? { targetHeight: 10.4, maxExtent: 11.5 };
+    const rawBsScale = bookstoreScaleBySlot[bsSlot] ?? { targetHeight: 10.4, maxExtent: 11.5 };
+    const bsScale = harmonizeHouseScale(bsSlot, rawBsScale.targetHeight, rawBsScale.maxExtent);
     const dxBs = bs.x - PLAYER_START_POS.x;
     const dzBs = bs.z - PLAYER_START_POS.z;
     if (dxBs * dxBs + dzBs * dzBs <= 115 * 115) {
@@ -5416,6 +5477,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     group.add(pPortal);
     doorPortals.push({ building: pb, mesh: pPortal, doorX: pDoor.x, doorZ: pDoor.z });
 
+    const pbSlot = parlourSlots[pIdx % parlourSlots.length];
+    const pbScale = harmonizeHouseScale(pbSlot, pb.height, Math.max(pb.width, pb.depth) * 1.04);
     extraHouseNodes.push({
       group: pGroup,
       shell: pShell,
@@ -5425,9 +5488,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       width: pb.width,
       height: pb.height,
       depth: pb.depth,
-      slot: parlourSlots[pIdx % parlourSlots.length],
-      targetHeight: pb.height,
-      maxExtent: Math.max(pb.width, pb.depth) * 1.02,
+      slot: pbSlot,
+      targetHeight: pbScale.targetHeight,
+      maxExtent: pbScale.maxExtent,
       loaded: false
     });
   });
@@ -5486,6 +5549,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     group.add(hPortal);
     doorPortals.push({ building: nh, mesh: hPortal, doorX: hDoor.x, doorZ: hDoor.z });
 
+    const nhSlot = neighbourhoodHouseSlots[hIdx % neighbourhoodHouseSlots.length];
+    const nhScale = harmonizeHouseScale(nhSlot, nh.height, Math.max(nh.width, nh.depth) * 1.06);
     extraHouseNodes.push({
       group: hGroup,
       shell: hShell,
@@ -5495,9 +5560,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       width: nh.width,
       height: nh.height,
       depth: nh.depth,
-      slot: neighbourhoodHouseSlots[hIdx % neighbourhoodHouseSlots.length],
-      targetHeight: nh.height,
-      maxExtent: Math.max(nh.width, nh.depth) * 1.04,
+      slot: nhSlot,
+      targetHeight: nhScale.targetHeight,
+      maxExtent: nhScale.maxExtent,
       loaded: false
     });
   });

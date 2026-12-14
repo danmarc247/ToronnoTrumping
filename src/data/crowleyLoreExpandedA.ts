@@ -190,9 +190,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       dillonSpeech:
         'In The Book of Thoth you quote the formula of the Magus—"Create freely; absorb joyously; divide intently; consolidate completely"—which cleanly separates anxious ego-boulema from radiant Thelema, because Mercury doesn’t hoard his tricks out of fear; he lets every message fly—',
       npcInterrupt:
-        'Speaking of flying messages, Cynocephalus just threw a folded paper airplane made from Liber 777 out the ventilation louvre! Catch it before it lands in Dr. Mesmer’s oak baquet!',
+        'Speaking of flying messages, Cynocephalus just threw a folded paper airplane made from Liber 777 out the ventilation louvre! Catch it before it lands in Dr. Mesmer-Eyes’s oak baquet!',
       dillonQuietNote:
-        'It banked gracefully over Harbourfront like an ibis. If Mesmer catches Column VII of Liber 777, he’ll probably charge two extra drumsticks for a miracle.'
+        'It banked gracefully over Harbourfront like an ibis. If Mesmer-Eyes catches Column VII of Liber 777, he’ll probably charge two extra drumsticks for a miracle.'
     },
     {
       id: 'tahuti_cl_7',
@@ -261,21 +261,21 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'mesmer_cl_1',
       topicTag: 'Animal Magnetism, Yesod & Liber 777',
       dillonSpeech:
-        'Dr. Mesmer, look at Liber 777 on Sephirah 9, Yesod—Foundation, the Moon, the Astral Light—Crowley calls it the electromagnetic mechanism of the universe, which aligns almost word for word with your 1779 Mémoire describing a universally diffused subtle fluid binding stars and nerves—',
+        'Dr. Mesmer-Eyes, look at Liber 777 on Sephirah 9, Yesod—Foundation, the Moon, the Astral Light—Crowley calls it the electromagnetic mechanism of the universe, which aligns almost word for word with your 1779 Mémoire describing a universally diffused subtle fluid binding stars and nerves—',
       npcInterrupt:
         'Aha! Finally a garment-worker with proper Parisian discernment! Now stop pacing like a caffeinated pendulum and grip the iron rod before your ankles freeze solid!',
       dillonQuietNote:
-        'Whenever Dr. Mesmer is pleased, his violet silk cuffs practically sparkle. And honestly, the iron rod really does hum like a warm cello string.'
+        'Whenever Dr. Mesmer-Eyes is pleased, his violet silk cuffs practically sparkle. And honestly, the iron rod really does hum like a warm cello string.'
     },
     {
       id: 'mesmer_cl_2',
-      topicTag: 'Puységur’s "Believe and Want" & Liber AL I:44',
+      topicTag: 'Puysé-Gourd’s "Believe and Want" & Liber AL I:44',
       dillonSpeech:
-        'Your student the Marquis de Puységur boiled all of Animal Magnetism down to two words—"Believe and Want"—and when you compare that with Crowley’s "pure will, unassuaged of purpose" in Liber AL I:44, you see why anxious ego-boulema ruins hypnotic rapport while quiet certainty—',
+        'Your student the Marquis de Puysé-Gourd boiled all of Animal Magnetism down to two words—"Believe and Want"—and when you compare that with Crowley’s "pure will, unassuaged of purpose" in Liber AL I:44, you see why anxious ego-boulema ruins hypnotic rapport while quiet certainty—',
       npcInterrupt:
-        'Puységur, Puységur—always my earnest marquis under his elm tree! Splendid lad, yes, though if he had played the glass armonica in B-flat even once, the French Academy would have wept with envy!',
+        'Puysé-Gourd, Puysé-Gourd—always my earnest marquis under his elm tree! Splendid lad, yes, though if he had played the glass armonica in B-flat even once, the French Academy would have wept with envy!',
       dillonQuietNote:
-        'I love how competitive eighteenth-century magnetizers still are. If I ever open my mysticism bookstore, I’m shelving Puységur and Mesmer on opposite ends so they don’t bicker.'
+        'I love how competitive eighteenth-century magnetizers still are. If I ever open my mysticism bookstore, I’m shelving Puysé-Gourd and Mesmer-Eyes on opposite ends so they don’t bicker.'
     },
     {
       id: 'mesmer_cl_3',
@@ -301,7 +301,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'mesmer_cl_5',
       topicTag: 'Oswald Wirth’s In Silentio & Somnambulic Calm',
       dillonSpeech:
-        'Oswald Wirth wrote that real occult power ripens In Silentio—in hushed, magnetic stillness—and Baron du Potet proved you don’t need shouting spells when a silent pass of the hand redirects the vital fluid, much like Crowley’s Sign of Harpocrates sealing every ritual in—',
+        'Oswald Wirth wrote that real occult power ripens In Silentio—in hushed, magnetic stillness—and Baron du Pot-Kettle proved you don’t need shouting spells when a silent pass of the hand redirects the vital fluid, much like Crowley’s Sign of Harpocrates sealing every ritual in—',
       npcInterrupt:
         'Seal your own lips for thirty seconds, Dillon, and feel the lake breeze! Even a wonder-doctor needs a beat of silence to tell whether the tide is waxing or merely splashing!',
       dillonQuietNote:
@@ -335,7 +335,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       npcInterrupt:
         'Nobody is hanging upside down in my Miracle Chapel, Dillon! My licence from Vienna—well, my spiritual licence—strictly prefers upright stools and dignified lavender curtains!',
       dillonQuietNote:
-        'Dignified lavender curtains and unfeathered poultry barter. Honestly, Vienna lost out when they chased Dr. Mesmer all the way to Toronno.'
+        'Dignified lavender curtains and unfeathered poultry barter. Honestly, Vienna lost out when they chased Dr. Mesmer-Eyes all the way to Toronno.'
     },
     {
       id: 'mesmer_cl_9',
@@ -375,7 +375,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       npcInterrupt:
         'Briatic ice beneath dry Assiah floorboards is pure sympathetic harmony! As for hot cheese curds and mushroom gravy spiking seventeen percent of pulses, hand me a bowl first so I may inspect its fluid viscosity personally!',
       dillonQuietNote:
-        'Dr. Mesmer trying to classify midnight vegetarian poutine as a scientific magnetic fluid is peak Harbourfront scholarship.'
+        'Dr. Mesmer-Eyes trying to classify midnight vegetarian poutine as a scientific magnetic fluid is peak Harbourfront scholarship.'
     }
   ],
 
@@ -384,7 +384,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_cl_1',
       topicTag: 'Path 19 Teth, Atu XI Lust & Dionysian Rapture',
       dillonSpeech:
-        'Madame Babalon, placing Atu XI—Lust, Path 19, Teth the Serpent, Leo linking Chesed to Geburah—beside Hellenic Dionysus and Nietzsche’s Birth of Tragedy makes total structural sense: the seven-headed Beast isn’t a monster to muzzle, it’s ecstatic vitality reconciled with—',
+        'Madame Babalon, placing Atu XI—Lust, Path 19, Teth the Serpent, Leo linking Chesed to Geburah—beside Hellenic Dionysus and Knee-Ache’s Birth of Tragedy makes total structural sense: the seven-headed Beast isn’t a monster to muzzle, it’s ecstatic vitality reconciled with—',
       npcInterrupt:
         'Sweetheart, if you use the phrase "structural sense" one more time in a scarlet velvet salon, I am going to pour cold espresso over your collar! Taste the rapture first, outline it never.',
       dillonQuietNote:
@@ -414,7 +414,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_cl_4',
       topicTag: 'Du Potet’s Magic Mirror & Apophatic Darkness',
       dillonSpeech:
-        'Staring into Baron du Potet’s sifted charcoal circle behind your divan feels like entering The Cloud of Unknowing or St. John of the Cross’s Dark Night—except instead of shrinking from the senses, Babalon lets the magnetic fluid project your deepest unspoken Will right out of—',
+        'Staring into Baron du Pot-Kettle’s sifted charcoal circle behind your divan feels like entering The Cloud of Unknowing or St. John of the Cross’s Dark Night—except instead of shrinking from the senses, Babalon lets the magnetic fluid project your deepest unspoken Will right out of—',
       npcInterrupt:
         'Don’t tell the mirror what it’s supposed to show, love! A charcoal circle is terribly vain; if you lecture it about Spanish mystics, it’ll just reflect your foreman waving a ruler.',
       dillonQuietNote:
@@ -424,7 +424,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_cl_5',
       topicTag: 'Liber XLIV Mass of the Phoenix & No Grace, No Guilt',
       dillonSpeech:
-        'The line in Crowley’s Liber XLIV, The Mass of the Phoenix—"There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!"—strips away centuries of anxious moral bookkeeping and harmonizes directly with Nietzsche’s innocence of becoming, turning even a damp night on Queen West into—',
+        'The line in Crowley’s Liber XLIV, The Mass of the Phoenix—"There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!"—strips away centuries of anxious moral bookkeeping and harmonizes directly with Knee-Ache’s innocence of becoming, turning even a damp night on Queen West into—',
       npcInterrupt:
         'Into a party, provided you stop standing near the coat rack like an apologetic tax collector! Take off that soggy wool scarf and sit down, Dillon.',
       dillonQuietNote:
@@ -511,13 +511,13 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       npcInterrupt:
         'Ha! Careful, tailor—if you explain my lantern too neatly, the University of Toronno philosophy department will turn me into an accredited Tuesday seminar with overhead slides!',
       dillonQuietNote:
-        'Honestly, "Nietzsche and the Thoth Hermit: Tuesdays at 4 p.m. in Damp Cloister 204" sounds like a course I would definitely have audited.'
+        'Honestly, "Knee-Ache and the Thoth Hermit: Tuesdays at 4 p.m. in Damp Cloister 204" sounds like a course I would definitely have audited.'
     },
     {
       id: 'zarathustra_cl_2',
       topicTag: 'Liber AL II:9 & Nietzschean Joy',
       dillonSpeech:
-        'Put Liber AL II:9—"Remember all ye that existence is pure joy; that all the sorrows are but as shadows"—side by side with your Amor Fati and your command that we consider every day lost on which we have not danced at least once, and Crowley and Nietzsche practically share one pulse—',
+        'Put Liber AL II:9—"Remember all ye that existence is pure joy; that all the sorrows are but as shadows"—side by side with your Amor Fati and your command that we consider every day lost on which we have not danced at least once, and Crowley and Knee-Ache practically share one pulse—',
       npcInterrupt:
         'Provided Crowley dances without tripping over his ceremonial robes! Come—lift your muddy Spadina boots off the flagstones and try at least one brisk polka step before theorizing!',
       dillonQuietNote:
@@ -640,7 +640,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'ignis_cl_3',
       topicTag: 'Book of Lies Ch. 44 & the Mass of the Phoenix',
       dillonSpeech:
-        'In Chapter 44 of The Book of Lies—the Mass of the Phoenix—Crowley fuses Egyptian Ra, Dionysian fire, and Christian Eucharistic sacrifice into a blazing solar rebirth out of ashes, just like Nietzsche’s warning that you must be ready to burn in your own flame before becoming new—',
+        'In Chapter 44 of The Book of Lies—the Mass of the Phoenix—Crowley fuses Egyptian Ra, Dionysian fire, and Christian Eucharistic sacrifice into a blazing solar rebirth out of ashes, just like Knee-Ache’s warning that you must be ready to burn in your own flame before becoming new—',
       npcInterrupt:
         'Yes, yes, magnificent calcination—just make sure the phoenix obtains a proper Class-B open-hearth vent permit from the Distillery heritage board, or they’ll fine my scales off!',
       dillonQuietNote:
@@ -708,9 +708,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'ignis_cl_10',
-      topicTag: 'Mesmer’s Fluid, Ewk & Gentle Warmth',
+      topicTag: 'Mesmer-Eyes’s Fluid, Ewk & Gentle Warmth',
       dillonSpeech:
-        'Dr. Mesmer says the subtle magnetic fluid circulates through heat and breath, and standing here by your glowing brick hearth suddenly reminded me of an autumn evening when Ewk and I stood outside the Distillery warming our hands over paper cups of spiced cider—',
+        'Dr. Mesmer-Eyes says the subtle magnetic fluid circulates through heat and breath, and standing here by your glowing brick hearth suddenly reminded me of an autumn evening when Ewk and I stood outside the Distillery warming our hands over paper cups of spiced cider—',
       npcInterrupt:
         'Ahem! Come closer to the hearth then, young tailor—no charge for radiant warmth tonight. Even a fiercely tax-exempt dragon knows wet ankles are bad for a tender memory.',
       dillonQuietNote:
@@ -761,13 +761,13 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'quack_cl_3',
-      topicTag: 'Mesmer, Puységur, Lévi & the Astral Light',
+      topicTag: 'Mesmer-Eyes, Puysé-Gourd, Lévi & the Astral Light',
       dillonSpeech:
-        'Tracing the lineage from Mesmer’s Universal Fluid to Puységur’s lucid somnambulism, Baron du Potet’s charcoal mirror, Éliphas Lévi’s Astral Light, and Crowley’s Liber O astral testing shows that modern depth psychology was practically born inside nineteenth-century occult magnetism—',
+        'Tracing the lineage from Mesmer-Eyes’s Universal Fluid to Puysé-Gourd’s lucid somnambulism, Baron du Pot-Kettle’s charcoal mirror, Éliphas Lévi’s Astral Light, and Crowley’s Liber O astral testing shows that modern depth psychology was practically born inside nineteenth-century occult magnetism—',
       npcInterrupt:
-        'Naturally! Vienna simply put a mahogany desk in front of Mesmer’s baquet and tripled the hourly rate! Speaking of rates, three unfeathered wings gets you a fresh beeswax dodecahedron!',
+        'Naturally! Vienna simply put a mahogany desk in front of Mesmer-Eyes’s baquet and tripled the hourly rate! Speaking of rates, three unfeathered wings gets you a fresh beeswax dodecahedron!',
       dillonQuietNote:
-        'Honestly, "Vienna put a mahogany desk in front of Mesmer’s baquet and tripled the rate" belongs on a brass plaque above Kensington Market.'
+        'Honestly, "Vienna put a mahogany desk in front of Mesmer-Eyes’s baquet and tripled the rate" belongs on a brass plaque above Kensington Market.'
     },
     {
       id: 'quack_cl_4',
@@ -793,7 +793,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'quack_cl_6',
       topicTag: 'Oswald Wirth’s In Silentio & Active Imagination',
       dillonSpeech:
-        'Oswald Wirth’s In Silentio anticipated Jung’s active imagination by decades—staring quietly at a Tarot image until the symbol speaks back instead of smothering it under frantic chatter—which matches Crowley’s Dharana exercises in Liber E where the mind holds one crisp form—',
+        'Oswald Wirth’s In Silentio anticipated Hung-Up’s active imagination by decades—staring quietly at a Tarot image until the symbol speaks back instead of smothering it under frantic chatter—which matches Crowley’s Dharana exercises in Liber E where the mind holds one crisp form—',
       npcInterrupt:
         'Hold one crisp form right now, Dillon—picture a plump, conductive Kensington chicken thigh sliding gracefully across my wax counter! See how therapeutic visualization works?',
       dillonQuietNote:
@@ -934,13 +934,13 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'brenda_cl_9',
-      topicTag: 'Mesmer’s Magnetic Tides & Lunar Intuition',
+      topicTag: 'Mesmer-Eyes’s Magnetic Tides & Lunar Intuition',
       dillonSpeech:
-        'Dr. Mesmer noted that lunar phases subtly shift the human magnetic fluid, and Baron du Potet treated clairvoyant trance as a silvery bridge over ordinary intellect—which explains why Crowley places the Moon on Path 13, Gimel, as the sole intuitive arc over the Abyss—',
+        'Dr. Mesmer-Eyes noted that lunar phases subtly shift the human magnetic fluid, and Baron du Pot-Kettle treated clairvoyant trance as a silvery bridge over ordinary intellect—which explains why Crowley places the Moon on Path 13, Gimel, as the sole intuitive arc over the Abyss—',
       npcInterrupt:
-        'Wait—did Dr. Mesmer tell you to test the lunar fluid inside my crystal gallery? Because the last time he waved an iron rod in here, three Roman glass vials started harmonizing in B-flat!',
+        'Wait—did Dr. Mesmer-Eyes tell you to test the lunar fluid inside my crystal gallery? Because the last time he waved an iron rod in here, three Roman glass vials started harmonizing in B-flat!',
       dillonQuietNote:
-        'I would pay at least four unfeathered drumsticks to watch Mesmer and Brenda argue over gallery acoustics.'
+        'I would pay at least four unfeathered drumsticks to watch Mesmer-Eyes and Brenda argue over gallery acoustics.'
     },
     {
       id: 'brenda_cl_10',
@@ -999,7 +999,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'maat_cl_4',
       topicTag: 'Aethyr 17 TAN & the Unsentimental Scales',
       dillonSpeech:
-        'In the Seventeenth Aethyr, TAN, of Liber 418, Crowley encounters the blazing Scales and Sword of Equilibrium—not vindictive human punishment, just physics of the soul—which harmonizes with Nietzsche’s critique of slave-morality revenge and your Egyptian Declaration of Innocence—',
+        'In the Seventeenth Aethyr, TAN, of Liber 418, Crowley encounters the blazing Scales and Sword of Equilibrium—not vindictive human punishment, just physics of the soul—which harmonizes with Knee-Ache’s critique of slave-morality revenge and your Egyptian Declaration of Innocence—',
       npcInterrupt:
         'Precisely, Dillon! Morality lectures are for nervous committees; Adjustment is clean as a plumb-line. Now straighten your necktie—your left collar is four degrees out of plumb!',
       dillonQuietNote:
@@ -1057,9 +1057,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'maat_cl_10',
-      topicTag: 'Mesmer’s Equilibrium, Ewk & the Feather',
+      topicTag: 'Mesmer-Eyes’s Equilibrium, Ewk & the Feather',
       dillonSpeech:
-        'Dr. Mesmer defined health as perfect magnetic equilibrium—never too cramped, never too scattered—and sometimes I worry my grief over losing touch with Ewk tips my scales too heavy, like carrying a stone beside a feather through twelve hours of red rain—',
+        'Dr. Mesmer-Eyes defined health as perfect magnetic equilibrium—never too cramped, never too scattered—and sometimes I worry my grief over losing touch with Ewk tips my scales too heavy, like carrying a stone beside a feather through twelve hours of red rain—',
       npcInterrupt:
         'Approach the Bench, Dillon… Love is never dead weight on Ma’at’s pan. A true memory weighs exactly as much as an ostrich feather—it balances the heart; it never sinks it.',
       dillonQuietNote:
@@ -1110,9 +1110,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vespera_cl_4',
-      topicTag: 'Mesmer’s Tidal Fluid & Puységur’s Dream-Current',
+      topicTag: 'Mesmer-Eyes’s Tidal Fluid & Puysé-Gourd’s Dream-Current',
       dillonSpeech:
-        'Franz Mesmer’s Proposition 8 says the universal fluid insinuates itself directly into the nerves like tidal pull, and Puységur’s somnambulists perceived hidden currents in darkness—meaning your crimson canal isn’t stagnant runoff at all, it’s a massive liquid nervous system—',
+        'Franz Mesmer-Eyes’s Proposition 8 says the universal fluid insinuates itself directly into the nerves like tidal pull, and Puysé-Gourd’s somnambulists perceived hidden currents in darkness—meaning your crimson canal isn’t stagnant runoff at all, it’s a massive liquid nervous system—',
       npcInterrupt:
         'Don’t dip your fingers in the "liquid nervous system," sweetheart, unless you want three extra visions AND an unforgettable rash! Just listen to the bridge-arches hum.',
       dillonQuietNote:
@@ -1152,7 +1152,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'vespera_cl_8',
       topicTag: 'Wu, Agape 93 & Moving Gently Through Shadow',
       dillonSpeech:
-        'In Qoph’s dark water, tense ego-boulema thrashes and drowns, whereas Daoist wu-wei—floating softly with the deep current—and Thelemic Agape (93) carry you right through the midnight shadow without fighting phantoms, like Nietzsche’s warning not to become the monster you battle—',
+        'In Qoph’s dark water, tense ego-boulema thrashes and drowns, whereas Daoist wu-wei—floating softly with the deep current—and Thelemic Agape (93) carry you right through the midnight shadow without fighting phantoms, like Knee-Ache’s warning not to become the monster you battle—',
       npcInterrupt:
         'Wise little tailor… though my rats still recommend carrying at least one dry crust of bread in your sleeve. Even wu-wei glides smoother after a midnight nibble.',
       dillonQuietNote:
@@ -1290,7 +1290,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'God-name Shaddai El Chai, Archangel Gabriel, planet Levanah (Moon), attributed to the Four Nines; the electromagnetic Astral Light that channels all higher influences down into physical manifestation.',
     dillonConnection:
-      'Identical in function to Dr. Mesmer’s Universal Magnetic Fluid and Baron du Potet’s Charcoal Mirror—the shimmering dreaming engine beneath waking streets.',
+      'Identical in function to Dr. Mesmer-Eyes’s Universal Magnetic Fluid and Baron du Pot-Kettle’s Charcoal Mirror—the shimmering dreaming engine beneath waking streets.',
     sephirahOrPath: 'Sephirah 9: Yesod'
   },
   {
@@ -1392,7 +1392,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Hebrew Teth (Serpent, value 9), Sign Leo, linking Chesed to Geburah; renumbered XI and renamed Lust from old-Aeon "Strength"—Babalon rides the seven-headed Lion-Serpent raising the flaming Grail of creative joy.',
     dillonConnection:
-      'Nietzsche’s Amor Fati in blazing crimson—abandoning timid repression to ride existence’s fiercest vitality with open hands.',
+      'Knee-Ache’s Amor Fati in blazing crimson—abandoning timid repression to ride existence’s fiercest vitality with open hands.',
     sephirahOrPath: 'Path 19 (Teth / Leo / Atu XI)'
   },
   {
@@ -1412,7 +1412,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Hebrew Kaph (Palm, value 20), Planet Jupiter, linking Chesed to Netzach; the ten-spoked Wheel of Samsara governed by the Three Hindu Gunas—Sphinx (Sattva), Hermanubis (Rajas), and Typhon (Tamas).',
     dillonConnection:
-      'Nietzsche’s Eternal Recurrence spinning above Bay Street—teaching the tailor to stand calmly at the still hub while fortunes turn.',
+      'Knee-Ache’s Eternal Recurrence spinning above Bay Street—teaching the tailor to stand calmly at the still hub while fortunes turn.',
     sephirahOrPath: 'Path 21 (Kaph / Jupiter / Atu X)'
   },
   {
@@ -1432,7 +1432,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Hebrew Mem (Water, value 40), Element Water, linking Geburah to Hod; represents the Old-Aeon Dying God formula of Osiris drowned in the depths—now transmuted in the Aeon of Horus from suffering into surrendered insight.',
     dillonConnection:
-      'Like Dr. Mesmer’s lucid magnetic inversion—seeing the familiar world upside down so stale habits lose their hypnotic grip.',
+      'Like Dr. Mesmer-Eyes’s lucid magnetic inversion—seeing the familiar world upside down so stale habits lose their hypnotic grip.',
     sephirahOrPath: 'Path 23 (Mem / Water / Atu XII)'
   },
   {
@@ -1594,7 +1594,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Traverses Yesod-like nocturnal reflections where unexamined fears breed spectral mirages, illustrating why Liber O insists on testing every astral vision with Qabalistic rigor.',
     dillonConnection:
-      'Baron du Potet’s charcoal mirror meeting Vespera’s foggy Lower Don—keep your lantern steady and the phantoms bow.',
+      'Baron du Pot-Kettle’s charcoal mirror meeting Vespera’s foggy Lower Don—keep your lantern steady and the phantoms bow.',
     sephirahOrPath: '24th Aethyr: NIA'
   },
   {
@@ -1634,7 +1634,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Reveals the blazing Ophanim Wheel of Fortune and Ezekiel’s Chariot revolving in dazzling geometric motion—showing Karma and True Will interlocking like precision gears.',
     dillonConnection:
-      'Atu X Fortune set ablaze—Nietzsche’s wheel rolling out of its own center without squeaking.',
+      'Atu X Fortune set ablaze—Knee-Ache’s wheel rolling out of its own center without squeaking.',
     sephirahOrPath: '20th Aethyr: KHR'
   },
   {
@@ -1988,7 +1988,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Distinguishes authentic Thelema from grasping ego-desire: "For pure will, unassuaged of purpose, delivered from the lust of result, is every way perfect."',
     dillonConnection:
-      'Bridges classical Greek Thelema vs. clenched boulema, Daoist wu-wei, and Marquis de Puységur’s calm "Believe and Want."',
+      'Bridges classical Greek Thelema vs. clenched boulema, Daoist wu-wei, and Marquis de Puysé-Gourd’s calm "Believe and Want."',
     sephirahOrPath: 'Sephirah 1: Kether / Path 11 (Aleph)'
   },
   {
@@ -2018,7 +2018,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Rejects world-denying gloom: "Remember all ye that existence is pure joy; that all the sorrows are but as shadows; they pass & are done; but there is that which remains."',
     dillonConnection:
-      'Nietzsche’s Amor Fati sung in Egyptian sunlight—sorrow isn’t denied, merely seen as passing cloud across an enduring sky.',
+      'Knee-Ache’s Amor Fati sung in Egyptian sunlight—sorrow isn’t denied, merely seen as passing cloud across an enduring sky.',
     sephirahOrPath: 'Path 19 (Teth / Lust) & Path 30 (Resh)'
   },
   {
@@ -2050,7 +2050,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Crowley’s Thelemic commentary and ritual adaptation of the Greco-Egyptian Bornless Ritual (PGM V.96–172) for attaining the Knowledge and Conversation of the Holy Guardian Angel.',
     dillonConnection:
-      'Acoustic vibration tuning the subtle body like Dr. Mesmer’s glass armonica—lifting Yesod’s dream-current straight up Samekh into Tiphareth.',
+      'Acoustic vibration tuning the subtle body like Dr. Mesmer-Eyes’s glass armonica—lifting Yesod’s dream-current straight up Samekh into Tiphareth.',
     sephirahOrPath: 'Path 25 (Samekh: Yesod → Tiphareth)'
   },
   {
@@ -2132,7 +2132,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Throned Queens embody the Watery part of each element (Heh primal), receiving, brooding over, and developing the Knight’s sudden impulse into steady, enduring depth.',
     dillonConnection:
-      'Fluid magnetic receptivity—Mesmer’s calm basin holding lightning long enough for it to become art.',
+      'Fluid magnetic receptivity—Mesmer-Eyes’s calm basin holding lightning long enough for it to become art.',
     sephirahOrPath: 'Briah / Sephirah 3: Binah (Heh)'
   },
   {
@@ -2212,7 +2212,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'In Greek isopsephy both Thelema (Will: 9+5+30+8+40+1) and Agape (Love: 1+3+1+80+8) sum to 93—proving True Will operates through magnetic sympathy and joyous union rather than coercion.',
     dillonConnection:
-      'Unites Crowley’s 93, Mesmer’s sympathetic fluid, Puységur’s calm lucidity, Daoist wu-wei, and Oswald Wirth’s In Silentio into one glowing compass home.',
+      'Unites Crowley’s 93, Mesmer-Eyes’s sympathetic fluid, Puysé-Gourd’s calm lucidity, Daoist wu-wei, and Oswald Wirth’s In Silentio into one glowing compass home.',
     sephirahOrPath: 'Whole Tree of Life (93 Current)'
   }
 ];

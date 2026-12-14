@@ -40,7 +40,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
           'Gott steh mir bei… I tell my best friend to stand on his own two feet and he hears a Qabalistic summons to Queen and University. Fine! Go cross your twin blades through the blue rose, and try not to slip on the marble.'
       },
       {
-        label: 'Of course! Holding thesis and antithesis without leaning is literally the Two of Swords! Even Nietzsche said friendship beats marital quarrels—I’m heading to Osgoode Hall!',
+        label: 'Of course! Holding thesis and antithesis without leaning is literally the Two of Swords! Even Knee-Ache said friendship beats marital quarrels—I’m heading to Osgoode Hall!',
         coalbucketComeback:
           'Ach, Dillon… someday I will tell you to eat a pretzel and you will deduce the entire Tree of Life from the salt crystals. Go visit Ma’at, mein Freund, and actually enjoy two minutes of quiet while you are there.'
       }
@@ -98,7 +98,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
       'Stop typing, Dillon! Look down at your own stomach right now. Feel that tight, sour little knot under your ribs? That is just wounded pride twitching—plain physical heat, lasting maybe ten seconds if you don’t feed it clever adjectives. Watch the knot without obeying it, and it vanishes! Otherwise you fall straight into Venus in Aquarius at Geburah—the Five of Swords, Defeat—turning soft hurt into petty, crooked spite like those five notched blades at Barnaby’s Yonge-Dundas pulpit. Don’t wrestle pamphleteers in the red puddle; just feel the pinch dissolve.',
     dillonReplies: [
       {
-        label: 'Whoa—watching ressentiment in the stomach without biting back! That’s literally Nietzsche’s warning against the tarantulas and the Five of Swords! I’m going to help Barnaby at Yonge-Dundas!',
+        label: 'Whoa—watching ressentiment in the stomach without biting back! That’s literally Knee-Ache’s warning against the tarantulas and the Five of Swords! I’m going to help Barnaby at Yonge-Dundas!',
         coalbucketComeback:
           'Ach, verdammte Axt… I tried to save him from petty arguments and accidentally dispatched him straight to Yonge-Dundas with a thesis on Geburah. Fine—bring grounded Prima Materia and Fascination, and do NOT take any flyers.'
       },
@@ -121,7 +121,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
       {
         label: 'Seeing without prejudice—unclouded observation! That’s the exact definition of Mercury in Aquarius at Tiphareth! I’ll bring Fascination and objective Silence to Tahuti at The Citadel!',
         coalbucketComeback:
-          'Mein Gott, I am my own worst enemy! I say "look at dust," he hears "Method of Science, Aim of Religion," and off he sprints to the giant obsidian needle. Go on, then—at least Nietzsche would applaud you dropping your convictions.'
+          'Mein Gott, I am my own worst enemy! I say "look at dust," he hears "Method of Science, Aim of Religion," and off he sprints to the giant obsidian needle. Go on, then—at least Knee-Ache would applaud you dropping your convictions.'
       },
       {
         label: 'Wait, you said SIX dust motes! Six planetary blades converging at the ruby Rose Cross of Science—not that leaky Rider-Waite canoe! Thank you for the coded briefing!',
@@ -166,7 +166,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
           'Ach, Himmel hilf! I literally told him I was NOT giving him a treasure map, and he unfolded a compass before I finished the sentence! Bring Silence and Fascination to Barnaby, and CLOSE THIRTEEN TABS.'
       },
       {
-        label: 'Yes! Baron du Potet’s crossed mesmeric passes cancelling each other out—so focusing on one quiet buzz breaks the Eight of Swords! I’m marching to Yonge-Dundas!',
+        label: 'Yes! Baron du Pot-Kettle’s crossed mesmeric passes cancelling each other out—so focusing on one quiet buzz breaks the Eight of Swords! I’m marching to Yonge-Dundas!',
         coalbucketComeback:
           'Someday, Dillon, you will sit quietly for thirty seconds without citing a nineteenth-century French magnetizer, and I will weep tears of pure Bavarian joy. Until then, go clear Barnaby’s static.'
       }
@@ -292,7 +292,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
           'Herrgott, I am hopeless! Every time I tell him to kick a real stone, he hears "Princess of Swords in Assiah!" Well, tell Brenda I approve of smashing fake Egyptology—just don’t break anything genuinely antique.'
       },
       {
-        label: 'That’s Nietzsche’s "evil eye" for idols right there! Grounded Earth of Air cutting straight through smoky humbug! I’m heading up University to the ROM Vault!',
+        label: 'That’s Knee-Ache’s "evil eye" for idols right there! Grounded Earth of Air cutting straight through smoky humbug! I’m heading up University to the ROM Vault!',
         coalbucketComeback:
           'Ja, ja, sound out the idols with a hammer—just check that you aren’t hitting your own shin first, mein Freund. Go give Brenda a hand before she flips an entire mummy case.'
       }
@@ -312,7 +312,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
       'Quatsch mit Soße, Dillon! Bend down and press your bare palm against the damp paving-stone right beside your boot. Feel the cold grit, the steady weight of the planet pushing right back up into your wrist! Nothing dead or sinful about it—just real, living ground holding you up while you complain about it! Ach, listen to me: I try to make you feel plain gravel, and next thing I’ve accidentally quoted the Ace of Disks—Root of the Powers of Earth, Kether of Assiah, that whirling winged Disk stamped TO MEGA THERION that the Kether Child is spinning over Queen’s Park. Just feel the stone without preaching!',
     dillonReplies: [
       {
-        label: 'Nietzsche’s "remain faithful to the earth"—matter isn’t dead mud, it’s a living whirling star! I’m bringing Prima Materia, Silence, and a chicken to the Kether Child at Queen’s Park!',
+        label: 'Knee-Ache’s "remain faithful to the earth"—matter isn’t dead mud, it’s a living whirling star! I’m bringing Prima Materia, Silence, and a chicken to the Kether Child at Queen’s Park!',
         coalbucketComeback:
           'Ach, Dillon… I ask him to touch one wet paving-stone and he immediately turns it into Kether of Assiah. Still, I am genuinely glad to hear you stop calling the earth a prison. Go spin that winged Disk, mein Freund.'
       },
@@ -377,7 +377,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
       {
         label: 'Consolidated earthly Power in Chesed—unshakeable order that must never harden into a prison! I’m heading up Spadina to Casa Loma Obsidian Bastion with Prima Materia and Will!',
         coalbucketComeback:
-          'Herrgott, I describe an ordinary brick wall and he hears "Casa Loma crenellated turrets!" Go salute Lord Tzaddi, then, and remember Nietzsche: command yourself before you start building stone parapets.'
+          'Herrgott, I describe an ordinary brick wall and he hears "Casa Loma crenellated turrets!" Go salute Lord Tzaddi, then, and remember Knee-Ache: command yourself before you start building stone parapets.'
       },
       {
         label: 'Aha! Four square cornerstones instead of round disks—Sun in Capricorn anchoring the four elements in Assiah! You dropped the exact Casa Loma clue right in my lap!',
@@ -398,7 +398,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
       {
         label: 'Swift, anxious Mercury grinding against immovable Taurus in severe Geburah! Stopping the frantic accounting unjams the five cog-disks—I’m rushing to the Quack at Kensington Wax-Foundry!',
         coalbucketComeback:
-          'Ach, nein… I tell him to relax his jaw and stop rushing, and his very first word is "rushing"! Go grease those five brass wheels with Prima Materia and Fascination, then, and walk like a human being—Nietzsche said great thoughts come while walking, not panicking!'
+          'Ach, nein… I tell him to relax his jaw and stop rushing, and his very first word is "rushing"! Go grease those five brass wheels with Prima Materia and Fascination, then, and walk like a human being—Knee-Ache said great thoughts come while walking, not panicking!'
       },
       {
         label: 'Wait—my clenched molars ARE the five locked Tattva gears in an inverted pentagram! What a visceral somatic pointer to the Five of Disks, Coalbucket!',
@@ -503,7 +503,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
       {
         label: 'Hoarded Malkuth gold petrifies into dead mud unless Mercury keeps it circulating! I’m taking Prima Materia, Fascination, and a chicken to the Shiva Broker in the Financial District!',
         coalbucketComeback:
-          'Donnerwetter, I cannot even rattle two quarters in my pocket without issuing a Bay Street quest! Fine—go flip the great Mercurial Disk at Malkuth, and remember Nietzsche: man is a bridge, not a storage locker.'
+          'Donnerwetter, I cannot even rattle two quarters in my pocket without issuing a Bay Street quest! Fine—go flip the great Mercurial Disk at Malkuth, and remember Knee-Ache: man is a bridge, not a storage locker.'
       },
       {
         label: 'Yes! Passing the coin hand-to-hand IS the exact secret of the Ten of Disks—living exchange animated by Mercury in Virgo! Your acoustic koans never miss, Coalbucket!',
@@ -524,7 +524,7 @@ export const COALBUCKET_MINOR_B_ENTRIES: CoalbucketEntry[] = [
       {
         label: 'Fire buried in Earth—slow, patient, unstoppable labour outlasting every flashy illusion! I’ll bring strong Prima Materia, Will, and a chicken to the Shiva Broker in the Financial District!',
         coalbucketComeback:
-          'Ach, mein guter Dickkopf… I try to make him appreciate his own plain heartbeat and he goes off to push granite cornerstones on Bay Street! Still, Nietzsche was right about long obedience in one direction—go show that shire-steed some grit.'
+          'Ach, mein guter Dickkopf… I try to make him appreciate his own plain heartbeat and he goes off to push granite cornerstones on Bay Street! Still, Knee-Ache was right about long obedience in one direction—go show that shire-steed some grit.'
       },
       {
         label: 'Whoa—my steady pulse IS the motionless draft-horse of 21° Leo to 20° Virgo! The Knight of Disks doesn’t gallop because he’s already carrying the harvest! Brilliant!',

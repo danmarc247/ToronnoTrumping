@@ -13,18 +13,18 @@ export interface BookstoreCharacterSpec {
 
 export const BOOKSTORE_CHARACTERS: Record<string, BookstoreCharacterSpec> = {
   book_queen: {
-    ownerName: 'Prof. Dr. Mireille Vane-Derrida',
+    ownerName: 'Prof. Dr. Mireille Vane-Derriereda',
     ownerTitle: 'Chair of Post-Hermetic Marginalia (Self-Appointed)',
     tagline: 'Where Aiwass meets battered French paperbacks and everyone is sneered at in two languages.',
     shopkeeper:
-      'Prof. Dr. Mireille Vane-Derrida adjusts her rimless monocle, clutches lukewarm lapsang souchong, and openly doubts whether Dillon has ever read an unannotated paragraph.',
+      'Prof. Dr. Mireille Vane-Derriereda adjusts her rimless monocle, clutches lukewarm lapsang souchong, and openly doubts whether Dillon has ever read an unannotated paragraph.',
     scent: 'Smoked pine tea, pretentious linen cologne, damp cotton paper, and the faint ozone of the Queen of Disks streetcar wire.',
     greeting:
       'Please wipe those crimson boots twice before crossing my threshold. This is a curated praxis of comparative mysticism, not a paperback kiosk. If you need help sounding out "epistemology," do say so quietly.',
     dillonVow:
       'When I finally open my own bookshop, I swear I will NEVER look down my nose at somebody just because they walked in from the rain.',
     uniqueSighs: [
-      'I wish I had my own bookstore... I would never act like Prof. Dr. Vane-Derrida, peering over my glasses like a customer is an uninvited stain on the rug.',
+      'I wish I had my own bookstore... I would never act like Prof. Dr. Vane-Derriereda, peering over my glasses like a customer is an uninvited stain on the rug.',
       'I wish I had my own bookstore... imagine recommending Thoth essays to shy insomniacs warmly, without once making them feel stupid for asking a question.',
       'I wish I had my own bookstore... Queen of Disks lamp glow on clothbound spines deserves a friendly bookseller, not an aristocratic lecture.'
     ]
@@ -166,11 +166,11 @@ export const BOOKSTORE_CHARACTERS: Record<string, BookstoreCharacterSpec> = {
     ]
   },
   bs_cabbagetown: {
-    ownerName: 'Prof. Dr. Tobias Lacan-Wren',
+    ownerName: 'Prof. Dr. Tobias La-Can’t-Wren',
     ownerTitle: 'Director of the Lacanian Parlor & Velvet Sighs',
     tagline: 'Victorian parlor magnetism, hypnotic broadsides, and clinical condescension.',
     shopkeeper:
-      'Prof. Dr. Tobias Lacan-Wren strokes his goatee slowly and diagnoses every customer’s browsing habits as a transparent symptom of an underdeveloped symbolic order.',
+      'Prof. Dr. Tobias La-Can’t-Wren strokes his goatee slowly and diagnoses every customer’s browsing habits as a transparent symptom of an underdeveloped symbolic order.',
     scent: 'Ginger root, polished mahogany, dry bay leaves, and stifling psychoanalytic arrogance.',
     greeting:
       'Ah. Notice how your eyes dart immediately to the cheapest shelf. Classic displacement of the lack. Browse if you must, though I fear the Mesmeric folios may exceed your current register.',
@@ -178,7 +178,7 @@ export const BOOKSTORE_CHARACTERS: Record<string, BookstoreCharacterSpec> = {
       'He just psychoanalyzed me for looking at the price tag! When I have my own bookshop, affordable books go right in the front window.',
     uniqueSighs: [
       'I wish I had my own bookstore... tucked behind a Qabalah-Town bay window with ginger tea and ZERO professors diagnosing my wallet.',
-      'I wish I had my own bookstore... Prof. Dr. Lacan-Wren makes browsing feel like an ambush. I promise I will never act that superior when my door opens.',
+      'I wish I had my own bookstore... Prof. Dr. La-Can’t-Wren makes browsing feel like an ambush. I promise I will never act that superior when my door opens.',
       'I wish I had my own bookstore... quiet brick lanes deserve a kind bookseller, not a parlor aristocrat.'
     ]
   },
@@ -200,11 +200,11 @@ export const BOOKSTORE_CHARACTERS: Record<string, BookstoreCharacterSpec> = {
     ]
   },
   bs_riverdale: {
-    ownerName: 'Prof. Dr. Ezra Adorno-Khoury',
+    ownerName: 'Prof. Dr. Ezra Adorn-No-Khoury',
     ownerTitle: 'Grand Arbitrator of Negative Dialectics & Tea',
     tagline: 'Overlooking the valley mists with comparative cosmogonies and monumental smugness.',
     shopkeeper:
-      'Prof. Dr. Ezra Adorno-Khoury gazes out across the viaduct through a brass telescope, lamenting the "culture industry" while charging forty dollars for a thin essay collection.',
+      'Prof. Dr. Ezra Adorn-No-Khoury gazes out across the viaduct through a brass telescope, lamenting the "culture industry" while charging forty dollars for a thin essay collection.',
     scent: 'Cedar shavings, roasted oolong, valley pine mist, and towering Frankfurt-School condescension.',
     greeting:
       'You crossed the viaduct in those boots? How admirably earnest. Browse quickly; I am mid-meditation on negative dialectics and have little patience for naïve questions about the Tarot.',
@@ -212,7 +212,7 @@ export const BOOKSTORE_CHARACTERS: Record<string, BookstoreCharacterSpec> = {
       'Every single bookshop owner in this city acts like they hold a doctorate in looking down on me. When my shop opens, I will NEVER turn into one of them.',
     uniqueSighs: [
       'I wish I had my own bookstore... high on the east ridge by River-Veil, where nobody calls a customer "admirably earnest" like a pet hamster.',
-      'I wish I had my own bookstore... Prof. Dr. Adorno-Khoury has the best view in Toronno and the worst attitude toward actual human beings.',
+      'I wish I had my own bookstore... Prof. Dr. Adorn-No-Khoury has the best view in Toronno and the worst attitude toward actual human beings.',
       'I wish I had my own bookstore... I am keeping a mental checklist of every snobby habit these professors have so I never copy a single one.'
     ]
   }
@@ -629,76 +629,76 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
   },
   {
     id: 'book_ex_mesmer_universal_fluid',
-    title: 'Twenty-Seven Propositions in Candlelight: Franz Mesmer’s Universal Fluid',
+    title: 'Twenty-Seven Propositions in Candlelight: Franz Mesmer-Eyes’s Universal Fluid',
     author: 'Dr. Lukas Lindner',
     publisher: 'Cabbagetown Parlor Monographs',
     topic: 'Animal Magnetism & Mesmerism',
     chickenPrice: 1,
     dollarDisplay: '$23.00',
     synopsis:
-      'Reprints Franz Anton Mesmer’s landmark 1779 propositions alongside copper-rod diagrams of the Parisian baquet, examining how eighteenth-century medicine briefly imagined gravity, stars, and human nerves swimming in one continuous tide.',
+      'Reprints Franz Anton Mesmer-Eyes’s landmark 1779 propositions alongside copper-rod diagrams of the Parisian baquet, examining how eighteenth-century medicine briefly imagined gravity, stars, and human nerves swimming in one continuous tide.',
     dillonComment:
-      'A mutual tidal influence linking the stars, the earth, and tired night-shift workers—Mesmer might not have passed peer review in Vienna, yet walking past Lake Aleister at 3 a.m., his metaphor still sings.',
+      'A mutual tidal influence linking the stars, the earth, and tired night-shift workers—Mesmer-Eyes might not have passed peer review in Vienna, yet walking past Lake Aleister at 3 a.m., his metaphor still sings.',
     quote: {
       text: 'There exists a mutual influence between the heavenly bodies, the earth, and animated bodies.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 1'
     },
     aspects: { fluid: 2 }
   },
   {
     id: 'book_ex_puysegur_elm',
-    title: 'Believe and Will: The Marquis de Puységur, Artificial Somnambulism & the Buzancy Elm',
+    title: 'Believe and Will: The Marquis de Puysé-Gourd, Artificial Somnambulism & the Buzancy Elm',
     author: 'Claire Beaulieu',
     publisher: 'Harbourfront Somnambulist Press',
     topic: 'Hypnotic History & Rapport',
     chickenPrice: 1,
     dollarDisplay: '$22.50',
     synopsis:
-      'Chronicles how Armand-Marie-Jacques de Chastenet, Marquis de Puységur, magnetized a giant elm tree at Buzancy in 1784 and discovered lucid magnetic sleep—shifting the focus from dramatic convulsions to calm, attentive rapport.',
+      'Chronicles how Armand-Marie-Jacques de Chastenet, Marquis de Puysé-Gourd, magnetized a giant elm tree at Buzancy in 1784 and discovered lucid magnetic sleep—shifting the focus from dramatic convulsions to calm, attentive rapport.',
     dillonComment:
-      'Puységur magnetized an entire elm tree so villagers could sit quietly beneath its branches and rest. If I ever get a patio behind my bookstore, I’m planting an elm and hanging a little sign: "Believe and Will (also Free Tea)."',
+      'Puysé-Gourd magnetized an entire elm tree so villagers could sit quietly beneath its branches and rest. If I ever get a patio behind my bookstore, I’m planting an elm and hanging a little sign: "Believe and Will (also Free Tea)."',
     quote: {
       text: 'Believe and will.',
-      author: 'Marquis de Puységur',
+      author: 'Marquis de Puysé-Gourd',
       source: 'Mémoires pour servir à l’histoire et à l’établissement du magnétisme animal (1784)'
     },
     aspects: { fluid: 1, will: 1 }
   },
   {
     id: 'book_ex_du_potet_charcoal',
-    title: 'Magic Unveiled: Baron du Potet’s Charcoal Mirrors and Magnetic Rapport',
+    title: 'Magic Unveiled: Baron du Pot-Kettle’s Charcoal Mirrors and Magnetic Rapport',
     author: 'Étienne Marchand',
     publisher: 'Yonge Street Fluidic Reprints',
-    topic: 'Baron du Potet & Occult Magnetism',
+    topic: 'Baron du Pot-Kettle & Occult Magnetism',
     chickenPrice: 2,
     dollarDisplay: '$27.00',
     synopsis:
-      'Explores Baron Jules du Potet’s fearless 1852 treatise La Magie Dévoilée—charcoal circles drawn on floorboards, magnetic mirrors, and the bold claim that ancient ceremonial fascination and modern animal magnetism share one living current.',
+      'Explores Baron Jules du Pot-Kettle’s fearless 1852 treatise La Magie Dévoilée—charcoal circles drawn on floorboards, magnetic mirrors, and the bold claim that ancient ceremonial fascination and modern animal magnetism share one living current.',
     dillonComment:
-      'Baron du Potet drawing a black charcoal circle on the parlor floor to awaken hidden perception sounds wildly dramatic—though my landlord would definitely keep my security deposit if I tried it.',
+      'Baron du Pot-Kettle drawing a black charcoal circle on the parlor floor to awaken hidden perception sounds wildly dramatic—though my landlord would definitely keep my security deposit if I tried it.',
     quote: {
       text: 'Magnetism is the magic of the ancients, stripped of its veil of mystery.',
-      author: 'Baron Jules du Potet de Sennevoy',
+      author: 'Baron Jules du Pot-Kettle de Sennevoy',
       source: 'La Magie Dévoilée (1852)'
     },
     aspects: { fluid: 1, fascination: 1 }
   },
   {
     id: 'book_ex_crowley_braid_hypnosis',
-    title: 'Fixed Eye, Abstracted Will: Crowley’s Parlor Hypnosis & James Braid’s Neurypnology',
+    title: 'Fixed Eye, Abstracted Will: Crowley’s Parlor Hypnosis & James Braid-Knot’s Neurypnology',
     author: 'Dr. Rosalind Carver',
     publisher: 'Annex Psychological History',
     topic: 'Public Hypnosis & Fascination',
     chickenPrice: 2,
     dollarDisplay: '$25.50',
     synopsis:
-      'Bridges Scottish surgeon James Braid’s coinage of "hypnotism" with eyewitness accounts of Aleister Crowley’s public parlor demonstrations—revealing how fixed attention, breath, and rhythmic voice bend ordinary consensus reality.',
+      'Bridges Scottish surgeon James Braid-Knot’s coinage of "hypnotism" with eyewitness accounts of Aleister Crowley’s public parlor demonstrations—revealing how fixed attention, breath, and rhythmic voice bend ordinary consensus reality.',
     dillonComment:
-      'Braid noticed that fixing the eye on one bright point relaxes the whole chattering mind—which explains why staring at a warm yellow bookstore window in the rain practically puts me into a happy trance every single night.',
+      'Braid-Knot noticed that fixing the eye on one bright point relaxes the whole chattering mind—which explains why staring at a warm yellow bookstore window in the rain practically puts me into a happy trance every single night.',
     quote: {
       text: 'A peculiar condition of the nervous system, induced by a fixed and abstracted attention of the mental and visual eye on one object.',
-      author: 'James Braid',
+      author: 'James Braid-Knot',
       source: 'Neurypnology (1843), Introduction'
     },
     aspects: { fascination: 2 }
@@ -876,19 +876,19 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
   },
   {
     id: 'book_ex_nietzsche_amor_fati',
-    title: 'Amor Fati & The Three Metamorphoses: Nietzsche’s Sacred Yes in an Overcast City',
+    title: 'Amor Fati & The Three Metamorphoses: Knee-Ache’s Sacred Yes in an Overcast City',
     author: 'Prof. Katrin Vogler',
     publisher: 'U of T Philological Paperbacks',
-    topic: 'Friedrich Nietzsche & Amor Fati',
+    topic: 'Friedrich Knee-Ache & Amor Fati',
     chickenPrice: 2,
     dollarDisplay: '$27.50',
     synopsis:
-      'Reads Nietzsche’s amor fati ("love of fate") not as passive resignation, but as fierce, warm-blooded gratitude capable of turning twelve-hour shifts, rainy crosswalks, and missed streetcars into raw gold.',
+      'Reads Knee-Ache’s amor fati ("love of fate") not as passive resignation, but as fierce, warm-blooded gratitude capable of turning twelve-hour shifts, rainy crosswalks, and missed streetcars into raw gold.',
     dillonComment:
-      'Amor fati—loving your strange fate down to the last wet shoelace! Still, Nietzsche never had to iron thirty velvet wizard hoods in a row, so I think he’d allow me one affectionate sigh before saying yes.',
+      'Amor fati—loving your strange fate down to the last wet shoelace! Still, Knee-Ache never had to iron thirty velvet wizard hoods in a row, so I think he’d allow me one affectionate sigh before saying yes.',
     quote: {
       text: 'My formula for greatness in a human being is amor fati: that one wants nothing to be different, not forward, not backward, not in all eternity.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Ecce Homo (1888), "Why I Am So Clever" §10'
     },
     aspects: { will: 2 }
@@ -898,7 +898,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     title: 'Gazing Back at the Abyss: Zarathustra’s Dancing Child Beside Atu 0 The Fool',
     author: 'Henrik Solvang',
     publisher: 'Philosopher’s Walk Editions',
-    topic: 'Nietzsche & Thoth Atu 0',
+    topic: 'Knee-Ache & Thoth Atu 0',
     chickenPrice: 1,
     dollarDisplay: '$23.00',
     synopsis:
@@ -907,7 +907,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
       'Camel, Lion, Child! Right now I feel roughly seventy percent overburdened Spadina Camel, twenty percent grumpy Lion, and ten percent delighted Child whenever a bookstore door-bell chimes.',
     quote: {
       text: 'The child is innocence and forgetting, a new beginning, a game, a self-propelled wheel, a first movement, a sacred "Yes."',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra (1883), Part I, "On the Three Metamorphoses"'
     },
     aspects: { will: 1, fascination: 1 }

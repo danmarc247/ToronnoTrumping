@@ -205,7 +205,7 @@ export const DISTRICTS: WorldDistrictSpec[] = [
     x: -76,
     z: -124,
     radius: 28,
-    flavor: 'Victorian gables leaning under secondhand Nietzsche folios, wet elm leaves, and whispering porch lamps.'
+    flavor: 'Victorian gables leaning under secondhand Knee-Ache folios, wet elm leaves, and whispering porch lamps.'
   },
   {
     id: 'little_italy',
@@ -497,7 +497,7 @@ export const BUILDINGS: BuildingSpec[] = [
     miracleBonus: 'fluid',
     ambientQuote: {
       text: 'One must still have chaos in oneself to be able to give birth to a dancing star.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §5'
     }
   },
@@ -541,7 +541,7 @@ export const BUILDINGS: BuildingSpec[] = [
     miracleBonus: 'will',
     ambientQuote: {
       text: 'I want to learn more and more to see as beautiful what is necessary in things; then I shall be one of those who make things beautiful. Amor fati.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §276'
     }
   },
@@ -674,7 +674,7 @@ export const BUILDINGS: BuildingSpec[] = [
     miracleBonus: 'will',
     ambientQuote: {
       text: 'He who cannot obey himself will be commanded. That is the nature of living creatures.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: On Self-Overcoming'
     }
   },
@@ -718,7 +718,7 @@ export const BUILDINGS: BuildingSpec[] = [
     miracleBonus: 'fascination',
     ambientQuote: {
       text: 'Whoever fights monsters should see to it that in the process he does not become a monster. And if you gaze long enough into an abyss, the abyss will gaze back into you.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §146'
     }
   },
@@ -741,7 +741,7 @@ export const BUILDINGS: BuildingSpec[] = [
     miracleBonus: 'silence',
     ambientQuote: {
       text: 'There exists a mutual influence between the heavenly bodies, the earth, and animated bodies; a fluid universally diffused is the medium of this influence.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 1–2'
     }
   }

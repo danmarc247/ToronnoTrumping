@@ -325,7 +325,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
       'Broker Peh’s copy still smells faintly of burnt ticker-tape and ozone. His chapter on "burying the lede during a Martian lightning strike" is pure gold.',
     quote: {
       text: 'That which is falling should also be pushed.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part III'
     },
     aspects: { will: 2 }
@@ -364,7 +364,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
     introText:
       'Under crimson lamps where uptempo jazz sends a warm frisson across the parquet, a poised usherette greets every cultist, rogue chorister, and midnight schooler with effortless aplomb. From a velvet vantage point above the old grindhouse bleacher, fiery ardour and dizzy limerence turn a brief dalliance into voluptuous, torrid rapport—leaving even a betrothed skeptic beguiled by the vaunted purl of espresso steam. Buffeted by Toronno’s insipid drizzle outside, nobody ungainly dares broach a topic too dull for a mainline salon of Babalon.',
     dillonComment:
-      'Left on a red velvet ottoman right beside Baron du Potet’s charcoal mirror. Smells like clove smoke, espresso, and dangerously good jazz.',
+      'Left on a red velvet ottoman right beside Baron du Pot-Kettle’s charcoal mirror. Smells like clove smoke, espresso, and dangerously good jazz.',
     quote: {
       text: 'Be strong, o man! lust, enjoy all things of sense and rapture.',
       author: 'Aleister Crowley',
@@ -518,7 +518,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
       'Jacques La-Can’t tossed this slim French monograph at my boots while adjusting his cravat in a red puddle. Surprisingly sharp once you survive the first sentence.',
     quote: {
       text: 'The unconscious is structured like a language.',
-      author: 'Jacques Lacan',
+      author: 'Jacques La-Can’t',
       source: 'Seminar XI'
     },
     aspects: { fascination: 1, fluid: 1 }
@@ -560,7 +560,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
       'Tucked inside a stone niche along Philosopher’s Walk—almost certainly left behind by an adjunct who finally snapped and moved to the woods.',
     quote: {
       text: 'Whoever fights monsters should see to it that in the process he does not become a monster.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §146'
     },
     aspects: { silence: 1, will: 1 }
@@ -582,7 +582,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
     introText:
       'What happens when an excitatory magnetic dipole tries to transduce occult vision across a myelinated axon after surgical ablation or a hemispheric commissurotomy? Tracing where nigrostriatal pathways decussate from embryonic somite and Fallopian origin through monozygotic neonate development, this bizarre monograph examines why conspecifics with silent alogia or calcified nodules perceive incompossible worlds simultaneously. From a stubborn epidural tremor right down to a chattering incisor, consciousness learns to procreate meaning across the divided hemispheres of the Tree of Life.',
     dillonComment:
-      'Wait—a neuroscience textbook that maps split-brain commissurotomy straight onto the Pillars of Mercy and Severity?! Prof. Vane-Derrida kept this behind velvet rope.',
+      'Wait—a neuroscience textbook that maps split-brain commissurotomy straight onto the Pillars of Mercy and Severity?! Prof. Vane-Derriereda kept this behind velvet rope.',
     quote: {
       text: 'The human nervous system is a harp strung between Kether and Malkuth.',
       author: 'Dr. Helena Vance-Cajal',
@@ -614,20 +614,20 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
   {
     id: 'lex_book_25',
     title: 'Ionic Titration, Malfatti Circles & The Niggliit Alembic',
-    author: 'Dr. Franz-Anton Mesmer',
+    author: 'Dr. Franz-Anton Mesmer-Eyes',
     publisher: 'Harbour-Veil Baquet Laboratory',
     topic: 'Alchemical Chemistry, Mineralogy & Acoustics',
     rarity: 'epic',
-    distribution: { kind: 'character', npcId: 'npc_mesmer', npcLabel: 'Dr. Franz-Anton Mesmer' },
+    distribution: { kind: 'character', npcId: 'npc_mesmer', npcLabel: 'Dr. Franz-Anton Mesmer-Eyes' },
     chickenPrice: 2,
     dollarDisplay: '$31.50',
     introText:
-      'Inside a copper alembic brimming with aqueous ionic brine, careful titration measures the exact amplitude where a suspended catenary arc kisses three tangent Malfatti circles engraved on banded agate and dark coltan. When fiery Verbrennung heats crystalline Niggliit beside a rare cladistic specimen of penned, pennaceous quill and ancient Stör bone, every lattice node rings like a cathedral precentor answering a baffled presentor and a skeptical preventer. Recorded as a sole bibliographic hapax in Mesmer’s Vienna trunks, this folio turns chemistry into audible music.',
+      'Inside a copper alembic brimming with aqueous ionic brine, careful titration measures the exact amplitude where a suspended catenary arc kisses three tangent Malfatti circles engraved on banded agate and dark coltan. When fiery Verbrennung heats crystalline Niggliit beside a rare cladistic specimen of penned, pennaceous quill and ancient Stör bone, every lattice node rings like a cathedral precentor answering a baffled presentor and a skeptical preventer. Recorded as a sole bibliographic hapax in Mesmer-Eyes’s Vienna trunks, this folio turns chemistry into audible music.',
     dillonComment:
-      'Dr. Mesmer pulled this out from beneath the oak baquet, humming in B-flat! Malfatti circles, platinum-tin Niggliit, and ionic titration in one volume!',
+      'Dr. Mesmer-Eyes pulled this out from beneath the oak baquet, humming in B-flat! Malfatti circles, platinum-tin Niggliit, and ionic titration in one volume!',
     quote: {
       text: 'It is communicated, propagated, and augmented by sound.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 16'
     },
     aspects: { fluid: 2, will: 1 }
@@ -669,7 +669,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
       'Sigmund Frayed signed the title page "To Dillon — stop repressing your bookstore." Honestly, the German clinical terms make the whole chapter sing.',
     quote: {
       text: 'The interpretation of dreams is the royal road to a knowledge of the unconscious activities of the mind.',
-      author: 'Sigmund Freud',
+      author: 'Sigmund Frayed',
       source: 'The Interpretation of Dreams (1899)'
     },
     aspects: { fascination: 2, silence: 1 }
@@ -690,7 +690,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
       'Carl Hung-Up insisted I tap my heel a fourth time before he would hand over this emerald-bound monograph. Worth every tap.',
     quote: {
       text: 'One does not become enlightened by imagining figures of light, but by making the darkness conscious.',
-      author: 'Carl Gustav Jung',
+      author: 'Carl Hung-Up',
       source: 'Alchemical Studies'
     },
     aspects: { fluid: 1, silence: 2 }
@@ -711,7 +711,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
       'The leather cover on this shelf copy in the Distillery Crucible is still slightly warm to the touch—and notarized tax-exempt on page one.',
     quote: {
       text: 'You must be ready to burn yourself in your own flame: how could you become new, if you had not first become ashes?',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I'
     },
     aspects: { will: 2, matter: 1 }

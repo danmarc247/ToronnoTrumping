@@ -20,7 +20,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Seb (Earth) and Sebek the Crocodile guarding the Four Kerubic Sons of Horus around the Dancing Virgin of Malkuth.',
     magnetismPrinciple:
-      'Mesmer’s First Proposition made terribly literal: the universal magnetic fluid has condensed into wet crimson sludge and heavy black wool. Until the somnambulist recognizes the leaden prison of habit, no magnetic polarity can lift the soul from Malkuth.',
+      'Mesmer-Eyes’s First Proposition made terribly literal: the universal magnetic fluid has condensed into wet crimson sludge and heavy black wool. Until the somnambulist recognizes the leaden prison of habit, no magnetic polarity can lift the soul from Malkuth.',
     crowleyQuote: {
       text: 'Remember all ye that existence is pure joy; that all the sorrows are but as shadows; they pass & are done; but there is that which remains.',
       author: 'Aleister Crowley',
@@ -28,7 +28,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'My formula for greatness in a human being is amor fati: that one wants nothing to be different, not forward, not backward, not in all eternity.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Ecce Homo, "Why I Am So Clever" §10'
     },
     personalInsight:
@@ -111,7 +111,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Heru-ra-ha in twin aspect: Ra-Hoor-Khuit (active Solar-Phallic Horus) and Hoor-pa-kraat (Silent Harpocrates) beneath Nuit’s starry arch and Hadit’s winged globe.',
     magnetismPrinciple:
-      'Puységur’s maxim "Croyez et veuillez" ("Believe and Will") ignited into a planetary crisis: the hypnotic sleep of the dying Osirian Aeon snaps awake as the fiery fluid of Shin discharges through the spine.',
+      'Puysé-Gourd’s maxim "Croyez et veuillez" ("Believe and Will") ignited into a planetary crisis: the hypnotic sleep of the dying Osirian Aeon snaps awake as the fiery fluid of Shin discharges through the spine.',
     crowleyQuote: {
       text: 'Abrogate are all rituals, all ordeals, all words and signs. Ra-Hoor-Khuit hath taken his seat in the East at the Equinox of the Gods.',
       author: 'Aleister Crowley',
@@ -119,7 +119,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The child is innocence and forgetting, a new beginning, a game, a self-propelled wheel, a first movement, a sacred "Yes."',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: "On the Three Metamorphoses"'
     },
     personalInsight:
@@ -202,7 +202,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Ra-Hoor-Khuit and the winged twins Horus and Harpocrates dancing freely atop the green mound of the Sun, beyond the low wall of old shame.',
     magnetismPrinciple:
-      'Mesmer’s Proposition 10: the celestial sun directly modulates the ebb and flow of the animal-magnetic tide in human nerves. A radiant solar current breaks depressive catalepsy and turns pale wax into living warmth.',
+      'Mesmer-Eyes’s Proposition 10: the celestial sun directly modulates the ebb and flow of the animal-magnetic tide in human nerves. A radiant solar current breaks depressive catalepsy and turns pale wax into living warmth.',
     crowleyQuote: {
       text: 'Unity uttermost showed! I adore the might of Thy breath, Supreme and terrible God, Who makest the gods and death To tremble before Thee:— I, I adore thee! Appear on the throne of Ra!',
       author: 'Aleister Crowley',
@@ -210,7 +210,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'You great star, what would your happiness be had you not those for whom you shine?',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §1'
     },
     personalInsight:
@@ -301,7 +301,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'In sleep and in dreams we pass through the whole thought of earlier humanity.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Human, All Too Human, Vol. I §13'
     },
     personalInsight:
@@ -384,7 +384,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Nuit, Goddess of Infinite Space and the Starry Heaven, kneeling beside the cosmic sea to pour golden solar oil and silver lunar water across the spirals of creation.',
     magnetismPrinciple:
-      'Mesmer’s cosmic sympathy in its purest luminous state: the subtle fluid circulates unimpeded between heaven and earth through the twin chalices of positive gold and negative silver, healing exhaustion without coercion.',
+      'Mesmer-Eyes’s cosmic sympathy in its purest luminous state: the subtle fluid circulates unimpeded between heaven and earth through the twin chalices of positive gold and negative silver, healing exhaustion without coercion.',
     crowleyQuote: {
       text: 'All these old letters of my Book are aright; but צ is not the Star. This also is secret: my prophet shall reveal it to the wise.',
       author: 'Aleister Crowley',
@@ -392,7 +392,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Night has come; now all fountains speak more loudly. And my soul too is a fountain.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: "The Night Song"'
     },
     personalInsight:
@@ -475,7 +475,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Horus the Avenger and the Blazing Eye of Shiva-Ra shattering the hollow fortress of ego, while the Dove of Venus and the Lion-Serpent emerge unharmed from the smoke.',
     magnetismPrinciple:
-      'Mesmer’s violent "magnetic crisis" (la crise salutaire): when obstructed fluid builds intolerable pressure inside calcified walls, only a sudden electrical discharge can shatter the blockage and restore circulation.',
+      'Mesmer-Eyes’s violent "magnetic crisis" (la crise salutaire): when obstructed fluid builds intolerable pressure inside calcified walls, only a sudden electrical discharge can shatter the blockage and restore circulation.',
     crowleyQuote: {
       text: 'I am the warrior Lord of the Forties: the Eighties cower before me, & are abased. I will bring you to victory & joy: I will be at your arms in battle & ye shall delight to slay.',
       author: 'Aleister Crowley',
@@ -483,7 +483,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'If a temple is to be erected a temple must be destroyed: that is the law.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'On the Genealogy of Morality, Second Essay §24'
     },
     personalInsight:
@@ -566,7 +566,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Khem (Min of Panopolis) and Set in the wild mountain peaks of Capricorn: the creative Goat-God with the Third Eye of Ayin blazing in mirthful material power.',
     magnetismPrinciple:
-      'Baron du Potet’s Fascination Magnétique in its raw, chthonic voltage: the hypnotic glare of the Eye (Ayin) that binds appetite to flesh—enslaving the terrified puritan, yet empowering the initiate who laughs with Pan.',
+      'Baron du Pot-Kettle’s Fascination Magnétique in its raw, chthonic voltage: the hypnotic glare of the Eye (Ayin) that binds appetite to flesh—enslaving the terrified puritan, yet empowering the initiate who laughs with Pan.',
     crowleyQuote: {
       text: 'I am the Snake that giveth Knowledge & Delight and bright glory, and stir the hearts of men with drunkenness.',
       author: 'Aleister Crowley',
@@ -574,7 +574,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'I would believe only in a god who could dance.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: "On Reading and Writing"'
     },
     personalInsight:
@@ -657,7 +657,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'The Double-Headed Alchemical Figure uniting Isis and Nephthys (or the Red Lion of Ra-Sekhmet and the White Eagle of Thoth-Hathor) over the Golden Cauldron of transmutation.',
     magnetismPrinciple:
-      'Equilibrium of opposing magnetic poles (Mesmer’s Proposition 12 & Lévi’s Hermetic synthesis): fire and water cease to annihilate one another when held inside a disciplined magnetic vessel, distilling the Stone of the Wise.',
+      'Equilibrium of opposing magnetic poles (Mesmer-Eyes’s Proposition 12 & Lévi’s Hermetic synthesis): fire and water cease to annihilate one another when held inside a disciplined magnetic vessel, distilling the Stone of the Wise.',
     crowleyQuote: {
       text: 'For pure will, unassuaged of purpose, delivered from the lust of result, is every way perfect.',
       author: 'Aleister Crowley',
@@ -665,7 +665,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'It is only as an aesthetic phenomenon that existence and the world are eternally justified.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Birth of Tragedy §5'
     },
     personalInsight:
@@ -748,7 +748,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Osiris-Asar crowned with the Atef in the dark ferment of the Duat, accompanied by the three Scorpio totems: Scorpion (putrefaction), Serpent (energy), and Eagle (sublimation).',
     magnetismPrinciple:
-      'The magnetic "dissolution" of stale nervous patterns: just as Baron du Potet showed that an old obsession must undergo total cataleptic collapse before a healthier will can arise, Scorpio decomposes dead habit into fertile fluid.',
+      'The magnetic "dissolution" of stale nervous patterns: just as Baron du Pot-Kettle showed that an old obsession must undergo total cataleptic collapse before a healthier will can arise, Scorpio decomposes dead habit into fertile fluid.',
     crowleyQuote: {
       text: 'I am the flame that burns in every heart of man, and in the core of every star. I am Life, and the giver of Life, yet therefore is the knowledge of me the knowledge of death.',
       author: 'Aleister Crowley',
@@ -756,7 +756,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Many die too late, and a few die too early. The doctrine still sounds strange: "Die at the right time!"',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: "On Free Death"'
     },
     personalInsight:
@@ -839,7 +839,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Osiris suspended in the Abyssal Waters of Nun, flanked by the Serpent of Redemption coiled beneath his inverted head—bridging the dying Old Aeon and the stillness of surrender.',
     magnetismPrinciple:
-      'Puységur’s deep somnambulistic suspension: when the frantic surface intellect (Hod) is inverted and submerged in the cool waters of Mem, ordinary gravity reverses and hidden clairvoyant currents become legible.',
+      'Puysé-Gourd’s deep somnambulistic suspension: when the frantic surface intellect (Hod) is inverted and submerged in the cool waters of Mem, ordinary gravity reverses and hidden clairvoyant currents become legible.',
     crowleyQuote: {
       text: 'Hear me, ye people of sighing! The sorrows of pain and regret are left to the dead and the dying, the folk that not know me as yet.',
       author: 'Aleister Crowley',
@@ -847,7 +847,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Man is a rope, tied between beast and overman—a rope over an abyss. A dangerous across, a dangerous on-the-way, a dangerous looking-back, a dangerous shuddering and stopping.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §4'
     },
     personalInsight:
@@ -930,7 +930,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Sekhmet the Lioness of the Blazing Sun fused with Babalon-Hathor, riding the Seven-Headed Solar Beast and raising the blazing Grail of pure Thelemic rapture.',
     magnetismPrinciple:
-      'The magnetic Baquet of Mesmer overflowing with Dionysian radiance: Baron du Potet observed that true magnetic mastery never suppresses animal passion—it rides the lion-current with fearless, intoxicated grace.',
+      'The magnetic Baquet of Mesmer-Eyes overflowing with Dionysian radiance: Baron du Pot-Kettle observed that true magnetic mastery never suppresses animal passion—it rides the lion-current with fearless, intoxicated grace.',
     crowleyQuote: {
       text: 'Be goodly therefore: dress ye all in fine apparel; eat rich foods and drink sweet wines and wines that foam! Also, take your fill and will of love as ye will, when, where and with whom ye will! but always unto me.',
       author: 'Aleister Crowley',
@@ -938,7 +938,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Whatever is done for love always occurs beyond good and evil.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §153'
     },
     personalInsight:
@@ -1021,7 +1021,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'The Ten-Spoked Wheel of Destiny encircled by Hermanubis (Rajas, ascending intellect), the Sword-Bearing Sphinx Heru-em-akhet (Sattva, calm equilibrium at the summit), and Typhon-Set (Tamas, descending inertia).',
     magnetismPrinciple:
-      'Mesmer’s rhythmic reciprocity of tides: fortune swings between positive expansion and negative contraction. Only the hypnotist anchored at the motionless axle avoids being flung off the rim of circumstance.',
+      'Mesmer-Eyes’s rhythmic reciprocity of tides: fortune swings between positive expansion and negative contraction. Only the hypnotist anchored at the motionless axle avoids being flung off the rim of circumstance.',
     crowleyQuote: {
       text: 'I am the Magician and the Exorcist. I am the axle of the wheel, and the cube in the circle. "Come unto me" is a foolish word: for it is I that go.',
       author: 'Aleister Crowley',
@@ -1029,7 +1029,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The eternal hourglass of existence is turned upside down again and again, and you with it, speck of dust!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §341'
     },
     personalInsight:
@@ -1112,7 +1112,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Thoth-Hermes and Osiris-Un-Nefer as the hooded Psychopomp carrying the veiled Solar Lamp (the Orphic Egg) through the wheat-fields of Virgo, trailed by the three-headed hound of the underworld.',
     magnetismPrinciple:
-      'Abbé Faria’s "concentration interne" and James Braid’s monoideism: withdrawing every stray beam of attention from the marketplace crowd until the mind condenses into a single, incandescent point of silent self-command.',
+      'Abbé Faria’s "concentration interne" and James Braid-Knot’s monoideism: withdrawing every stray beam of attention from the marketplace crowd until the mind condenses into a single, incandescent point of silent self-command.',
     crowleyQuote: {
       text: 'In the sphere I am everywhere the centre, as she, the circumference, is nowhere found.',
       author: 'Aleister Crowley',
@@ -1120,7 +1120,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Flee, my friend, into your solitude! I see you dazed by the noise of the great men and stung all over by the stings of the little men.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: "On the Flies of the Market Place"'
     },
     personalInsight:
@@ -1211,7 +1211,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Distrust all in whom the impulse to punish is powerful.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: "On the Tarantulas"'
     },
     personalInsight:
@@ -1302,7 +1302,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'For believe me: the secret for harvesting from existence the greatest fruitfulness and the greatest enjoyment is—to live dangerously! Build your cities on the slopes of Vesuvius!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §283'
     },
     personalInsight:
@@ -1385,7 +1385,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Shu and Tefnut wedded beneath the hooded Hermetic Priest, uniting the Black King (Osiris-Moor) and White Queen (Isis-Lilith) with the winged Orphic Egg and the Twin Children of Cain and Abel.',
     magnetismPrinciple:
-      'Polar induction (Mesmer’s Proposition 11): attraction requires difference. Only after the analytical Sword of Zayin divides a thing into positive and negative poles can true magnetic rapport fuse them into a third, higher synthesis.',
+      'Polar induction (Mesmer-Eyes’s Proposition 11): attraction requires difference. Only after the analytical Sword of Zayin divides a thing into positive and negative poles can true magnetic rapport fuse them into a third, higher synthesis.',
     crowleyQuote: {
       text: 'This is the creation of the world, that the pain of division is as nothing, and the joy of dissolution all.',
       author: 'Aleister Crowley',
@@ -1393,7 +1393,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Marriage: thus I name the will of two to create the one that is more than those who created it.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: "On Child and Marriage"'
     },
     personalInsight:
@@ -1476,7 +1476,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Apis the Sacred Bull of Memphis (avatar of Ptah and Osiris) bearing the Pentagram-Crowned Initiator and the Child Horus within the five-pointed star.',
     magnetismPrinciple:
-      'Lineage of the Magnetizer: just as Vau ("Nail") pins heaven to earth, Puységur’s magnetized elm at Buzancy anchored an invisible rapport through which direct, wordless transmission passes from teacher to pupil.',
+      'Lineage of the Magnetizer: just as Vau ("Nail") pins heaven to earth, Puysé-Gourd’s magnetized elm at Buzancy anchored an invisible rapport through which direct, wordless transmission passes from teacher to pupil.',
     crowleyQuote: {
       text: 'Behold! the rituals of the old time are black. Let the evil ones be cast away; let the good ones be purged by the prophet! Then shall this Knowledge go aright.',
       author: 'Aleister Crowley',
@@ -1484,7 +1484,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'One repays a teacher badly if one always remains nothing but a pupil.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: "On the Gift-Giving Virtue" §3'
     },
     personalInsight:
@@ -1567,7 +1567,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Amoun-Ra (the Ram-Headed Sovereign of Thebes) and Mentu the Solar War-God, seated in crimson authority with the Ram of Aries, the Lamb and Flag, and the Two-Headed Eagle of Sulfur.',
     magnetismPrinciple:
-      'The radiant Positive Pole of Animal Magnetism (Alchemical Sulfur): Baron du Potet’s sovereign projection of Will, by which the magnetizer commands chaos without raising his voice.',
+      'The radiant Positive Pole of Animal Magnetism (Alchemical Sulfur): Baron du Pot-Kettle’s sovereign projection of Will, by which the magnetizer commands chaos without raising his voice.',
     crowleyQuote: {
       text: 'Fear not at all; fear neither men nor Fates, nor gods, nor anything. Money fear not, nor laughter of the folk folly, nor any other power in heaven or upon the earth or under the earth.',
       author: 'Aleister Crowley',
@@ -1575,7 +1575,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'A tablet of the good hangs over every people. Behold, it is the tablet of their overcomings; behold, it is the voice of their will to power.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: "On the Thousand and One Goals"'
     },
     personalInsight:
@@ -1658,7 +1658,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Isis-Hathor, Lady of the Sycamore and Queen of Heaven, holding the Lotus of generative power while the White Pelican feeds its young, the White Two-Headed Eagle of Salt gleams on her shield, and royal bees pattern her robe.',
     magnetismPrinciple:
-      'The radiant Negative/Receptive Pole (Alchemical Salt): Mesmer’s organic sympathy by which living warmth nurtures, heals, and multiplies life through the open Door (Daleth) of Venusian attraction.',
+      'The radiant Negative/Receptive Pole (Alchemical Salt): Mesmer-Eyes’s organic sympathy by which living warmth nurtures, heals, and multiplies life through the open Door (Daleth) of Venusian attraction.',
     crowleyQuote: {
       text: 'But to love me is better than all things: if under the night-stars in the desert thou presently burnest mine incense before me, invoking me with a pure heart, and the Serpent flame therein, thou shalt come a little to lie in my bosom.',
       author: 'Aleister Crowley',
@@ -1666,7 +1666,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Creation—that is the great redemption from suffering, and life’s growing light.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: "Upon the Blessed Isles"'
     },
     personalInsight:
@@ -1749,7 +1749,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Isis Unveiled as Artemis-Isis of the Silver Bow, weaving the crystalline Veil of Light across the desert of the Abyss (Gimel = Camel) directly from Tiphareth to Kether.',
     magnetismPrinciple:
-      'The supreme lucid clairvoyance of Puységur and Lévi’s pure Astral Mirror: stripped of all earthly distortion, the lunar fluid reflects the undivided brilliance of Kether across the silent Abyss without a single ripple of ego.',
+      'The supreme lucid clairvoyance of Puysé-Gourd and Lévi’s pure Astral Mirror: stripped of all earthly distortion, the lunar fluid reflects the undivided brilliance of Kether across the silent Abyss without a single ripple of ego.',
     crowleyQuote: {
       text: 'Thou knowest! And the sign shall be my ecstasy, the consciousness of the continuity of existence, the omnipresence of my body.',
       author: 'Aleister Crowley',
@@ -1757,7 +1757,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Perhaps truth is a woman who has reasons for not letting us see her reasons? Perhaps her name is—to speak Greek—Baubo?',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science, Preface for the Second Edition §4'
     },
     personalInsight:
@@ -1840,7 +1840,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Tahuti (Thoth), the Lord of Speech, Writing, Wisdom, and Magick, balancing on tiptoe in the Caduceus juggling the four elemental weapons while his Cynocephalus ape mocks and twists every word into maya.',
     magnetismPrinciple:
-      'The Supreme Logos of Hypnotic Suggestion (Alchemical Mercury): as Abbé Faria, Puységur, and Lévi all discovered, the spoken Word creates the very trance we call reality—the Magus is both the supreme deceiver and the sole liberator.',
+      'The Supreme Logos of Hypnotic Suggestion (Alchemical Mercury): as Abbé Faria, Puysé-Gourd, and Lévi all discovered, the spoken Word creates the very trance we call reality—the Magus is both the supreme deceiver and the sole liberator.',
     crowleyQuote: {
       text: 'In the beginning doth the Magus speak Truth, and send forth Illusion and Falsehood to enslave the soul. Yet therein is the Mystery of Redemption.',
       author: 'Aleister Crowley',
@@ -1848,7 +1848,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'What then is truth? A movable host of metaphors, metonymies, and anthropomorphisms: in short, a sum of human relations which have been poetically and rhetorically intensified, transferred, and embellished.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'On Truth and Lies in a Nonmoral Sense (1873)'
     },
     personalInsight:
@@ -1931,7 +1931,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     egyptianCorrespondence:
       'Harpocrates (Hoor-pa-kraat, the Silent Babe in the Blue Egg of Spirit) and Amoun the Hidden Breath, crowned with the verdant horns of Dionysus-Zagreus, dancing effortlessly above Sebek the Crocodile.',
     magnetismPrinciple:
-      'The Zero-Point of the Universal Fluid: beyond Mesmer’s poles, beyond Puységur’s trance, beyond du Potet’s mirror—when +1 and -1 cancel into radiant Zero (0 = 2), every hypnotic spell dissolves and morning breaks over the city.',
+      'The Zero-Point of the Universal Fluid: beyond Mesmer-Eyes’s poles, beyond Puysé-Gourd’s trance, beyond du Pot-Kettle’s mirror—when +1 and -1 cancel into radiant Zero (0 = 2), every hypnotic spell dissolves and morning breaks over the city.',
     crowleyQuote: {
       text: 'None, breathed the light, faint & faery, of the stars, and two.',
       author: 'Aleister Crowley',
@@ -1939,7 +1939,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'He who would learn to fly one day must first learn to stand and walk and run and climb and dance: one cannot fly into flying.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part III: "On the Spirit of Gravity"'
     },
     personalInsight:

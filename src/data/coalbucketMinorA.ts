@@ -21,7 +21,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Genius! You are secretly invoking Crowley’s solar-phallic Root of the Powers of Fire and Mesmer’s unpolarized spark before division! I will bring high Will and Silence to Ignis immediately!',
+          'Genius! You are secretly invoking Crowley’s solar-phallic Root of the Powers of Fire and Mesmer-Eyes’s unpolarized spark before division! I will bring high Will and Silence to Ignis immediately!',
         coalbucketComeback:
           'I am invoking a radiator, Dillon! A plain radiator! Every time I try to cure your brain of esotericitis, you walk away with a graduate thesis. Go on then—do not singe your eyebrows.'
       }
@@ -44,7 +44,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Of course! Positive Polarity Ignition—first decan of Aries, pure Chokmah Will without cowardice! Nietzsche’s self-overcoming disguised as a casual rant about my posture!',
+          'Of course! Positive Polarity Ignition—first decan of Aries, pure Chokmah Will without cowardice! Knee-Ache’s self-overcoming disguised as a casual rant about my posture!',
         coalbucketComeback:
           'My rant about your posture was NOT disguised, Dillon! You curve like a damp pretzel! Go see Tzaddi if you must, just keep your spine straight while you recite Crowley at him.'
       }
@@ -67,7 +67,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Aha! Baron du Potet’s steady solar efflux warming the room without strain! Three lotus-tipped wands blooming in Binah! You are the greatest stealth-hierophant on Disbar, Coalbucket!',
+          'Aha! Baron du Pot-Kettle’s steady solar efflux warming the room without strain! Three lotus-tipped wands blooming in Binah! You are the greatest stealth-hierophant on Disbar, Coalbucket!',
         coalbucketComeback:
           'Do NOT call me a hierophant—I am a retired machinist with bad knees trying to make my favourite lunatic notice room temperature! Off to the Distillery with you, and eat something warm.'
       }
@@ -99,7 +99,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
   {
     id: 'cb_wands_5',
     targetCardId: 'wands_5',
-    zenParadoxTitle: 'Two Pots Banging Together Are Not Debating Hegel.',
+    zenParadoxTitle: 'Two Pots Banging Together Are Not Debating Haggle.',
     dillonOpener:
       'Coalbucket, five occultists are screaming at each other by the neon lights and I am trying to chart which philosophical school holds the moral high ground.',
     coalbucketRant:
@@ -113,7 +113,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Bipolar mesmeric friction purifying Severity! Five staves clashing under Mars’s Sephirah—not petty brawling, but Nietzsche’s war for our thoughts! Brilliant Zen transmission, Coalbucket!',
+          'Bipolar mesmeric friction purifying Severity! Five staves clashing under Mars’s Sephirah—not petty brawling, but Knee-Ache’s war for our thoughts! Brilliant Zen transmission, Coalbucket!',
         coalbucketComeback:
           'It was NOT a Zen transmission, it was me yelling at you to look up from your notebook before a streetcar hits you! Still... you look braver when your blood is up. Go give Yonge-Dundas hell.'
       }
@@ -199,7 +199,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
     dillonReplies: [
       {
         label:
-          'Change IS stability; stability IS change! Moon in Sagittarius at Yesod—Puységur’s lunar unconscious backing the solar arrow! The Nine of Wands, Strength! Down to the Hanged Porter in Union Crypt!',
+          'Change IS stability; stability IS change! Moon in Sagittarius at Yesod—Puysé-Gourd’s lunar unconscious backing the solar arrow! The Nine of Wands, Strength! Down to the Hanged Porter in Union Crypt!',
         coalbucketComeback:
           'Himmel hilf... I give you a ten-second lesson in bending your knees on public transit, and you quote Crowley’s Yesod verbatim. Well, at least you stopped standing like a nervous fencepost. Go see the Porter.'
       },
@@ -228,7 +228,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Congested Mesmeric Fluid clotting into blind lust of result—Nietzsche’s weight-bearing camel kneeling in Malkuth! I just need to vent the ten loom-rods with Will and Prima Materia!',
+          'Congested Mesmeric Fluid clotting into blind lust of result—Knee-Ache’s weight-bearing camel kneeling in Malkuth! I just need to vent the ten loom-rods with Will and Prima Materia!',
         coalbucketComeback:
           'No, you need an ibuprofen and a chair! Wait—if venting the loom-rods gets you a four-minute break from that Foreman, fine, go do your spooky ritual. Just lift with your legs, mein Freund.'
       }
@@ -251,7 +251,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'A sudden Mesmeric Crisis—blinding positive discharge of Atziluthic lightning, Nietzsche’s frenzy! You deliberately steered me to Ignis’s kicking alembic in the Distillery Crucible!',
+          'A sudden Mesmeric Crisis—blinding positive discharge of Atziluthic lightning, Knee-Ache’s frenzy! You deliberately steered me to Ignis’s kicking alembic in the Distillery Crucible!',
         coalbucketComeback:
           'I steered you toward having a pulse! Honestly, Dillon, trying to teach you direct perception is like trying to teach a dictionary to swim. Go ride your sparks—try not to burn the Distillery down.'
       }
@@ -320,7 +320,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Nietzsche’s dancing god crystallized into Assiah! Ruling the fiery quadrant of Aries, Leo, and Sagittarius—Earth rendered incandescent! I will bring Will, Prima Materia, and poultry to Allan Gardens!',
+          'Knee-Ache’s dancing god crystallized into Assiah! Ruling the fiery quadrant of Aries, Leo, and Sagittarius—Earth rendered incandescent! I will bring Will, Prima Materia, and poultry to Allan Gardens!',
         coalbucketComeback:
           'I tried to ground you in wet greenhouse soil and you turned dirt into an astrological quadrant! Go dance with the Twins, mein lieber Dillon—maybe the tropical steam will finally unwrinkle your brain.'
       }
@@ -337,17 +337,17 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
     dillonOpener:
       'Coalbucket, I am parched, yet every cup I think about seems tangled up in symbolic resonance and ancestral melancholy.',
     coalbucketRant:
-      'Stop thinking about thirst and drink one plain glass of clean, cold water, Dillon! Feel it cool your tongue and slide down your throat—clear, undivided, tasting of nothing except pure relief, not wet wool or guilt. Drop the fancy theories and go stand quietly beside that humming iron tub Dr. Mesmer keeps in the Harbourfront Chapel of Shapes & Miracles; just feel cool air rising off real water for ten unbroken seconds.',
+      'Stop thinking about thirst and drink one plain glass of clean, cold water, Dillon! Feel it cool your tongue and slide down your throat—clear, undivided, tasting of nothing except pure relief, not wet wool or guilt. Drop the fancy theories and go stand quietly beside that humming iron tub Dr. Mesmer-Eyes keeps in the Harbourfront Chapel of Shapes & Miracles; just feel cool air rising off real water for ten unbroken seconds.',
     dillonReplies: [
       {
         label:
-          'Undivided primordial Water—the feminine Holy Grail complementing the Ace of Wands! Kether of Briah, Mesmer’s Universal Magnetic Fluid! The Ace of Cups! I am hurrying to Dr. Mesmer at the Harbourfront Chapel!',
+          'Undivided primordial Water—the feminine Holy Grail complementing the Ace of Wands! Kether of Briah, Mesmer-Eyes’s Universal Magnetic Fluid! The Ace of Cups! I am hurrying to Dr. Mesmer-Eyes at the Harbourfront Chapel!',
         coalbucketComeback:
-          'Ach, mein armer Kopf... I beg a thirsty man to drink a plain glass of water, and he runs off to invoke the Holy Grail of Briah! Fine—drink something clean at Mesmer’s pier chapel, you hopeless mystic.'
+          'Ach, mein armer Kopf... I beg a thirsty man to drink a plain glass of water, and he runs off to invoke the Holy Grail of Briah! Fine—drink something clean at Mesmer-Eyes’s pier chapel, you hopeless mystic.'
       },
       {
         label:
-          'A white ray descending onto the dark lotus sea before polarization—the Root of the Powers of Water! I will bring high Magnetic Fluid and Silence to Dr. Mesmer right away!',
+          'A white ray descending onto the dark lotus sea before polarization—the Root of the Powers of Water! I will bring high Magnetic Fluid and Silence to Dr. Mesmer-Eyes right away!',
         coalbucketComeback:
           'No polarization, no lotus sea—just hydration! Every time I offer you simple reality on a wooden spoon, you turn it into a chalice from Kether. Go on then, stay hydrated at Harbourfront.'
       }
@@ -462,7 +462,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Pure sympathetic warmth free of Debauch’s poison—second decan of Scorpio, Nietzsche’s "without music, life would be a mistake"! You just unlocked the Tipharethic heart of Cups!',
+          'Pure sympathetic warmth free of Debauch’s poison—second decan of Scorpio, Knee-Ache’s "without music, life would be a mistake"! You just unlocked the Tipharethic heart of Cups!',
         coalbucketComeback:
           'I did not unlock a heart of Cups, I begged my grumpy friend to sit on a comfortable sofa without panicking! Go toast the Sun on Queen West—you earned a warm evening.'
       }
@@ -508,7 +508,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Fluidic Stagnation souring into apathy—Nietzsche’s joylessness as the mother of debauchery, first decan of Pisces! I will bring Magnetic Fluid and Prima Materia to unclog those eight basins!',
+          'Fluidic Stagnation souring into apathy—Knee-Ache’s joylessness as the mother of debauchery, first decan of Pisces! I will bring Magnetic Fluid and Prima Materia to unclog those eight basins!',
         coalbucketComeback:
           'Take a scrub brush too! Why do I still try to talk like a sensible old German to a guy who turns stagnant dishwater into Hod? Go stir the canal, Dillon—fresh air will do you good.'
       }
@@ -521,19 +521,19 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
     dillonOpener:
       'Coalbucket, is genuine contentment even theoretically possible inside a city flooded ankle-deep in mysterious crimson liquid?',
     coalbucketRant:
-      'Stop asking "theoretically"! Feel dry wool on warm toes, hear a clean glass rim ringing gently in a quiet room, let your belly unclench and your ribs lift with one easy sigh! Happiness is not an argument you win—it is an ordinary warm chime you feel right behind your sternum. Go listen to Dr. Mesmer running wet fingertips around nine brass bowls down at the Harbourfront Chapel of Shapes & Miracles; shut your eyes and just hear the bell-note.',
+      'Stop asking "theoretically"! Feel dry wool on warm toes, hear a clean glass rim ringing gently in a quiet room, let your belly unclench and your ribs lift with one easy sigh! Happiness is not an argument you win—it is an ordinary warm chime you feel right behind your sternum. Go listen to Dr. Mesmer-Eyes running wet fingertips around nine brass bowls down at the Harbourfront Chapel of Shapes & Miracles; shut your eyes and just hear the bell-note.',
     dillonReplies: [
       {
         label:
-          'Jupiter—traditional ruler of Pisces—multiplying Yesod’s lunar receptivity into nine overflowing square lotus cups! The Nine of Cups, Happiness! Straight to Dr. Mesmer’s Harbourfront Baquet!',
+          'Jupiter—traditional ruler of Pisces—multiplying Yesod’s lunar receptivity into nine overflowing square lotus cups! The Nine of Cups, Happiness! Straight to Dr. Mesmer-Eyes’s Harbourfront Baquet!',
         coalbucketComeback:
           'Ach, Dillon, Dillon, Dillon... I offer you dry socks and a pretty glass chime, and you turn it into a dissertation on Jupiter in Pisces! Just promise me you will actually enjoy the tune while you collect your card.'
       },
       {
         label:
-          'Harmonic Mesmeric Crisis resolved—Universal Fluid singing in sympathetic joy, second decan of Pisces! I am bringing Magnetic Fluid and Silence to harmonize Mesmer’s chapel!',
+          'Harmonic Mesmeric Crisis resolved—Universal Fluid singing in sympathetic joy, second decan of Pisces! I am bringing Magnetic Fluid and Silence to harmonize Mesmer-Eyes’s chapel!',
         coalbucketComeback:
-          'I try to make you feel plain human cheer and you summon eighteenth-century Viennese magnetism! Still, hearing you excited makes this grumpy old bucket smile. Go ring Mesmer’s bowls, mein Freund.'
+          'I try to make you feel plain human cheer and you summon eighteenth-century Viennese magnetism! Still, hearing you excited makes this grumpy old bucket smile. Go ring Mesmer-Eyes’s bowls, mein Freund.'
       }
     ]
   },
@@ -567,17 +567,17 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
     dillonOpener:
       'Coalbucket, a sudden ecstatic surge of emotion just hit me by the pier, and I feel like I should immediately swear eternal vows to a passing cloud.',
     coalbucketRant:
-      'Breathe in, feel the cold lake spray sting your warm cheeks, and notice how fast a wave crests and slides back out! Real feeling moves swift and bright—goosebumps on your arms, quick pulse, gone in half a minute if you stop dramatizing it into an opera. Look down at the Harbourfront Chapel of Shapes & Miracles where Dr. Mesmer is sweeping his arms like a storm conductor—feel the rush cleanly without drowning in your own cape.',
+      'Breathe in, feel the cold lake spray sting your warm cheeks, and notice how fast a wave crests and slides back out! Real feeling moves swift and bright—goosebumps on your arms, quick pulse, gone in half a minute if you stop dramatizing it into an opera. Look down at the Harbourfront Chapel of Shapes & Miracles where Dr. Mesmer-Eyes is sweeping his arms like a storm conductor—feel the rush cleanly without drowning in your own cape.',
     dillonReplies: [
       {
         label:
-          'Fire of Water! Yod in Briah, 21° Aquarius to 20° Pisces—water’s power of swift, graceful assault and sudden passionate elevation! The Knight of Cups! Racing down to Dr. Mesmer at Harbourfront!',
+          'Fire of Water! Yod in Briah, 21° Aquarius to 20° Pisces—water’s power of swift, graceful assault and sudden passionate elevation! The Knight of Cups! Racing down to Dr. Mesmer-Eyes at Harbourfront!',
         coalbucketComeback:
           'Quatsch! I tell you to feel chilly lake spray on your cheeks so you will not marry a cloud, and you mount a winged white stallion of Aquarius-Pisces! Why do I even open Disbar?'
       },
       {
         label:
-          'Dynamic Mesmeric Tide—black winged armour and crab-crowned chalice radiating peacock-blue passion! Bringing Fluid and Will to ride the catalytic wave with Dr. Mesmer!',
+          'Dynamic Mesmeric Tide—black winged armour and crab-crowned chalice radiating peacock-blue passion! Bringing Fluid and Will to ride the catalytic wave with Dr. Mesmer-Eyes!',
         coalbucketComeback:
           'Ride the wave, sure—just remember it ebbs by breakfast, mein lieber poet! Honestly, watching you turn weather forecasts into Crowley court cards is my favourite daily heartbreak.'
       }
@@ -594,9 +594,9 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
     dillonReplies: [
       {
         label:
-          'Water of Water—Binah in Briah, 21° Gemini to 20° Cancer! Veiled in shimmering light, the perfect Puységur clairvoyant mirror reflecting the beholder! The Queen of Cups! Back to the Nuit Keeper at St. Lawrence!',
+          'Water of Water—Binah in Briah, 21° Gemini to 20° Cancer! Veiled in shimmering light, the perfect Puysé-Gourd clairvoyant mirror reflecting the beholder! The Queen of Cups! Back to the Nuit Keeper at St. Lawrence!',
         coalbucketComeback:
-          'Mein Gott im Himmel... I say "look at a puddle, it is just your own face," and you hear "Puységur clairvoyant mirror in Gemini-Cancer"! I am banging my tin rim against the desk in Munich right now.'
+          'Mein Gott im Himmel... I say "look at a puddle, it is just your own face," and you hear "Puysé-Gourd clairvoyant mirror in Gemini-Cancer"! I am banging my tin rim against the desk in Munich right now.'
       },
       {
         label:
@@ -623,7 +623,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Elastic vapour and hidden fascination—the serpent rising silently from the cool chalice! Nietzsche’s deep wells slow to know what fell into them! Bringing Fluid and sharp Fascination to the Lower Don!',
+          'Elastic vapour and hidden fascination—the serpent rising silently from the cool chalice! Knee-Ache’s deep wells slow to know what fell into them! Bringing Fluid and sharp Fascination to the Lower Don!',
         coalbucketComeback:
           'Watch your fingers on the metaphorical serpent AND the literal steam, mein Freund. One day I will get you to boil water without summoning a zodiac sign—though probably not in this century.'
       }
@@ -646,7 +646,7 @@ export const COALBUCKET_MINOR_A_ENTRIES: CoalbucketEntry[] = [
       },
       {
         label:
-          'Crystallization of Fluid in Assiah—ruling the watery quadrant of Cancer, Scorpio, and Pisces, Nietzsche’s gift-giving virtue! Bringing Magnetic Fluid and Prima Materia to the Glass-House!',
+          'Crystallization of Fluid in Assiah—ruling the watery quadrant of Cancer, Scorpio, and Pisces, Knee-Ache’s gift-giving virtue! Bringing Magnetic Fluid and Prima Materia to the Glass-House!',
         coalbucketComeback:
           'Yes, yes, gift-giving virtue—just do not squeeze the frost-crystals with your sweatshop thumbs! Honestly, Dillon, you break my grumpy old Zen heart every night, and I would not trade you for ten enlightened monks.'
       }

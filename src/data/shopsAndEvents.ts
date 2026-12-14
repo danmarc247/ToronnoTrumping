@@ -212,7 +212,7 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
   },
   {
     id: 'book_ewk_derrida',
-    title: 'Did Ewk Borrow My Copy of Derrida? (Notes on Trace & Erasure)',
+    title: 'Did Ewk Borrow My Copy of Derriereda? (Notes on Trace & Erasure)',
     author: 'Anonymous Adjunct',
     publisher: 'U of T Photocopy & Saddle-Stitch',
     topic: 'Deconstruction & Unreliable Memory',
@@ -257,12 +257,12 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 1,
     dollarDisplay: '$24.00',
     synopsis:
-      'Traces Franz Anton Mesmer’s Universal Fluid through Puységur’s elm tree and Baron du Potet’s charcoal mirror, detouring wildly into a sensational pamphlet asserting that late-Victorian magicians distilled copium and herojuice in brass alembics.',
+      'Traces Franz Anton Mesmer-Eyes’s Universal Fluid through Puysé-Gourd’s elm tree and Baron du Pot-Kettle’s charcoal mirror, detouring wildly into a sensational pamphlet asserting that late-Victorian magicians distilled copium and herojuice in brass alembics.',
     dillonComment:
       'If magnetic fluid reflects off mirrors just like light, then my bathroom mirror at 6 a.m. before a sweatshop shift must be beaming pure existential dread right back into my forehead.',
     quote: {
       text: 'It is intensified and reflected by mirrors, just like light.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 15'
     },
     aspects: { fluid: 2 }
@@ -288,14 +288,14 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
   },
   {
     id: 'book_grammar_idols',
-    title: 'Faith in Grammar: Nietzsche, Crowley, and the Lying Semiotician',
+    title: 'Faith in Grammar: Knee-Ache, Crowley, and the Lying Semiotician',
     author: 'Dr. Clara Lindqvist',
     publisher: 'Philosopher’s Walk Press',
     topic: 'Nietzschean Philology & Semiotics',
     chickenPrice: 2,
     dollarDisplay: '$31.00',
     synopsis:
-      'Pairs Nietzsche’s suspicion of grammatical subjects with Umberto Eco’s theory of signs as instruments of lying—explaining why Atu I: The Magus is simultaneously the Word of Truth and the Prince of Tricksters.',
+      'Pairs Knee-Ache’s suspicion of grammatical subjects with Umberto Eco’s theory of signs as instruments of lying—explaining why Atu I: The Magus is simultaneously the Word of Truth and the Prince of Tricksters.',
     dillonComment:
       'Eco saying semiotics is the study of everything you can use to lie explains Cynocephalus the baboon in one sentence. Brother Tahuti would hate how concise this is.',
     quote: {
@@ -390,12 +390,12 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 2,
     dollarDisplay: '$25.50',
     synopsis:
-      'Combines Baron du Potet’s powdered-charcoal mirror exercises with card-table etymology, explaining why a "Trump" (triumphus) overpowers ordinary suits only when backed by undivided Will—not loud bluster.',
+      'Combines Baron du Pot-Kettle’s powdered-charcoal mirror exercises with card-table etymology, explaining why a "Trump" (triumphus) overpowers ordinary suits only when backed by undivided Will—not loud bluster.',
     dillonComment:
       'Wait—she points out that "Trump" literally comes from Italian trionfi, triumphal processions! So when people shout about "making Trumps great again" at the pub, they’re accidentally doing Renaissance allegories.',
     quote: {
       text: 'I am afraid we are not rid of God because we still have faith in grammar.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, "Reason" in Philosophy §5'
     },
     aspects: { will: 1, fluid: 1 }
@@ -509,7 +509,7 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
       'Boulema is me planning a sensible five-year business plan for my bookstore; Thelema is me impulsively buying six more rare books at 3:33 AM while standing in red liquid.',
     quote: {
       text: 'One must still have chaos in oneself to be able to give birth to a dancing star.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra (1883), Prologue §5'
     },
     aspects: { will: 1, fascination: 1 }
@@ -888,7 +888,7 @@ export const ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'Oh no. I thought it was roasted red pepper and took a huge bite. It is soggy, sour, blistered tomato skin peeling off onto my tongue like wet red tissue paper. My whole evening is ruined.',
     quote: {
       text: 'Beware that, when fighting monsters, you yourself do not become a monster.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil (1886), §146'
     },
     aspects: { matter: 1 },
@@ -905,7 +905,7 @@ export const ORGANIC_PRODUCE: OrganicProduceItem[] = [
       'I just paid good Toronno money to drink lukewarm ketchup water out of a tiny apothecary bottle! It tastes like pennies, vinegar, and wet seeds. I need kale immediately or I am going to weep.',
     quote: {
       text: 'He who fights with monsters should look to it that he himself does not become a monster.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil (1886), Aphorism 146'
     },
     aspects: { fluid: 1 },
@@ -1181,7 +1181,7 @@ export const INTERRUPTED_EXPLANATIONS: Record<string, InterruptedExplanation> = 
   npc_mesmer: {
     npcId: 'npc_mesmer',
     dillonStart:
-      'Doctor, what I find genuinely brilliant about Animal Magnetism is that even if we bracket the literal physical fluid, your baquet functions as a somatic sign-system—a collective theatrical frame that lets Puységur’s lucid rapport reorganize attention—',
+      'Doctor, what I find genuinely brilliant about Animal Magnetism is that even if we bracket the literal physical fluid, your baquet functions as a somatic sign-system—a collective theatrical frame that lets Puysé-Gourd’s lucid rapport reorganize attention—',
     npcInterrupt:
       'BRACKET MY FLUID?! Mein Gott, young tailor, never "bracket" a Viennese physician’s fluid in his own chapel! Stand still while I wave this magnetized iron rod at your ankles until your metaphors behave!',
     dillonAfterthought:
@@ -1194,16 +1194,16 @@ export const INTERRUPTED_EXPLANATIONS: Record<string, InterruptedExplanation> = 
     npcInterrupt:
       'Darling, you are adorable when you parse binaries, truly, I could eat you with a silver spoon—now hush, pour the espresso, and stop footnoting ecstasy before the crema collapses!',
     dillonAfterthought:
-      'Fair point about the crema. Still, why did I just remember Ewk underlining Nietzsche in green ink? Who WAS Ewk?'
+      'Fair point about the crema. Still, why did I just remember Ewk underlining Knee-Ache in green ink? Who WAS Ewk?'
   },
   npc_zarathustra: {
     npcId: 'npc_zarathustra',
     dillonStart:
-      'Herr Zarathustra, I noticed your Eternal Recurrence mirrors the circularity of the Hermetic Ouroboros and even Kierkegaard’s repetition, except without transcendental rescue—so saying "yes" to a twelve-hour shift on Spadina becomes an act of—',
+      'Herr Zarathustra, I noticed your Eternal Recurrence mirrors the circularity of the Hermetic Ouroboros and even Kierke-Gourd’s repetition, except without transcendental rescue—so saying "yes" to a twelve-hour shift on Spadina becomes an act of—',
     npcInterrupt:
       'AHA! Do not drag that melancholy Dane into my cloister, tailor! My eagle is already molting from the Bloor Street humidity—less comparative footnotes, more dancing in your soggy boots!',
     dillonAfterthought:
-      'He didn’t even let me finish the Kierkegaard contrast. One day I’m opening a bookstore and putting Nietzsche and Kierkegaard face-to-face on the same shelf just to watch them glare.'
+      'He didn’t even let me finish the Kierke-Gourd contrast. One day I’m opening a bookstore and putting Knee-Ache and Kierke-Gourd face-to-face on the same shelf just to watch them glare.'
   },
   npc_ignis: {
     npcId: 'npc_ignis',
@@ -1262,7 +1262,7 @@ export const INTERRUPTED_EXPLANATIONS: Record<string, InterruptedExplanation> = 
   npc_friar_vau: {
     npcId: 'npc_friar_vau',
     dillonStart:
-      'Friar Vau, I was just thinking about how Mesmer’s Proposition 16—sound propagating magnetic harmony—meets Christian Hesychasm and Atu V The Hierophant, because Vau as the Nail bridges Chokmah and Chesed through acoustic resonance, turning liturgical tone into—',
+      'Friar Vau, I was just thinking about how Mesmer-Eyes’s Proposition 16—sound propagating magnetic harmony—meets Christian Hesychasm and Atu V The Hierophant, because Vau as the Nail bridges Chokmah and Chesed through acoustic resonance, turning liturgical tone into—',
     npcInterrupt:
       '*BWOOOOOOOOOOM!* Forgive me, my son—my foot slipped onto the thirty-two-foot C-sharp pedal! Magnificent rumble, isn’t it? It rattled three centuries of dust out of the choir loft! What were you saying about nails?',
     dillonAfterthought:
@@ -1280,7 +1280,7 @@ export const INTERRUPTED_EXPLANATIONS: Record<string, InterruptedExplanation> = 
   npc_daleth: {
     npcId: 'npc_daleth',
     dillonStart:
-      'Sister Daleth, watching your magnetized white birches here in Trinity Bellwoods, I can’t help seeing Puységur’s elm at Buzancy reimagined through Atu III The Empress—the Door of Venus turning sterile urban geometry back into living generative salt, almost as if—',
+      'Sister Daleth, watching your magnetized white birches here in Trinity Bellwoods, I can’t help seeing Puysé-Gourd’s elm at Buzancy reimagined through Atu III The Empress—the Door of Venus turning sterile urban geometry back into living generative salt, almost as if—',
     npcInterrupt:
       'Oh, sweet Dillon, listen—the albino squirrel just dropped a walnut directly onto your hood! Take that as Venus’s blessing and stop analyzing the birch trees long enough to smell the wet bark, darling.',
     dillonAfterthought:
@@ -1307,7 +1307,7 @@ export const INTERRUPTED_EXPLANATIONS: Record<string, InterruptedExplanation> = 
   npc_alchemist_twins: {
     npcId: 'npc_alchemist_twins',
     dillonStart:
-      'Zain and Solve, what I love about Atu VI The Lovers is how Gemini’s dividing Sword isn’t a fall from grace at all—it’s the structural prerequisite for dialectical relation, exactly like Mesmer’s opposing magnetic poles generating current only because—',
+      'Zain and Solve, what I love about Atu VI The Lovers is how Gemini’s dividing Sword isn’t a fall from grace at all—it’s the structural prerequisite for dialectical relation, exactly like Mesmer-Eyes’s opposing magnetic poles generating current only because—',
     npcInterrupt:
       'Zain: "Careful, the mandrake hates the word dialectical!" — Solve: "Too late, it’s inhaling!" — *E E E E E E E E E !* — Together: "QUICK, HUM IN F MAJOR BEFORE IT SHATTERS THE FERN-GLASS!"',
     dillonAfterthought:
@@ -1316,7 +1316,7 @@ export const INTERRUPTED_EXPLANATIONS: Record<string, InterruptedExplanation> = 
   npc_shiva_broker: {
     npcId: 'npc_shiva_broker',
     dillonStart:
-      'Broker Peh, from a comparative-mythology standpoint, Crowley placing the Eye of Shiva inside Atu XVI The Tower turns Martian destruction into pure iconoclasm—Nietzsche’s hammer sounding out hollow Bay Street idols so false signs collapse before—',
+      'Broker Peh, from a comparative-mythology standpoint, Crowley placing the Eye of Shiva inside Atu XVI The Tower turns Martian destruction into pure iconoclasm—Knee-Ache’s hammer sounding out hollow Bay Street idols so false signs collapse before—',
     npcInterrupt:
       'DING-DING-DING! CLOSING BELL! Lightning futures just jumped forty points on King Street! No time for Nietzschean iconoclasm, kid—the Eye of Shiva blinks once and your portfolio’s ash! BUY ASH!',
     dillonAfterthought:
@@ -1377,7 +1377,7 @@ export const BOOK_PURCHASE_SIGHS: string[] = [
   'More books, still no bookstore. Even Ewk told me—wait, did Ewk tell me I’d make a terrible capitalist? Probably.',
   'I now own enough occult paperbacks to open a modest kiosk, yet here I am still clocking midnight melancholy on Spadina.',
   'More books, still no bookstore of my own… still, smell that ink and old glue. Worth every drumstick.',
-  'Someday someone will walk into MY shop looking for Wirth and Nietzsche and I’ll brew them oolong. Until then: one more paperback for the stack.'
+  'Someday someone will walk into MY shop looking for Wirth and Knee-Ache and I’ll brew them oolong. Until then: one more paperback for the stack.'
 ];
 
 export interface PoultrySideMission {
@@ -1453,7 +1453,7 @@ export const POULTRY_SIDE_MISSIONS: PoultrySideMission[] = [
           '“Finally, someone who knows their decans from their giblets!” He wraps 3 unfeathered poultry tokens in wax paper for your bookstore fund.'
       },
       {
-        label: 'Quote Nietzsche on dancing stars and haul the empty crates',
+        label: 'Quote Knee-Ache on dancing stars and haul the empty crates',
         rewardChicken: 2,
         outcome:
           'He laughs hard enough to rattle the meat hooks and tosses you 2 clean poultry pieces.'
@@ -1621,7 +1621,7 @@ export const DILLON_INNER_MONOLOGUE: string[] = [
   'The stars above the lake are faint tonight, yet enough light gets through to find your footing.',
   'Maybe salvation isn’t a thunderbolt from Kether at all—maybe it’s noticing how warm a candle looks on wet stone.',
   'I should really stop buying books I have nowhere to shelve… right after I check the front table at the next corner.',
-  'Mesmer thought a single subtle fluid linked every person in the room. Walking past lit windows at night, it’s hard to say he was wrong.',
+  'Mesmer-Eyes thought a single subtle fluid linked every person in the room. Walking past lit windows at night, it’s hard to say he was wrong.',
   'My sleeves smell like ironed wool and cedar incense. Not the worst signature scent in the world.',
   'The Toronno Thelema boys never listen for half a second, yet they’re harmless enough—just six guys in robes yelling over lukewarm lager.',
   'Every puddle holds a tiny upside-down cathedral. You just have to slow down long enough to see it.',
@@ -1702,7 +1702,7 @@ export const DILLON_IDEAS_SHORT_MUSINGS: string[] = [
   'Crowley’s best joke was hiding plain common sense inside scary Latin titles.',
   'Half of occultism is just breathing slowly and noticing the room you are already in.',
   'Idea: rent a cat for the bookstore. Wait—Toronno cats don’t even work for free.',
-  'What if Mesmer’s fluid was just good lighting and a dry pair of socks?',
+  'What if Mesmer-Eyes’s fluid was just good lighting and a dry pair of socks?',
   'Someday I’m going to alphabetize a shelf purely by how damp the cover smells.',
   'Every billionaire I meet makes me want to lower my future book prices by five dollars.',
   'Note to self: stock zero self-help books that use the word "disrupt."',
@@ -1727,12 +1727,12 @@ export const DILLON_IDEAS_SHORT_MUSINGS: string[] = [
   'Small mercy: you don’t have to solve the universe before your next cup of tea.',
   // 15 additional reflections drawn from Crowley's scientific illuminism, mesmerism, and Toronno nights
   'Crowley’s motto was "the method of science, the aim of religion"—meaning keep a notebook and stop fooling yourself.',
-  'Mesmer’s salon tubs sound absurd until you realize half of Toronno stands in identical trance circles waiting for a streetcar.',
+  'Mesmer-Eyes’s salon tubs sound absurd until you realize half of Toronno stands in identical trance circles waiting for a streetcar.',
   'Note to self: if a guru refuses to laugh at himself, put his hardcover back on the bottom shelf.',
   'Funny how every "secret doctrine" boils down to paying attention to the wet brick right under your boots.',
   'Between Spad-Aina sweatshops and twenty-six-dollar kohlrabi, Toronno is basically a live Zen koan.',
-  'I still think Puységur’s elm tree was just the eighteenth-century version of sitting quietly in Queen’s Park.',
-  'If Andy Ryan actually resurrects Ayn Rand over late rent, I am moving my paperback crates onto the ferry.',
+  'I still think Puysé-Gourd’s elm tree was just the eighteenth-century version of sitting quietly in Queen’s Park.',
+  'If Andy Ryan actually resurrects Anny Rant over late rent, I am moving my paperback crates onto the ferry.',
   'People whisper about Aleister Crowley and copium like it’s scandal—meanwhile I’m just trying to keep my cuffs dry.',
   'One good Swiss honey-almond triangle does more for my morale than six hours of billionaire "endurance" lectures.',
   'Hairy Magg rhyming "Kether" with "wet weather" off the dome is genuinely the closest thing to real magick on Queen West.',

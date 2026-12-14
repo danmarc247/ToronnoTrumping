@@ -42,9 +42,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'barnaby_ex_b4',
-      topicTag: 'Baron du Potet’s Fascination & Street-Corner Hypnosis',
+      topicTag: 'Baron du Pot-Kettle’s Fascination & Street-Corner Hypnosis',
       dillonSpeech:
-        'Wait—when you rattle those bone dice in rhythm under the pulsing LED towers, you’re practically running Baron du Potet’s magnetic fascination outdoors: arresting the commuter’s scattered attention long enough for James Braid’s neuro-hypnotic trance to snap awake in reverse—',
+        'Wait—when you rattle those bone dice in rhythm under the pulsing LED towers, you’re practically running Baron du Pot-Kettle’s magnetic fascination outdoors: arresting the commuter’s scattered attention long enough for James Braid-Knot’s neuro-hypnotic trance to snap awake in reverse—',
       npcInterrupt:
         'HEY! Don’t reveal the trade secrets in front of the bylaw inspector! It’s pure organic Capricorn charisma, Dillon—strictly non-taxable and one hundred percent street-legal!',
       dillonQuietNote:
@@ -138,9 +138,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vau_ex_b3',
-      topicTag: 'Abbé Faria’s Lucid Sleep vs. Mesmer’s Acoustic Fluid',
+      topicTag: 'Abbé Faria’s Lucid Sleep vs. Mesmer-Eyes’s Acoustic Fluid',
       dillonSpeech:
-        'You always cite Mesmer’s Proposition 16 on sound propagating the Universal Fluid, yet Abbé Faria argued in 1814 that hypnotic lucidity comes entirely from within the listener’s own concentrated calm—meaning your organ chords don’t inject trance from outside, they just silence the street noise so—',
+        'You always cite Mesmer-Eyes’s Proposition 16 on sound propagating the Universal Fluid, yet Abbé Faria argued in 1814 that hypnotic lucidity comes entirely from within the listener’s own concentrated calm—meaning your organ chords don’t inject trance from outside, they just silence the street noise so—',
       npcInterrupt:
         '[THREE SHARP CHIMES ON THE CHOIR MANUAL.] Splendid distinction, scholar—now let your own concentrated calm absorb that dying D-minor triad before you footnote the reverberation to death!',
       dillonQuietNote:
@@ -314,9 +314,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'tzaddi_ex_b10',
-      topicTag: 'Mesmer’s Iron Rod & Directed Polarity',
+      topicTag: 'Mesmer-Eyes’s Iron Rod & Directed Polarity',
       dillonSpeech:
-        'When Mesmer arranged curved iron rods radiating from his oak baquet, each rod channelled the diffuse Universal Fluid into crisp directional focus—exact physical proof of how Atu IV’s scarlet ray focuses Binah’s ocean and Chokmah’s lightning straight down toward Tiphareth—',
+        'When Mesmer-Eyes arranged curved iron rods radiating from his oak baquet, each rod channelled the diffuse Universal Fluid into crisp directional focus—exact physical proof of how Atu IV’s scarlet ray focuses Binah’s ocean and Chokmah’s lightning straight down toward Tiphareth—',
       npcInterrupt:
         'DISMISSED, ENGINEER OF IRON RODS! Go warm your freezing fingers at the Hearth before your magnetic polarity drops to zero—and keep your chin level down the ridge!',
       dillonQuietNote:
@@ -370,9 +370,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'daleth_ex_b5',
-      topicTag: 'Puységur’s Rapport & Non-Coercive Magnetism',
+      topicTag: 'Puysé-Gourd’s Rapport & Non-Coercive Magnetism',
       dillonSpeech:
-        'What moves me about the Marquis de Puységur’s experiments beneath his magnetized elm at Buzancy in 1784 is how gentle his method was—no theatrical convulsions, just quiet sympathetic rapport and calm benevolence awakening the sleeper’s own clear insight—',
+        'What moves me about the Marquis de Puysé-Gourd’s experiments beneath his magnetized elm at Buzancy in 1784 is how gentle his method was—no theatrical convulsions, just quiet sympathetic rapport and calm benevolence awakening the sleeper’s own clear insight—',
       npcInterrupt:
         'Close your eyes for three heartbeats then, Dillon. No notes, no Latin—just listen to the wind comb through the birch twigs above your tired head.',
       dillonQuietNote:
@@ -486,9 +486,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'porter_ex_b6',
-      topicTag: 'James Braid’s Fixed Gaze & Pendulum Lucidity',
+      topicTag: 'James Braid-Knot’s Fixed Gaze & Pendulum Lucidity',
       dillonSpeech:
-        'When James Braid coined "hypnotism" in 1843, he noticed that calm upward eye-fixation quiets restless motor impulses—basically what happens down here watching your brass lantern swing upside down over dark water until ordinary downtown panic melts—',
+        'When James Braid-Knot coined "hypnotism" in 1843, he noticed that calm upward eye-fixation quiets restless motor impulses—basically what happens down here watching your brass lantern swing upside down over dark water until ordinary downtown panic melts—',
       npcInterrupt:
         'EYES OFF THE LANTERN, TICKET-HOLDER! If you drift into neuro-hypnotic somnambulism on my platform, I’ll have to stamp "RETURN TO SPADINA" right across your forehead!',
       dillonQuietNote:
@@ -632,9 +632,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'nuit_ex_b10',
-      topicTag: 'Mesmer’s Celestial Influence & Prop. 1',
+      topicTag: 'Mesmer-Eyes’s Celestial Influence & Prop. 1',
       dillonSpeech:
-        'Mesmer’s very first proposition in 1779 declared a mutual influence between the heavenly bodies, the earth, and animated bodies—basically rediscovering Nuit’s Aquarian spiral pouring straight through living nerves, which makes bragging about terrestrial real-estate "Trumps" look absurdly tiny under—',
+        'Mesmer-Eyes’s very first proposition in 1779 declared a mutual influence between the heavenly bodies, the earth, and animated bodies—basically rediscovering Nuit’s Aquarian spiral pouring straight through living nerves, which makes bragging about terrestrial real-estate "Trumps" look absurdly tiny under—',
       npcInterrupt:
         'Shhh—even the loudest tin-pot tower looks smaller than a grain of sand from Aquarius! Take a quiet breath, tailor, and carry a little starlight back to Spadina.',
       dillonQuietNote:
@@ -718,9 +718,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'twins_ex_b8',
-      topicTag: 'Baron du Potet’s Polarized Hands & Magnetic Rapport',
+      topicTag: 'Baron du Pot-Kettle’s Polarized Hands & Magnetic Rapport',
       dillonSpeech:
-        'Baron du Potet discovered that passing opposite magnetic poles—right hand projecting, left hand drawing—across a subject establishes luminous sympathetic current, just like Mesmer’s Proposition 9 comparing human polarity to a living lodestone—',
+        'Baron du Pot-Kettle discovered that passing opposite magnetic poles—right hand projecting, left hand drawing—across a subject establishes luminous sympathetic current, just like Mesmer-Eyes’s Proposition 9 comparing human polarity to a living lodestone—',
       npcInterrupt:
         'Solve: "Stop waving your left and right hands like a lodestone near the sensitive mimosa!" — Zain: "Look, you just made the whole fern fold up out of shyness!"',
       dillonQuietNote:
@@ -834,9 +834,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'shiva_ex_b9',
-      topicTag: 'Mesmer’s Crisis & Cathartic Discharge',
+      topicTag: 'Mesmer-Eyes’s Crisis & Cathartic Discharge',
       dillonSpeech:
-        'Mesmer himself insisted that stubborn nervous blockages often clear only through a sudden "magnetic crisis"—an electrical discharge shaking loose months of frozen tension, which makes your sparking top hat an honorary eighteenth-century baquet rod—',
+        'Mesmer-Eyes himself insisted that stubborn nervous blockages often clear only through a sudden "magnetic crisis"—an electrical discharge shaking loose months of frozen tension, which makes your sparking top hat an honorary eighteenth-century baquet rod—',
       npcInterrupt:
         'CRISIS IS LIQUIDITY, TAILOR! Feel the static jumping off the subway vents on King Street? That’s Toronno finally unclenching its stiff Victorian jaw! HAHAHA!',
       dillonQuietNote:
@@ -930,9 +930,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'charioteer_ex_b8',
-      topicTag: 'Mesmer’s Prop. 17 — Accumulating & Transporting Fluid',
+      topicTag: 'Mesmer-Eyes’s Prop. 17 — Accumulating & Transporting Fluid',
       dillonSpeech:
-        'Mesmer’s seventeenth proposition says magnetic virtue can be accumulated, concentrated, and transported—which makes the Sangraal on your lap an eighteenth-century magnetic capacitor rolling down rails across Toronno, radiating poise through every red puddle we pass—',
+        'Mesmer-Eyes’s seventeenth proposition says magnetic virtue can be accumulated, concentrated, and transported—which makes the Sangraal on your lap an eighteenth-century magnetic capacitor rolling down rails across Toronno, radiating poise through every red puddle we pass—',
       npcInterrupt:
         'EXACTLY WHY NOBODY SPILLS COFFEE NEAR THE GRAIL! Last passenger who sloshed an iced latte onto my capacitor magnetized three lampposts on Broadview!',
       dillonQuietNote:
@@ -1028,7 +1028,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
       id: 'kether_ex_b7',
       topicTag: 'Abbé Faria’s Inner Stillness & Harpocrates',
       dillonSpeech:
-        'Abbé Faria argued against Mesmer’s fluid by claiming lucid calm needs no external apparatus at all—just quiet inner concentration—which aligns straight with Crowley’s note in Magick in Theory and Practice that Harpocrates’s Silence is the omniform universal Key to—',
+        'Abbé Faria argued against Mesmer-Eyes’s fluid by claiming lucid calm needs no external apparatus at all—just quiet inner concentration—which aligns straight with Crowley’s note in Magick in Theory and Practice that Harpocrates’s Silence is the omniform universal Key to—',
       npcInterrupt:
         '[He places one small open palm flat over Dillon’s racing wristwatch; for five serene heartbeats the second hand appears to pause while the city storm fades to soft surf.]',
       dillonQuietNote:
@@ -1189,11 +1189,11 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketScold:
       'Meanwhile your skull holds onto every rude Foreman Malachi grunt, every overpriced fig, and every half-remembered sigh from last Tuesday like a dusty pawnshop window! Let the streetcar pass without gluing it to your forehead!',
     dillonMisread:
-      'Aha! That’s Baron du Potet’s charcoal Magic Mirror inverted into stainless silver—pure receptive Binah reflecting Mesmer’s Universal Fluid without egoic residue! Though wait… if no trace remains, why does the scent of Ewk’s cedar tea still linger in my coat?',
+      'Aha! That’s Baron du Pot-Kettle’s charcoal Magic Mirror inverted into stainless silver—pure receptive Binah reflecting Mesmer-Eyes’s Universal Fluid without egoic residue! Though wait… if no trace remains, why does the scent of Ewk’s cedar tea still linger in my coat?',
     coalbucketSigh:
       'Ach… alright, alright, keep the cedar-tea smell if it keeps you warm, silly tailor. Just throw away the Foreman Malachi grunts, will you?',
     helpfulTip:
-      'Visit Madame Babalon’s Velvet Salon on Queen West to examine Baron du Potet’s charcoal mirror and build your Fascination Aspect.'
+      'Visit Madame Babalon’s Velvet Salon on Queen West to examine Baron du Pot-Kettle’s charcoal mirror and build your Fascination Aspect.'
   },
   {
     id: 'zen_b09_bankei_wash_blood',
@@ -1248,7 +1248,7 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketScold:
       'Ha! Every pompous monk expects a serene marble epigram on his deathbed, and old Ikkyū yells straight from his belly like an honest human being! Drop your stiff mystic saint-act, Dillon—it is completely fine to hate wet heels and twelve-hour shifts!',
     dillonMisread:
-      'Dionysian honesty shattering fake ascetic composure! Just like Nietzsche’s fierce Yes to terrestrial life and Atu XIII Death refusing solemn Victorian piety—even the skeleton in Lady Frieda Harris’s card is dancing instead of preaching!',
+      'Dionysian honesty shattering fake ascetic composure! Just like Knee-Ache’s fierce Yes to terrestrial life and Atu XIII Death refusing solemn Victorian piety—even the skeleton in Lady Frieda Harris’s card is dancing instead of preaching!',
     coalbucketSigh:
       'Mein Gott, even a dying old rebel yelling "I don’t want to die" gets turned into an art-history seminar. Still… I’m glad you’re stubbornly alive too, Dummkopf.',
     helpfulTip:
@@ -1432,7 +1432,7 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketSigh:
       'Mein Gott, you just cross-examined a mountain walking on water with a Russian semiotician. My headache has its own headache now.',
     helpfulTip:
-      'Walk down to Harbourfront Quay whenever you need breathing room—Mesmer’s Miracle Chapel and The Citadel both anchor major milestones near the lake.'
+      'Walk down to Harbourfront Quay whenever you need breathing room—Mesmer-Eyes’s Miracle Chapel and The Citadel both anchor major milestones near the lake.'
   },
 
   // =========================================================================
@@ -1503,9 +1503,9 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketScold:
       'Half asleep at the sewing machine, half asleep scrolling Disbar, half asleep staring straight through a live white rose in Trinity Bellwoods while muttering about ancient Egypt! Wake up your actual eyeballs, Dillon!',
     dillonMisread:
-      'Yes! Ordinary consensus reality IS a dull mesmeric trance—just like Puységur’s contrast between drowsy habitual sleep and razor-sharp lucid awakening! Looking directly at Sister Daleth’s white rose shatters the dream-veil of Yesod!',
+      'Yes! Ordinary consensus reality IS a dull mesmeric trance—just like Puysé-Gourd’s contrast between drowsy habitual sleep and razor-sharp lucid awakening! Looking directly at Sister Daleth’s white rose shatters the dream-veil of Yesod!',
     coalbucketSigh:
-      'Mein Gott, you woke up from a dream just in time to walk straight into Franz Mesmer’s parlor. At least smell the rose while you’re awake.',
+      'Mein Gott, you woke up from a dream just in time to walk straight into Franz Mesmer-Eyes’s parlor. At least smell the rose while you’re awake.',
     helpfulTip:
       'Trinity Bellwoods in the west hides Venusian and Earth-aligned mysteries—greet Sister Daleth under the magnetized white birches.'
   },
@@ -1562,7 +1562,7 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     dillonMisread:
       'Wait—sitting solitary on the summit is the exact glyph of Atu IX The Hermit (Yod, Virgo) AND Zarathustra’s mountain solitude transposed straight onto Davenport Ridge beside Casa Loma! The wonder isn’t far away—it’s the vertical axis right beneath our feet!',
     coalbucketSigh:
-      'Herrje… I point straight at your own streetlamp and you sprint all the way up Davenport Hill to fetch Friedrich Nietzsche. Sit still for thirty seconds!',
+      'Herrje… I point straight at your own streetlamp and you sprint all the way up Davenport Hill to fetch Friedrich Knee-Ache. Sit still for thirty seconds!',
     helpfulTip:
       'Casa Loma Ridge sits high on Toronno’s northern escarpment—climb up when your Will Aspect is solid to challenge Archon Tzaddi.'
   },
@@ -1628,7 +1628,7 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketSigh:
       'Mein Gott, you turned "shiver cleanly" into a Viennese manifesto. Still, zip up your wool coat anyway—Dongshan didn’t ask you to get pneumonia.',
     helpfulTip:
-      'Cold wind off Harbourfront signals you are near the southern edge of Toronno—look out for Mesmer’s Miracle Chapel and The Citadel along the waterfront.'
+      'Cold wind off Harbourfront signals you are near the southern edge of Toronno—look out for Mesmer-Eyes’s Miracle Chapel and The Citadel along the waterfront.'
   },
   {
     id: 'zen_b38_dongshan_stream_reflection',
@@ -1697,7 +1697,7 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketScold:
       'Not bowing from ten feet back like a shy tourist staring at stained glass! Right up close, shoulder to shoulder in the sleet—same cold wind stinging your eyes, same streetcar bell rattling your eardrums!',
     dillonMisread:
-      'Total sympathetic rapport! Like Mesmer’s Universal Fluid dissolving the sterile gap between observer and observed—or Yuri Lotman’s semiosphere clicking into instant resonant dialogue across centuries! Wait… entangled eyebrows with Foreman Malachi sounds horrifying, though.',
+      'Total sympathetic rapport! Like Mesmer-Eyes’s Universal Fluid dissolving the sterile gap between observer and observed—or Yuri Lotman’s semiosphere clicking into instant resonant dialogue across centuries! Wait… entangled eyebrows with Foreman Malachi sounds horrifying, though.',
     coalbucketSigh:
       'Himmel, spare me the image of Foreman Malachi’s eyebrows entangled with anyone! Keep a safe three-foot margin from your boss at all times.',
     helpfulTip:
@@ -1791,7 +1791,7 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketScold:
       'Every single NPC from Casa Loma to Harbourfront interrupts you mid-sentence, Dillon, and STILL you haven’t taken the hint from a sixth-century patriarch! Close your lips for ten paces and listen to your own footsteps squelch!',
     dillonMisread:
-      'Haha, guilty as charged! That’s literally why every card climbs past Hod’s chatty intellect toward Kether’s Harpocratic Silence—though I swear I only talk so fast because connecting Crowley, Lotman, and Mesmer makes the cold red rain feel less lonely!',
+      'Haha, guilty as charged! That’s literally why every card climbs past Hod’s chatty intellect toward Kether’s Harpocratic Silence—though I swear I only talk so fast because connecting Crowley, Lotman, and Mesmer-Eyes makes the cold red rain feel less lonely!',
     coalbucketSigh:
       'Ach… Dummkopf, now I feel slightly guilty for scolding your motor-mouth. Fine—talk all you want when the rain gets lonely, just breathe between paragraphs.',
     helpfulTip:

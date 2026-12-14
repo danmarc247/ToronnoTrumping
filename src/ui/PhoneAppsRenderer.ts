@@ -305,7 +305,7 @@ const SWEATSHIFT_WEEKLY_LOG: readonly { day: string; assigned: string; sewed: st
   { day: 'Tue', assigned: '12h', sewed: '0h', note: 'Looked at a brass thimble through window mist.' },
   { day: 'Wed', assigned: '12h', sewed: '0h', note: 'Spent 4 hours debating Crowley on a wet curb.' },
   { day: 'Thu', assigned: '12h', sewed: '0h', note: 'Sighed about imaginary overtime to a stray black cat.' },
-  { day: 'Fri', assigned: '12h', sewed: '0h', note: 'Read 3 pages of Nietzsche instead of clocking in.' }
+  { day: 'Fri', assigned: '12h', sewed: '0h', note: 'Read 3 pages of Knee-Ache instead of clocking in.' }
 ] as const;
 
 // ===== ASTRALUBER DRIVERS & SURGE JOKES =====
@@ -357,7 +357,7 @@ export const ASTRAL_UBER_DRIVERS: readonly AstralDriver[] = [
     trips: 6660,
     vehicle: '1989 Slate Volvo 240 with brass compass on the mirror',
     eta: '4 min',
-    bio: 'Heater works immediately. Claims he once drove Franz Mesmer down Spadina in heavy fog.'
+    bio: 'Heater works immediately. Claims he once drove Franz Mesmer-Eyes down Spadina in heavy fog.'
   },
   {
     name: 'Nadia B.',
@@ -630,7 +630,7 @@ export const MESMER_CALIBRATION_NOTES: readonly string[] = [
   'Baquet polarity reversed cleanly. Harbour mist conductivity holding steady at 84%.',
   'Copper filings aligned with Queen’s Park. Stray 501 streetcar hum filtered out.',
   'Zero-point equilibrium verified. Needle drift within 0.4 degrees of Lake Aleister.',
-  'Magnetic fluid viscosity nominal. Remind Franz Mesmer to dry his cuffs.'
+  'Magnetic fluid viscosity nominal. Remind Franz Mesmer-Eyes to dry his cuffs.'
 ] as const;
 
 // ===== AM 930 HARMONIC INTERFERENCE SNIPPETS =====
@@ -1438,7 +1438,7 @@ export function renderExtendedPhoneAppScreen(
 
       <div class="quote-block" style="font-size:0.78rem;margin-top:8px">
         "Animal magnetism is that property of the animal body which renders it susceptible to the influence of the celestial bodies."
-        <span class="quote-attr">Franz Anton Mesmer, <em>Memoire</em> (1779)</span>
+        <span class="quote-attr">Franz Anton Mesmer-Eyes, <em>Memoire</em> (1779)</span>
       </div>
     `;
   }

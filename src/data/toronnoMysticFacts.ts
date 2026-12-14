@@ -157,7 +157,7 @@ export const TORONNO_MYSTIC_FACTS: readonly ToronnoMysticFact[] = [
     mysticFact:
       'Toronno sends strange sonic currents across the globe, from Deadmau5 wearing an electronic rodent helm to Rush charting odd time signatures, alongside Blue Rodeo and Feist. Acoustic magicians call these recordings audible mantras broadcast from Lake Aleister.',
     crowleyLink:
-      'Liber 333 (The Book of Lies) and Franz Mesmer playing the glass armonica to stir sympathetic vibration in listeners.',
+      'Liber 333 (The Book of Lies) and Franz Mesmer-Eyes playing the glass armonica to stir sympathetic vibration in listeners.',
     dillonReaction:
       'A city that produces both eleven-minute progressive rock epics and a glowing mouse helmet obviously has active ley lines under the studios.',
     districtHint: 'King West Theatre & Entertainment Quarter'
@@ -608,7 +608,7 @@ export const TORONNO_MYSTIC_FACTS: readonly ToronnoMysticFact[] = [
     mysticFact:
       'A full twenty-five percent of Canada’s entire population lives within a one hundred sixty kilometre radius of Toronno. Mesmeric geographers describe the Golden Horseshoe as an immense magnetic baquet drawing a quarter of the nation around Lake Aleister.',
     crowleyLink:
-      'Franz Mesmer’s Animal Magnetism operating at continental scale, curving human orbits around a single freshwater basin.',
+      'Franz Mesmer-Eyes’s Animal Magnetism operating at continental scale, curving human orbits around a single freshwater basin.',
     dillonReaction:
       'A quarter of the entire country clustered within a hundred sixty kilometres, and somehow still nobody wants to help me move bookshelves.',
     districtHint: 'Queens Quay Ferry Esplanade'
@@ -698,7 +698,7 @@ export const TORONNO_MYSTIC_FACTS: readonly ToronnoMysticFact[] = [
     crowleyLink:
       'Atu XVII The Star (Path 28, Heh, Aquarius) contrasted with earthy excess in Malkuth.',
     dillonReaction:
-      'Vegetarian mushroom-gravy poutine at two in the morning is a sacred winter ritual, even if Dr. Mesmer insists it clogs the magnetic fluid.',
+      'Vegetarian mushroom-gravy poutine at two in the morning is a sacred winter ritual, even if Dr. Mesmer-Eyes insists it clogs the magnetic fluid.',
     districtHint: 'Queen West Velvet Quarter'
   },
   {
@@ -826,11 +826,11 @@ export const TORONNO_MYSTIC_FACTS: readonly ToronnoMysticFact[] = [
     id: 'tmf_74_fourth_most_livable',
     title: 'Fourth Most Livable Realm Below Vienna',
     mysticFact:
-      'Global livability judges place Toronno right behind Brisbane, Sydney, and Vienna, putting Lake Aleister in direct astral conversation with Freud and Mesmer’s old Viennese stomping grounds. Fourth place again echoes Chesed, orderly comfort wrapped in drizzle.',
+      'Global livability judges place Toronno right behind Brisbane, Sydney, and Vienna, putting Lake Aleister in direct astral conversation with Frayed and Mesmer-Eyes’s old Viennese stomping grounds. Fourth place again echoes Chesed, orderly comfort wrapped in drizzle.',
     crowleyLink:
-      'Franz Mesmer’s Vienna salon linked across the ocean to Toronno through Sephirah 4 (Chesed, Jupiter).',
+      'Franz Mesmer-Eyes’s Vienna salon linked across the ocean to Toronno through Sephirah 4 (Chesed, Jupiter).',
     dillonReaction:
-      'Trailing only Brisbane, Sydney, and Vienna. Dr. Mesmer still claims Vienna only beat us because they had better velvet drapes.',
+      'Trailing only Brisbane, Sydney, and Vienna. Dr. Mesmer-Eyes still claims Vienna only beat us because they had better velvet drapes.',
     districtHint: 'Yorkville Cloister'
   },
   {

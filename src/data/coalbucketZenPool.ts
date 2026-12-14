@@ -19,7 +19,7 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketScold:
       'Ach, Dillon, stop bowing to every gilded hallucination between Spadina and Bay! Linji was not giving you a murder assignment—he meant throw away your shiny little mental statues and feel the cold rain actually hitting your forehead right now!',
     dillonMisread:
-      'Brilliant! So slaying the conceptual Buddha IS the iconoclastic lightning of Atu XVI The Tower—Peh, Mars, Nietzsche’s hammer shattering false Bay Street idols before the Eye of Shiva! Wait—is that why a gilded skyscraper feels like a bad Trump deal waiting to collapse?',
+      'Brilliant! So slaying the conceptual Buddha IS the iconoclastic lightning of Atu XVI The Tower—Peh, Mars, Knee-Ache’s hammer shattering false Bay Street idols before the Eye of Shiva! Wait—is that why a gilded skyscraper feels like a bad Trump deal waiting to collapse?',
     coalbucketSigh:
       'Mein Gott, I quoted a ninth-century iconoclast to stop you from building mental towers and you immediately built a Mars-powered skyscraper out of it. Sit down before you pull a hamstring.',
     helpfulTip:
@@ -33,7 +33,7 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketScold:
       'Himmel, listen to the old man: no robes, no initiate grades, no "Neophyte of the Outer Porch"! Just cold Toronno air going in your nostrils and warm breath fogging out past your freezing nose. Feel your own lungs move for three seconds without grading them!',
     dillonMisread:
-      'Oh! "No rank" means transcending the A∴A∴ grade hierarchy from Malkuth straight to Kether’s 0 = 2, while the "portals of the face" clearly denote the seven cranial openings of the Lesser Countenance, Microprosopus, radiating Mesmer’s Universal Fluid!',
+      'Oh! "No rank" means transcending the A∴A∴ grade hierarchy from Malkuth straight to Kether’s 0 = 2, while the "portals of the face" clearly denote the seven cranial openings of the Lesser Countenance, Microprosopus, radiating Mesmer-Eyes’s Universal Fluid!',
     coalbucketSigh:
       'Herrje… I asked you to breathe through your nose and you turned your sinuses into a Qabalistic headquarters. At least blow your nose into a clean handkerchief, Herr Microprosopus.',
     helpfulTip:
@@ -91,7 +91,7 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketScold:
       'Someone asks the biggest metaphysical riddle in China, and Joshu points straight at a tree! Stop dissecting the bark of Trinity Bellwoods into "Venusian semiotic signifiers," Dillon. Put your palm flat on the cold wet wood. Rough. Damp. Smells like moss. Fertig!',
     dillonMisread:
-      'Hold everything! The Oak in the Garden IS the Etz Chaim—the Qabalistic Tree of Life waiting beneath Queen’s Park, fused with the Marquis de Puységur’s magnetized elm tree at Buzancy! Coalbucket, you just handed me the entire botanical key to Toronno!',
+      'Hold everything! The Oak in the Garden IS the Etz Chaim—the Qabalistic Tree of Life waiting beneath Queen’s Park, fused with the Marquis de Puysé-Gourd’s magnetized elm tree at Buzancy! Coalbucket, you just handed me the entire botanical key to Toronno!',
     coalbucketSigh:
       'I pointed at a single tree and you turned it into a French hypnotist’s forest. Truly, talking to you is like trying to show a cat a sunset while it inspects my elbow.',
     helpfulTip:
@@ -178,7 +178,7 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketScold:
       'Every night you moan that your thoughts are racing about sweatshop quotas, cards, and ancient Egypt. Fine! Reach into your coat pocket and hand me one anxious thought right now. Can’t grab it? Then stop wrestling thin air and drink your warm tea!',
     dillonMisread:
-      'Aha! When Huike searches for the mind and cannot locate an object, he encounters Hadit—the unextended point at the center of every sphere, invisible to empirical grasp! Just like Baron du Potet’s magnetic charcoal mirror showing nothing until you stop clutching!',
+      'Aha! When Huike searches for the mind and cannot locate an object, he encounters Hadit—the unextended point at the center of every sphere, invisible to empirical grasp! Just like Baron du Pot-Kettle’s magnetic charcoal mirror showing nothing until you stop clutching!',
     coalbucketSigh:
       'Mein Gott, Huike cut off his own arm for that lesson and you turned it into a Victorian parlor trick. Please keep both arms attached—you barely sew straight with two.',
     helpfulTip:
@@ -196,9 +196,9 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketScold:
       'Do you hear that King streetcar bell clanging three blocks south, Dillon? Did you have to draw a Qabalistic diagram to hear it? No! Your ears just heard it! Stop making a twelve-hour sweatshop shift out of ordinary noticing!',
     dillonMisread:
-      'Oh, how elegant! Unforced auditory reception mirrors Mesmer’s Proposition 16—sound propagating the Universal Fluid cleanly without egoic friction—which is literally how Atu V The Hierophant (Vau, the Nail) tunes acoustic harmony in St. James Nave!',
+      'Oh, how elegant! Unforced auditory reception mirrors Mesmer-Eyes’s Proposition 16—sound propagating the Universal Fluid cleanly without egoic friction—which is literally how Atu V The Hierophant (Vau, the Nail) tunes acoustic harmony in St. James Nave!',
     coalbucketSigh:
-      'A streetcar dinged once and you wired it straight into Franz Anton Mesmer’s choir organ. Sometimes a bell just means get off the tracks, Dillon.',
+      'A streetcar dinged once and you wired it straight into Franz Anton Mesmer-Eyes’s choir organ. Sometimes a bell just means get off the tracks, Dillon.',
     helpfulTip:
       'Listen for the subtle shift in music when you step indoors—each sanctuary from St. James Nave to the Velvet Salon carries its own atmosphere and resident occultist.'
   },
@@ -363,7 +363,7 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketSigh:
       'Donnerwetter, I tell you to let go of the handrail and you immediately dive headfirst into Choronzon. At least wear a dry sweater when you cross the Abyss, Dillon.',
     helpfulTip:
-      'The Velvet Salon on Queen West is a prime spot for Fascination and Fluid quests—just don’t let Madame Babalon’s espresso go cold while you footnote Nietzsche.'
+      'The Velvet Salon on Queen West is a prime spot for Fascination and Fluid quests—just don’t let Madame Babalon’s espresso go cold while you footnote Knee-Ache.'
   },
 
   // =========================================================================
@@ -390,11 +390,11 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketScold:
       'Two monks argued over a banner flapping in the breeze, just like you and those Kensington occultists arguing over whether the crimson mist is "lunar fluid" or "solar projection." Meanwhile your own restless brain is the only thing flapping like wet laundry!',
     dillonMisread:
-      'Pure Kantian transcendental idealism fused with Baron du Potet’s magnetic fascination! The oscillating signifier of the wind-flag isn’t out there in naive Assiah—it is the observer’s projected rapport animating the crimson veil!',
+      'Pure Kantian transcendental idealism fused with Baron du Pot-Kettle’s magnetic fascination! The oscillating signifier of the wind-flag isn’t out there in naive Assiah—it is the observer’s projected rapport animating the crimson veil!',
     coalbucketSigh:
       'Ach, now Immanuel Kant is standing in the red slush arguing with a flag. Close your eyes for three heartbeats and just feel the cold breeze on your cheek, Professor.',
     helpfulTip:
-      'Visit Mesmer’s Miracle Chapel to explore Animal Magnetism quests and build your Fluid Aspect—just watch your ankles around the magnetized iron rods.'
+      'Visit Mesmer-Eyes’s Miracle Chapel to explore Animal Magnetism quests and build your Fluid Aspect—just watch your ankles around the magnetized iron rods.'
   },
   {
     id: 'zen_27_huineng_original_face',
@@ -404,9 +404,9 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketScold:
       'Drop the guilt about dodging your sweatshop sewing machine, drop the vanity about being the smartest clerk on Spadina! Right now, before you label yourself "good Dillon" or "lazy Dillon," look at the warm candle flame. Who is looking?',
     dillonMisread:
-      'Beyond Good and Evil—literally Nietzsche’s exact title! And the "original face" prior to parental duality is the Unmanifest Ain Soph before Chokmah (Abba) and Binah (Aima) ever split into masculine and feminine poles!',
+      'Beyond Good and Evil—literally Knee-Ache’s exact title! And the "original face" prior to parental duality is the Unmanifest Ain Soph before Chokmah (Abba) and Binah (Aima) ever split into masculine and feminine poles!',
     coalbucketSigh:
-      'Herrje… I ask you to look at a candle without grading yourself and you summon Abba, Aima, and Friedrich Nietzsche to a parent-teacher conference. Just enjoy the warm wax smell!',
+      'Herrje… I ask you to look at a candle without grading yourself and you summon Abba, Aima, and Friedrich Knee-Ache to a parent-teacher conference. Just enjoy the warm wax smell!',
     helpfulTip:
       'Need to top up your Will or Matter before tackling Casa Loma? Check Yonge Street Hermetic Paperback or grab a jar of solar-charged turmeric from an artisanal stall.'
   },
@@ -522,9 +522,9 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     zenQuote:
       'Arouse your entire body with its three hundred and sixty bones and joints and its eighty-four thousand pores of the skin; summon up a spirit of great doubt and concentrate on this word "Mu."',
     coalbucketScold:
-      'Not polite university seminar doubt, Dillon—not tilting your head and saying "Actually, in Derrida…" Whole-body presence from your aching toes to your freezing earlobes! Feel every joint in your tired Spadina back right now—that raw aliveness IS the answer!',
+      'Not polite university seminar doubt, Dillon—not tilting your head and saying "Actually, in Derriereda…" Whole-body presence from your aching toes to your freezing earlobes! Feel every joint in your tired Spadina back right now—that raw aliveness IS the answer!',
     dillonMisread:
-      'Somatic totality! Three hundred and sixty bones matching the degrees of the Zodiacal wheel, eighty-four thousand pores pulsing with Mesmer’s Universal Fluid—awakening Atu IV The Emperor (Tzaddi, Aries) straight through the physical nervous system!',
+      'Somatic totality! Three hundred and sixty bones matching the degrees of the Zodiacal wheel, eighty-four thousand pores pulsing with Mesmer-Eyes’s Universal Fluid—awakening Atu IV The Emperor (Tzaddi, Aries) straight through the physical nervous system!',
     coalbucketSigh:
       'Mein Gott, I told you to feel your sore back and you turned your skeleton into a zodiacal compass. Please stretch your hamstrings anyway, Herr Aries.',
     helpfulTip:
@@ -617,7 +617,7 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     coalbucketSigh:
       'Na gut, that jab at Darron and Dirron was spot-on, I admit it. Now actually drink a glass of water—you’ve been running on espresso and occult panic since midnight.',
     helpfulTip:
-      'When you collect a new Tarot card, read its Crowley, Nietzsche, and personal-insight entries in your journal—they weave together hints for the city’s deeper mystery.'
+      'When you collect a new Tarot card, read its Crowley, Knee-Ache, and personal-insight entries in your journal—they weave together hints for the city’s deeper mystery.'
   },
   {
     id: 'zen_42_bassui_sound_of_wind',
@@ -671,7 +671,7 @@ export const COALBUCKET_ZEN_BANTER: ZenBanterEntry[] = [
     zenQuote:
       'Each of you is perfect the way you are—and you can use a little improvement.',
     coalbucketScold:
-      'Listen to Suzuki laughing gently at all of us, Dillon. Even with your soggy boots, your twelve-hour sweatshop blues, and your incurable habit of quoting Nietzsche at puddles—you are already a decent, whole human being. Though you STILL need to learn how to boil water without citing Hermes Trismegistus!',
+      'Listen to Suzuki laughing gently at all of us, Dillon. Even with your soggy boots, your twelve-hour sweatshop blues, and your incurable habit of quoting Knee-Ache at puddles—you are already a decent, whole human being. Though you STILL need to learn how to boil water without citing Hermes Trismegistus!',
     dillonMisread:
       'Wait—that’s the ultimate paradox of the Tree of Life! Every soul is already a complete Star in Nuit’s body (Liber AL I:3), yet still journeys upward through all twenty-two Trumps from Malkuth to Kether! Wait… Coalbucket, did you just call me a decent human being? I’m weirdly touched.',
     coalbucketSigh:

@@ -32,7 +32,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     occultRetelling:
       'Two colossal spinning neon vinyl records blazed above Yonge Street for forty-six years, turning the entire strip into a rotating mesmeric machine that magnetized pedestrians’ wallets via chromatic Animal Magnetism and locked the block onto the spinning rim of Atu X.',
     crowleyReference:
-      'Atu X: Fortune (Kaph / Jupiter) & Franz Mesmer’s fluide universel — spinning luminous pantacles drawing mortals into the groove of the Three Gunas.',
+      'Atu X: Fortune (Kaph / Jupiter) & Franz Mesmer-Eyes’s fluide universel — spinning luminous pantacles drawing mortals into the groove of the Three Gunas.',
     dillonComment:
       'When they finally dismantled those neon records, half the city lost its astrological bearings and wandered accidentally into a condo showroom.'
   },
@@ -102,9 +102,9 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     year: '1893',
     headline: 'The Hissing Carbon-Arc Lamps of Yonge',
     occultRetelling:
-      'When sizzling electric arc lamps first replaced gas jets along Yonge Street, Victorian citizens gripped their hats in terror, convinced Mesmer’s invisible magnetic fluid had leaked out of the wires to scramble their nervous temperaments.',
+      'When sizzling electric arc lamps first replaced gas jets along Yonge Street, Victorian citizens gripped their hats in terror, convinced Mesmer-Eyes’s invisible magnetic fluid had leaked out of the wires to scramble their nervous temperaments.',
     crowleyReference:
-      'Franz Anton Mesmer’s Animal Magnetism & Atu XX: The Aeon (Shin / Fire-Spirit) crackling along copper conduits.',
+      'Franz Anton Mesmer-Eyes’s Animal Magnetism & Atu XX: The Aeon (Shin / Fire-Spirit) crackling along copper conduits.',
     dillonComment:
       'To be fair, walking past a buzzing transformer in damp wool still feels fifty percent like an electrical initiation.'
   },
@@ -370,7 +370,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     crowleyReference:
       'Atu IX: The Hermit (Yod / Virgo) pacing quietly above the subterranean current of Mem (Water).',
     dillonComment:
-      'If you stand still near the archway after rain, you can still hear the buried creek critiquing undergrad Hegel essays.'
+      'If you stand still near the archway after rain, you can still hear the buried creek critiquing undergrad Haggle essays.'
   },
   {
     id: 'bloor_cinema_midnight_mass_1992',
@@ -444,7 +444,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     occultRetelling:
       'Every September, velvet ropes turn King West into a glittering baquet of Animal Magnetism where flashbulbs, starlight, and whispered hype induce mass swooning among citizens who normally ignore celebrities in line for bagels.',
     crowleyReference:
-      'Franz Mesmer’s Magnetic Crisis & Atu XVII: The Star (Heh / Aquarius) — "Every man and every woman is a star" (Liber AL I:3).',
+      'Franz Mesmer-Eyes’s Magnetic Crisis & Atu XVII: The Star (Heh / Aquarius) — "Every man and every woman is a star" (Liber AL I:3).',
     dillonComment:
       'Crowley said every man and every woman is a star, though on King Street in September only the ones with publicists get past the velvet rope.'
   },
@@ -610,7 +610,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     crowleyReference:
       'Liber 777 & Gematria — proving any philosophical dispute can be settled if the brisket is sliced thin enough.',
     dillonComment:
-      'If you ever want to hear Nietzsche demolished in thirty seconds flat, sit near two retired tailors eating rye on Bathurst.'
+      'If you ever want to hear Knee-Ache demolished in thirty seconds flat, sit near two retired tailors eating rye on Bathurst.'
   },
   {
     id: 'bathurst_armoury_pipes_1999',
@@ -810,7 +810,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     year: '1850',
     headline: 'The Silent Brick Perimeter of 999 Queen & Ossington',
     occultRetelling:
-      'Built by patient hands along the southern edge of Ossington, the long brick asylum walls remember an age when austere Victorian physicians tried to cure melancholy with cold-water plunges and clumsy imitations of Mesmer’s fluid.',
+      'Built by patient hands along the southern edge of Ossington, the long brick asylum walls remember an age when austere Victorian physicians tried to cure melancholy with cold-water plunges and clumsy imitations of Mesmer-Eyes’s fluid.',
     crowleyReference:
       'Three of Swords: Sorrow (Saturn in Libra) — stern institutional stonework yielding slowly to modern compassion.',
     dillonComment:
@@ -838,7 +838,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     crowleyReference:
       'Seven of Cups: Debauch (Venus in Scorpio) — intoxicating botanical illusions served over hand-carved ice spheres.',
     dillonComment:
-      'Twenty-two dollars for a thimble of juniper mist and a singed rosemary twig—Mesmer himself never charged that much per pass.'
+      'Twenty-two dollars for a thimble of juniper mist and a singed rosemary twig—Mesmer-Eyes himself never charged that much per pass.'
   },
   {
     id: 'ossington_garrison_creek_styx_1914',
@@ -1066,7 +1066,7 @@ export const SIGNPOST_OCCULT_JOKES: readonly SignpostOccultJoke[] = [
     crowleyReference:
       'Four of Disks: Power (Sun in Capricorn) — cyclopean concrete fortresses vibrating to the low drone of Saturn.',
     dillonComment:
-      'Wait on the quay in November fog when the harbour horn blows; it sounds like an ancient whale reading Schopenhauer.'
+      'Wait on the quay in November fog when the harbour horn blows; it sounds like an ancient whale reading Schopen-Sigher.'
   },
   {
     id: 'harbour_city_mirage_1972',

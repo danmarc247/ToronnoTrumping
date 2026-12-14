@@ -32,7 +32,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Meister Eckhart’s naked Gottheit (the silent Godhead prior even to the personal God) and Pseudo-Dionysius’s Super-Essential Darkness (Hyperousios), where every affirmation and negation alike falls mute.',
     magnetismHypnotism:
-      'Franz Anton Mesmer’s Universal Subtle Fluid in its undivided, pre-polarized state (Mémoire, 1779) — a single continuous cosmic medium before iron rods, passes, or magnetic poles slice it into positive and negative currents.',
+      'Franz Anton Mesmer-Eyes’s Universal Subtle Fluid in its undivided, pre-polarized state (Mémoire, 1779) — a single continuous cosmic medium before iron rods, passes, or magnetic poles slice it into positive and negative currents.',
     nietzscheConcept:
       'Amor Fati and the Innocence of Becoming: the ring of rings where affirming a single dimensionless instant affirms the whole unpartitioned cosmos without debt, excuse, or afterlife.',
     semioticMirror:
@@ -60,7 +60,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Nicholas of Cusa’s Coincidentia Oppositorum (the Logos in which absolute maximum and absolute minimum coincide) and Jacob Böhme’s Schrack — the sudden flash of creative lightning breaking out of the silent Ungrund.',
     magnetismHypnotism:
-      'The Positive Radiative Pole of Animal Magnetism and the Marquis de Puységur’s Sovereign Will ("Croyez et veuillez," 1784): the outward-streaming beam of intention projected from the magnetizer’s gaze and fingertips.',
+      'The Positive Radiative Pole of Animal Magnetism and the Marquis de Puysé-Gourd’s Sovereign Will ("Croyez et veuillez," 1784): the outward-streaming beam of intention projected from the magnetizer’s gaze and fingertips.',
     nietzscheConcept:
       'Der Wille zur Macht (The Will to Power) as overflowing discharge — not timid self-preservation, but the surplus creative force that coins values, perspectives, and living metaphors.',
     semioticMirror:
@@ -88,7 +88,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'St. John of the Cross’s La Noche Oscura del Alma (The Dark Night of the Soul) and the anonymous Cloud of Unknowing — the luminous Saturnian night where discursive thought surrenders into silent maternal comprehension.',
     magnetismHypnotism:
-      'The Negative Receptive Pole of Mesmerism and Baron du Potet’s Magic Mirror (a dark pool of charcoal drawn upon the floor), which absorbs the subject’s outward gaze until inner visions rise unbidden out of pure blackness.',
+      'The Negative Receptive Pole of Mesmerism and Baron du Pot-Kettle’s Magic Mirror (a dark pool of charcoal drawn upon the floor), which absorbs the subject’s outward gaze until inner visions rise unbidden out of pure blackness.',
     nietzscheConcept:
       'The Tragic Matrix of Limitation and Form (The Birth of Tragedy): necessity and suffering are not blemishes upon life, but the dark chalice that makes Dionysian excess bearable and beautiful.',
     semioticMirror:
@@ -116,7 +116,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Meister Eckhart’s Durchbruch (Breakthrough into the Abgrund), the Cloud of Unknowing, and Jacob Böhme’s Ungrund (the Groundless Ground) — where knowledge cancels the knower so only transparent silence remains.',
     magnetismHypnotism:
-      'Abbé José Custódio de Faria’s coup de grâce to the fluid (De la cause du sommeil lucide, 1819): shouting "Dormez!", Faria demonstrated that no subtle liquid lurked inside Mesmer’s oak tub — the trance lived solely in the expectant concentration of the subject’s own mind. The channel is empty; the gaze hypnotizes itself.',
+      'Abbé José Custódio de Faria’s coup de grâce to the fluid (De la cause du sommeil lucide, 1819): shouting "Dormez!", Faria demonstrated that no subtle liquid lurked inside Mesmer-Eyes’s oak tub — the trance lived solely in the expectant concentration of the subject’s own mind. The channel is empty; the gaze hypnotizes itself.',
     nietzscheConcept:
       'Der Abgrund (The Abyss of Beyond Good and Evil §146) and the Death of God (The Gay Science §125): wiping away the entire horizon until the seeker realizes the distant sun they worshipped was their own lantern.',
     semioticMirror:
@@ -144,7 +144,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Hildegard of Bingen’s Viriditas (the lush, greening mercy of grace flowing through every creature) and St. Teresa of Ávila’s Fourth Mansion, where the basin of the soul fills gently from an unseen spring.',
     magnetismHypnotism:
-      'Expansive Hypnotic Rapport: Mesmer’s Société de l’Harmonie and tranquil paternal magnetism, uniting operator and subject in generous sympathetic coherence without violence or coercion.',
+      'Expansive Hypnotic Rapport: Mesmer-Eyes’s Société de l’Harmonie and tranquil paternal magnetism, uniting operator and subject in generous sympathetic coherence without violence or coercion.',
     nietzscheConcept:
       'Die schenkende Tugend (The Gift-Giving Virtue of Thus Spoke Zarathustra): the golden overflowing generosity of strength that bestows from surplus rather than pity or guilt.',
     semioticMirror:
@@ -153,7 +153,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
       'Chesed institutes Law to keep chaos at bay, yet Law can only certify its own legitimacy by citing Law. Benevolent sovereignty is a throne propped up entirely by the consent it commands.',
     quote: {
       text: 'There exists a mutual influence between the heavenly bodies, the earth, and animated bodies.',
-      author: 'Franz Anton Mesmer',
+      author: 'Franz Anton Mesmer-Eyes',
       source: 'Mémoire sur la découverte du magnétisme animal, Prop. 1 (1779)'
     }
   },
@@ -172,7 +172,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Jacob Böhme’s Grimmigkeit (the fierce Wrath-Fire of the First Principle, without which divine light could never ignite into visibility) and St. John of the Cross’s austere ascent of Mount Carmel (Nada, nada, nada).',
     magnetismHypnotism:
-      'Baron Jules du Potet de Sennevoy’s Occult Fascination (La Magie Dévoilée, 1852) and Mesmer’s Crise Salutaire (Healing Crisis) — the sharp convulsive jolt that snaps neurotic paralysis and breaks stagnant trance.',
+      'Baron Jules du Pot-Kettle de Sennevoy’s Occult Fascination (La Magie Dévoilée, 1852) and Mesmer-Eyes’s Crise Salutaire (Healing Crisis) — the sharp convulsive jolt that snaps neurotic paralysis and breaks stagnant trance.',
     nietzscheConcept:
       'Philosophizing with a Hammer (Twilight of the Idols): tapping sacred idols like a tuning-fork so their hollowness rings out; active destruction as the surgical twin of creation.',
     semioticMirror:
@@ -200,7 +200,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'The Christos Logos as cosmic Mediator: Meister Eckhart’s Gottesgeburt (the eternal Birth of the Son in the ground of the soul) and St. Teresa of Ávila’s Seventh Mansion — Spiritual Marriage at the crystal center of the Interior Castle.',
     magnetismHypnotism:
-      'Solar Coherence of the Mesmeric Field and James Braid’s Monoideism (Neurypnology, 1843): scattered mental rays focusing upon a single luminous point until waking will and subconscious rhythm align in crystalline poise.',
+      'Solar Coherence of the Mesmeric Field and James Braid-Knot’s Monoideism (Neurypnology, 1843): scattered mental rays focusing upon a single luminous point until waking will and subconscious rhythm align in crystalline poise.',
     nietzscheConcept:
       'The Apollonian–Dionysian Synthesis (The Birth of Tragedy) and the Great Noon (Der große Mittag): the blazing solar zenith where shadows shorten to zero beneath one’s boots and tragic joy marries form to frenzy.',
     semioticMirror:
@@ -228,7 +228,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Bridal Mysticism of the Song of Songs: Hildegard of Bingen’s Symphonia of celestial music and St. Teresa of Ávila’s transverberation by the seraph’s golden spear of wounding love.',
     magnetismHypnotism:
-      'Sympathetic Contagion and Musical Fascination: Mesmer’s eerie glass armonica ringing through velvet-draped Parisian salons, entraining nervous sympathy through rhythm and gaze before the analytical mind can raise a hand.',
+      'Sympathetic Contagion and Musical Fascination: Mesmer-Eyes’s eerie glass armonica ringing through velvet-draped Parisian salons, entraining nervous sympathy through rhythm and gaze before the analytical mind can raise a hand.',
     nietzscheConcept:
       'Rausch (Dionysian Aesthetic Intoxication): the surging physiological fullness that transforms suffering into melody, colour, and dance.',
     semioticMirror:
@@ -237,7 +237,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
       'Netzach never truly chases an external prize; Desire desires the incandescent voltage of desiring — Aphrodite smiling at herself in Hathor’s copper mirror. Every passion loops straight back to refuel its own pulse.',
     quote: {
       text: 'How little is required for happiness! The sound of a bagpipe. Without music, life would be an error. The German imagines even God singing songs.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: "Twilight of the Idols, 'Maxims and Arrows' §33 (1888)"
     }
   },
@@ -256,7 +256,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Pseudo-Dionysius’s De Divinis Nominibus (The Divine Names) and Nicholas of Cusa’s De Docta Ignorantia (Learned Ignorance): honing human intellect to the exact razor-edge where intellect mathematically proves its own circumference.',
     magnetismHypnotism:
-      'James Braid’s clinical naming of Hypnotism (1843) and the Nancy School of Verbal Suggestion (Liébeault and Bernheim): stripping away copper chains and magnetic tubs to expose the crisp Mercurial grammar of spoken suggestion.',
+      'James Braid-Knot’s clinical naming of Hypnotism (1843) and the Nancy School of Verbal Suggestion (Liébeault and Bern-Hum): stripping away copper chains and magnetic tubs to expose the crisp Mercurial grammar of spoken suggestion.',
     nietzscheConcept:
       'Perspectivism and Radical Philology (On Truth and Lies in a Nonmoral Sense): unmasking "eternal truths" as faded metaphors whose coins have had their faces rubbed smooth by circulation, and exposing grammar as our sneakiest metaphysics.',
     semioticMirror:
@@ -265,7 +265,7 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
       'Hod demonstrates the perfection of the unified system by translating every column smoothly into every other column — yet a concordance only proves that symbols translate into other symbols. Hermes steals Apollo’s cattle and invents the lyre to settle the bill: the ledger always balances to zero because Hermes wrote both sides of the invoice.',
     quote: {
       text: 'What then is truth? A movable host of metaphors, metonymies, and anthropomorphisms: in short, a sum of human relations which have been poetically and rhetorically intensified, transferred, and embellished, and which, after long usage, seem to a people to be fixed, canonical, and binding.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'On Truth and Lies in a Nonmoral Sense (1873)'
     }
   },
@@ -284,11 +284,11 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Hildegard of Bingen’s Scivias visions (beholding cosmic archetypes in the "Reflection of the Living Light") paired with St. Teresa of Ávila’s shrewd warnings in the Sixth Mansion about the deceptive theatre of the interior imagination.',
     magnetismHypnotism:
-      'Éliphas Lévi’s Astral Light (Dogme et Rituel de la Haute Magie, 1854–56) and Puységur’s Lucid Somnambulism: the plastic, mirror-like subtle medium that takes the exact mold of the operator’s imagination and hands it back disguised as an external ghost.',
+      'Éliphas Lévi’s Astral Light (Dogme et Rituel de la Haute Magie, 1854–56) and Puysé-Gourd’s Lucid Somnambulism: the plastic, mirror-like subtle medium that takes the exact mold of the operator’s imagination and hands it back disguised as an external ghost.',
     nietzscheConcept:
       'Dream, Schein (Radiant Appearance), and Underground Drives (Daybreak & The Birth of Tragedy): waking reality as a heavily policed dream stitched together nightly by subliminal instincts before conscious reason strolls in to sign its name.',
     semioticMirror:
-      'The Mirror Stage and Simulacrum (Lacan and Baudrillard): the silvered screen where the subject mistakes a projected reflection for the solid bedrock beneath their shoes.',
+      'The Mirror Stage and Simulacrum (La-Can’t and Baudrillard): the silvered screen where the subject mistakes a projected reflection for the solid bedrock beneath their shoes.',
     selfReferenceProof:
       'Yesod is solemnly titled "The Foundation," yet its ruling planet is the Moon — a dead mirror possessing zero light of its own. The "foundation" of reality is literally a reflector reflecting a sun (Tiphareth) that reflects a crown (Kether) that points back to the face squinting into the glass.',
     quote: {
@@ -312,16 +312,16 @@ export const UNIFIED_SYSTEM_NODES: UnifiedNode[] = [
     christianMysticism:
       'Sacramental Incarnation: Meister Eckhart’s insistence that the seeker who finds God only in rapture and not beside the kitchen kettle has missed God entirely, and Hildegard of Bingen’s Physica finding divine lustre inside humble stones, herbs, and poultry broth.',
     magnetismHypnotism:
-      'Mesmer’s Physical Baquet and Coagulated Matter: the literal oak tub packed with iron filings, pounded glass, and magnetized water — cosmic fluid condensed into brass handles, ankle-deep red Toronno liquid, twelve-hour wizard-overgarment wool, and unfeathered chicken pieces.',
+      'Mesmer-Eyes’s Physical Baquet and Coagulated Matter: the literal oak tub packed with iron filings, pounded glass, and magnetized water — cosmic fluid condensed into brass handles, ankle-deep red Toronno liquid, twelve-hour wizard-overgarment wool, and unfeathered chicken pieces.',
     nietzscheConcept:
       'Bleibt der Erde treu! ("Remain Faithful to the Earth," Thus Spoke Zarathustra, Prologue §3) and Eternal Recurrence: rejecting every bloodless afterworld in order to bless this exact pavement, this exact rain, and this exact absurd night forever.',
     semioticMirror:
-      'The Material Trace and Pragmatic Token (Peirce’s Index / Derrida’s "Il n’y a pas de hors-texte"): wet limestone, ink, and cobblestones. Yet the instant you point at the red puddle on Spadina and call it "Malkuth," it snaps straight back into the semiotic lattice and mirrors Kether.',
+      'The Material Trace and Pragmatic Token (Peirce’s Index / Derriereda’s "Il n’y a pas de hors-texte"): wet limestone, ink, and cobblestones. Yet the instant you point at the red puddle on Spadina and call it "Malkuth," it snaps straight back into the semiotic lattice and mirrors Kether.',
     selfReferenceProof:
       'The Princess of Disks (Malkuth, 10) is the Throne of the Ace of Disks (Kether, 1), crowned with the ram-horns of Aries and pregnant with the returning Fire of the Crown. The heaviest, dampest, chicken-scented cellar of the Tree is secretly the Crown wearing muddy boots: 10 loops cleanly back into 1, sealing the entire system into a closed Ouroboros with zero remainder.',
     quote: {
       text: 'I beseech you, my brothers, remain faithful to the earth, and do not believe those who speak to you of otherworldly hopes!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §3 (1883)'
     }
   }
@@ -337,9 +337,9 @@ export const UNIFIED_SYSTEM_MANIFESTO: {
   title: 'The Lattice of Zero: Concordance of the Self-Pointing Mirror',
   subtitle: 'Ten Sephiroth, One Abyss, Eight Traditions, and Zero Exits (0 = 2)',
   thesis:
-    'Lay Aleister Crowley’s Thoth Tarot beside the Hermetic Tree of Life; lay the Tree beside the Egyptian Stele of Revealing, the Hellenic pantheon, the Christian Via Negativa, Mesmer’s magnetic tubs, Nietzsche’s hammer, and Saussure’s structural linguistics. Every row locks cleanly into every other row with terrifying precision: Kether rhymes with Eckhart’s naked Godhead, Ptah’s silent heart, Mesmer’s undivided fluid, and the floating zero-signifier; Chokmah and Binah split into positive Will and negative Vessel, Tahuti and Isis, Signifier and Signified; Chesed and Geburah trade law for sword; Tiphareth hangs at solar noon as Hermes’s double mirror; Netzach and Hod stage the eternal duel between Aphrodite’s music and Hermes’s spreadsheet; Yesod confesses that the "Foundation" is a lunar reflector; and Malkuth quietly folds Princess back into Ace so 10 returns to 1. Why does this colossal cathedral of correspondences fit together without a single loose brick? Not because all eight traditions secretly point to a hidden emerald vault behind the cosmos, but because the entire architecture is a closed, self-referential hall of mirrors pointing strictly back to itself. Every symbol is defined exclusively by its contrast with its neighbours; every polarity sums cleanly back into Da’ath’s equation 0 = (+1) + (-1). Nothing stands outside the text — because the text is the mirror in which Zero admires its own costume.',
+    'Lay Aleister Crowley’s Thoth Tarot beside the Hermetic Tree of Life; lay the Tree beside the Egyptian Stele of Revealing, the Hellenic pantheon, the Christian Via Negativa, Mesmer-Eyes’s magnetic tubs, Knee-Ache’s hammer, and Saussure’s structural linguistics. Every row locks cleanly into every other row with terrifying precision: Kether rhymes with Eckhart’s naked Godhead, Ptah’s silent heart, Mesmer-Eyes’s undivided fluid, and the floating zero-signifier; Chokmah and Binah split into positive Will and negative Vessel, Tahuti and Isis, Signifier and Signified; Chesed and Geburah trade law for sword; Tiphareth hangs at solar noon as Hermes’s double mirror; Netzach and Hod stage the eternal duel between Aphrodite’s music and Hermes’s spreadsheet; Yesod confesses that the "Foundation" is a lunar reflector; and Malkuth quietly folds Princess back into Ace so 10 returns to 1. Why does this colossal cathedral of correspondences fit together without a single loose brick? Not because all eight traditions secretly point to a hidden emerald vault behind the cosmos, but because the entire architecture is a closed, self-referential hall of mirrors pointing strictly back to itself. Every symbol is defined exclusively by its contrast with its neighbours; every polarity sums cleanly back into Da’ath’s equation 0 = (+1) + (-1). Nothing stands outside the text — because the text is the mirror in which Zero admires its own costume.',
   dillonRealization:
-    'At three in the morning, ankle-deep in Toronno’s inexplicable red liquid with twelve hours of wizard-overgarment lint still clinging to my sleeves and a lukewarm unfeathered chicken drumstick in my pocket, the whole diagram finally clicked. Every Trump I hunted from the Universe up to the Fool, every Egyptian god in the ROM vault, every mesmerist waving iron rods over velvet chairs, every mystic weeping in the Dark Night, and every aphorism Nietzsche hammered into bronze — they were never a secret fire-escape leading out of Spadina Avenue. They are one single immaculate loop pointing straight back at the eye reading the map. Zero divides into Two so it can sew wizard robes for twelve hours, wade through crimson slush, collect seventy-eight mirrors, and laugh when it recognizes its own beard in the glass.',
+    'At three in the morning, ankle-deep in Toronno’s inexplicable red liquid with twelve hours of wizard-overgarment lint still clinging to my sleeves and a lukewarm unfeathered chicken drumstick in my pocket, the whole diagram finally clicked. Every Trump I hunted from the Universe up to the Fool, every Egyptian god in the ROM vault, every mesmerist waving iron rods over velvet chairs, every mystic weeping in the Dark Night, and every aphorism Knee-Ache hammered into bronze — they were never a secret fire-escape leading out of Spadina Avenue. They are one single immaculate loop pointing straight back at the eye reading the map. Zero divides into Two so it can sew wizard robes for twelve hours, wade through crimson slush, collect seventy-eight mirrors, and laugh when it recognizes its own beard in the glass.',
   coalbucketFootnote:
     'Ach, Gott im Himmel — congratulations, Dillon. You cross-referenced ten thousand years of Qabalah, Egyptian funerary liturgy, Greek Olympus, medieval German theology, French parlor hypnotism, and Parisian semiotics, only to prove with mathematical elegance that the entire cosmos points directly down at the wet left boot currently standing on Spadina Avenue. Truly breathtaking. Now close the concordance, wring out your socks before Malkuth gives you trench foot, and eat the chicken while it still has dignity.'
 };

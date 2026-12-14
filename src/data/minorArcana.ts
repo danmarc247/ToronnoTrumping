@@ -24,7 +24,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'What is heaviest, O heroes? Thus asks the weight-bearing spirit, that I may kneel down like a camel and want to be well loaded.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On the Three Metamorphoses'
     },
     personalInsight:
@@ -93,7 +93,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     world: 'atziluth',
     astrology: 'Moon in Sagittarius (2nd Decan, 10°–20°)',
     egyptianCorrespondence: 'Khonsu bearing the crescent bow alongside the solar arrow of Horus',
-    magnetismPrinciple: 'Puységur’s Somnambulistic Rapport: conscious Will backed effortlessly by the lunar unconscious',
+    magnetismPrinciple: 'Puysé-Gourd’s Somnambulistic Rapport: conscious Will backed effortlessly by the lunar unconscious',
     crowleyQuote: {
       text: 'Change is stability; stability is change. The master arrow is headed by the Sun and Moon united.',
       author: 'Aleister Crowley',
@@ -101,7 +101,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Out of life’s school of war: what does not kill me makes me stronger.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Maxims and Arrows §8'
     },
     personalInsight:
@@ -178,7 +178,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Thoughts that come on doves’ feet guide the world.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: The Stillest Hour'
     },
     personalInsight:
@@ -255,7 +255,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Courage is the best slayer: courage also slays pity. Pity, however, is the deepest abyss.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part III: On the Vision and the Riddle'
     },
     personalInsight:
@@ -332,7 +332,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The secret for harvesting from existence the greatest fruitfulness and the greatest enjoyment is: to live dangerously!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §283'
     },
     personalInsight:
@@ -409,7 +409,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'You should seek your enemy, you should wage your war—for your thoughts! And if your thought be vanquished, then your honesty should still find cause for triumph in that!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On War and Warriors'
     },
     personalInsight:
@@ -486,7 +486,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'One thing is needful.— To "give style" to one’s character—a great and rare art!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §290'
     },
     personalInsight:
@@ -555,7 +555,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     world: 'atziluth',
     astrology: 'Sun in Aries (2nd Decan, 10°–20°)',
     egyptianCorrespondence: 'Isis-Binah conceiving the exalted spring Sun of Khephra',
-    magnetismPrinciple: 'Established Radiance: Baron du Potet’s steady solar efflux warming the room without strain',
+    magnetismPrinciple: 'Established Radiance: Baron du Pot-Kettle’s steady solar efflux warming the room without strain',
     crowleyQuote: {
       text: 'The Sun is exalted in Aries; the Will has been understood by the Mother (Binah) and now blooms as established strength and spring.',
       author: 'Aleister Crowley',
@@ -563,7 +563,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'When power becomes gracious and descends into the visible—such descent I call beauty.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: On Those Who Are Sublime'
     },
     personalInsight:
@@ -640,7 +640,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Where I found the living, there I found will to power; and even in the will of those who serve I found the will to be master.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: On Self-Overcoming'
     },
     personalInsight:
@@ -716,7 +716,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Yes! I know from whence I came! Insatiable as a flame, I burn and consume myself. Light grows all that I grasp, ashes all that I leave: flame I am assuredly.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science, Prelude in German Rhymes §62 (Ecce Homo)'
     },
     personalInsight:
@@ -793,7 +793,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Behold, I teach you the Overman: he is this lightning, he is this frenzy!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §3'
     },
     personalInsight:
@@ -869,7 +869,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'There is always some madness in love. But there is also always some reason in madness.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On Reading and Writing'
     },
     personalInsight:
@@ -946,7 +946,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Become who you are!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part IV: The Honey Sacrifice'
     },
     personalInsight:
@@ -1023,7 +1023,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'I would believe only in a god who could dance.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On Reading and Writing'
     },
     personalInsight:
@@ -1103,7 +1103,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'All joy wants eternity—wants deep, wants deep eternity.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part III: The Other Dancing Song'
     },
     personalInsight:
@@ -1172,7 +1172,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     world: 'briah',
     astrology: 'Jupiter in Pisces (2nd Decan, 10°–20°)',
     egyptianCorrespondence: 'Hathor and Amoun-Ra pouring nectar through nine golden lotus-chalices',
-    magnetismPrinciple: 'Harmonic Mesmeric Crisis Resolved: Mesmer’s Universal Fluid flowing in effortless sympathetic joy',
+    magnetismPrinciple: 'Harmonic Mesmeric Crisis Resolved: Mesmer-Eyes’s Universal Fluid flowing in effortless sympathetic joy',
     crowleyQuote: {
       text: 'Jupiter in Pisces in Yesod: this is the most complete and beneficent aspect of the force of Water—complete material and emotional well-being.',
       author: 'Aleister Crowley',
@@ -1180,7 +1180,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'What is happiness? The feeling that power is growing, that resistance is overcome.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Antichrist §2'
     },
     personalInsight:
@@ -1195,7 +1195,7 @@ export const MINOR_ARCANA: TarotCard[] = [
       x: -14,
       z: 95,
       summary:
-        'Dr. Mesmer has arranged nine copper chalices around his Harbourfront Baquet, seeking Jupiterian resonance to cure Toronno’s collective gloom for five glorious minutes.',
+        'Dr. Mesmer-Eyes has arranged nine copper chalices around his Harbourfront Baquet, seeking Jupiterian resonance to cure Toronno’s collective gloom for five glorious minutes.',
       steps: [
         {
           id: 'cups_9_s1',
@@ -1213,19 +1213,19 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Resonance of the Nine Lotuses',
       ritualPrompt: 'Draw your fingers lightly around the nine brass rims until the chapel rings like a glass harmonica.',
       riddleQuestion:
-        'Dr. Mesmer adjusts his lace cufflinks. "Liber 777 precision check: Which four colour scales in Columns XV to XVIII correspond strictly to Atziluth, Briah, Yetzirah, and Assiah?"',
+        'Dr. Mesmer-Eyes adjusts his lace cufflinks. "Liber 777 precision check: Which four colour scales in Columns XV to XVIII correspond strictly to Atziluth, Briah, Yetzirah, and Assiah?"',
       riddleChoices: [
         {
           label: 'Solar Scale, Lunar Scale, Planetary Scale, and Zodiacal Scale',
           correct: false,
           response:
-            'Mesmer waves a magnetized wand. "Not those names, mon ami! Think royal Qabalistic titles in Liber 777 and try again."'
+            'Mesmer-Eyes waves a magnetized wand. "Not those names, mon ami! Think royal Qabalistic titles in Liber 777 and try again."'
         },
         {
           label: 'King Scale (Atziluth), Queen Scale (Briah), Emperor Scale (Yetzirah), and Empress Scale (Assiah)',
           correct: true,
           response:
-            'Mesmer beams beneath his wig as his glass harmonica chimes. "Exact Liber 777 precision!"'
+            'Mesmer-Eyes beams beneath his wig as his glass harmonica chimes. "Exact Liber 777 precision!"'
         },
         {
           label: 'White Scale, Black Scale, Red Scale, and Gold Scale',
@@ -1257,7 +1257,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The mother of debauchery is not joy, but joylessness.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Human, All Too Human, Vol. II (The Wanderer and His Shadow §77)'
     },
     personalInsight:
@@ -1334,7 +1334,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Every art, every philosophy may be viewed as a remedy and an aid in the service of growing and struggling life.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §370'
     },
     personalInsight:
@@ -1411,7 +1411,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Without music, life would be a mistake.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Maxims and Arrows §33'
     },
     personalInsight:
@@ -1488,7 +1488,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'There is no such thing as moral phenomena, but only a moral interpretation of phenomena.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §108'
     },
     personalInsight:
@@ -1565,7 +1565,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The discipline of suffering, of great suffering—do you not know that only this discipline has created all enhancements of man so far?',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §225'
     },
     personalInsight:
@@ -1642,7 +1642,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Behold! I am weary of my wisdom, like a bee that has gathered too much honey; I need hands outstretched to receive it.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §1'
     },
     personalInsight:
@@ -1719,7 +1719,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'One must learn to love—this is what happens to us in music: first one has to learn to hear a figure and melody at all.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §334'
     },
     personalInsight:
@@ -1787,7 +1787,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     world: 'briah',
     astrology: 'Root of Water (Kether of Briah)',
     egyptianCorrespondence: 'The Holy Grail of Nuit and Isis resting upon the moon-crescent in the Great Sea',
-    magnetismPrinciple: 'The Primordial Universal Magnetic Fluid: Franz Mesmer’s luminous tide before division',
+    magnetismPrinciple: 'The Primordial Universal Magnetic Fluid: Franz Mesmer-Eyes’s luminous tide before division',
     crowleyQuote: {
       text: 'This card represents the element of Water in its most secret and original form; it is the feminine complement of the Ace of Wands—the Holy Grail itself.',
       author: 'Aleister Crowley',
@@ -1795,7 +1795,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'What is great in man is that he is a bridge and not an end: what can be loved in man is that he is an overture and a going under.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §4'
     },
     personalInsight:
@@ -1810,11 +1810,11 @@ export const MINOR_ARCANA: TarotCard[] = [
       x: -14,
       z: 95,
       summary:
-        'At the Harbourfront Chapel of Shapes & Miracles, Dr. Mesmer is unveiling the pure Root of Water—the original Universal Fluid from which every cure and trance flows.',
+        'At the Harbourfront Chapel of Shapes & Miracles, Dr. Mesmer-Eyes is unveiling the pure Root of Water—the original Universal Fluid from which every cure and trance flows.',
       steps: [
         {
           id: 'cups_1_s1',
-          description: 'Enter the Harbourfront Chapel of Shapes & Miracles and approach Dr. Mesmer.',
+          description: 'Enter the Harbourfront Chapel of Shapes & Miracles and approach Dr. Mesmer-Eyes.',
           hint: 'The pier chapel sits south of Front Street near the lake.'
         },
         {
@@ -1834,7 +1834,7 @@ export const MINOR_ARCANA: TarotCard[] = [
           label: 'As bitter rivals that must never be kept in the same deck.',
           correct: false,
           response:
-            'Mesmer shakes his powdered head. "Fire and Water are polar complements, never enemies!"'
+            'Mesmer-Eyes shakes his powdered head. "Fire and Water are polar complements, never enemies!"'
         },
         {
           label: 'As a mundane souvenir mug from the Citadel gift shop.',
@@ -1846,7 +1846,7 @@ export const MINOR_ARCANA: TarotCard[] = [
           label: 'As the receptive feminine Holy Grail complementing the solar-phallic Ace of Wands: the primordial, undivided Root of Water in Kether.',
           correct: true,
           response:
-            'A shaft of silver-white light falls through the pier roof, illuminating the Ace of Cups in Mesmer’s hands.'
+            'A shaft of silver-white light falls through the pier roof, illuminating the Ace of Cups in Mesmer-Eyes’s hands.'
         }
       ],
       coalbucketHintId: 'cb_cups_1'
@@ -1872,7 +1872,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'We have art lest we perish of the truth.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Will to Power §822 (Nachlass 1888)'
     },
     personalInsight:
@@ -1887,11 +1887,11 @@ export const MINOR_ARCANA: TarotCard[] = [
       x: -14,
       z: 95,
       summary:
-        'Dr. Mesmer wants Dillon to channel the volatile Fire of Water—turning passive emotional empathy into a soaring, catalytic wave.',
+        'Dr. Mesmer-Eyes wants Dillon to channel the volatile Fire of Water—turning passive emotional empathy into a soaring, catalytic wave.',
       steps: [
         {
           id: 'cups_knight_s1',
-          description: 'Meet Dr. Mesmer inside the Harbourfront Chapel of Shapes & Miracles.',
+          description: 'Meet Dr. Mesmer-Eyes inside the Harbourfront Chapel of Shapes & Miracles.',
           hint: 'Listen for the soft hum of magnetized water near the quay.'
         },
         {
@@ -1905,13 +1905,13 @@ export const MINOR_ARCANA: TarotCard[] = [
       ritualName: 'Pass of the Winged Chalice',
       ritualPrompt: 'Sweep both hands in wide magnetic arcs until the air shimmers like peacock-green rain.',
       riddleQuestion:
-        'Dr. Mesmer raises a magnifying glass. "Deep Book of Thoth check: In his written text on the Knight of Cups, Crowley says he wears \'black armour\' with bright wings, yet what colours did Lady Frieda Harris actually paint on his armour?"',
+        'Dr. Mesmer-Eyes raises a magnifying glass. "Deep Book of Thoth check: In his written text on the Knight of Cups, Crowley says he wears \'black armour\' with bright wings, yet what colours did Lady Frieda Harris actually paint on his armour?"',
       riddleChoices: [
         {
           label: 'Crimson and burnished gold',
           correct: false,
           response:
-            'Mesmer shakes his head. "Those are Wands colours, mon ami! Check the Knight of Cups artwork and try again."'
+            'Mesmer-Eyes shakes his head. "Those are Wands colours, mon ami! Check the Knight of Cups artwork and try again."'
         },
         {
           label: 'Pure alabaster white and ash grey',
@@ -1923,7 +1923,7 @@ export const MINOR_ARCANA: TarotCard[] = [
           label: 'Luminous metallic greens and blues',
           correct: true,
           response:
-            'Peacock-blue light ripples across the chapel floor. Mesmer bows: "Exact eye for detail, Dillon!"'
+            'Peacock-blue light ripples across the chapel floor. Mesmer-Eyes bows: "Exact eye for detail, Dillon!"'
         }
       ],
       coalbucketHintId: 'cb_cups_knight'
@@ -1941,7 +1941,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     world: 'briah',
     astrology: '21° Gemini to 20° Cancer (Water of Water)',
     egyptianCorrespondence: 'Isis-Nuit veiled in shimmering mist with a sacred ibis and a shell-cup containing a crayfish',
-    magnetismPrinciple: 'Pure Somnambulistic Mirror: Marquis de Puységur’s lucid clairvoyant reflecting whoever gazes upon her',
+    magnetismPrinciple: 'Pure Somnambulistic Mirror: Marquis de Puysé-Gourd’s lucid clairvoyant reflecting whoever gazes upon her',
     crowleyQuote: {
       text: 'She represents the watery part of Water, its power of reception and reflection. She is completely veiled in shimmering light; she is the perfect mirror of the beholder.',
       author: 'Aleister Crowley',
@@ -1949,7 +1949,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Silence is worse; all truths that are kept silent become poisonous.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: On the Tarantulas'
     },
     personalInsight:
@@ -2026,7 +2026,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Deep wells are slow to know what has fallen into their depths.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On the Flies of the Marketplace'
     },
     personalInsight:
@@ -2103,7 +2103,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Uncommon is the highest virtue and useless; it is gleaming and gentle in its splendor: a gift-giving virtue is the highest virtue.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On the Gift-Giving Virtue §1'
     },
     personalInsight:
@@ -2183,7 +2183,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The most perfidious way of harming a cause consists of defending it deliberately with faulty arguments.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §191'
     },
     personalInsight:
@@ -2260,7 +2260,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Almost everything we call "higher culture" is based on the spiritualization of cruelty, on its becoming more profound.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §229'
     },
     personalInsight:
@@ -2337,7 +2337,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'He who cannot put his thoughts on ice should not enter into the heat of dispute.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Human, All Too Human, Vol. I §483'
     },
     personalInsight:
@@ -2406,7 +2406,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     world: 'yetzirah',
     astrology: 'Moon in Aquarius (3rd Decan, 20°–30°)',
     egyptianCorrespondence: 'Six wavering lunar hilts chipping impotently at one massive solar blade',
-    magnetismPrinciple: 'Vacillating Will: Baron du Potet’s warning that half-hearted passes fail against one decisive pole',
+    magnetismPrinciple: 'Vacillating Will: Baron du Pot-Kettle’s warning that half-hearted passes fail against one decisive pole',
     crowleyQuote: {
       text: 'Moon in Aquarius in Netzach: intellectual vacillation and cowardice—six planetary hilts feebly assailing one great solar sword and failing from sheer lack of nerve.',
       author: 'Aleister Crowley',
@@ -2414,7 +2414,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'He who has a why to live for can bear almost any how.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Maxims and Arrows §12'
     },
     personalInsight:
@@ -2491,7 +2491,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Convictions are more dangerous enemies of truth than lies.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Human, All Too Human, Vol. I §483'
     },
     personalInsight:
@@ -2568,7 +2568,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Distrust all in whom the impulse to punish is powerful.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: On the Tarantulas'
     },
     personalInsight:
@@ -2645,7 +2645,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'What is good? Everything that heightens the feeling of power in man, the will to power, power itself.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Antichrist §2'
     },
     personalInsight:
@@ -2722,7 +2722,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Whoever fights monsters should see to it that in the process he does not become a monster. And if you gaze long enough into an abyss, the abyss will gaze back into you.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §146'
     },
     personalInsight:
@@ -2799,7 +2799,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'It is not a lack of love, but a lack of friendship that makes unhappy marriages.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Human, All Too Human, Vol. I §378'
     },
     personalInsight:
@@ -2876,7 +2876,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The snake which cannot cast its skin has to die. As well the minds which are prevented from changing their opinions; they cease to be mind.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Daybreak §573'
     },
     personalInsight:
@@ -2953,7 +2953,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Whoever climbs the highest mountains laughs at all tragic plays and tragic realities.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part I: On Reading and Writing'
     },
     personalInsight:
@@ -3030,7 +3030,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The surest way to corrupt a youth is to instruct him to hold in higher esteem those who think alike than those who think differently.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Daybreak §297'
     },
     personalInsight:
@@ -3107,7 +3107,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'A thinker sees his own actions as experiments and questions—as attempts to find out something. Success and failure are for him answers above all.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §41'
     },
     personalInsight:
@@ -3183,7 +3183,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'There are more idols in the world than there are realities: that is my "evil eye" for this world; that is also my "evil ear."',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Preface'
     },
     personalInsight:
@@ -3263,7 +3263,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'That which is great in man is that he is a bridge and not an end.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §4'
     },
     personalInsight:
@@ -3340,7 +3340,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'I want to learn more and more to see as beautiful what is necessary in things; then I shall be one of those who make things beautiful.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §276'
     },
     personalInsight:
@@ -3417,7 +3417,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The great epochs of our life come when we gain the courage to rechristen our evil as what is best in us.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §116'
     },
     personalInsight:
@@ -3494,7 +3494,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The poison of which weaker natures perish strengthens the strong—nor do they call it poison.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §19'
     },
     personalInsight:
@@ -3571,7 +3571,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The noble soul has reverence for itself.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §287'
     },
     personalInsight:
@@ -3648,7 +3648,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'All truly great thoughts are conceived while walking.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Twilight of the Idols, Maxims and Arrows §34'
     },
     personalInsight:
@@ -3725,7 +3725,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'He who cannot obey himself will be commanded. That is the nature of living creatures.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: On Self-Overcoming'
     },
     personalInsight:
@@ -3802,7 +3802,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The secret of realizing the greatest fruitfulness and the greatest enjoyment of existence is: to live dangerously! Build your cities on the slopes of Vesuvius!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'The Gay Science §283'
     },
     personalInsight:
@@ -3879,7 +3879,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'Everything goes, everything comes back; eternally rolls the wheel of being.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part III: The Convalescent §2'
     },
     personalInsight:
@@ -3956,7 +3956,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'I beseech you, my brothers, remain faithful to the earth, and do not believe those who speak to you of otherworldly hopes!',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §3'
     },
     personalInsight:
@@ -4033,7 +4033,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The essential thing "in heaven and earth" seems to be that there should be obedience over a long period of time and in a single direction.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §188'
     },
     personalInsight:
@@ -4110,7 +4110,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'The earth has a skin; and this skin has diseases. One of these diseases, for example, is called "man."',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Part II: On Great Events'
     },
     personalInsight:
@@ -4187,7 +4187,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'In the end one loves one’s desire and not what is desired.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Beyond Good and Evil §175'
     },
     personalInsight:
@@ -4264,7 +4264,7 @@ export const MINOR_ARCANA: TarotCard[] = [
     },
     nietzscheQuote: {
       text: 'I say unto you: one must still have chaos in oneself to be able to give birth to a dancing star.',
-      author: 'Friedrich Nietzsche',
+      author: 'Friedrich Knee-Ache',
       source: 'Thus Spoke Zarathustra, Prologue §5'
     },
     personalInsight:

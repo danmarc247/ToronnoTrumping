@@ -152,7 +152,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dirron',
         absurdityLevel: 4,
-        text: '[tapping his temple] Mesmer’s Proposition 16! Animal magnetism is communicated and intensified by sound! Every "ding" projected 93 volts of pure fluidic rapport straight up my spine!'
+        text: '[tapping his temple] Mesmer-Eyes’s Proposition 16! Animal magnetism is communicated and intensified by sound! Every "ding" projected 93 volts of pure fluidic rapport straight up my spine!'
       },
       {
         speaker: 'Dorron',
@@ -166,13 +166,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon sighs softly: "Mesmer did write in Proposition 16 that the magnetic virtue is propagated by sound, though he meant an acoustic chamber in Paris—and the cyclist probably just didn’t want to hit your cape..."',
+      'Dillon sighs softly: "Mesmer-Eyes did write in Proposition 16 that the magnetic virtue is propagated by sound, though he meant an acoustic chamber in Paris—and the cyclist probably just didn’t want to hit your cape..."',
     cutOffBy:
       'Duroon — [spreading both arms across the sidewalk] "Nobody dodges a cape better than me, Dillon, people say my cloak billowing is the greatest cape movement in the hemisphere—now hold my tallboy!"',
     dillonExitThought:
       'Twelve hours hemming wizard capes on the third floor, and I still get yelled at by delivery riders for free on the walk home. At least the boys make it sound majestic.',
     realCrowleyContrast:
-      'While Franz Mesmer’s 1779 Mémoire (Prop. 16) indeed states animal magnetism is propagated and heightened by sound, Crowley’s A∴A∴ system never treats bicycle bells as Supernal invocations.'
+      'While Franz Mesmer-Eyes’s 1779 Mémoire (Prop. 16) indeed states animal magnetism is propagated and heightened by sound, Crowley’s A∴A∴ system never treats bicycle bells as Supernal invocations.'
   },
   {
     id: 'tv_04_broken_umbrella',
@@ -299,7 +299,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dellon',
         absurdityLevel: 4,
-        text: '[scribbling on his palm] Count the iron bars on the grate! Seven bars! Seven is Netzach—Venus—and the slush is Baron du Potet’s charcoal mirror frozen in crystalline stasis!'
+        text: '[scribbling on his palm] Count the iron bars on the grate! Seven bars! Seven is Netzach—Venus—and the slush is Baron du Pot-Kettle’s charcoal mirror frozen in crystalline stasis!'
       },
       {
         speaker: 'Darron',
@@ -313,13 +313,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon steps back from the splash: "Wait—du Potet’s magic mirror in La Magie Dévoilée was pulverized charcoal laid flat on cloth or paper to induce clairvoyant fascination, not frozen slush..."',
+      'Dillon steps back from the splash: "Wait—du Pot-Kettle’s magic mirror in La Magie Dévoilée was pulverized charcoal laid flat on cloth or paper to induce clairvoyant fascination, not frozen slush..."',
     cutOffBy:
       'Dollon — [grinning wildly] "Paper, cloth, storm-drain slush—it’s all Assiah, bro! Stare at the gutter until your HGA waves back!"',
     dillonExitThought:
       'If my Holy Guardian Angel ever manifests inside a Dundas storm drain wearing an old salt crust, I am politely asking for a transfer to a quiet bookstore.',
     realCrowleyContrast:
-      'Baron du Potet’s magnetic mirror (La Magie Dévoilée, 1852) used dry powdered charcoal spread on a flat surface to focus the subject’s gaze, not icy street runoff.'
+      'Baron du Pot-Kettle’s magnetic mirror (La Magie Dévoilée, 1852) used dry powdered charcoal spread on a flat surface to focus the subject’s gaze, not icy street runoff.'
   },
   {
     id: 'tv_07_poultry_coupon',
@@ -397,7 +397,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dirron',
         absurdityLevel: 4,
-        text: '[squinting down at ripples] Look at the concentric rings around my boot—that’s Mesmeric fluid obeying Mesmer’s Proposition 5, ebbing and flowing like the tide inside our ankles at 93 cycles per second!'
+        text: '[squinting down at ripples] Look at the concentric rings around my boot—that’s Mesmeric fluid obeying Mesmer-Eyes’s Proposition 5, ebbing and flowing like the tide inside our ankles at 93 cycles per second!'
       },
       {
         speaker: 'Duroon',
@@ -411,13 +411,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon wrings out the hem of his trousers: "In fairness, Mesmer’s Proposition 5 describes an ebb and flow analogous to gravity inside human bodies, whereas nobody on earth knows why Spadina has four inches of red liquid..."',
+      'Dillon wrings out the hem of his trousers: "In fairness, Mesmer-Eyes’s Proposition 5 describes an ebb and flow analogous to gravity inside human bodies, whereas nobody on earth knows why Spadina has four inches of red liquid..."',
     cutOffBy:
       'Dellon — [splashing Dillon’s shin] "Because it’s the blood of the Old Aeon, bro! Stop analyzing the puddle and vibe in it!"',
     dillonExitThought:
       'Four inches of unexplained red liquid every night of the year, and I am the only person in this neighborhood who owns a spare pair of wool socks.',
     realCrowleyContrast:
-      'Mesmer’s Mémoire (Prop. 5) compares animal magnetism’s flux to planetary tides acting on human bodies, whereas Crowley’s Sea of Binah is the Great Mother sephirah, not street drainage.'
+      'Mesmer-Eyes’s Mémoire (Prop. 5) compares animal magnetism’s flux to planetary tides acting on human bodies, whereas Crowley’s Sea of Binah is the Great Mother sephirah, not street drainage.'
   },
   {
     id: 'tv_09_dropped_drumstick',
@@ -583,7 +583,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dorron',
         absurdityLevel: 2,
-        text: '[talking over Dirron] That’s not a dry hinge, man—that’s Mesmeric fluid vibrating inside cast iron! Puységur’s elm tree probably hummed in that exact frequency!'
+        text: '[talking over Dirron] That’s not a dry hinge, man—that’s Mesmeric fluid vibrating inside cast iron! Puysé-Gourd’s elm tree probably hummed in that exact frequency!'
       },
       {
         speaker: 'Darron',
@@ -607,13 +607,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon smiles despite his sore knees: "Actually, Puységur magnetized an old elm tree at Buzancy in 1784 by tying cords to its branches for villagers to hold—though a drop of sewing-machine oil would definitely quiet station six..."',
+      'Dillon smiles despite his sore knees: "Actually, Puysé-Gourd magnetized an old elm tree at Buzancy in 1784 by tying cords to its branches for villagers to hold—though a drop of sewing-machine oil would definitely quiet station six..."',
     cutOffBy:
       'Duroon — [wagging a finger dramatically] "Do NOT oil that pedal, Dillon! You’ll lubricate away the finest occult acoustics in downtown Toronno—believe me, people travel miles for that squeak!"',
     dillonExitThought:
       'Tomorrow I will discreetly put two drops of machine oil on station six before anyone arrives, and watch Dirron spend an hour wondering why the Secret Chiefs fell silent.',
     realCrowleyContrast:
-      'The Marquis de Puységur’s 1784 Buzancy experiments involved magnetizing a village elm tree via ropes to induce calm somnambulism, rather than ungreased sewing-machine hinges.'
+      'The Marquis de Puysé-Gourd’s 1784 Buzancy experiments involved magnetizing a village elm tree via ropes to induce calm somnambulism, rather than ungreased sewing-machine hinges.'
   },
   {
     id: 'tv_13_oat_milk',
@@ -1034,7 +1034,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Darron',
         absurdityLevel: 4,
-        text: '[buzzing #304 three more times] Wait—304! Three plus zero plus four equals seven—Netzach! And that electric buzz is Mesmer’s Proposition 15: fluid reflected off brass like light!'
+        text: '[buzzing #304 three more times] Wait—304! Three plus zero plus four equals seven—Netzach! And that electric buzz is Mesmer-Eyes’s Proposition 15: fluid reflected off brass like light!'
       },
       {
         speaker: 'Dirron',
@@ -1097,13 +1097,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon gently turns the handle a quarter-inch until the dripping stops: "Actually, Ben (בן = 52) does mean \'Son\' in Qabalah, and Mesmer’s baquet was an oak tub filled with iron filings and glass bottles—also the washer was just loose..."',
+      'Dillon gently turns the handle a quarter-inch until the dripping stops: "Actually, Ben (בן = 52) does mean \'Son\' in Qabalah, and Mesmer-Eyes’s baquet was an oak tub filled with iron filings and glass bottles—also the washer was just loose..."',
     cutOffBy:
       'Dellon — [gasping in mock horror] "You just turned off the Cosmic Clock, Dillon! Quick, turn it back one millimeter before Time stops!"',
     dillonExitThought:
       'I turned it back just enough to satisfy myself that the water bill wouldn’t double, and slipped out while they resumed counting plinks.',
     realCrowleyContrast:
-      'While Hebrew Ben (בן = 52) means "Son" in Qabalistic gematria, Franz Mesmer’s baquet was a magnetized oak tub with iron rods and water bottles, unrelated to leaky bathroom washers.'
+      'While Hebrew Ben (בן = 52) means "Son" in Qabalistic gematria, Franz Mesmer-Eyes’s baquet was a magnetized oak tub with iron rods and water bottles, unrelated to leaky bathroom washers.'
   },
   {
     id: 'tv_23_terracotta_key',
@@ -1328,7 +1328,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dyrron',
         absurdityLevel: 4,
-        text: '[waving a cigarette lighter near the edge] Wait—if heat turned it black first or white? No, heat darkens thermal ink—unless the radiator magnetized it into Baron du Potet’s blank clairvoyant sheet!'
+        text: '[waving a cigarette lighter near the edge] Wait—if heat turned it black first or white? No, heat darkens thermal ink—unless the radiator magnetized it into Baron du Pot-Kettle’s blank clairvoyant sheet!'
       },
       {
         speaker: 'Dirron',
@@ -1671,7 +1671,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Derron',
         absurdityLevel: 4,
-        text: '[flattening the greasy foil] Look at the crinkles—each crease is an angle of reflection! Mesmer’s Proposition 15: fluid is reflected by bright surfaces like light! This greasy wrapper is beaming garlic magnetism into our pineal glands!'
+        text: '[flattening the greasy foil] Look at the crinkles—each crease is an angle of reflection! Mesmer-Eyes’s Proposition 15: fluid is reflected by bright surfaces like light! This greasy wrapper is beaming garlic magnetism into our pineal glands!'
       },
       {
         speaker: 'Dirron',
@@ -1685,7 +1685,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon hands Dirron a stack of paper napkins: "Wait—in Mesmer’s Proposition 15 he specifies mirrors, not crinkled sandwich foil, and Crowley’s Cakes of Light actually contain meal, honey, and oil..."',
+      'Dillon hands Dirron a stack of paper napkins: "Wait—in Mesmer-Eyes’s Proposition 15 he specifies mirrors, not crinkled sandwich foil, and Crowley’s Cakes of Light actually contain meal, honey, and oil..."',
     cutOffBy:
       'Dyrron — [gesturing at the falafel] "Chickpea meal, sesame oil, tahini—basically a savoury Cake of Light, Dillon! Stop gatekeeping Mediterranean Thelema!"',
     dillonExitThought:
@@ -1842,7 +1842,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
   },
   {
     id: 'tv_38_bluetooth_scooter',
-    eventTitle: 'Accidental Bluetooth Pairing as Baron du Potet’s Magnetic Rapport',
+    eventTitle: 'Accidental Bluetooth Pairing as Baron du Pot-Kettle’s Magnetic Rapport',
     mundaneSpark:
       'Someone’s wireless earbuds randomly paired to a stranger’s rolling electric scooter speaker blasting eurodance down Bloor Street.',
     venueFlavor:
@@ -1857,7 +1857,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dyrron',
         absurdityLevel: 2,
-        text: '[talking over Dellon] Don’t disconnect! You just established instantaneous Mesmeric rapport across thirty feet of drizzle—pure Baron du Potet fluidic sympathy!'
+        text: '[talking over Dellon] Don’t disconnect! You just established instantaneous Mesmeric rapport across thirty feet of drizzle—pure Baron du Pot-Kettle fluidic sympathy!'
       },
       {
         speaker: 'Derron',
@@ -1881,13 +1881,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon catches up calmly beside the stone lion: "Actually, du Potet’s magnetic rapport relied on unshielded nervous sympathy rather than open 2.4 GHz pairing pins—also the scooter is already past Avenue Road..."',
+      'Dillon catches up calmly beside the stone lion: "Actually, du Pot-Kettle’s magnetic rapport relied on unshielded nervous sympathy rather than open 2.4 GHz pairing pins—also the scooter is already past Avenue Road..."',
     cutOffBy:
       'Duroon — [panting happily] "It doesn’t matter where the scooter goes, Dillon—once rapport is established, the beat echoes eternally in Briah!"',
     dillonExitThought:
       'Watching eight cloaked men jog thirty feet down Bloor Street chasing a stranger’s Bluetooth techno so their "fluidic tether" wouldn’t break—yes, Toronno is ridiculous, and yes, I smiled the whole way.',
     realCrowleyContrast:
-      'Baron du Potet’s concept of magnetic rapport (and Puységur’s somnambulistic rapport) described sympathetic attunement between operator and subject, not unsecured wireless audio pairing.'
+      'Baron du Pot-Kettle’s concept of magnetic rapport (and Puysé-Gourd’s somnambulistic rapport) described sympathetic attunement between operator and subject, not unsecured wireless audio pairing.'
   },
   {
     id: 'tv_39_crosswalk_04',
@@ -1955,7 +1955,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dirron',
         absurdityLevel: 2,
-        text: '[talking over Dyrron] Blue spark?! That’s Nuit’s midnight-blue electric mantle discharging Universal Fluid! Mesmer’s Proposition 10: animate bodies become magnetized by friction!'
+        text: '[talking over Dyrron] Blue spark?! That’s Nuit’s midnight-blue electric mantle discharging Universal Fluid! Mesmer-Eyes’s Proposition 10: animate bodies become magnetized by friction!'
       },
       {
         speaker: 'Derron',
@@ -1965,7 +1965,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dollon',
         absurdityLevel: 4,
-        text: '[touching everyone’s ears with his fingertip] Zap! Zap! Wait—we’re passing a single charge around an eight-man chain! Just like Mesmer’s tub in Paris! Feel the involuntary convulsion?!'
+        text: '[touching everyone’s ears with his fingertip] Zap! Zap! Wait—we’re passing a single charge around an eight-man chain! Just like Mesmer-Eyes’s tub in Paris! Feel the involuntary convulsion?!'
       },
       {
         speaker: 'Duroon',
@@ -1979,13 +1979,13 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       }
     ],
     dillonAttempt:
-      'Dillon winces as Dollon taps his elbow: "Wait—I actually sewed those sleeve linings from synthetic fleece because Foreman Malachi cheaped out on cotton, and Mesmer’s Proposition 9 refers to poles in animate bodies, not cheap acrylic static..."',
+      'Dillon winces as Dollon taps his elbow: "Wait—I actually sewed those sleeve linings from synthetic fleece because Foreman Malachi cheaped out on cotton, and Mesmer-Eyes’s Proposition 9 refers to poles in animate bodies, not cheap acrylic static..."',
     cutOffBy:
       'Darron — [shaking his wool hood vigorously] "Acrylic conducts Spirit better than silk, Dillon! Science proved it just now on Duroon’s nose!"',
     dillonExitThought:
       'Foreman Malachi cutting costs with discount acrylic fleece accidentally created eight amateur Franz Mesmers in the Osgoode vestibule. I almost want to write an HR memo about it.',
     realCrowleyContrast:
-      'Mesmer’s Proposition 9 (Mémoire, 1779) compares the human body to a magnet with opposite poles, whereas acrylic-fleece triboelectric shocks are ordinary static discharge.'
+      'Mesmer-Eyes’s Proposition 9 (Mémoire, 1779) compares the human body to a magnet with opposite poles, whereas acrylic-fleece triboelectric shocks are ordinary static discharge.'
   },
   {
     id: 'tv_41_pretzel_vending',
@@ -2161,7 +2161,7 @@ export const THELEMA_OVERTALK_VARIANTS: ThelemaEventVariant[] = [
       {
         speaker: 'Dyrron',
         absurdityLevel: 4,
-        text: '[pointing at the wiggling left puddle] Look why the left one wiggles: vibrations from the subway below! That’s Mesmer’s Proposition 15—reflected light carrying subterranean fluidic tremor! Two Pillars: Jachin (still) and Boaz (wiggly)!'
+        text: '[pointing at the wiggling left puddle] Look why the left one wiggles: vibrations from the subway below! That’s Mesmer-Eyes’s Proposition 15—reflected light carrying subterranean fluidic tremor! Two Pillars: Jachin (still) and Boaz (wiggly)!'
       },
       {
         speaker: 'Duroon',

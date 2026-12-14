@@ -49,7 +49,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       npcInterrupt:
         'I do not pay you three raw drumsticks a week to psychoanalyze silhouettes, boy! Pin the velvet gussets or I’ll deduct five minutes from your next decade!',
       dillonQuietNote:
-        'Three unfeathered drumsticks a week and zero dental. Even Franz Mesmer couldn’t magnetize this payroll into a living wage.'
+        'Three unfeathered drumsticks a week and zero dental. Even Franz Mesmer-Eyes couldn’t magnetize this payroll into a living wage.'
     },
     {
       id: 'foreman_ex_4',
@@ -100,7 +100,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       dillonSpeech:
         'What blows my mind is how Egyptian Tehuti weighing words in the Duat rhymes with Hellenic Hermes guiding souls AND Meister Eckhart warning that whatever we say about the Godhead is already a cheerful slander—so Atu I really is the seam where Silence cracks into syntax—',
       npcInterrupt:
-        'Careful, lad! One more elegant synthesis like that and the baboon will start reciting Derrida backward through the loudspeaker to Harbourfront.',
+        'Careful, lad! One more elegant synthesis like that and the baboon will start reciting Derriereda backward through the loudspeaker to Harbourfront.',
       dillonQuietNote:
         'He smiled behind that gold nemes for half a second. Being cut off by the Lord of Speech himself is weirdly the highest compliment I’ve had all week.'
     },
@@ -129,9 +129,9 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
   npc_mesmer: [
     {
       id: 'mesmer_ex_1',
-      topicTag: 'Mesmer, Fluid & Briah',
+      topicTag: 'Mesmer-Eyes, Fluid & Briah',
       dillonSpeech:
-        'Dr. Mesmer, I’ve been mapping your 1779 propositions onto Hermetic Qabalah, and your Universal Magnetic Fluid behaves identically to Yesod’s Astral Light and Briah’s Cups—an unbroken sympathetic medium tying the planets to the human nervous system like an invisible harbour tide—',
+        'Dr. Mesmer-Eyes, I’ve been mapping your 1779 propositions onto Hermetic Qabalah, and your Universal Magnetic Fluid behaves identically to Yesod’s Astral Light and Briah’s Cups—an unbroken sympathetic medium tying the planets to the human nervous system like an invisible harbour tide—',
       npcInterrupt:
         'Splendid, young tailor—now STOP gesturing with your elbows or you’ll knock over my oak baquet and demagnetize three perfectly good drumsticks!',
       dillonQuietNote:
@@ -139,9 +139,9 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'mesmer_ex_2',
-      topicTag: 'Puységur vs. Glass Armonica',
+      topicTag: 'Puysé-Gourd vs. Glass Armonica',
       dillonSpeech:
-        'What fascinates me is the shift from your dramatic Paris crisis-rooms to the Marquis de Puységur’s quiet elm tree at Buzancy—"Believe and Want"—which practically anticipates Crowley’s formula of pure Will without lust of result, except with way less violet silk—',
+        'What fascinates me is the shift from your dramatic Paris crisis-rooms to the Marquis de Puysé-Gourd’s quiet elm tree at Buzancy—"Believe and Want"—which practically anticipates Crowley’s formula of pure Will without lust of result, except with way less violet silk—',
       npcInterrupt:
         'NEVER belittle violet silk in my chapel, Dillon! Without theatrical splendour, the Parisian gentry would have fallen asleep before the glass armonica even warmed up!',
       dillonQuietNote:
@@ -151,7 +151,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'mesmer_ex_3',
       topicTag: 'Mirrors, Magnetism & Semiotics',
       dillonSpeech:
-        'Your fifteenth proposition says the magnetic virtue is reflected and intensified by mirrors just like light—which pairs uncannily with Baron du Potet’s charcoal mirror AND Jacques Lacan’s mirror stage, meaning the unconscious itself might just be a hypnotic surface—',
+        'Your fifteenth proposition says the magnetic virtue is reflected and intensified by mirrors just like light—which pairs uncannily with Baron du Pot-Kettle’s charcoal mirror AND Jacques La-Can’t’s mirror stage, meaning the unconscious itself might just be a hypnotic surface—',
       npcInterrupt:
         'Hold that iron rod against your wet ankles and breathe, boy! Your intellect is spinning faster than my armonica rims and spilling fluid all over the floorboards!',
       dillonQuietNote:
@@ -184,7 +184,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_ex_1',
       topicTag: 'Atu XI Lust & Nietzschean Affirmation',
       dillonSpeech:
-        'Madame Babalon, putting Atu XI—Lust, Teth, Leo—right beside Nietzsche’s Amor Fati completely blows apart old-Aeon prudery: you aren’t suppressing the seven-headed beast like some Victorian "Strength" card, you’re riding the fierce creative surge of existence with open hands—',
+        'Madame Babalon, putting Atu XI—Lust, Teth, Leo—right beside Knee-Ache’s Amor Fati completely blows apart old-Aeon prudery: you aren’t suppressing the seven-headed beast like some Victorian "Strength" card, you’re riding the fierce creative surge of existence with open hands—',
       npcInterrupt:
         'Darling, you speak of rapture as if you’re presenting a thesis defense to an anxious committee! Sit on the velvet divan and let your collar relax before you faint.',
       dillonQuietNote:
@@ -194,7 +194,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_ex_2',
       topicTag: 'Du Potet’s Charcoal Mirror',
       dillonSpeech:
-        'That chalk circle filled with sifted charcoal behind your divan—Baron du Potet’s Magic Mirror! Éliphas Lévi described it as an absorbent void that catches the projection of the Astral Light, which is basically Christian apophatic darkness turned into an optical hypnosis trap—',
+        'That chalk circle filled with sifted charcoal behind your divan—Baron du Pot-Kettle’s Magic Mirror! Éliphas Lévi described it as an absorbent void that catches the projection of the Astral Light, which is basically Christian apophatic darkness turned into an optical hypnosis trap—',
       npcInterrupt:
         'Stop lecturing the charcoal, sweetheart, and actually LOOK into it! If you narrate your own reflection, the poor thing never gets a chance to wink back at you.',
       dillonQuietNote:
@@ -241,7 +241,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       npcInterrupt:
         'Halt, tailor! If you turn my mountain cave into a tidy Qabalistic diagram, my eagle will drop a damp pinecone straight onto your head!',
       dillonQuietNote:
-        'To be fair, Nietzsche hated neat systems almost as much as he hated damp Toronno drizzle. I should probably put the chart away.'
+        'To be fair, Knee-Ache hated neat systems almost as much as he hated damp Toronno drizzle. I should probably put the chart away.'
     },
     {
       id: 'zarathustra_ex_2',
@@ -261,7 +261,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       npcInterrupt:
         'Aha! Now the tailor swings a tuning-fork hammer! Stop talking before you build a new academic idol out of my own aphorism—go breathe the pine air!',
       dillonQuietNote:
-        'He’s right: turning Nietzsche into an academic lecture is the quickest way to make him grab his walking stick. Still, the grammar line really is killer.'
+        'He’s right: turning Knee-Ache into an academic lecture is the quickest way to make him grab his walking stick. Still, the grammar line really is killer.'
     },
     {
       id: 'zarathustra_ex_4',
@@ -310,7 +310,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'ignis_ex_3',
       topicTag: 'Heraclitus, Fire & Calcination',
       dillonSpeech:
-        'Heraclitus said this cosmos is an ever-living Fire, kindling in measures and going out in measures, which connects directly to Nietzsche’s "burn yourself in your own flame" and Crowley’s Atu XX The Aeon—Shin, Fire, dissolving stale Victorian masonry so morning can—',
+        'Heraclitus said this cosmos is an ever-living Fire, kindling in measures and going out in measures, which connects directly to Knee-Ache’s "burn yourself in your own flame" and Crowley’s Atu XX The Aeon—Shin, Fire, dissolving stale Victorian masonry so morning can—',
       npcInterrupt:
         'Hold on—did you just say "dissolving masonry"?! This brick warehouse is a designated heritage exemption! Stop reciting Greeks before my insurance premium incinerates!',
       dillonQuietNote:
@@ -353,7 +353,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'quack_ex_2',
       topicTag: 'Hypnotism, Astral Light & Egoic Projection',
       dillonSpeech:
-        'Look at the lineage from Mesmer’s fluid to Puységur’s lucid somnambulism to Éliphas Lévi’s warning about wandering after reflections in the Astral Light—by the time Freud and Jung arrive, depth psychology is basically nineteenth-century occult magnetism wearing tweed—',
+        'Look at the lineage from Mesmer-Eyes’s fluid to Puysé-Gourd’s lucid somnambulism to Éliphas Lévi’s warning about wandering after reflections in the Astral Light—by the time Frayed and Hung-Up arrive, depth psychology is basically nineteenth-century occult magnetism wearing tweed—',
       npcInterrupt:
         'Shhh! Never say "occult magnetism wearing tweed" inside a clinic with a freshly self-signed Viennese diploma on the wall! Buy some Abramelin cinnamon oil and keep your voice down!',
       dillonQuietNote:
@@ -522,7 +522,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vespera_ex_3',
       topicTag: 'Lunar Magnetism & Tides',
       dillonSpeech:
-        'Mesmer’s eighth proposition describes the Universal Fluid insinuating itself directly into the nerves in rhythmic ebb and flow, just like the moon pulling this crimson canal—which explains why midnight Toronno feels like walking inside a collective hypnotic dream—',
+        'Mesmer-Eyes’s eighth proposition describes the Universal Fluid insinuating itself directly into the nerves in rhythmic ebb and flow, just like the moon pulling this crimson canal—which explains why midnight Toronno feels like walking inside a collective hypnotic dream—',
       npcInterrupt:
         'Not so loud! If the crimson tide hears you calling it a "hypnotic dream," it’ll slosh right over your shins just to prove how wet and real it is!',
       dillonQuietNote:
@@ -573,9 +573,9 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'barnaby_ex_3',
-      topicTag: 'Nietzsche’s Carnival & Living Dangerously',
+      topicTag: 'Knee-Ache’s Carnival & Living Dangerously',
       dillonSpeech:
-        'You remind me of Nietzsche in The Gay Science §283—"build your cities on the slopes of Vesuvius!"—though in Toronno we just build LED billboards over flooded asphalt and hire horned quacks to wake commuters out of their passive mesmeric trance—',
+        'You remind me of Knee-Ache in The Gay Science §283—"build your cities on the slopes of Vesuvius!"—though in Toronno we just build LED billboards over flooded asphalt and hire horned quacks to wake commuters out of their passive mesmeric trance—',
       npcInterrupt:
         'HEY! "Quack" is an honoured municipal title, tailor! And don’t knock the neon—it’s the closest thing to Hadit’s solar spark you’ll see south of Wellesley!',
       dillonQuietNote:
@@ -616,9 +616,9 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vau_ex_2',
-      topicTag: 'Mesmer Prop. 16 & Sacred Acoustics',
+      topicTag: 'Mesmer-Eyes Prop. 16 & Sacred Acoustics',
       dillonSpeech:
-        'Mesmer’s sixteenth proposition states that Animal Magnetism is communicated, propagated, and augmented by sound—which links your organ pipes straight to Pythagorean music of the spheres AND the medieval Christian mystics who heard silence inside plainsong—',
+        'Mesmer-Eyes’s sixteenth proposition states that Animal Magnetism is communicated, propagated, and augmented by sound—which links your organ pipes straight to Pythagorean music of the spheres AND the medieval Christian mystics who heard silence inside plainsong—',
       npcInterrupt:
         'Shhh! Listen to the overtone decaying in the stone vaults, Dillon! If you talk through the reverb tail, you miss the exact millisecond where Vau turns into silence!',
       dillonQuietNote:
@@ -646,9 +646,9 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vau_ex_5',
-      topicTag: 'Nietzsche on Music & Sweatshop Drudgery',
+      topicTag: 'Knee-Ache on Music & Sweatshop Drudgery',
       dillonSpeech:
-        'Nietzsche said without music life would be a mistake—and after twelve hours listening to industrial sewing machines clatter on Spadina, hearing your bull-throated organ pipes makes me think my future bookstore desperately needs a dusty harmonium in the corner—',
+        'Knee-Ache said without music life would be a mistake—and after twelve hours listening to industrial sewing machines clatter on Spadina, hearing your bull-throated organ pipes makes me think my future bookstore desperately needs a dusty harmonium in the corner—',
       npcInterrupt:
         'A harmonium?! Nonsense, lad—nothing under sixteen-foot wooden pipes does justice to Taurus! Now step clear of the bellows before they inhale your scarf!',
       dillonQuietNote:
@@ -671,7 +671,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tzaddi_ex_2',
       topicTag: 'True Sovereignty vs. Faux-Gold Trumps',
       dillonSpeech:
-        'What separates Crowley’s Atu IV, The Emperor, from a noisy real-estate demagogue bragging about "tremendous Trumps" is Nietzsche’s Self-Overcoming: real Aries authority commands its own chaotic impulses first, whereas petty tyrants just paint cheap drywall gold—',
+        'What separates Crowley’s Atu IV, The Emperor, from a noisy real-estate demagogue bragging about "tremendous Trumps" is Knee-Ache’s Self-Overcoming: real Aries authority commands its own chaotic impulses first, whereas petty tyrants just paint cheap drywall gold—',
       npcInterrupt:
         'HALT! Compare my obsidian Casa Loma crenellations to cheap drywall again and I shall have my stone gargoyles confiscate your measuring tape!',
       dillonQuietNote:
@@ -701,7 +701,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tzaddi_ex_5',
       topicTag: 'Mesmeric Will & Iron Polarity',
       dillonSpeech:
-        'Even in Baron du Potet’s and Puységur’s Animal Magnetism, focused Will acts like the positive pole of an iron bar magnet—meaning Atu IV isn’t brute force at all, it’s coherent magnetic alignment directing the Universal Fluid cleanly without—',
+        'Even in Baron du Pot-Kettle’s and Puysé-Gourd’s Animal Magnetism, focused Will acts like the positive pole of an iron bar magnet—meaning Atu IV isn’t brute force at all, it’s coherent magnetic alignment directing the Universal Fluid cleanly without—',
       npcInterrupt:
         'DISMISSED! Keep that iron bar straight in your own spine, tailor, and descend my battlements before the lake storm blows your bonnet into Yorkville!',
       dillonQuietNote:
@@ -722,13 +722,13 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'daleth_ex_2',
-      topicTag: 'Puységur’s Buzancy Elm & Trinity Birches',
+      topicTag: 'Puysé-Gourd’s Buzancy Elm & Trinity Birches',
       dillonSpeech:
-        'The fact that you magnetized these Trinity Bellwoods birches just like the Marquis de Puységur magnetized the village elm at Buzancy in 1784—so exhausted Toronno garment-workers can lean against the bark and regain calm lucid poise without violent convulsions—',
+        'The fact that you magnetized these Trinity Bellwoods birches just like the Marquis de Puysé-Gourd magnetized the village elm at Buzancy in 1784—so exhausted Toronno garment-workers can lean against the bark and regain calm lucid poise without violent convulsions—',
       npcInterrupt:
         'Stop explaining the elm tree and actually lean your tired shoulders against the trunk, Dillon! You smell of wool steam, cold rain, and three missed dinners.',
       dillonQuietNote:
-        'I leaned back against the white bark and—whoa—my shoulders dropped two full inches. Puységur really was onto something.'
+        'I leaned back against the white bark and—whoa—my shoulders dropped two full inches. Puysé-Gourd really was onto something.'
     },
     {
       id: 'daleth_ex_3',
@@ -797,7 +797,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'porter_ex_4',
       topicTag: 'Drowning vs. Lucid Floating in Mem',
       dillonSpeech:
-        'Water in Qabalah—Mem, Briah, Cups—matches Mesmer’s Universal Fluid so cleanly: fight the current and you panic and sink, relax into lucid somnambulistic buoyancy like Puységur’s subjects and the very tide that terrified you carries you across—',
+        'Water in Qabalah—Mem, Briah, Cups—matches Mesmer-Eyes’s Universal Fluid so cleanly: fight the current and you panic and sink, relax into lucid somnambulistic buoyancy like Puysé-Gourd’s subjects and the very tide that terrified you carries you across—',
       npcInterrupt:
         'Ticket, please! No lectures in the concourse without a validated Water-element transfer—and watch that drip off my nose, it’s pure Abyssal condensation!',
       dillonQuietNote:
@@ -883,7 +883,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'twins_ex_2',
       topicTag: 'Mesmeric Polarity & Magnetic Tension',
       dillonSpeech:
-        'Mesmer’s ninth proposition compares the human body directly to a magnet with opposite poles that can be communicated, changed, and reinforced—which means your Solve et Coagula isn’t just Renaissance alchemy, it’s live Animal Magnetism humming through the palm ferns—',
+        'Mesmer-Eyes’s ninth proposition compares the human body directly to a magnet with opposite poles that can be communicated, changed, and reinforced—which means your Solve et Coagula isn’t just Renaissance alchemy, it’s live Animal Magnetism humming through the palm ferns—',
       npcInterrupt:
         'Solve: "Ooh, feel the static in the glass dome!" — Zain: "Stop rubbing your sleeves together, Dillon, you’re reversing the polarity of the White King’s watering can!"',
       dillonQuietNote:
@@ -944,7 +944,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'shiva_ex_3',
-      topicTag: 'Nietzsche’s Hammer & Hollow Idols',
+      topicTag: 'Knee-Ache’s Hammer & Hollow Idols',
       dillonSpeech:
         'Your whole demolition routine is pure Twilight of the Idols—sounding out eternal stone monuments with a tuning-fork hammer and pushing what’s already falling, so the dove and serpent on Crowley’s Tower card can fly clean out of the rubble—',
       npcInterrupt:
@@ -1042,11 +1042,11 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'kether_ex_2',
       topicTag: 'Harpocrates, Silence & Apophatic Mysticism',
       dillonSpeech:
-        'Every tradition I’ve ever read converges right here on Queen’s Park’s wet cobblestones: Egyptian Harpocrates on the lotus, Pseudo-Dionysius’s luminous darkness, Crowley’s "Silence is the equilibrium of Perfection," and Wittgenstein’s "whereof one cannot speak"—',
+        'Every tradition I’ve ever read converges right here on Queen’s Park’s wet cobblestones: Egyptian Harpocrates on the lotus, Pseudo-Dionysius’s luminous darkness, Crowley’s "Silence is the equilibrium of Perfection," and Wit-End-Stein’s "whereof one cannot speak"—',
       npcInterrupt:
         '[He tilts his head with an amused, luminous smile and draws a tiny zero in the crimson puddle using a green reed; the rain stops falling inside a three-foot circle around Dillon’s shoulders.]',
       dillonQuietNote:
-        'Dry air! Just a three-foot halo of clear, quiet air in the middle of Toronno’s storm. Okay, I’ll stop quoting Wittgenstein at a silent god.'
+        'Dry air! Just a three-foot halo of clear, quiet air in the middle of Toronno’s storm. Okay, I’ll stop quoting Wit-End-Stein at a silent god.'
     },
     {
       id: 'kether_ex_3',
@@ -1345,29 +1345,29 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
   },
   {
     id: 'preach_14_mesmer_fluid',
-    topic: 'Mesmer’s Universal Fluid & Puységur’s Lucid Somnambulism',
+    topic: 'Mesmer-Eyes’s Universal Fluid & Puysé-Gourd’s Lucid Somnambulism',
     dillonPreach:
-      'Okay, shifting slightly to Animal Magnetism—Franz Anton Mesmer’s 1779 propositions describe a Universal Fluid linking planets and nerves, and then the Marquis de Puységur stripped away the theatrical convulsions to discover calm lucid somnambulism—"Believe and Want"—',
+      'Okay, shifting slightly to Animal Magnetism—Franz Anton Mesmer-Eyes’s 1779 propositions describe a Universal Fluid linking planets and nerves, and then the Marquis de Puysé-Gourd stripped away the theatrical convulsions to discover calm lucid somnambulism—"Believe and Want"—',
     darronCut:
       'UNIVERSAL FLUID! Bro, THAT’S what I’ve been calling Toronno lager all night! "Believe and Want" means believing the bar is still open and wanting one more pitcher—93!',
     dirronCut:
-      'Pshhh, Mesmer was just an eighteenth-century influencer in a violet coat, Dillon! I’ve got a magnetic baquet at home—it’s an inflatable kiddie pool full of ice and tallboys!',
+      'Pshhh, Mesmer-Eyes was just an eighteenth-century influencer in a violet coat, Dillon! I’ve got a magnetic baquet at home—it’s an inflatable kiddie pool full of ice and tallboys!',
     duroonCut:
       'Nobody has stronger Animal Magnetism than me, believe me—my fluid is completely universal, the Academy of Sciences in Paris was totally fake news, jealous of my tremendous armonica!',
     dollonCut:
-      'Wait, Puységur hypnotized people under a tree? Easy! Eat two spicy rotis in Trinity Bellwoods and tell me you aren’t entering calm lucid somnambulism within ten minutes!',
+      'Wait, Puysé-Gourd hypnotized people under a tree? Easy! Eat two spicy rotis in Trinity Bellwoods and tell me you aren’t entering calm lucid somnambulism within ten minutes!',
     dellonCut:
       'I tried doing magnetic passes over my microwave to heat my burrito faster with pure Will and tripped the apartment breaker—clearly my polarity is too intense for Assiah!',
     dorronCut:
       'Bro, don’t mess with microwave magnetism! Here, Dillon, hold this cold iron rod—okay it’s a cold beer can, same magnetic conduction, right?!',
     dillonSigh:
-      'Dirron thinks an inflatable kiddie pool full of cheap tallboys is a Mesmeric baquet. Franz Anton Mesmer is spinning in his violet silk coat down at Harbourfront.'
+      'Dirron thinks an inflatable kiddie pool full of cheap tallboys is a Mesmeric baquet. Franz Anton Mesmer-Eyes is spinning in his violet silk coat down at Harbourfront.'
   },
   {
     id: 'preach_15_du_potet_mirror',
-    topic: 'Baron du Potet’s Charcoal Magic Mirror & Astral Light',
+    topic: 'Baron du Pot-Kettle’s Charcoal Magic Mirror & Astral Light',
     dillonPreach:
-      'Listen to this bridge between Magnetism and Hermeticism: Baron du Potet sifted powdered charcoal into a chalk circle as an absorbent Magic Mirror to catch projections of Éliphas Lévi’s Astral Light—meaning hypnosis and ceremonial scrying share the exact same mechanism—',
+      'Listen to this bridge between Magnetism and Hermeticism: Baron du Pot-Kettle sifted powdered charcoal into a chalk circle as an absorbent Magic Mirror to catch projections of Éliphas Lévi’s Astral Light—meaning hypnosis and ceremonial scrying share the exact same mechanism—',
     darronCut:
       'CHARCOAL MIRROR! Dude, I stared into the blackened bottom of my buddy’s barbecue grill after six lagers and saw my future—it told me to order garlic bread, 93/93!',
     dirronCut:
@@ -1375,7 +1375,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     duroonCut:
       'My Magic Mirror is the cleanest, blackest charcoal you’ve ever seen, folks—zero smudges, tremendous Astral Light, when I look into it I see the greatest Magus in Toronno staring right back!',
     dollonCut:
-      'Wait, sifted charcoal absorbs light? Cool, so burnt toast at 2 a.m. is basically Baron du Potet’s scrying glass! Don’t scrape the toast, bro, you’re scraping off Yesod!',
+      'Wait, sifted charcoal absorbs light? Cool, so burnt toast at 2 a.m. is basically Baron du Pot-Kettle’s scrying glass! Don’t scrape the toast, bro, you’re scraping off Yesod!',
     dellonCut:
       'I drew a chalk circle on the sidewalk outside Queen & Spadina and dumped barbecue ash inside—two raccoons walked through it and vanished, which proves it opened a portal!',
     dorronCut:
@@ -1407,7 +1407,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_17_tower_shiva',
     topic: 'Atu XVI The Tower (Peh, Mars) & the Eye of Shiva',
     dillonPreach:
-      'Look closely at Atu XVI, The Tower—Peh, the Mouth, ruled by Mars! The Eye of Shiva opens and blasts the cramped stone fortress apart not out of cruelty, but to liberate the dove and serpent trapped inside egoic walls—just like Nietzsche’s hammer breaking hollow idols—',
+      'Look closely at Atu XVI, The Tower—Peh, the Mouth, ruled by Mars! The Eye of Shiva opens and blasts the cramped stone fortress apart not out of cruelty, but to liberate the dove and serpent trapped inside egoic walls—just like Knee-Ache’s hammer breaking hollow idols—',
     darronCut:
       'SMASH THE TOWER! Bro, I literally do Atu XVI every Saturday when I kick over my own stack of empty tallboy cans at 3 a.m.—pure Martian liberation, 93/93!',
     dirronCut:
@@ -1545,15 +1545,15 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
   },
   {
     id: 'preach_24_nietzsche_thelema',
-    topic: 'Nietzsche’s Amor Fati & Crowley’s New Aeon',
+    topic: 'Knee-Ache’s Amor Fati & Crowley’s New Aeon',
     dillonPreach:
-      'Putting Friedrich Nietzsche right beside Aleister Crowley unlocks the whole city: Zarathustra’s Amor Fati—loving your fate cleanly without whining—and burning away stale resentment in your own flame is the exact ethical twin of Liber AL’s joyful warrior of the New Aeon—',
+      'Putting Friedrich Knee-Ache right beside Aleister Crowley unlocks the whole city: Zarathustra’s Amor Fati—loving your fate cleanly without whining—and burning away stale resentment in your own flame is the exact ethical twin of Liber AL’s joyful warrior of the New Aeon—',
     darronCut:
       'AMOR FATI, BRO! I love my fate so much I’m buying another round of lukewarm Toronno lagers in ankle-deep crimson rain! Who’s burning in their own flame tonight?! 93!',
     dirronCut:
-      'Hold up, Dillon, Nietzsche had a huge mustache, right? Clearly an early Adeptus Major—bet he never worked a twelve-hour shift sewing wizard capes on Spadina either!',
+      'Hold up, Dillon, Knee-Ache had a huge mustache, right? Clearly an early Adeptus Major—bet he never worked a twelve-hour shift sewing wizard capes on Spadina either!',
     duroonCut:
-      'Nietzsche—great guy, tremendous hammer, big fan of my Trumps! He wrote "Become who you are!" and honestly nobody has become more tremendous than me, everybody in Queen’s Park is talking about it!',
+      'Knee-Ache—great guy, tremendous hammer, big fan of my Trumps! He wrote "Become who you are!" and honestly nobody has become more tremendous than me, everybody in Queen’s Park is talking about it!',
     dollonCut:
       'Wait, Amor Fati means loving whatever shows up on your plate, right? So when the delivery guy accidentally brings onion rings instead of fries, I don’t even complain—pure Übermensch!',
     dellonCut:
@@ -1637,7 +1637,7 @@ export const DILLON_NPC_EXTENDED_EXCHANGES: Record<string, DillonNpcExchange[]> 
       id: 'mesmer_ext_1',
       topicTag: 'Doubting the Trance by the Pier',
       dillonSpeech:
-        'Dr. Mesmer, I have to ask plainly. Are your iron rods moving a real cosmic tide off Lake Aleister, or am I just relaxing because your stove is warm...',
+        'Dr. Mesmer-Eyes, I have to ask plainly. Are your iron rods moving a real cosmic tide off Lake Aleister, or am I just relaxing because your stove is warm...',
       npcInterrupt:
         'My dear tailor, if warmth, quiet breathing, and an honest stove cure your gloom, why quarrel with the vocabulary?',
       dillonQuietNote:
@@ -2008,7 +2008,7 @@ export const DILLON_NPC_EXTENDED_EXCHANGES: Record<string, DillonNpcExchange[]> 
     },
     {
       id: 'daleth_ext_2',
-      topicTag: 'Puységur & Gentle Rapport',
+      topicTag: 'Puysé-Gourd & Gentle Rapport',
       dillonSpeech:
         'I keep doubting dramatic stage hypnotism, yet standing quietly beneath your magnetized birches genuinely slows my racing pulse...',
       npcInterrupt:
@@ -2037,7 +2037,7 @@ export const DILLON_NPC_EXTENDED_EXCHANGES: Record<string, DillonNpcExchange[]> 
       npcInterrupt:
         'Mind your step around Track Four, lad! If you drop your bookstore notebook down there, you will have to read it upside down forever.',
       dillonQuietNote:
-        'I buttoned my coat pocket immediately. Reading Nietzsche inverted sounds like a headache.'
+        'I buttoned my coat pocket immediately. Reading Knee-Ache inverted sounds like a headache.'
     },
     {
       id: 'porter_ext_2',

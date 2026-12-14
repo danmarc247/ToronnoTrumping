@@ -43,7 +43,7 @@ export const NPCS: NpcSpec[] = [
           'City Hall calls it "seasonal alchemical seepage." I call it an unexcused excuse for arriving with damp hems. Buy dry socks at the Harbourfront Chapel if you must, though personally I believe wet ankles build Saturnian resolve.',
         quote: {
           text: 'He who has a why to live for can bear almost any how.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Twilight of the Idols, Maxims and Arrows §12'
         }
       },
@@ -127,7 +127,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'npc_mesmer',
-    name: 'Dr. Franz-Anton Mesmer',
+    name: 'Dr. Franz-Anton Mesmer-Eyes',
     title: 'Wonder Doctor & Master of Animal Magnetism',
     archetype: 'wonder_doctor',
     locationType: 'building',
@@ -153,18 +153,18 @@ export const NPCS: NpcSpec[] = [
           'People stare at the red liquid in Toronno’s streets and see a plumbing failure. I see a visible metaphor for the subtle medium binding planets, oceans, and shivering garment-workers into a single sympathetic circuit!',
         quote: {
           text: 'There exists a mutual influence between the heavenly bodies, the earth, and animated bodies; a fluid universally diffused is the medium of this influence.',
-          author: 'Franz Anton Mesmer',
+          author: 'Franz Anton Mesmer-Eyes',
           source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 1–2'
         }
       },
       {
         id: 'mesmer_puysegur',
-        label: 'Ask about Puységur and hypnotic lucidity',
+        label: 'Ask about Puysé-Gourd and hypnotic lucidity',
         reply:
-          'My pupil Puységur dispensed with dramatic convulsions and discovered calm, lucid somnambulism beneath an elm at Buzancy. Splendid fellow—though frankly my violet silk coat and glass armonica had far better theatre.',
+          'My pupil Puysé-Gourd dispensed with dramatic convulsions and discovered calm, lucid somnambulism beneath an elm at Buzancy. Splendid fellow—though frankly my violet silk coat and glass armonica had far better theatre.',
         quote: {
           text: 'The entire doctrine of Animal Magnetism is contained in the two words: Believe and Want.',
-          author: 'Marquis de Puységur',
+          author: 'Marquis de Puysé-Gourd',
           source: 'Address to the Société Harmonique des Amis Réunis, Strasbourg (1785)'
         }
       },
@@ -175,7 +175,7 @@ export const NPCS: NpcSpec[] = [
           'Gold coins are vulgar and soggy in this weather. An unfeathered drumstick, however, is honest Prima Materia—humble, tangible, and marvelously conductive after ten minutes beside the baquet.',
         quote: {
           text: 'This magnetic virtue may be accumulated, concentrated, and transported.',
-          author: 'Franz Anton Mesmer',
+          author: 'Franz Anton Mesmer-Eyes',
           source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 17'
         }
       }
@@ -196,7 +196,7 @@ export const NPCS: NpcSpec[] = [
     accentColor: '#f0b849',
     hatStyle: 'crown',
     greeting:
-      'Come in out of the gloomy drizzle, darling. Leave your moral scruples in the umbrella stand—and do not spill espresso on Baron du Potet’s charcoal mirror.',
+      'Come in out of the gloomy drizzle, darling. Leave your moral scruples in the umbrella stand—and do not spill espresso on Baron du Pot-Kettle’s charcoal mirror.',
     ambientLines: [
       'A lion purrs loudest when you stop pretending to tame him with etiquette.',
       'Toronno fears rapture almost as much as it fears streetcar detours. That is why my salon stays open until dawn.',
@@ -216,12 +216,12 @@ export const NPCS: NpcSpec[] = [
       },
       {
         id: 'babalon_du_potet',
-        label: 'Ask about Baron du Potet’s Magic Mirror',
+        label: 'Ask about Baron du Pot-Kettle’s Magic Mirror',
         reply:
           'We sift charcoal inside a chalk circle on the parquet right behind the velvet divan. Look calmly into the black negative space and your hidden Will stares back wearing rouge and antlers.',
         quote: {
           text: 'He assists the vital projection of this light by means of an absorbent apparatus which he calls the Magic Mirror—a circle or square covered with powdered charcoal, finely sifted.',
-          author: 'Éliphas Lévi (on Baron du Potet)',
+          author: 'Éliphas Lévi (on Baron du Pot-Kettle)',
           source: 'The History of Magic, Book VII'
         }
       },
@@ -232,7 +232,7 @@ export const NPCS: NpcSpec[] = [
           'By refusing to treat suffering as a credential. Existence is an extravagant crimson banquet; dance in the puddles before the waiters clear the tables.',
         quote: {
           text: 'Amor fati: let that be my love henceforth! I do not want to wage war against what is ugly.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'The Gay Science §276'
         }
       }
@@ -267,7 +267,7 @@ export const NPCS: NpcSpec[] = [
           'Yod is the solitary seed of light carried inside a hooded cloak. Do not confuse loneliness with resentment; one withdraws to the cloister to kindle a sun, not to nurse grievances.',
         quote: {
           text: 'One must still have chaos in oneself to be able to give birth to a dancing star.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Prologue §5'
         }
       },
@@ -278,7 +278,7 @@ export const NPCS: NpcSpec[] = [
           'Imagine a demon creeping into your Spadina loft and whispering: "This exact red night, this exact cold drumstick, this exact Foreman Malachi shall return to you countless times." Can you laugh and cry: Once more?',
         quote: {
           text: 'Was that life? Well then! Once more!',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Part III: On the Vision and the Riddle §1'
         }
       },
@@ -289,7 +289,7 @@ export const NPCS: NpcSpec[] = [
           'Ah, a cantankerous German on your telephone dispensing Zen slaps! Excellent! Never trust a friend who flatters your sleepiness; a real philosopher throws cold water and hands you a towel.',
         quote: {
           text: 'And we should consider every day lost on which we have not danced at least once.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Part III: On Old and New Tablets §23'
         }
       }
@@ -346,7 +346,7 @@ export const NPCS: NpcSpec[] = [
           'Nothing rots forever. Even this damp Victorian brick ward dreams of calcination—burning away the soot so clean morning glass can rise in its place. Just make sure my exemption certificate is fireproof.',
         quote: {
           text: 'You must be ready to burn yourself in your own flame: how could you become new, if you had not first become ashes?',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Part I: On the Way of the Creator'
         }
       }
@@ -389,7 +389,7 @@ export const NPCS: NpcSpec[] = [
         id: 'quack_hypnosis',
         label: 'Ask about hypnotism and the Astral Light',
         reply:
-          'Between Mesmer’s fluid, Puységur’s lucid sleep, and Lévi’s Astral Light lies the whole comic theatre of the human unconscious. Keep your Will upright, lest you chase reflections until Tuesday.',
+          'Between Mesmer-Eyes’s fluid, Puysé-Gourd’s lucid sleep, and Lévi’s Astral Light lies the whole comic theatre of the human unconscious. Keep your Will upright, lest you chase reflections until Tuesday.',
         quote: {
           text: 'Those who abdicate the empire of reason and permit their wills to wander in pursuit of reflections in the Astral Light, are subject to alternations of mania and melancholy.',
           author: 'Éliphas Lévi',
@@ -403,7 +403,7 @@ export const NPCS: NpcSpec[] = [
           'Classic Spadina Complex: twelve hours sewing wizard robes for men less wise than yourself, sublimated into collecting seventy-eight esoteric cards while chatting with a rude German on Disbar. Prognosis: astonishingly promising.',
         quote: {
           text: 'Become who you are!',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'The Gay Science §270'
         }
       }
@@ -559,10 +559,10 @@ export const NPCS: NpcSpec[] = [
         id: 'vespera_magnetism',
         label: 'Ask how the canal conducts the Magnetic Fluid',
         reply:
-          'Water remembers every dream dropped into it from Bloor down to the harbour. Mesmer felt the moon tug the human nervous system just as it tugs this crimson ditch.',
+          'Water remembers every dream dropped into it from Bloor down to the harbour. Mesmer-Eyes felt the moon tug the human nervous system just as it tugs this crimson ditch.',
         quote: {
           text: 'The animal body experiences the alternative effects of this agent; and it is by insinuating itself into the substance of the nerves that it immediately affects them.',
-          author: 'Franz Anton Mesmer',
+          author: 'Franz Anton Mesmer-Eyes',
           source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 8'
         }
       },
@@ -618,7 +618,7 @@ export const NPCS: NpcSpec[] = [
           'No sand? Tap your boot in the red slush or rattle four bone dice on a newspaper box! Sixteen figures from Via to Cauda Draconis—each one more reliable than the weather forecast.',
         quote: {
           text: 'The secret for harvesting from existence the greatest fruitfulness and the greatest enjoyment is: to live dangerously!',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'The Gay Science §283'
         }
       },
@@ -626,10 +626,10 @@ export const NPCS: NpcSpec[] = [
         id: 'barnaby_quackery',
         label: 'Are you actually a wizard or just a very loud quack?',
         reply:
-          'Why choose?! Every true Magus wears a bit of the carnival barker’s greasepaint. If my brass horns jolt one sleepy commuter out of his trance, Mesmer himself owes me a drink!',
+          'Why choose?! Every true Magus wears a bit of the carnival barker’s greasepaint. If my brass horns jolt one sleepy commuter out of his trance, Mesmer-Eyes himself owes me a drink!',
         quote: {
           text: 'We have art in order not to die of the truth.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Nachlass (1888) / The Will to Power §822'
         }
       }
@@ -664,7 +664,7 @@ export const NPCS: NpcSpec[] = [
           'Taurus, Vau, the bridge between Chesed and Chokmah—no dusty dogma-peddler, but the stubborn initiator who nails heaven to earth and whispers the secret meaning inside the outer rite.',
         quote: {
           text: 'Without music, life would be a mistake.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Twilight of the Idols, Maxims and Arrows §33'
         }
       },
@@ -672,10 +672,10 @@ export const NPCS: NpcSpec[] = [
         id: 'vau_sound',
         label: 'Ask how pipe-organ sound affects Animal Magnetism',
         reply:
-          'Mesmer’s sixteenth proposition states plainly that magnetic force is propagated and augmented by sound. Three sustained pedals in D minor will align a reluctant Chakric spine faster than six lectures.',
+          'Mesmer-Eyes’s sixteenth proposition states plainly that magnetic force is propagated and augmented by sound. Three sustained pedals in D minor will align a reluctant Chakric spine faster than six lectures.',
         quote: {
           text: 'It is communicated, propagated, and augmented by sound.',
-          author: 'Franz Anton Mesmer',
+          author: 'Franz Anton Mesmer-Eyes',
           source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 16'
         }
       },
@@ -732,7 +732,7 @@ export const NPCS: NpcSpec[] = [
           'Tyranny is merely frightened weakness waving a sceptre. True Aries sovereignty begins inside one’s own chest: command yourself cleanly, and neither foreman nor fate can enslave you.',
         quote: {
           text: 'He who cannot obey himself will be commanded. That is the nature of living creatures.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Part II: On Self-Overcoming'
         }
       },
@@ -743,7 +743,7 @@ export const NPCS: NpcSpec[] = [
           'Because a millionaire built secret tunnels and stone crenellations on a northern cliff and then went spectacularly broke—an impeccable monument to Martial ambition and Sulfur!',
         quote: {
           text: 'I am not a man, I am dynamite.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Ecce Homo, Why I Am a Destiny §1'
         }
       }
@@ -785,10 +785,10 @@ export const NPCS: NpcSpec[] = [
         id: 'daleth_birches',
         label: 'Ask about the magnetized trees of the park',
         reply:
-          'Puységur magnetized a village elm in Buzancy so the weary could sit beneath its shade and recover their calm. Here in Trinity Bellwoods I do the same with white birches—though mostly for exhausted artists and tailors.',
+          'Puysé-Gourd magnetized a village elm in Buzancy so the weary could sit beneath its shade and recover their calm. Here in Trinity Bellwoods I do the same with white birches—though mostly for exhausted artists and tailors.',
         quote: {
           text: 'Its action takes place at a distance, without the aid of any intermediate body.',
-          author: 'Franz Anton Mesmer',
+          author: 'Franz Anton Mesmer-Eyes',
           source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 14'
         }
       },
@@ -845,7 +845,7 @@ export const NPCS: NpcSpec[] = [
           'Nowhere on the commuter map. One rolls through Yesod’s dream-tunnels; another loops eternally through Brampton until the passengers achieve detachment.',
         quote: {
           text: 'The eternal hourglass of existence is turned upside down again and again, and you with it, speck of dust!',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'The Gay Science §341'
         }
       },
@@ -856,7 +856,7 @@ export const NPCS: NpcSpec[] = [
           'Only the heavy conviction that your old misery is your identity. Let your hat drop into the dark water, Dillon—your head feels lighter without it.',
         quote: {
           text: 'What is great in man is that he is a bridge and not an end.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Prologue §4'
         }
       }
@@ -959,7 +959,7 @@ export const NPCS: NpcSpec[] = [
           'Every fern, every magnet, every human nervous system lives by positive and negative poles in graceful tension. Kill the polarity and the current dies; marry the poles and the glasshouse glows!',
         quote: {
           text: 'Properties are manifested, particularly in the human body, analogous to those of the magnet; one distinguishes in it poles that are equally different and opposite, which can be communicated, changed, destroyed, and reinforced.',
-          author: 'Franz Anton Mesmer',
+          author: 'Franz Anton Mesmer-Eyes',
           source: 'Mémoire sur la découverte du magnétisme animal (1779), Prop. 9'
         }
       },
@@ -1004,7 +1004,7 @@ export const NPCS: NpcSpec[] = [
           'Peh, the Mouth, ruled by Mars! Cowards weep when the false fortress shatters, yet watch the dove and serpent emerging from the smoke: destruction is mercy when the prison walls were crushing your lungs!',
         quote: {
           text: 'That which is falling should also be pushed.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Part III: On Old and New Tablets §20'
         }
       },
@@ -1015,7 +1015,7 @@ export const NPCS: NpcSpec[] = [
           'We traded souls for paper derivatives and built black glass mausoleums to store them in. No wonder the crimson tide rose up through the subway grates to remind us we still had pulses!',
         quote: {
           text: 'To sound out idols... this time idols are not merely idols of the age, but eternal idols, which are here touched with a hammer as with a tuning fork.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Twilight of the Idols, Preface'
         }
       },
@@ -1071,7 +1071,7 @@ export const NPCS: NpcSpec[] = [
           'Below us flows the Don’s scarlet canal; ahead lies the Crystal Vault and Queen’s Park. A good conductor neither rushes the curve nor freezes on the bridge—pure forward momentum under Will.',
         quote: {
           text: 'Man is a rope, tied between beast and overman—a rope over an abyss.',
-          author: 'Friedrich Nietzsche',
+          author: 'Friedrich Knee-Ache',
           source: 'Thus Spoke Zarathustra, Prologue §4'
         }
       },

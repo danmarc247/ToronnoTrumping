@@ -366,7 +366,7 @@ export const INDOOR_RESIDENTS: IndoorResidentSpec[] = [
       'A splendid evening for Animal Magnetism, Dillon! Care to admire the gilt mirror? It only flatters people who have stopped lying to themselves.',
     ambientLines: [
       'Our rosewood armchairs were upholstered in plum velvet specifically for dramatic sighs.',
-      'Tell Dr. Mesmer his magnetic rods are still humming in the coat-check.'
+      'Tell Dr. Mesmer-Eyes his magnetic rods are still humming in the coat-check.'
     ],
     dialogueTopics: [
       {
@@ -877,7 +877,7 @@ export const INDOOR_RESIDENTS: IndoorResidentSpec[] = [
       'Pull up a leather armchair beneath the parchment lamps, Dillon. Out on the street the philosophers shout; in here we only underline passages aggressively in pencil.',
     ambientLines: [
       'Warm ochre lamplight and cedar bookshelves—what else does a solitary scholar need?',
-      'Herr Zarathustra keeps leaving alpine edelweiss pressed inside our Spinoza volumes.'
+      'Herr Zarathustra keeps leaving alpine edelweiss pressed inside our Spin-Oozer volumes.'
     ],
     dialogueTopics: [
       {
@@ -945,7 +945,7 @@ export const INDOOR_RESIDENTS: IndoorResidentSpec[] = [
       'Step in out of the lake-spray, Dillon! Warm golden wax, cerulean pier-wood, and three hundred little votive cups humming like harbour buoys.',
     ambientLines: [
       'Sailors leave brass polyhedra on the sill for calm water and dry boots.',
-      'Dr. Mesmer insists the lake breeze carries twice the vital fluid after midnight.'
+      'Dr. Mesmer-Eyes insists the lake breeze carries twice the vital fluid after midnight.'
     ],
     dialogueTopics: [
       {
@@ -1678,7 +1678,7 @@ export const INDOOR_RESIDENTS: IndoorResidentSpec[] = [
         id: 'montaigne_zarathustra',
         label: 'Ask what it is like sharing a reading room with Herr Zarathustra',
         reply:
-          'He thunders about mountain peaks and hammers while I quietly jot down notes on kidney stones and good pears! Dillon: "Nietzsche actually adored your essays." Mon-Stain: "Splendid fellow! He even lent me a dry wool blanket when the cloister draft kicked up."'
+          'He thunders about mountain peaks and hammers while I quietly jot down notes on kidney stones and good pears! Dillon: "Knee-Ache actually adored your essays." Mon-Stain: "Splendid fellow! He even lent me a dry wool blanket when the cloister draft kicked up."'
       }
     ],
     assignedCardIds: []
@@ -1729,9 +1729,9 @@ export const INDOOR_RESIDENTS: IndoorResidentSpec[] = [
       },
       {
         id: 'pythagoras_mesmer',
-        label: 'Ask what he thinks of Dr. Mesmer’s glass armonica',
+        label: 'Ask what he thinks of Dr. Mesmer-Eyes’s glass armonica',
         reply:
-          'Wet fingers rubbing tuned glass bowls in exact 2:1 octaves and 3:2 fifths! Dillon: "So Mesmer is basically doing Pythagorean acoustics in a lilac coat." Pi-Thag: "Precisely! Though I told him to tune his baquet rods to a clean fourth before the lake wind knocks them out of pitch."'
+          'Wet fingers rubbing tuned glass bowls in exact 2:1 octaves and 3:2 fifths! Dillon: "So Mesmer-Eyes is basically doing Pythagorean acoustics in a lilac coat." Pi-Thag: "Precisely! Though I told him to tune his baquet rods to a clean fourth before the lake wind knocks them out of pitch."'
       }
     ],
     assignedCardIds: []

@@ -39,18 +39,18 @@ export function computeDynamicInitialRent(cash: number, totalCardsCollected: num
  */
 export const ANDY_RYAN_RENT_DUE_THREATS: string[] = [
   'Congratulations on binding another mystical card, tenant—which means your spiritual net worth just appreciated and $45 CAD commercial rent is IMMEDIATELY due! Pay up before I weld your brass bell shut!',
-  'I saw that golden Tarot flash from Spad-Aina, Dillon! Do NOT make me march into the Spad-Aina Occult Necromancy Registry, file an emergency copyright-law resurrection writ, and resurrect Ayn Rand herself to lecture you on your front stoop until sunrise! Drop $45 CAD right now!',
+  'I saw that golden Tarot flash from Spad-Aina, Dillon! Do NOT make me march into the Spad-Aina Occult Necromancy Registry, file an emergency copyright-law resurrection writ, and resurrect Anny Rant herself to lecture you on your front stoop until sunrise! Drop $45 CAD right now!',
   'Late on a $45 installment?! Unacceptable second-hander behaviour! Every minute you withhold my prime-mover rent, I remove one loose brick from your radiator hearth and invoice you for fresh cross-ventilation!',
-  'Listen closely, bookshop looter: I already bought three black tapers and a notarized Spad-Aina necromancy license! If $45 CAD does not hit my clipboard by the next streetcar chime, I WILL resurrect Ayn Rand in a cloud of cigarette smoke and lock her inside your reading corner with a sixty-page megaphone speech!',
+  'Listen closely, bookshop looter: I already bought three black tapers and a notarized Spad-Aina necromancy license! If $45 CAD does not hit my clipboard by the next streetcar chime, I WILL resurrect Anny Rant in a cloud of cigarette smoke and lock her inside your reading corner with a sixty-page megaphone speech!',
   'Oh, you have time to collect seventy-eight metaphysical artifacts, yet zero time to pay $45 in honest commercial rent?! One more delay and I am converting your quiet poetry shelf into a surge-priced coin-operated turnstile!',
-  'Do you hear that dry chalk scratching on the Spad-Aina sidewalk, Dillon? That is my Objectivist estate attorney preparing a binding copyright-and-necromancy summons to resurrect Ayn Rand in person! She will critique your cardigan, audit your tea kettle, and refuse to leave until you pay your $45!',
+  'Do you hear that dry chalk scratching on the Spad-Aina sidewalk, Dillon? That is my Objectivist estate attorney preparing a binding copyright-and-necromancy summons to resurrect Anny Rant in person! She will critique your cardigan, audit your tea kettle, and refuse to leave until you pay your $45!',
   'A is A, and $45 overdue rent is $45 of flagrant collectivist theft! Pay the installment before I hang a giant neon sign over your front glass reading "HOME OF DILLON THE APOLOGETIC SECOND-HANDER"!',
-  'Final warning before I open the sealed brass casket of Spad-Aina copyright necromancy and resurrect Ayn Rand to sit behind your own register permanently! Hand over $45 CAD in crisp rational self-interest—no "please," no excuses, just cold cash!'
+  'Final warning before I open the sealed brass casket of Spad-Aina copyright necromancy and resurrect Anny Rant to sit behind your own register permanently! Hand over $45 CAD in crisp rational self-interest—no "please," no excuses, just cold cash!'
 ];
 
 export const ANDY_RYAN_GREETINGS: string[] = [
   'Do not lean on my brick facade unless you are signing a commercial lease, kid! I am Andy Ryan, Landlord Extraordinaire of the Spad-Aina Corridor. If you want the key to that vacant storefront, stop staring wistfully like an altruist and show me $120 in cold, rational self-interest!',
-  'Back again, tailor? Look at that posture, apologizing to the sidewalk with every step! Ayn Rand warned us about people who say "excuse me" to empty air. Pay the $120 initial rent on my storefront and maybe I will stop lecturing you about parasites. Actually, no, I will probably keep lecturing you anyway.'
+  'Back again, tailor? Look at that posture, apologizing to the sidewalk with every step! Anny Rant warned us about people who say "excuse me" to empty air. Pay the $120 initial rent on my storefront and maybe I will stop lecturing you about parasites. Actually, no, I will probably keep lecturing you anyway.'
 ];
 
 export const ANDY_RYAN_RENT_PAID_GREETING =
@@ -66,7 +66,7 @@ export const ANDY_RYAN_EXCHANGES: AndyRyanExchange[] = [
     id: 'andy_01_virtue_of_selfishness',
     topicLabel: 'Ask politely about the lease terms',
     andyLecture:
-      'Politely?! Drop that "please" immediately, kid! Saying "please" implies you expect an unearned favour! In The Virtue of Selfishness, Ayn Rand proved that rational selfishness is the highest moral achievement. I do not want polite tenants; I want ruthlessly self-interested tenants who slam the rent envelope onto my desk without blinking!',
+      'Politely?! Drop that "please" immediately, kid! Saying "please" implies you expect an unearned favour! In The Virtue of Selfishness, Anny Rant proved that rational selfishness is the highest moral achievement. I do not want polite tenants; I want ruthlessly self-interested tenants who slam the rent envelope onto my desk without blinking!',
     dillonWeaselAttempt:
       'Right, okay, noted, no "please." Look, I really just wanted to know if utilities are included and then I have to run across Queen Street...',
     andyRelentlessCounter:
@@ -106,7 +106,7 @@ export const ANDY_RYAN_EXCHANGES: AndyRyanExchange[] = [
     dillonWeaselAttempt:
       'I am not charging people by the minute to look at poetry, Andy. Look, I have a very urgent errand with a wizard down on King Street, so...',
     andyRelentlessCounter:
-      'A wizard?! Worse! Mystics of muscle and mystics of spirit, Ayn Rand demolished BOTH in one paragraph! Stand back here! You think those robed loafers paying rent in imaginary archetypes build skyscrapers? NO! Concrete, steel, compound interest, and unapologetic greed build skyscrapers!',
+      'A wizard?! Worse! Mystics of muscle and mystics of spirit, Anny Rant demolished BOTH in one paragraph! Stand back here! You think those robed loafers paying rent in imaginary archetypes build skyscrapers? NO! Concrete, steel, compound interest, and unapologetic greed build skyscrapers!',
     dillonOverwhelmedAside:
       'Every time I take half a step backward, he takes two steps forward and talks twenty percent louder.'
   },
@@ -216,7 +216,7 @@ export const ANDY_RYAN_EXCHANGES: AndyRyanExchange[] = [
     andyRelentlessCounter:
       'Oh, you are not pivoting to feline mysticism on my watch! Notice why the cat succeeds: zero manners, zero compromises, zero committee meetings! Now imagine YOUR bookshop run with the cold, magnificent indifference of a tabby sitting on a warm radiator! Sign the lease and embrace the sneer!',
     dillonOverwhelmedAside:
-      'Somehow Andy Ryan has managed to praise both Ayn Rand and the laziest cats in Toronno in the same breath.'
+      'Somehow Andy Ryan has managed to praise both Anny Rant and the laziest cats in Toronno in the same breath.'
   },
   {
     id: 'andy_14_final_escape_attempt',
@@ -366,7 +366,7 @@ export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
     quotedRentThreatCad: 390,
     actualPayableRentCad: DILLON_STORE_INITIAL_RENT,
     dillonOpeningPitch:
-      'Wait, what if I promise to stock Ayn Rand in the front window? Surely that is worth a modest $15 neighbourhood courtesy discount!',
+      'Wait, what if I promise to stock Anny Rant in the front window? Surely that is worth a modest $15 neighbourhood courtesy discount!',
     andyEscalationRant:
       'A COURTESY DISCOUNT?! Disgusting! Look at Mario Amadeus over on Astral Front—a solemn, furrowed-brow titan of productive selfishness! Mario Amadeus tells the world there is a 99% chance civilization ends next Tuesday, and does he lower his valuation out of courtesy?! NO! He raises another $30 billion by Friday with tears of responsible gravitas in his eyes! If civilization might collapse Tuesday, I should charge you $390 right now for urgent existential rent security!',
     choices: [

@@ -154,12 +154,12 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   },
   {
     id: 'bicker_03',
-    triggerLabel: 'Spar over Mesmer’s baquet vs. radiator',
-    topic: 'Mesmer’s Baquet vs Knocking Radiator',
+    triggerLabel: 'Spar over Mesmer-Eyes’s baquet vs. radiator',
+    topic: 'Mesmer-Eyes’s Baquet vs Knocking Radiator',
     turns: [
       {
         speaker: 'Dillon',
-        text: 'Put your hand near this clanking cast-iron radiator, Coalbucket! Feel the invisible oscillations? It’s practically Franz Anton Mesmer’s oak baquet, radiating Universal Fluid through iron conduits straight into our nervous systems!'
+        text: 'Put your hand near this clanking cast-iron radiator, Coalbucket! Feel the invisible oscillations? It’s practically Franz Anton Mesmer-Eyes’s oak baquet, radiating Universal Fluid through iron conduits straight into our nervous systems!'
       },
       {
         speaker: 'Coalbucket',
@@ -167,7 +167,7 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
       },
       {
         speaker: 'Dillon',
-        text: 'Wait—air trapped in iron vessels seeking equilibrium IS animal magnetism! Even Mesmer’s magnetic crisis was merely the nervous fluid clearing an obstruction—this radiator is undergoing a classic therapeutic convulsion!'
+        text: 'Wait—air trapped in iron vessels seeking equilibrium IS animal magnetism! Even Mesmer-Eyes’s magnetic crisis was merely the nervous fluid clearing an obstruction—this radiator is undergoing a classic therapeutic convulsion!'
       },
       {
         speaker: 'Coalbucket',
@@ -384,12 +384,12 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   },
   {
     id: 'bicker_13',
-    triggerLabel: 'Spar on Mesmer’s elm vs. Queen’s Park oak',
-    topic: 'Puységur’s Magnetized Elm vs Queen’s Park Oak',
+    triggerLabel: 'Spar on Mesmer-Eyes’s elm vs. Queen’s Park oak',
+    topic: 'Puysé-Gourd’s Magnetized Elm vs Queen’s Park Oak',
     turns: [
       {
         speaker: 'Dillon',
-        text: 'Earlier I stood with my forehead pressed against that giant oak in Queen’s Park, just like the Marquis de Puységur magnetizing the village elm at Busancy to induce lucid somnambulism!'
+        text: 'Earlier I stood with my forehead pressed against that giant oak in Queen’s Park, just like the Marquis de Puysé-Gourd magnetizing the village elm at Busancy to induce lucid somnambulism!'
       },
       {
         speaker: 'Coalbucket',
@@ -637,7 +637,7 @@ export const COALBUCKET_BICKERING_EXCHANGES: CoalbucketBickerExchange[] = [
   },
   {
     id: 'bicker_24',
-    triggerLabel: 'Argue 1784 Mesmer commission vs. candle',
+    triggerLabel: 'Argue 1784 Mesmer-Eyes commission vs. candle',
     topic: '1784 Franklin Blindfold Test vs Reading in Dim Light',
     turns: [
       {

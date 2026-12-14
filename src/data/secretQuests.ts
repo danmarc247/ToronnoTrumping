@@ -317,7 +317,7 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
     completionRevelation:
       'Remarkable! To witness fifty-nine winters of collapse and still shout "Next Aeon is Our Year" on wet slush at 3:33 AM is the purest leap of absurd faith I have ever encountered outside Copenhagen! Take this blue and white leaflet I compiled in his honour. May your own hopes survive the first round of Malkuth.',
     dillonCompletionLine:
-      'If I ever open my bookstore, I am putting this leaflet right beside Kierkegaard under "Optimism Against All Empirical Evidence."',
+      'If I ever open my bookstore, I am putting this leaflet right beside Kierke-Gourd under "Optimism Against All Empirical Evidence."',
     steps: [
       {
         stepNumber: 1,

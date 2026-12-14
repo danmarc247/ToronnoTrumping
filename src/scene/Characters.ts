@@ -5,6 +5,7 @@ import { tryAttachGlbModel, type ModelSlotId } from './ModelRegistry';
 import { batchStaticSubtreeByMaterial } from './MeshBatcher';
 import { createBillionaireTreasurePile } from './BillionaireProps';
 import { getBillionaireById, isBillionaireId } from '../data/billionairesNpcs';
+import { MODEST_MOUSE_RAT_IDX, getQuestNamedMouseByRatIdx } from '../data/modestMouseQuest';
 
 export interface PlayerAvatar {
   group: THREE.Group;
@@ -1163,7 +1164,8 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
     [264, 38], [238, 86], [178, 92], [124, 96], [-134, 88], [-196, 82],
     [-262, 86], [-168, -94], [168, -92], [216, -42], [-216, 14], [148, -142]
   ];
-  const catSlots: ModelSlotId[] = ['cat_animated'];
+  // Stationary lounging cats use the decimated 1-primitive static cat.glb (~396 tris, zero skinning overhead!)
+  const catSlots: ModelSlotId[] = ['cat'];
 
   for (let i = 0; i < countCats + countRats; i++) {
     const isCat = i < countCats;
@@ -1232,50 +1234,40 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       critter.ensureGlbAttached = (): void => {
         if (catGlbAttached) return;
         catGlbAttached = true;
-        // Lazily attaches the rigged CC0 animated black cat (/models/cat_animated.glb) on approach
+        // Lazily attaches the decimated low-poly static cat (~396 tris, 1 draw call!) at a clear, readable scale
         void tryAttachGlbModel(catSlot, visualRoot, {
-          targetHeight: 0.44,
+          targetHeight: 0.62,
+          maxExtent: 0.96,
           hideFallbackChildren: true
-        }).then((attached) => {
-          if (!attached || attached.actions.length === 0) return;
-          const { idleAction, walkAction } = pickCatAnimActions(attached.actions);
-          critter.idleAction = idleAction;
-          critter.walkAction = walkAction;
-          if (idleAction) {
-            const dur = idleAction.getClip().duration;
-            if (dur > 0) {
-              idleAction.time = Math.random() * dur;
-            }
-            idleAction.setEffectiveTimeScale(0.85);
-            if (attached.actions[0] !== idleAction) {
-              attached.actions[0].stop();
-              idleAction.reset().play();
-            }
-          }
-          critter.activeAnimState = 'idle';
         });
       };
       critters.push(critter);
     } else {
+      const isModestMouse = kindIdx === MODEST_MOUSE_RAT_IDX;
+      const isNamedQuestMouse = !isModestMouse && Boolean(getQuestNamedMouseByRatIdx(kindIdx));
+      const fallbackScale = isModestMouse ? 1.85 : isNamedQuestMouse ? 1.35 : 1.15;
       const body = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
-      body.scale.set(0.85, 0.72, 1.55);
-      body.position.y = 0.12;
+      body.scale.set(0.85 * fallbackScale, 0.72 * fallbackScale, 1.55 * fallbackScale);
+      body.position.y = 0.14 * fallbackScale;
       const tail = new THREE.Mesh(sharedRatTailGeo, sharedRatTailMat);
       tail.rotation.x = Math.PI / 2 - 0.15;
-      tail.position.set(0, 0.1, -0.34);
+      tail.scale.setScalar(fallbackScale);
+      tail.position.set(0, 0.11 * fallbackScale, -0.34 * fallbackScale);
       tail.userData.dynamic = true;
 
       visualRoot.add(body, tail);
       group.add(visualRoot);
 
       let mouseGlbAttached = false;
+      const mouseTargetHeight = isModestMouse ? 0.86 : isNamedQuestMouse ? 0.62 : 0.50;
+      const mouseMaxExtent = isModestMouse ? 1.52 : isNamedQuestMouse ? 1.15 : 0.92;
       const ensureMouseGlb = (): void => {
         if (mouseGlbAttached) return;
         mouseGlbAttached = true;
-        // Lazily swaps in /models/mouse.glb on approach (0.36m tall so scurrying mice pop on dark streets!)
+        // Lazily swaps in the decimated low-poly /models/mouse.glb (~360 tris) — visibly larger, especially Modest Mouse!
         void tryAttachGlbModel('mouse', visualRoot, {
-          targetHeight: 0.36,
-          maxExtent: 0.68,
+          targetHeight: mouseTargetHeight,
+          maxExtent: mouseMaxExtent,
           hideFallbackChildren: true
         });
       };

@@ -45,7 +45,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Franz Anton Mesmer-Eyes',
     title: 'Harbourfront Baquet Conductor & Glass-Armonica Enthusiast',
     discipline: 'hypnotist',
-    parodyOf: 'Franz Anton Mesmer',
+    parodyOf: 'Franz Anton Mesmer-Eyes',
     district: 'Eastern Ferry Esplanade',
     pos: { x: 56, z: 120 },
     accentHex: 0x69a8e8,
@@ -58,21 +58,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Seek the primordial vessel of Briah down by the Miracle Chapel pier—where the Root of the Powers of Water fills the oak baquet until every nerve hums in sympathetic harmony.',
     dillonAttempt:
-      'Actually, Doctor, your Universal Fluid maps remarkably onto the Astral Light of Éliphas Lévi and the flowing lotus-chalice of the Ace of Cups in Briah, where Mesmer’s seventeenth proposition—',
+      'Actually, Doctor, your Universal Fluid maps remarkably onto the Astral Light of Éliphas Lévi and the flowing lotus-chalice of the Ace of Cups in Briah, where Mesmer-Eyes’s seventeenth proposition—',
     interruption:
       'SHH! Do you hear that? Your left boot just squeaked in F-sharp! You are throwing my entire glass armonica resonance out of alignment—stand on one foot until the ferry horn stops!',
     dillonSigh:
       'Twelve hours hemming velvet robes on Spadina, and now I am balancing like a soggy heron on Harbourfront Quay so a man in a lilac cape won’t scold my footwear.',
     quote:
       'There exists a mutual influence between the heavenly bodies, the earth, and animated bodies; a fluid universally diffused is the medium of this influence.',
-    quoteAuthor: 'Franz Anton Mesmer'
+    quoteAuthor: 'Franz Anton Mesmer-Eyes'
   },
   {
     id: 'wanderer_puysegourd',
     name: 'Marquis de Puysé-Gourd',
     title: 'Aristocratic Tree-Magnetizer of Trinity Hollow',
     discipline: 'hypnotist',
-    parodyOf: 'Marquis de Puységur',
+    parodyOf: 'Marquis de Puysé-Gourd',
     district: 'High Park Oak Canopy',
     pos: { x: -190, z: 30 },
     accentHex: 0x76c48a,
@@ -81,25 +81,25 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Pray do not lean violently against the white birches, good tailor! I have spent all evening binding hemp cords from their upper boughs down to the red slush for the relief of overworked artisans.',
     ramblingTheory:
-      'Mesmer insisted upon theatrical convulsions and lilac silk; tedious Parisian fuss! At Buzancy I magnetized a humble village elm and induced calm, lucid somnambulism. Here in Toronno I attempted the same with a weeping birch, only for three streetcar conductors to fall serenely asleep and wake up insisting they were plump winter squashes.',
+      'Mesmer-Eyes insisted upon theatrical convulsions and lilac silk; tedious Parisian fuss! At Buzancy I magnetized a humble village elm and induced calm, lucid somnambulism. Here in Toronno I attempted the same with a weeping birch, only for three streetcar conductors to fall serenely asleep and wake up insisting they were plump winter squashes.',
     questNudge:
       'Walk eastward to Trinity Birch-Hollow and seek Sister Daleth among the white birches—where Atu III, The Empress (Daleth), turns dark street-slush into living green sap.',
     dillonAttempt:
-      'It is extraordinary how your calm somnambulism bridges Mesmer’s fluid and Crowley’s Atu III, The Empress, where Daleth’s gentle Venusian receptivity—',
+      'It is extraordinary how your calm somnambulism bridges Mesmer-Eyes’s fluid and Crowley’s Atu III, The Empress, where Daleth’s gentle Venusian receptivity—',
     interruption:
       'Excuse me—is that wool thread clinging to your lapel Cheviot or cheap tweed? Never mind, don’t answer; it is upsetting the birch’s delicate magnetic polarity!',
     dillonSigh:
       'My sleeves are damp to the elbow and a French aristocrat has just insulted my lapel lint on behalf of a tree. I suppose I deserved that.',
     quote:
       'The entire doctrine of Animal Magnetism is contained in the two words: Believe and Want.',
-    quoteAuthor: 'Marquis de Puységur'
+    quoteAuthor: 'Marquis de Puysé-Gourd'
   },
   {
     id: 'wanderer_du_pot_kettle',
     name: 'Baron du Pot-Kettle',
     title: 'Charcoal-Mirror Scryer of Queen West',
     discipline: 'hypnotist',
-    parodyOf: 'Baron Jules Denis du Potet',
+    parodyOf: 'Baron Jules Denis du Pot-Kettle',
     district: 'High Park Oak Canopy',
     pos: { x: -190, z: -18 },
     accentHex: 0xd9384a,
@@ -119,7 +119,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'Every occultist in this city charges me emotional rent just for standing near their floor dust.',
     quote:
       'He claimed to have discovered in animal magnetism "the magic of antiquity."',
-    quoteAuthor: 'Encyclopaedia of Occultism (on Baron du Potet)'
+    quoteAuthor: 'Encyclopaedia of Occultism (on Baron du Pot-Kettle)'
   },
   {
     id: 'wanderer_abbe_far_near',
@@ -135,11 +135,11 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'STOP! Look straight between my eyebrows—NOW SLEEP! ...No? Well, keep walking then, your blood-sugar is evidently too low on account of Spadina’s miserable supper breaks.',
     ramblingTheory:
-      'Mesmer’s invisible fluid is pure superstition! Nothing leaves my fingers; the trance lives entirely inside the listener’s own concentrated will—provided I shout "DORMEZ!" loudly enough to rattle the espresso cups along College Street. Why do you think the red liquid puddles around our boots? Because nobody in Toronno concentrates hard enough to command the storm-drains to close!',
+      'Mesmer-Eyes’s invisible fluid is pure superstition! Nothing leaves my fingers; the trance lives entirely inside the listener’s own concentrated will—provided I shout "DORMEZ!" loudly enough to rattle the espresso cups along College Street. Why do you think the red liquid puddles around our boots? Because nobody in Toronno concentrates hard enough to command the storm-drains to close!',
     questNudge:
       'Look toward Union Crypt, where Mem—the suspended water of Atu XII—teaches that surrender comes from inner lucid stillness rather than external coercion.',
     dillonAttempt:
-      'Your break from Mesmer’s fluid theory anticipates both modern suggestion and the Thoth Hanged Man—suspended in the waters of Mem without external chains, where—',
+      'Your break from Mesmer-Eyes’s fluid theory anticipates both modern suggestion and the Thoth Hanged Man—suspended in the waters of Mem without external chains, where—',
     interruption:
       'Hold on, you blinked twice while I was speaking! That breaks ocular fixation! Go eat an unfeathered drumstick and return when your eyelids aren’t fluttering like cheap moths!',
     dillonSigh:
@@ -153,7 +153,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'James Braid-Knot',
     title: 'Manchester Surgeon of Neurypnology & Ocular Fixation',
     discipline: 'hypnotist',
-    parodyOf: 'James Braid',
+    parodyOf: 'James Braid-Knot',
     district: 'Liberty Foundry',
     pos: { x: -154, z: 44 },
     accentHex: 0xc98a3a,
@@ -166,21 +166,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Head across to the Lower Don viaduct, where Cheth’s motionless Charioteer practices supreme single-pointed concentration—holding the Sangraal without jerking the reins.',
     dillonAttempt:
-      'Dr. Braid, monoideism is practically Crowley’s definition of Dharana in Yoga and the silent inward focus of Atu VII, The Chariot—',
+      'Dr. Braid-Knot, monoideism is practically Crowley’s definition of Dharana in Yoga and the silent inward focus of Atu VII, The Chariot—',
     interruption:
       'Good heavens, man, your left buttonhole is stitched three millimetres off-plumb! How can anyone induce respectable monoideism while wearing asymmetrical haberdashery?!',
     dillonSigh:
       'Even in a city drowned in crimson mystery, someone still notices my crooked buttonhole.',
     quote:
       'By the term "Neuro-Hypnotism," then, is to be understood "nervous sleep," a peculiar state of the nervous system, induced by a fixed and abstracted attention of the mental and visual eye, on one object, not of an exciting nature.',
-    quoteAuthor: 'James Braid'
+    quoteAuthor: 'James Braid-Knot'
   },
   {
     id: 'wanderer_jean_martin_char_coat',
     name: 'Jean-Martin Char-Coat',
     title: 'Chief Neurologist of the Corktown Gasworks Amphitheatre',
     discipline: 'hypnotist',
-    parodyOf: 'Jean-Martin Charcot',
+    parodyOf: 'Jean-Martin Char-Coat',
     district: 'Corktown Gasworks',
     pos: { x: 150, z: 56 },
     accentHex: 0x8d7ae6,
@@ -193,21 +193,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Head northwest to Yonge-Dundas Pan-Crossroads and challenge Barnaby the Pan-Barker for the Eight of Swords—Interference, Jupiter in Gemini—before over-clever diagnosis traps your will.',
     dillonAttempt:
-      'Professor, your Salpêtrière demonstrations taught Freud himself to take psychic conflict seriously, much like the crossed blades of Hod in Eight of Swords—',
+      'Professor, your Salpêtrière demonstrations taught Frayed himself to take psychic conflict seriously, much like the crossed blades of Hod in Eight of Swords—',
     interruption:
       'Quiet! You are standing directly in the dramatic gaslight beam meant for my silhouette! Take two steps left so my frock coat casts an appropriately magisterial shadow!',
     dillonSigh:
       'I have become an unpaid stagehand in Corktown. At least Ignis the dragon only yells about tax law.',
     quote:
       'Theory is good; but it doesn’t prevent things from existing.',
-    quoteAuthor: 'Jean-Martin Charcot'
+    quoteAuthor: 'Jean-Martin Char-Coat'
   },
   {
     id: 'wanderer_hippolyte_bern_hum',
     name: 'Hippolyte Bern-Hum',
     title: 'Nancy School Debater of Pure Suggestion',
     discipline: 'hypnotist',
-    parodyOf: 'Hippolyte Bernheim',
+    parodyOf: 'Hippolyte Bern-Hum',
     district: 'Cabbagetown Gables',
     pos: { x: 104, z: -62 },
     accentHex: 0x4fa876,
@@ -227,7 +227,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'Even my empty stomach is apparently a hostile hypnotic induction in Cabbagetown.',
     quote:
       'Suggestion: every process by which an idea is made to enter a mind.',
-    quoteAuthor: 'Hippolyte Bernheim'
+    quoteAuthor: 'Hippolyte Bern-Hum'
   },
   {
     id: 'wanderer_emile_coue_wait',
@@ -261,7 +261,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Dr. Milton Errick-Spin',
     title: 'Indirect Parable-Weaver of Roncesvalles Ridge',
     discipline: 'hypnotist',
-    parodyOf: 'Milton H. Erickson',
+    parodyOf: 'Dr. Milton Errick-Spin',
     district: 'Roncesvalles Ridge',
     pos: { x: -142, z: -4 },
     accentHex: 0xb894f6,
@@ -281,7 +281,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'I walked all the way out to Roncesvalles and now I am suspicious of my own ankles.',
     quote:
       'The unconscious mind works without your knowledge and that is the way it prefers.',
-    quoteAuthor: 'Milton H. Erickson'
+    quoteAuthor: 'Dr. Milton Errick-Spin'
   },
   {
     id: 'wanderer_dave_el_manic',
@@ -297,7 +297,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Take one deep breath—close your eyes—pretend they won’t open! Good! Now forget the number seven while we talk, and tell me why Yonge Street smells like burnt ozone!',
     ramblingTheory:
-      'Mesmer took an hour with glass bowls; I take ninety seconds on a street corner! Hypnosis is simply bypassing the conscious mind’s critical faculty so selective thinking snaps shut like a mousetrap. Why do Toronno’s neon sigils keep everybody trudging to twelve-hour shifts? Because the critical faculty goes numb somewhere around Dundas Square!',
+      'Mesmer-Eyes took an hour with glass bowls; I take ninety seconds on a street corner! Hypnosis is simply bypassing the conscious mind’s critical faculty so selective thinking snaps shut like a mousetrap. Why do Toronno’s neon sigils keep everybody trudging to twelve-hour shifts? Because the critical faculty goes numb somewhere around Dundas Square!',
     questNudge:
       'Race eastward toward the Lower Don for the Eight of Wands—Swiftness, Mercury in Sagittarius—where electric rods streak straight past hesitation like lightning.',
     dillonAttempt:
@@ -319,7 +319,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Sigmund Frayed',
     title: 'Cigar-Chomping Analyst of The Annex Book-Ward',
     discipline: 'psychologist',
-    parodyOf: 'Sigmund Freud',
+    parodyOf: 'Sigmund Frayed',
     district: 'The Annex Book-Ward',
     pos: { x: -48, z: -124 },
     accentHex: 0xd4a853,
@@ -339,14 +339,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'I don’t even smoke cigars. It is soot from Liberty Foundry, and somehow I still feel vaguely guilty about it.',
     quote:
       'The interpretation of dreams is the royal road to a knowledge of the unconscious activities of the mind.',
-    quoteAuthor: 'Sigmund Freud'
+    quoteAuthor: 'Sigmund Frayed'
   },
   {
     id: 'wanderer_carl_hung_up',
     name: 'Carl Hung-Up',
     title: 'Synchronicity Chronicler of the Bloor Crystal Precinct',
     discipline: 'psychologist',
-    parodyOf: 'Carl Gustav Jung',
+    parodyOf: 'Carl Hung-Up',
     district: 'Bloor Crystal Precinct',
     pos: { x: -6, z: -62 },
     accentHex: 0x9c7fd9,
@@ -359,14 +359,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Enter the ROM Crystal Vault nearby to meet Atu II, The Priestess—Gimel, the silver-veiled bridge of the anima crossing the Abyss.',
     dillonAttempt:
-      'Dr. Jung’s alchemical studies align astonishingly with Crowley’s Thoth Tarot—especially Atu II The Priestess carrying the pure archetypal reflection across Da’ath—',
+      'Dr. Hung-Up’s alchemical studies align astonishingly with Crowley’s Thoth Tarot—especially Atu II The Priestess carrying the pure archetypal reflection across Da’ath—',
     interruption:
       'Wait—why did you tap your foot three times just now? Three is an incomplete quaternity! Tap once more immediately or we’ll be stuck in an unintegrated triad until dawn!',
     dillonSigh:
       'I tapped my foot to shake water out of my sock, and now I owe Bloor Street a fourth tap for cosmic wholeness.',
     quote:
       'One does not become enlightened by imagining figures of light, but by making the darkness conscious.',
-    quoteAuthor: 'Carl Gustav Jung'
+    quoteAuthor: 'Carl Hung-Up'
   },
   {
     id: 'wanderer_alfred_addler_pate',
@@ -386,7 +386,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Ascend to Casa Loma Obsidian Bastion to confront Atu IV, The Emperor—Tzaddi, Aries, where true self-command replaces anxious tyranny.',
     dillonAttempt:
-      'Notice how Nietzsche’s self-overcoming and Crowley’s Tzaddi—Atu IV The Emperor, NOT The Star—distinguish genuine Solar-Martial sovereignty from insecure bluster—',
+      'Notice how Knee-Ache’s self-overcoming and Crowley’s Tzaddi—Atu IV The Emperor, NOT The Star—distinguish genuine Solar-Martial sovereignty from insecure bluster—',
     interruption:
       'Aha! Did you notice how you stood up two inches straighter just to prove you aren’t intimidated by my height? Classic compensatory posture, Dillon—relax your shoulders!',
     dillonSigh:
@@ -400,7 +400,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Jacques La-Can’t',
     title: 'Mirror-Stage Structuralist of St. Lawrence Quay',
     discipline: 'psychologist',
-    parodyOf: 'Jacques Lacan',
+    parodyOf: 'Jacques La-Can’t',
     district: 'St. Lawrence Star-Quarter',
     pos: { x: 72, z: 90 },
     accentHex: 0x69a8e8,
@@ -420,14 +420,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'Not only is my ego an imaginary misrecognition, it is apparently obstructing a Frenchman’s cravat.',
     quote:
       'The unconscious is structured like a language.',
-    quoteAuthor: 'Jacques Lacan'
+    quoteAuthor: 'Jacques La-Can’t'
   },
   {
     id: 'wanderer_melanie_cline_line',
     name: 'Melanie Cline-Line',
     title: 'Object-Relations Diagnostician of Kensington Bazaar',
     discipline: 'psychologist',
-    parodyOf: 'Melanie Klein',
+    parodyOf: 'Melanie Cline-Line',
     district: 'The Annex Book-Ward',
     pos: { x: -124, z: -62 },
     accentHex: 0xe8a23a,
@@ -447,7 +447,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'I was literally just trying to avoid tripping over the crate in the dark, and now I owe a turnip an apology.',
     quote:
       'I have come to the conclusion that unconscious phantasy is the fundamental activity of the mind. It underlies every mental process and accompanies every mental act.',
-    quoteAuthor: 'Melanie Klein'
+    quoteAuthor: 'Melanie Cline-Line'
   },
   {
     id: 'wanderer_donald_winni_cot',
@@ -481,7 +481,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'B.F. Skinned-Knee',
     title: 'Radical Behaviorist of the Liberty Rail Siding',
     discipline: 'psychologist',
-    parodyOf: 'B.F. Skinner',
+    parodyOf: 'B.F. Skinned-Knee',
     district: 'Liberty Foundry',
     pos: { x: -142, z: 76 },
     accentHex: 0x4fa876,
@@ -501,7 +501,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'Outscored by a Liberty Foundry pigeon on a Tuesday midnight. At least the pigeon doesn’t owe Foreman Malachi forty-two cloaks.',
     quote:
       'But the real question is not whether machines think but whether men do. The mystery which surrounds a thinking machine already surrounds a thinking man.',
-    quoteAuthor: 'B.F. Skinner'
+    quoteAuthor: 'B.F. Skinned-Knee'
   },
   {
     id: 'wanderer_wilhelm_wundt_wait',
@@ -562,7 +562,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Viktor Frankl-Stein',
     title: 'Logotherapist of the Spadina Overtime Shift',
     discipline: 'psychologist',
-    parodyOf: 'Viktor Frankl',
+    parodyOf: 'Viktor Frankl-Stein',
     district: 'Fort York Obsidian Ramparts',
     pos: { x: -190, z: 68 },
     accentHex: 0xe0642c,
@@ -571,7 +571,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Twelve hours on the cutting floor, damp boots, and forty-two unhemmed wizard shrouds—yet look at you, Dillon: you still pause to pet a stray alley-rat and read poetry by candlelight.',
     ramblingTheory:
-      'Freud saw only pleasure-seeking; Adler saw only power-striving; neither explains why a sleepy Spadina tailor refuses to grow cruel inside an oppressive machine! Between Malachi’s bell and your own needle-stroke lies a tiny space—and inside that space lives your freedom to choose dignity, humor, and paradoxical intention.',
+      'Frayed saw only pleasure-seeking; Adler saw only power-striving; neither explains why a sleepy Spadina tailor refuses to grow cruel inside an oppressive machine! Between Malachi’s bell and your own needle-stroke lies a tiny space—and inside that space lives your freedom to choose dignity, humor, and paradoxical intention.',
     questNudge:
       'Face the burden inside the Sweatshop itself for the Ten of Wands—Oppression, Saturn in Sagittarius—where heavy external weight cannot crush inner purpose.',
     dillonAttempt:
@@ -582,7 +582,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'Now I can’t yawn even though I’ve been awake since Tuesday, which feels both therapeutic and mildly infuriating.',
     quote:
       'Everything can be taken from a man but one thing: the last of the human freedoms—to choose one’s attitude in any given set of circumstances, to choose one’s own way.',
-    quoteAuthor: 'Viktor E. Frankl'
+    quoteAuthor: 'Viktor E. Frankl-Stein'
   },
 
   // =========================================================================
@@ -701,7 +701,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Baruch Spin-Oozer',
     title: 'Lens-Grinding Pantheist of Chinatown & Spadina',
     discipline: 'philosopher',
-    parodyOf: 'Baruch Spinoza',
+    parodyOf: 'Baruch Spin-Oozer',
     district: 'Little Italy Lantern Arcade',
     pos: { x: -124, z: -4 },
     accentHex: 0x76c48a,
@@ -721,7 +721,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'They were two dollars from Kensington Market, and I didn’t realize they constituted an ontological affront.',
     quote:
       'All things excellent are as difficult as they are rare.',
-    quoteAuthor: 'Baruch Spinoza (Ethics, Part V, Prop. 42 Scholium)'
+    quoteAuthor: 'Baruch Spin-Oozer (Ethics, Part V, Prop. 42 Scholium)'
   },
   {
     id: 'wanderer_immanuel_cant',
@@ -782,7 +782,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Arthur Schopen-Sigher',
     title: 'Pessimist of Dupont Escarpment & Poodle-Walker',
     discipline: 'philosopher',
-    parodyOf: 'Arthur Schopenhauer',
+    parodyOf: 'Arthur Schopen-Sigher',
     district: 'Dupont Escarpment Way',
     pos: { x: -20, z: -124 },
     accentHex: 0x8d7ae6,
@@ -795,21 +795,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Look toward Philosopher’s Walk Cloister for the Three of Swords—Sorrow, Saturn in Libra—the piercing lucidity that sees straight through Maya’s sweet consolations.',
     dillonAttempt:
-      'Even Nietzsche began as your devoted pupil, Herr Schopenhauer—and in Three of Swords we confront that bitter lucidity before transmuting sorrow into—',
+      'Even Knee-Ache began as your devoted pupil, Herr Schopen-Sigher—and in Three of Swords we confront that bitter lucidity before transmuting sorrow into—',
     interruption:
-      'HUSH! Do NOT utter the name of that wretched optimist Hegel—wait, you didn’t? Good, because Atma bites ankles whenever anyone whispers Hegelian dialectics near Dupont!',
+      'HUSH! Do NOT utter the name of that wretched optimist Haggle—wait, you didn’t? Good, because Atma bites ankles whenever anyone whispers Hegelian dialectics near Dupont!',
     dillonSigh:
       'I have been pre-emptively warned by a poodle against a German idealist I hadn’t even mentioned.',
     quote:
       'Thus life swings like a pendulum backward and forward between pain and boredom.',
-    quoteAuthor: 'Arthur Schopenhauer (The World as Will and Representation, Vol. I §57)'
+    quoteAuthor: 'Arthur Schopen-Sigher (The World as Will and Representation, Vol. I §57)'
   },
   {
     id: 'wanderer_soren_kierke_gourd',
     name: 'Søren Kierke-Gourd',
     title: 'Knight of Faith Pacing Church Spire Row',
     discipline: 'philosopher',
-    parodyOf: 'Søren Kierkegaard',
+    parodyOf: 'Søren Kierke-Gourd',
     district: 'St. Lawrence Star-Quarter',
     pos: { x: 64, z: 14 },
     accentHex: 0xc99846,
@@ -829,14 +829,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'His trousers look completely fine, though I wisely kept that empirical observation to myself.',
     quote:
       'Philosophy is perfectly right in saying that life must be understood backwards. But then one forgets the other clause—that it must be lived forwards.',
-    quoteAuthor: 'Søren Kierkegaard (Journals, 1843)'
+    quoteAuthor: 'Søren Kierke-Gourd (Journals, 1843)'
   },
   {
     id: 'wanderer_friedrich_knee_ache',
     name: 'Friedrich Knee-Ache',
     title: 'Damp-Jointed Dynamite Philosopher of High Park Gate',
     discipline: 'philosopher',
-    parodyOf: 'Friedrich Nietzsche',
+    parodyOf: 'Friedrich Knee-Ache',
     district: 'Roncesvalles & High Park Boundary',
     pos: { x: -170, z: -62 },
     accentHex: 0xe04836,
@@ -849,21 +849,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Walk southeast to Queen’s Park and seek the Silent Busker (Hoor-paar-kraat) for Atu XX, The Aeon—Shin—where the crowned Child proclaims the transvaluation of all worn-out values.',
     dillonAttempt:
-      'Herr Nietzsche, your Three Metamorphoses—Camel, Lion, Child—echo the New Aeon of Crowley’s Liber AL and Atu XX, where Shin’s primal fire—',
+      'Herr Knee-Ache, your Three Metamorphoses—Camel, Lion, Child—echo the New Aeon of Crowley’s Liber AL and Atu XX, where Shin’s primal fire—',
     interruption:
       'Hold on—did you bring any hot mustard plaster for a philosopher’s left kneecap?! No?! Then stop lecturing me about the Overman and help me locate a dry log to lean on!',
     dillonSigh:
       'Even dynamite philosophers occasionally need an ibuprofen and a dry bench by High Park Gate.',
     quote:
       'One must still have chaos in oneself to be able to give birth to a dancing star.',
-    quoteAuthor: 'Friedrich Nietzsche (Thus Spoke Zarathustra, Prologue §5)'
+    quoteAuthor: 'Friedrich Knee-Ache (Thus Spoke Zarathustra, Prologue §5)'
   },
   {
     id: 'wanderer_ludwig_wit_end_stein',
     name: 'Ludwig Wit-End-Stein',
     title: 'Tractarian Chalk-Logician of University & Dundas',
     discipline: 'philosopher',
-    parodyOf: 'Ludwig Wittgenstein',
+    parodyOf: 'Ludwig Wit-End-Stein',
     district: 'Yorkville Cloister',
     pos: { x: 20, z: -92 },
     accentHex: 0xd4b46a,
@@ -876,21 +876,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Climb The Citadel for the Ace of Swords—Root of the Powers of Air—the razor blade inscribed with Thelema that severs false grammar from crystalline Silence.',
     dillonAttempt:
-      'Wittgenstein’s mystical silence beyond Proposition 7 is remarkably close to Harpocrates in Magick—where the Ace of Swords cuts clear to what cannot be—',
+      'Wit-End-Stein’s mystical silence beyond Proposition 7 is remarkably close to Harpocrates in Magick—where the Ace of Swords cuts clear to what cannot be—',
     interruption:
       'STOP! You just said "close to" as if logical space had soft suburbs! And put away that greasy paper bag—you’re dripping chicken oil straight onto Proposition 6.54!',
     dillonSigh:
       'I have ruined Proposition 6.54 with Kensington poultry grease. My ladder has officially slipped.',
     quote:
       'Whereof one cannot speak, thereof one must be silent.',
-    quoteAuthor: 'Ludwig Wittgenstein (Tractatus Logico-Philosophicus §7)'
+    quoteAuthor: 'Ludwig Wit-End-Stein (Tractatus Logico-Philosophicus §7)'
   },
   {
     id: 'wanderer_jean_paul_sar_tram',
     name: 'Jean-Paul Sar-Tram',
     title: 'Radical-Freedom Cafe Sitter of Riverdale Viaduct',
     discipline: 'philosopher',
-    parodyOf: 'Jean-Paul Sartre',
+    parodyOf: 'Jean-Paul Sar-Tram',
     district: 'Riverdale Viaduct',
     pos: { x: 150, z: -34 },
     accentHex: 0x4c8ca8,
@@ -903,14 +903,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Head to Philosopher’s Walk Cloister for the Prince of Swords—Air of Air—the keen intellectual sword that slashes cleanly through every cowardly alibi.',
     dillonAttempt:
-      'Monsieur Sartre, that terrifying responsibility of radical choice parallels Crowley’s True Will—you cannot blame the stars or the foreman when—',
+      'Monsieur Sar-Tram, that terrifying responsibility of radical choice parallels Crowley’s True Will—you cannot blame the stars or the foreman when—',
     interruption:
       'Wait—is the café across Broadview still out of apricot nectar?! Forget existential dread for thirty seconds; a man cannot contemplate Nothingness with an empty espresso cup!',
     dillonSigh:
       'Even existentialism softens dramatically when Broadview runs out of apricot nectar at 1 a.m.',
     quote:
       'Man is condemned to be free; because once thrown into the world, he is responsible for everything he does.',
-    quoteAuthor: 'Jean-Paul Sartre (Existentialism Is a Humanism)'
+    quoteAuthor: 'Jean-Paul Sar-Tram (Existentialism Is a Humanism)'
   },
   {
     id: 'wanderer_hannah_ar_endt',
@@ -930,7 +930,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Return to Spadina’s looming workhouse for the Three of Disks—Works, Mars in Capricorn—where disciplined constructive craft replaces blind, thoughtless toil.',
     dillonAttempt:
-      'Dr. Arendt, your concept of natality—every newcomer bearing the power to begin anew—resonates deeply with both Nietzsche’s Child and Crowley’s Three of Disks—',
+      'Dr. Arendt, your concept of natality—every newcomer bearing the power to begin anew—resonates deeply with both Knee-Ache’s Child and Crowley’s Three of Disks—',
     interruption:
       'Hold on—did you seriously let a Harbourfront gull steal half a pickled herring off your coat pocket while we were discussing the vita activa?! Guard your pockets, Dillon!',
     dillonSigh:
@@ -944,7 +944,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Michel Fou-Coat',
     title: 'Panoptic Collar-Inspector of Spadina & Queen',
     discipline: 'philosopher',
-    parodyOf: 'Michel Foucault',
+    parodyOf: 'Michel Fou-Coat',
     district: 'Roncesvalles Ridge',
     pos: { x: -142, z: 30 },
     accentHex: 0xd9384a,
@@ -957,14 +957,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Descend into Union Crypt for the Nine of Swords—Cruelty, Mars in Gemini—where internalized torment and sleepless self-surveillance rattle like rusted blades.',
     dillonAttempt:
-      'Professor Foucault, that internalized panoptic gaze is precisely why Atu XVI and the Nine of Swords must shatter inherited mental cages before—',
+      'Professor Fou-Coat, that internalized panoptic gaze is precisely why Atu XVI and the Nine of Swords must shatter inherited mental cages before—',
     interruption:
       'WAIT—is that a cashmere-blend turtleneck beneath your wizard cloak?! How delightfully bourgeois-disciplinary! Hold still while I sketch the seam geometry for my next Paris lecture!',
     dillonSigh:
       'It is acrylic from a bargain bin on Queen Street, yet somehow my neckwear has become a footnote at the Collège de France.',
     quote:
       'Visibility is a trap.',
-    quoteAuthor: 'Michel Foucault (Discipline and Punish: The Birth of the Prison)'
+    quoteAuthor: 'Michel Fou-Coat (Discipline and Punish: The Birth of the Prison)'
   },
 
   // =========================================================================
@@ -1029,7 +1029,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Simone de Bow-Voir',
     title: 'Café Existentialist of Humber Mist Pier',
     discipline: 'philosopher',
-    parodyOf: 'Simone de Beauvoir',
+    parodyOf: 'Simone de Bow-Voir',
     district: 'Humber Mist Pier',
     pos: { x: -294, z: 56 },
     accentHex: 0xd9384a,
@@ -1049,7 +1049,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'I trekked three hundred metres west to the Humber pier and somehow inherited a Parisian stationery dispute.',
     quote:
       'One is not born, but rather becomes, a woman.',
-    quoteAuthor: 'Simone de Beauvoir (The Second Sex)'
+    quoteAuthor: 'Simone de Bow-Voir (The Second Sex)'
   },
   {
     id: 'wanderer_franz_gall_bladder',
@@ -1065,7 +1065,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Doff that pointed black hood at once, tailor! My brass calipers are twitching wildly—I suspect you possess an astonishingly swollen Organ of Nocturnal Haberdashery behind the left ear!',
     ramblingTheory:
-      'Mesmer waved magnets at kidneys while ignoring the twenty-seven unmistakable bumps crowning the human skull! Right above your eyebrow sits the Faculty of Tarot Gematria, and just behind the crown lies the unmistakable ridge of Unfeathered Poultry Appreciation—though I admit half of Vienna laughed until my brass calipers pinched a councillor’s wig.',
+      'Mesmer-Eyes waved magnets at kidneys while ignoring the twenty-seven unmistakable bumps crowning the human skull! Right above your eyebrow sits the Faculty of Tarot Gematria, and just behind the crown lies the unmistakable ridge of Unfeathered Poultry Appreciation—though I admit half of Vienna laughed until my brass calipers pinched a councillor’s wig.',
     questNudge:
       'Head east to Union Crypt and find Porter Mem the Inverted for the Seven of Swords—Futility, Moon in Aquarius—where over-clever theories scatter effort instead of striking straight.',
     dillonAttempt:
@@ -1094,7 +1094,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     ramblingTheory:
       'The Toronno that can be mapped on a clipboard is not the eternal Toronno! Foreman Malachi shouts for twelve hours and produces only torn hems; the sage practices wu wei—unforced action—letting the mist curl, the lantern burn, and the Nine of Cups fill by itself until nothing is left undone.',
     questNudge:
-      'Drift southeast down to the Harbourfront Chapel of Shapes & Miracles and visit Dr. Franz-Anton Mesmer for the Nine of Cups—Happiness, Jupiter in Pisces—where every chalice overflows effortlessly.',
+      'Drift southeast down to the Harbourfront Chapel of Shapes & Miracles and visit Dr. Franz-Anton Mesmer-Eyes for the Nine of Cups—Happiness, Jupiter in Pisces—where every chalice overflows effortlessly.',
     dillonAttempt:
       'Master Laozi, Aleister Crowley actually translated the Tao Teh King himself and linked wu wei directly to True Will moving without friction—',
     interruption:
@@ -1173,7 +1173,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Halt beside the ravine balustrade, initiate! Observe how the Astral Light pools like dark mercury beneath Rosedale’s stone bridge—ready to obey any sovereign Will that dares command it!',
     ramblingTheory:
-      'Before my Dogme et Rituel de la Haute Magie, half of Europe treated the Tarot like a tavern pastime! I revealed the twenty-two Hebrew letters binding the Trumps to the Tree of Life, and explained how Mesmer’s fluid is none other than the Azoth—the universal magnetic agent. Remember the fourfold Sphinx: To Know, To Will, To Dare, and To Keep Silent!',
+      'Before my Dogme et Rituel de la Haute Magie, half of Europe treated the Tarot like a tavern pastime! I revealed the twenty-two Hebrew letters binding the Trumps to the Tree of Life, and explained how Mesmer-Eyes’s fluid is none other than the Azoth—the universal magnetic agent. Remember the fourfold Sphinx: To Know, To Will, To Dare, and To Keep Silent!',
     questNudge:
       'Head southwest to the Lower Don Crimson Canal and speak with Vespera for Atu XIII, Death—Nun, Scorpio—where stale forms shed their husks so new life can rise.',
     dillonAttempt:
@@ -1191,7 +1191,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'G.W.F. Haggle',
     title: 'Dialectical Spirit-Watcher of Scarborough Bluffs',
     discipline: 'philosopher',
-    parodyOf: 'Georg Wilhelm Friedrich Hegel',
+    parodyOf: 'Georg Wilhelm Friedrich Haggle',
     district: 'Scarborough Bluffs Overlook',
     pos: { x: 294, z: -162 },
     accentHex: 0x7a9cc6,
@@ -1204,21 +1204,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Travel southwest to Osgoode Hall of Ma’at and consult Justice Ma’at for the Two of Swords—Peace, Moon in Libra—where opposing blades resolve into higher synthesis.',
     dillonAttempt:
-      'Professor Hegel, the reconciliation of opposites into higher equilibrium is the core engine of both Hermetic alchemy and Crowley’s Two of Swords—',
+      'Professor Haggle, the reconciliation of opposites into higher equilibrium is the core engine of both Hermetic alchemy and Crowley’s Two of Swords—',
     interruption:
-      'Hold on—did you hear barking down by Dupont earlier?! Tell me truthfully: has Schopenhauer’s insufferable poodle crossed the Don Ravine?! Look over the parapet and check!',
+      'Hold on—did you hear barking down by Dupont earlier?! Tell me truthfully: has Schopen-Sigher’s insufferable poodle crossed the Don Ravine?! Look over the parapet and check!',
     dillonSigh:
       'The architect of Absolute Spirit is hiding behind a bluffs lamppost because of a philosophical poodle.',
     quote:
       'The owl of Minerva spreads its wings only with the falling of the dusk.',
-    quoteAuthor: 'G.W.F. Hegel (Elements of the Philosophy of Right, Preface)'
+    quoteAuthor: 'G.W.F. Haggle (Elements of the Philosophy of Right, Preface)'
   },
   {
     id: 'wanderer_martin_hide_digger',
     name: 'Martin Hide-Digger',
     title: 'Cliff-Edge Ontologist of the Eastern Bluffs',
     discipline: 'philosopher',
-    parodyOf: 'Martin Heidegger',
+    parodyOf: 'Martin Hide-Digger',
     district: 'Scarborough Bluffs Overlook',
     pos: { x: 294, z: -62 },
     accentHex: 0x8d7ae6,
@@ -1238,7 +1238,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
       'I failed dramatic hyphenation etiquette on the edge of Scarborough Bluffs.',
     quote:
       'Language is the house of Being. In its home human beings dwell.',
-    quoteAuthor: 'Martin Heidegger (Letter on Humanism)'
+    quoteAuthor: 'Martin Hide-Digger (Letter on Humanism)'
   },
   {
     id: 'wanderer_emile_durk_hem',
@@ -1281,7 +1281,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'STAND BACK, TAILOR! I just tossed three pompous Galenic medical manuals straight into the Leslieville ash-kiln, and the sparks are leaping like a Knight of Wands!',
     ramblingTheory:
-      'Before Mesmer ever touched a French salon, I taught Basel that lodestones and human imagination transmit invisible sidereal virtue across distance! Everything is Salt, Sulphur, and Mercury—and remember my golden rule of spagyric medicine: solely the dose determines whether a thing is poison or remedy! One unfeathered drumstick cures midnight gloom; forty-two drumsticks summon gout!',
+      'Before Mesmer-Eyes ever touched a French salon, I taught Basel that lodestones and human imagination transmit invisible sidereal virtue across distance! Everything is Salt, Sulphur, and Mercury—and remember my golden rule of spagyric medicine: solely the dose determines whether a thing is poison or remedy! One unfeathered drumstick cures midnight gloom; forty-two drumsticks summon gout!',
     questNudge:
       'Head west to the Distillery Alchemical Crucible and visit Ignis the Tax-Exempt Dragon for the Knight of Wands—Fire of Fire—whose alchemical furnace burns stale dogma to ash.',
     dillonAttempt:
@@ -1326,7 +1326,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'René Day-Carts',
     title: 'Methodical Doubter of the Southern Ferry Slip',
     discipline: 'philosopher',
-    parodyOf: 'René Descartes',
+    parodyOf: 'René Day-Carts',
     district: 'Eastern Ferry Esplanade',
     pos: { x: 12, z: 120 },
     accentHex: 0x4c8ca8,
@@ -1339,21 +1339,21 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Walk northwest to Philosopher’s Walk Cloister and speak with Herr Zarathustra for the Ten of Swords—Ruin, Sun in Gemini—where relentless doubt cuts every bridge until dawn.',
     dillonAttempt:
-      'Monsieur Descartes, pushing rational doubt to its absolute razor edge exposes the exact crisis of Ten of Swords—before clear intuition rebuilds—',
+      'Monsieur Day-Carts, pushing rational doubt to its absolute razor edge exposes the exact crisis of Ten of Swords—before clear intuition rebuilds—',
     interruption:
       'Hold on! Did the southern ferry bell just clang, or is that the Evil Demon trying to make me miss the 1:15 boat to Centre Island?! Pinch my elbow—no, wait, a demon could fake a pinch too!',
     dillonSigh:
       'I cannot even help a rationalist catch a ferry without getting bogged down in radical skepticism.',
     quote:
       'I think, therefore I am.',
-    quoteAuthor: 'René Descartes (Discourse on the Method, Part IV)'
+    quoteAuthor: 'René Day-Carts (Discourse on the Method, Part IV)'
   },
   {
     id: 'wanderer_helena_blab_at_sky',
     name: 'Helena Blab-at-Sky',
     title: 'Theosophical Seance-Magnetist of Humber Ferry Pier',
     discipline: 'hypnotist',
-    parodyOf: 'Helena Blavatsky',
+    parodyOf: 'Helena Blab-at-Sky',
     district: 'Humber Mist Pier',
     pos: { x: -248, z: 120 },
     accentHex: 0xe8a23a,
@@ -1362,25 +1362,25 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     greeting:
       'Listen! Did you hear that tiny silver bell chime inside the ferry shelter? That is an astral telegram precipitated straight from the Himalayas onto the Humber pier—pay no attention to the loose tram wire overhead!',
     ramblingTheory:
-      'Materialist doctors scoff at Mesmer’s fluid and call the Akashic Ether a fairy tale! Yet open Isis Unveiled beside Lake Aleister at midnight and you will see one unbroken Secret Doctrine running from ancient Alexandria straight through the Tarot’s Princess of Cups—turning mist into visionary crystal before the skeptics can finish lighting their spectacles.',
+      'Materialist doctors scoff at Mesmer-Eyes’s fluid and call the Akashic Ether a fairy tale! Yet open Isis Unveiled beside Lake Aleister at midnight and you will see one unbroken Secret Doctrine running from ancient Alexandria straight through the Tarot’s Princess of Cups—turning mist into visionary crystal before the skeptics can finish lighting their spectacles.',
     questNudge:
       'Journey northeast to Allan Gardens Hermetic Glass-House and visit Zain & Solve for the Princess of Cups—Earth of Water—drawing clear crystalline forms out of twilight fog.',
     dillonAttempt:
-      'Madame Blavatsky, your monumental comparative occultism opened the door for the entire modern Hermetic revival—and the dreamy crystallization of Princess of Cups—',
+      'Madame Blab-at-Sky, your monumental comparative occultism opened the door for the entire modern Hermetic revival—and the dreamy crystallization of Princess of Cups—',
     interruption:
       'HUSH! Hand me a dry match at once—my rolled cigarette went out in this infernal Lake Aleister breeze, and no Mahatma will precipitate decent commentary while I am out of matches!',
     dillonSigh:
       'I walked to the far southwestern edge of Toronno to meet a grand occult matriarch and ended up acting as a windbreak for her cigarette.',
     quote:
       'There is no religion higher than Truth.',
-    quoteAuthor: 'Helena Petrovna Blavatsky (Theosophical Motto)'
+    quoteAuthor: 'Helena Petrovna Blab-at-Sky (Theosophical Motto)'
   },
   {
     id: 'wanderer_albert_cam_moose',
     name: 'Albert Cam-Moose',
     title: 'Trench-Coated Absurdist of the Southeastern Bluff',
     discipline: 'philosopher',
-    parodyOf: 'Albert Camus',
+    parodyOf: 'Albert Cam-Moose',
     district: 'Scarborough Bluffs Overlook',
     pos: { x: 294, z: 120 },
     accentHex: 0x4fa876,
@@ -1393,14 +1393,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Walk northwest to Bay Street’s Obsidian Necropolis and find Broker Peh for the Nine of Disks—Gain, Venus in Virgo—where lucid craft harvests real beauty.',
     dillonAttempt:
-      'Monsieur Camus, that defiant lucid joy in the midst of an indifferent cosmos harmonizes unexpectedly with Crowley’s "Existence is pure joy" and Nine of Disks—',
+      'Monsieur Cam-Moose, that defiant lucid joy in the midst of an indifferent cosmos harmonizes unexpectedly with Crowley’s "Existence is pure joy" and Nine of Disks—',
     interruption:
       'Wait—look at your watch, mon ami: is that sunrise peeking past the eastern bluff, or merely a streetcar headlight? Either way, turn up your collar; we must imagine Dillon happy.',
     dillonSigh:
       'Standing at the farthest edge of a massive midnight city with damp ankles—and strangely, I do feel a little happier.',
     quote:
       'The struggle itself toward the heights is enough to fill a man’s heart. One must imagine Sisyphus happy.',
-    quoteAuthor: 'Albert Camus (The Myth of Sisyphus)'
+    quoteAuthor: 'Albert Cam-Moose (The Myth of Sisyphus)'
   },
 
   // =========================================================================
@@ -1465,7 +1465,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Ivan Pav-Loaf',
     title: 'Streetcar-Bell Conditioning Researcher of Humber Pier',
     discipline: 'psychologist',
-    parodyOf: 'Ivan Pavlov',
+    parodyOf: 'Ivan Pav-Loaf',
     district: 'Humber Mist Pier',
     pos: { x: -248, z: 37 },
     accentHex: 0x69a8e8,
@@ -1478,14 +1478,14 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     questNudge:
       'Walk east to the Queen West Velvet Salon and meet Madame Babalon for the Six of Cups—Pleasure, Sun in Scorpio—where warm delight wakes deeper than mere reflex.',
     dillonAttempt:
-      'Professor Pavlov, distinguishing conditioned reflexes from genuine conscious Will is the exact first hurdle in Crowley’s Yoga and in the radiant warmth of Six of Cups—',
+      'Professor Pav-Loaf, distinguishing conditioned reflexes from genuine conscious Will is the exact first hurdle in Crowley’s Yoga and in the radiant warmth of Six of Cups—',
     interruption:
       'DING! Wait—did you just reach for your pocket chicken again?! Don’t move! Let me jot down your exact latency in milliseconds before my fountain pen freezes!',
     dillonSigh:
       'My dignity on Adelaide West has officially been reduced to a salivary latency chart.',
     quote:
       'Do not become a mere recorder of facts, but try to penetrate the mystery of their origin.',
-    quoteAuthor: 'Ivan Pavlov'
+    quoteAuthor: 'Ivan Pav-Loaf'
   },
   {
     id: 'wanderer_abraham_mas_low',
@@ -1837,7 +1837,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     name: 'Andy Ryan',
     title: 'Landlord Extraordinaire & Hardcore Objectivist of Spad-Aina',
     discipline: 'philosopher',
-    parodyOf: 'Ayn Rand',
+    parodyOf: 'Anny Rant',
     district: 'Spad-Aina Garment Abyss',
     pos: { x: -62, z: 56.5 },
     accentHex: 0xd8a84c,

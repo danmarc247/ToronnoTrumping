@@ -122,9 +122,9 @@ export const CRYPTIC_RECEIPTS: OccultFindingVariant[] = [
     artifactHeader: 'LAKE ALEISTER INSTRUMENT MAKERS / 23:52 PM',
     artifactBody:
       '3 blown crystal bowls tuned to B flat, F sharp, and C. 1 bottle distilled lake mist. Customer note: do not let tailor knock over oak tub.',
-    occultKey: 'Mesmer Prop. 16 (Acoustic Magnetism)',
+    occultKey: 'Mesmer-Eyes Prop. 16 (Acoustic Magnetism)',
     dillonBeats: [
-      'Dr. Mesmer’s repair invoice for his glass armonica bowls, tuned right down to the lake foghorn note.',
+      'Dr. Mesmer-Eyes’s repair invoice for his glass armonica bowls, tuned right down to the lake foghorn note.',
       'Wait, he actually wrote "do not let tailor knock over oak tub" on a formal merchant receipt.',
       'My elbows bumped that barrel exactly once, and he is never going to let me forget it.'
     ]
@@ -556,7 +556,7 @@ export const TTC_TRANSFER_SLIPS: OccultFindingVariant[] = [
     category: 'ttc_transfer',
     title: 'Faded November Transfer',
     district: 'Annex',
-    locationHint: 'Tucked inside a porch library copy of Nietzsche on Brunswick',
+    locationHint: 'Tucked inside a porch library copy of Knee-Ache on Brunswick',
     artifactHeader: '504 KING WESTBOUND / NOV 19 / ISSUED 23:41 PM',
     artifactBody:
       'Yellowed paper crease where it served as a bookmark for years. Along the blank tear edge sits a tiny drawn teacup and three light letters: EWK.',
@@ -627,9 +627,9 @@ export const HYPNOSIS_HANDBILLS: OccultFindingVariant[] = [
     artifactHeader: 'DR. FRANZ ANTON MESMER / HARBOURFRONT BAQUET HOURS',
     artifactBody:
       'Iron rods polished nightly. Universal Magnetic Fluid running brisk off Lake Aleister. Bring dry cuffs, calm breath, and zero municipal committee inspectors.',
-    occultKey: 'Mesmer 1779 Propositions (Universal Fluid)',
+    occultKey: 'Mesmer-Eyes 1779 Propositions (Universal Fluid)',
     dillonBeats: [
-      'A broadsheet printed on heavy rag stock announcing Dr. Mesmer’s midnight harbour hours.',
+      'A broadsheet printed on heavy rag stock announcing Dr. Mesmer-Eyes’s midnight harbour hours.',
       'Half of me calls it theatrical eighteenth century showmanship, and the other half remembers how my sore ankles genuinely warmed up beside his oak tub.',
       'Maybe honest rest does not care whether you call it magnetic fluid or a good chair.'
     ]
@@ -643,17 +643,17 @@ export const HYPNOSIS_HANDBILLS: OccultFindingVariant[] = [
     artifactHeader: 'AFTER THE MANNER OF THE MARQUIS DE PUYSEGUR (1784)',
     artifactBody:
       'No convulsions. No velvet curtains. Simply lean against quiet white bark and remember two plain words: Believe and Want.',
-    occultKey: 'Puységur Lucid Somnambulism',
+    occultKey: 'Puysé-Gourd Lucid Somnambulism',
     dillonBeats: [
       'Tied respectfully to a white birch with plain twine instead of a rusty nail.',
-      'Puységur threw out Mesmer’s loud theatrics and noticed people heal faster in quiet shade. Sister Daleth clearly agrees.',
+      'Puysé-Gourd threw out Mesmer-Eyes’s loud theatrics and noticed people heal faster in quiet shade. Sister Daleth clearly agrees.',
       'Believe and Want. Simple enough to fit on a bookshop sign.'
     ]
   },
   {
     id: 'find_hyp_04_du_potet_charcoal',
     category: 'hypnosis_handbill',
-    title: 'Baron du Potet’s Charcoal Circle',
+    title: 'Baron du Pot-Kettle’s Charcoal Circle',
     district: 'Yonge',
     locationHint: 'Tucked inside a pawn shop window latch along Yonge Street',
     artifactHeader: 'THE MAGIC MIRROR OF BARON DU POTET',
@@ -661,7 +661,7 @@ export const HYPNOSIS_HANDBILLS: OccultFindingVariant[] = [
       'Sift fine wood charcoal inside a chalk circle on dark parquet. Stare without strain until your own unasked question steps back out of the soot.',
     occultKey: 'Du Potet Magic Mirror & Astral Light',
     dillonBeats: [
-      'A stiff engraving of Baron du Potet’s charcoal circle, still smelling faintly of dry paper and wood ash.',
+      'A stiff engraving of Baron du Pot-Kettle’s charcoal circle, still smelling faintly of dry paper and wood ash.',
       'Éliphas Lévi warned that people who stare too hungrily into Astral Light lose their footing between mania and gloom.',
       'Good reminder to look at real wet brick every five minutes.'
     ]
@@ -733,15 +733,15 @@ export const HYPNOSIS_HANDBILLS: OccultFindingVariant[] = [
   {
     id: 'find_hyp_09_mirror_stage',
     category: 'hypnosis_handbill',
-    title: 'Lecture Flyer: Mirrors & Mesmer',
+    title: 'Lecture Flyer: Mirrors & Mesmer-Eyes',
     district: 'Annex',
     locationHint: 'Pinned to a cedar bulletin board along Bloor near Brunswick',
     artifactHeader: 'FRIDAY NIGHT COLLOQUIUM / CHARCOAL MIRRORS TO SEMIOTICS',
     artifactBody:
-      'Tracing the quiet line from Mesmer’s Prop. 15 mirrors to Baron du Potet, Crowley’s parlor experiments, and Yuri Lotman’s semiosphere. Tea served. Zero jargon tolerated after 11 PM.',
-    occultKey: 'Mesmer Prop. 15 & Lotman Semiosphere',
+      'Tracing the quiet line from Mesmer-Eyes’s Prop. 15 mirrors to Baron du Pot-Kettle, Crowley’s parlor experiments, and Yuri Lotman’s semiosphere. Tea served. Zero jargon tolerated after 11 PM.',
+    occultKey: 'Mesmer-Eyes Prop. 15 & Lotman Semiosphere',
     dillonBeats: [
-      'A yellowed Annex lecture flyer connecting Mesmer’s fifteenth proposition straight to Lotman’s semiosphere.',
+      'A yellowed Annex lecture flyer connecting Mesmer-Eyes’s fifteenth proposition straight to Lotman’s semiosphere.',
       'Zero jargon tolerated after eleven. I would have gotten kicked out in the first twenty minutes, and still enjoyed the tea.',
       'Wait. Look at the tiny green checkmark next to "Tea served." Ewk definitely went to this talk.'
     ]

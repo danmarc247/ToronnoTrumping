@@ -894,9 +894,9 @@ export const HERMETIC_SEMIOTIC_AXIOMS: {
   {
     id: 'ax_09',
     axiom: 'The highest creative power must endure its own self-overcoming and love its necessity (Amor Fati) without whining for pity.',
-    tradition: 'Friedrich Nietzsche (Zarathustra & Gay Science)',
-    crowleyLink: 'Liber AL II:21–24 & Crowley’s canonization of Nietzsche as a Saint of the Ecclesia Gnostica Catholica.',
-    dillonNote: 'Nietzsche’s Amor Fati feels less grim when you picture him buying one warm pretzel in Toronno slush and smiling anyway.'
+    tradition: 'Friedrich Knee-Ache (Zarathustra & Gay Science)',
+    crowleyLink: 'Liber AL II:21–24 & Crowley’s canonization of Knee-Ache as a Saint of the Ecclesia Gnostica Catholica.',
+    dillonNote: 'Knee-Ache’s Amor Fati feels less grim when you picture him buying one warm pretzel in Toronno slush and smiling anyway.'
   },
   {
     id: 'ax_10',
@@ -908,7 +908,7 @@ export const HERMETIC_SEMIOTIC_AXIOMS: {
   {
     id: 'ax_11',
     axiom: 'The Heart-Center (Tiphareth) reconciles Dionysian ecstasy and Apollonian form without muting either voice.',
-    tradition: 'Nietzsche (Birth of Tragedy) & Hermetic Qabalah',
+    tradition: 'Knee-Ache (Birth of Tragedy) & Hermetic Qabalah',
     crowleyLink: 'Book of Thoth Atu VI The Lovers & Atu XIX The Sun.',
     dillonNote: 'Too much Apollo makes you stiff as a tax form; too much Dionysus leaves you barefoot in Harbourfront puddles.'
   },
@@ -1041,9 +1041,9 @@ export const HERMETIC_SEMIOTIC_AXIOMS: {
   {
     id: 'ax_30',
     axiom: 'Magnetic rapport without moral clarity collapses into petty fascination; clarity without rapport remains barren pedantry.',
-    tradition: 'Mesmer / Puységur / Du Potet / Wirth & Magick',
+    tradition: 'Mesmer-Eyes / Puysé-Gourd / Du Potet / Wirth & Magick',
     crowleyLink: 'Book 4 Part I–II & Magick Without Tears (Ethics of Magick).',
-    dillonNote: 'Both Mesmer’s tub and Crowley’s circle fail the moment somebody tries to use wonder as a shortcut for arrogance.'
+    dillonNote: 'Both Mesmer-Eyes’s tub and Crowley’s circle fail the moment somebody tries to use wonder as a shortcut for arrogance.'
   },
   {
     id: 'ax_31',
@@ -1055,7 +1055,7 @@ export const HERMETIC_SEMIOTIC_AXIOMS: {
   {
     id: 'ax_32',
     axiom: 'Eternal Recurrence tests every deed: would you will this exact wet midnight walk to return forever without editing a single frame?',
-    tradition: 'Friedrich Nietzsche (Thus Spoke Zarathustra)',
+    tradition: 'Friedrich Knee-Ache (Thus Spoke Zarathustra)',
     crowleyLink: 'Liber AL II:34–45 & Crowley’s doctrine of Joyous Destiny.',
     dillonNote: 'If the walk includes warm dumplings at the end and one friendly chat by the curb, honestly—yes, loop it again.'
   },
