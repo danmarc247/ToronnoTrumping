@@ -8964,7 +8964,7 @@ export class GameUI {
           `
           ).join('')}
         </div>
-        <div style="font-size:0.8rem;color:#ff9ab5;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">🎬 Outer Art-House Cinemas (${CINEMA_BUILDINGS.length} · Candlelit Screenings &amp; French/Franco-Canadian Directors)</div>
+        <div style="font-size:0.8rem;color:#ff9ab5;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">🎬 Art-House Cinemas (${CINEMA_BUILDINGS.length})</div>
         <div class="debug-grid">
           ${CINEMA_BUILDINGS.map(
             (cb) => `
@@ -8975,7 +8975,7 @@ export class GameUI {
           `
           ).join('')}
         </div>
-        <div style="font-size:0.8rem;color:#7fd4c8;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Historical Parlours (${PARLOUR_BUILDINGS.length} · 2 Guests Each)</div>
+        <div style="font-size:0.8rem;color:#7fd4c8;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Historical Parlours (${PARLOUR_BUILDINGS.length})</div>
         <div class="debug-grid">
           ${PARLOUR_BUILDINGS.map(
             (pb) => `
@@ -8986,7 +8986,7 @@ export class GameUI {
           `
           ).join('')}
         </div>
-        <div style="font-size:0.8rem;color:#e6c280;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Outer &amp; Mid-Ward Neighbourhood Houses (${NEIGHBOURHOOD_HOUSES.length} · 2 Residents Each)</div>
+        <div style="font-size:0.8rem;color:#e6c280;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Neighbourhood Houses (${NEIGHBOURHOOD_HOUSES.length})</div>
         <div class="debug-grid" style="max-height:220px;overflow-y:auto;padding-right:4px">
           ${NEIGHBOURHOOD_HOUSES.map(
             (nh) => `
@@ -9119,9 +9119,9 @@ export class GameUI {
           </div>
         </div>
         <div style="max-height:430px;overflow-y:auto;padding-right:4px">
-          ${renderWandererGroup('🕊️ Super-Rare Oracle (Myhat Mycandy — Vanishes Into Dust)', '#f2d194', oracles, true)}
+          ${renderWandererGroup('🕊️ Oracle', '#f2d194', oracles, true)}
           <details class="lore-disclosure" style="margin-bottom:8px" open>
-            <summary style="color:#ff9ab5;font-weight:600">🎬 French &amp; Franco-Canadian Film Directors (${CINEMA_DIRECTORS.length} · Inside Both Cinemas)</summary>
+            <summary style="color:#ff9ab5;font-weight:600">🎬 Film Directors (${CINEMA_DIRECTORS.length})</summary>
             <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">
               ${CINEMA_DIRECTORS.map(
                 (dir) => `
@@ -9130,16 +9130,16 @@ export class GameUI {
                     <strong style="color:${esc(dir.accentColor)};font-size:0.84rem">🎬 ${esc(dir.name)}</strong>${metBadge(dir.id)}
                     <div style="font-size:0.74rem;color:var(--text-muted)">${esc(dir.title)}</div>
                   </div>
-                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-enter-cinema-director" data-cinema="${esc(dir.homeCinemaId)}" data-director="${esc(dir.id)}">🎬 Enter Cinema &amp; Meet</button>
+                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-enter-cinema-director" data-cinema="${esc(dir.homeCinemaId)}" data-director="${esc(dir.id)}">🎬 Enter Cinema</button>
                 </div>
               `
               ).join('')}
             </div>
           </details>
-          ${renderWandererGroup('👑 Nobles (Outer Map Edges & Lake Aleister Waterside)', '#e2b8ff', nobles, true)}
-          ${renderWandererGroup('💰 Billionaires (Financial District & Waterfront)', '#ffd878', billionaires, true)}
+          ${renderWandererGroup('👑 Nobles', '#e2b8ff', nobles, true)}
+          ${renderWandererGroup('💰 Billionaires', '#ffd878', billionaires, true)}
           ${renderWandererGroup('🎸 Musicians (incl. Hairy Magg)', '#ff9ec8', musicians, true)}
-          ${renderWandererGroup('🔑 Landlord & Lakeside Locals', '#f2b872', locals, true)}
+          ${renderWandererGroup('🔑 Landlord & Locals', '#f2b872', locals, true)}
 
           <details class="lore-disclosure" style="margin-bottom:8px">
             <summary style="color:#a8e6b8;font-weight:600">🏪 Bookstore &amp; Produce Clerks (${allBookstores.length + PRODUCE_SHOPS.length})</summary>
