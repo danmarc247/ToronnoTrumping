@@ -812,7 +812,7 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
   // =========================================================================
   describe('9. 22-Major & 78-Full-Deck Finishability + Queued Milestone Reveal (No Clobbering)', () => {
     it('completes 0 → 22 Major Arcana & 22 → 78 Complete Deck with queued card_reveal -> milestone transitions and Escape-locked ending', () => {
-      const { root, store, scene } = setupStartedUI();
+      const { root, store, scene, ui } = setupStartedUI();
 
       // Gather all world collectibles & perform all 14 sanctuary miracles naturally
       for (const item of COLLECTIBLES) {
@@ -896,17 +896,22 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       const finalRes = store.attemptCardRitual(finalCard.id, finalCorrectIdx);
 
       expect(finalRes.ok).toBe(true);
-      expect(finalRes.triggeredEnding).toBe(true);
+      expect(finalRes.triggeredEnding).toBe(false);
       expect(store.getTotalCollectedCount()).toBe(78);
-      expect(store.state.endingSeen).toBe(true);
-      expect(store.state.phase).toBe('burning_finale');
+      expect(store.isReadyToScatterArcana()).toBe(true);
+      expect(store.state.endingSeen).toBe(false);
 
       // Final card_reveal shown first (not clobbered!)
       expect(root.textContent).toContain(finalCard.title);
       expect(root.textContent).not.toContain('ALL SEVENTY-EIGHT ARCANA COLLECTED');
 
-      // Closing final card_reveal transitions into ending_milestone
+      // Closing final card_reveal leaves night active until Dillon confirms scattering at Lake Aleister Pier!
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
+      ui.openLakeScatterConfirmation();
+      expect(root.textContent).toContain('Scatter All 78 Arcana into Lake Aleister');
+      root.querySelector<HTMLButtonElement>('[data-action="confirm-lake-scatter"]')!.click();
+      expect(store.state.endingSeen).toBe(true);
+      expect(store.state.phase).toBe('burning_finale');
       expect(root.textContent).toContain('ALL SEVENTY-EIGHT ARCANA COLLECTED');
 
       // Escape CANNOT dismiss ending_milestone and there is NO skip button or daytime spoiler!

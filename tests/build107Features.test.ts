@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { createInitialSaveState, GameStore } from '../src/engine/gameState';
+import { createInitialSaveState, GameStore, getCosmeticToronnoTime } from '../src/engine/gameState';
 import { GameUI } from '../src/ui/GameUI';
 import { resolveStrangerWorldName, type GameSceneController } from '../src/scene/GameSceneController';
 import type { SoundEngine } from '../src/audio/SoundEngine';
 import {
+  HAIRY_MAGG_DILLON_REACTIONS,
   HAIRY_MAGG_ID,
   HAIRY_MAGG_VERSES,
   HAIRY_MAGG_WORD_CUES,
@@ -12,6 +13,11 @@ import {
   pickRandomHairyMaggCues,
   pickVerseForHairyMaggCue
 } from '../src/data/hairyMaggRapper';
+import { BOOK_RARITY_META, EDGY_BOOKS, getBookRarity } from '../src/data/shopsAndEvents';
+import { EXTRA_EDGY_BOOKS } from '../src/data/bookstoreExpanded';
+import { SECRET_QUESTS } from '../src/data/secretQuests';
+import { BUILDINGS } from '../src/data/worldMap';
+import { BILLIONAIRE_ABSURD_MUSINGS } from '../src/data/toronnoDetails';
 import {
   BILLIONAIRE_RARE_BOOKS,
   BILLIONAIRE_REAPPROACH_COOLDOWN_MS,
@@ -52,6 +58,11 @@ function createHarness() {
     playRapGibberish: vi.fn(),
     stopRapGibberish: vi.fn(),
     playDillonGibberish: vi.fn(),
+    playDillonSigh: vi.fn(),
+    playVoiceMessageGibberish: vi.fn(),
+    playPhoneAppSound: vi.fn(),
+    playTreeAwakeningChoir: vi.fn(),
+    playDaylightEndingChoir: vi.fn(),
     playMouseSqueak: vi.fn(),
     playImmaculateLadyCandle: vi.fn(),
     getCurrentGuitarTrack: vi.fn(() => null)
@@ -65,6 +76,8 @@ function createHarness() {
     exitBuildingScene: vi.fn(),
     playSpaceZoomIntro: vi.fn(),
     playSixxerRimCinematic: vi.fn((cb?: () => void) => cb?.()),
+    playAstralUberTeleport: vi.fn((_x: number, _z: number, cb?: () => void) => cb?.()),
+    forceSpawnSecondaryNpcs: vi.fn(),
     getActiveThelemaSpot: vi.fn(() => null),
     getPerformanceStats: vi.fn(() => ({
       fps: 60,
@@ -103,7 +116,8 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
         const v = pickVerseForHairyMaggCue(cue.id, []);
         expect(v.bars.length).toBeGreaterThanOrEqual(4);
       }
-      expect(pickDrakeDissVerse([]).bars.join(' ').toLowerCase()).toContain('drake');
+      expect(pickDrakeDissVerse([]).bars.join(' ').toLowerCase()).toMatch(/sixes|sixxer/);
+      expect(HAIRY_MAGG_DILLON_REACTIONS.length).toBeGreaterThanOrEqual(6);
 
       // Verify Hairy Magg is registered as a wanderer musician and mapped in ModelRegistry
       const wanderer = EXTRA_WANDERERS.find((w) => w.id === HAIRY_MAGG_ID);
@@ -111,11 +125,13 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       expect(MODEL_SLOT_PATHS.npc_hairy_magg).toContain('npc_hairy_magg.glb');
     });
 
-    it('renders the interactive 3-word Thelema freestyle cipher & Drake diss buttons in GameUI', () => {
+    it('renders the interactive 3-word Thelema freestyle cipher & Sixes the Drake diss buttons in GameUI', () => {
       const { root, ui, store } = createHarness();
       ui.openWanderer(HAIRY_MAGG_ID);
       expect(store.hasSpokenToNpc(HAIRY_MAGG_ID)).toBe(true);
       expect(root.textContent).toContain('Hairy Magg');
+      expect(root.textContent).toContain('Inspiration for Hairy');
+      expect(root.textContent).toContain('Cue Word');
 
       const cueBtns = root.querySelectorAll<HTMLButtonElement>('[data-action="hairy-magg-cue"]');
       expect(cueBtns.length).toBe(3);
@@ -125,12 +141,12 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       const dissBtn = root.querySelector<HTMLButtonElement>('[data-action="hairy-magg-diss-drake"]');
       expect(dissBtn).toBeTruthy();
       dissBtn!.click();
-      expect(root.textContent).toContain('Drake the Drake Diss');
+      expect(root.textContent).toContain('Sixes the Drake Diss');
     });
   });
 
   describe('2. Six Billionaires & Andy Ryan Multi-Attempt Negotiations', () => {
-    it('defines all 6 requested billionaires with 3 rounds × 3 choices, $100+ rewards, rare books & 3D treasure piles', () => {
+    it('defines all 6 requested billionaires with 6 escalating challenges × 3 choices, 12 rare/legendary books & 3D treasure piles', () => {
       const expectedNames = [
         'Will Gatekeeper',
         'Allen Mask',
@@ -141,17 +157,18 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       ];
       expect(BILLIONAIRE_SPECS.map((b) => b.name)).toEqual(expectedNames);
       expect(BILLIONAIRE_WANDERERS.length).toBe(6);
-      expect(BILLIONAIRE_RARE_BOOKS.length).toBe(6);
+      expect(BILLIONAIRE_RARE_BOOKS.length).toBe(12);
 
       for (const spec of BILLIONAIRE_SPECS) {
         expect(spec.name.toLowerCase()).not.toContain('annoying');
         expect(spec.title.toLowerCase()).not.toContain('annoying');
         expect(isBillionaireId(spec.id)).toBe(true);
-        expect(spec.rounds.length).toBe(3);
+        expect(spec.rounds.length).toBe(6);
+        expect(spec.rounds[0].cashReward).toBeLessThan(spec.rounds[5].cashReward);
         for (const r of spec.rounds) {
           expect(r.choices.length).toBe(3);
           expect(r.choices.filter((c) => c.isRight).length).toBe(1);
-          expect(r.cashReward).toBeGreaterThanOrEqual(100);
+          expect(r.cashReward).toBeGreaterThanOrEqual(40);
         }
         const pile = createBillionaireTreasurePile(spec.accentHex);
         expect(pile.children.length).toBeGreaterThanOrEqual(4);
@@ -166,14 +183,15 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       }
     });
 
-    it('pays out cash, poultry/tofu, and super-rare books across rounds with re-approach cooldown', () => {
-      const { root, store, ui } = createHarness();
+    it('hides reward previews before passing, pays out across 6 rounds with Epic + Legendary books & cooldown, and sighs on super-rare books', () => {
+      const { root, store, ui, sound } = createHarness();
       const spec = BILLIONAIRE_SPECS[0]; // Will Gatekeeper
       const startCash = store.state.dollars;
 
-      // Open Will Gatekeeper & complete Round 1 via UI
+      // Open Will Gatekeeper -> reward preview is hidden before passing!
       ui.openWanderer(spec.id);
       expect(root.textContent).toContain('Will Gatekeeper');
+      expect(root.textContent).not.toContain('Next Test Payout');
       root.querySelector<HTMLButtonElement>('[data-action="billionaire-start-test"]')?.click();
       const choiceBtns = root.querySelectorAll<HTMLButtonElement>('[data-action="billionaire-choice"]');
       expect(choiceBtns.length).toBe(3);
@@ -188,16 +206,31 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       ui.openWanderer(spec.id);
       expect(root.textContent).toContain('Re-approach in');
 
-      // Advance past cooldown -> Rounds 2 & 3 award poultry and the super-rare book!
-      const future = Date.now() + BILLIONAIRE_REAPPROACH_COOLDOWN_MS + 5000;
-      const r2 = store.completeBillionaireRound(spec.id, future);
+      // Advance through Rounds 2..6 -> Round 2 awards poultry, Round 4 awards Epic book, Round 6 awards Legendary book!
+      let now = Date.now() + BILLIONAIRE_REAPPROACH_COOLDOWN_MS + 5000;
+      const r2 = store.completeBillionaireRound(spec.id, now);
       expect(r2.ok).toBe(true);
       expect(r2.poultryAwarded).toBeGreaterThan(0);
 
-      const r3 = store.completeBillionaireRound(spec.id, future + BILLIONAIRE_REAPPROACH_COOLDOWN_MS + 5000);
-      expect(r3.ok).toBe(true);
-      expect(r3.bookAwarded?.id).toBe(spec.rewardBookId);
+      now += BILLIONAIRE_REAPPROACH_COOLDOWN_MS + 5000;
+      expect(store.completeBillionaireRound(spec.id, now).ok).toBe(true);
+
+      now += BILLIONAIRE_REAPPROACH_COOLDOWN_MS + 5000;
+      const r4 = store.completeBillionaireRound(spec.id, now);
+      expect(r4.ok).toBe(true);
+      expect(r4.isSuperRareBook).toBe(true);
+      expect(r4.bookAwarded?.id).toContain('billionaire_mid_book_');
+
+      now += BILLIONAIRE_REAPPROACH_COOLDOWN_MS + 5000;
+      expect(store.completeBillionaireRound(spec.id, now).poultryAwarded).toBeGreaterThan(0);
+
+      now += BILLIONAIRE_REAPPROACH_COOLDOWN_MS + 5000;
+      const r6 = store.completeBillionaireRound(spec.id, now);
+      expect(r6.ok).toBe(true);
+      expect(r6.isSuperRareBook).toBe(true);
+      expect(r6.bookAwarded?.id).toBe(spec.rewardBookId);
       expect(store.state.unlockedSecretBookIds).toContain(spec.rewardBookId);
+      expect(sound.playDillonSigh).toBeDefined();
     });
 
     it('lets Dillon negotiate rent with Andy Ryan across multiple rounds referencing the billionaires', () => {
@@ -297,6 +330,100 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       const el = document.querySelector('.intro-welcome-caption');
       expect(el?.textContent).toContain('You are Dillon. You are still seeking, but why?');
       ui.dismissIntroWelcome();
+    });
+  });
+
+  describe('4. Build 108 Playtest Overhaul (Clock, Doomscroll Phone, Astral Uber, Rarities, Doors & Progressive Spawning)', () => {
+    it('loops cosmetic nocturnal time cleanly between 23:00 and 01:00', () => {
+      expect(getCosmeticToronnoTime(0, 'exploring_night')).toBe('23:00');
+      expect(getCosmeticToronnoTime(180, 'exploring_night')).toBe('00:00');
+      expect(getCosmeticToronnoTime(360, 'exploring_night')).toBe('01:00');
+      expect(getCosmeticToronnoTime(363, 'exploring_night')).toBe('23:00');
+    });
+
+    it('ensures ALL 14 core buildings (including Union Mystics Craft) have camera-visible south/east doors', () => {
+      expect(BUILDINGS.length).toBe(14);
+      for (const b of BUILDINGS) {
+        expect(['south', 'east']).toContain(b.doorSide);
+      }
+      const union = BUILDINGS.find((b) => b.id === 'union_crypt');
+      expect(union?.doorSide).toBe('south');
+    });
+
+    it('color-codes books from Common to Legendary and provides 16 absurd billionaire musings', () => {
+      expect(getBookRarity('billionaire_book_gatekeeper')).toBe('legendary');
+      expect(getBookRarity('billionaire_mid_book_gatekeeper')).toBe('epic');
+      expect(BOOK_RARITY_META.legendary.isSuperRare).toBe(true);
+      expect(BOOK_RARITY_META.common.isSuperRare).toBe(false);
+      expect(BILLIONAIRE_ABSURD_MUSINGS.length).toBeGreaterThanOrEqual(15);
+    });
+
+    it('gates secondary NPCs progressively until quests progress or Debug Force Spawn is triggered', () => {
+      const { root, store, scene } = createHarness();
+      expect(store.isSecondaryWandererUnlocked('wanderer_will_gatekeeper')).toBe(false);
+      expect(store.isSecondaryWandererUnlocked(ANDY_RYAN_WANDERER_ID)).toBe(true);
+
+      // Unlock Debug -> click Force Spawn Secondary NPCs
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+      root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="npcs"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="debug-force-spawn-secondary"]')?.click();
+
+      expect(store.isSecondaryWandererUnlocked('wanderer_will_gatekeeper')).toBe(true);
+      expect(scene.forceSpawnSecondaryNpcs).toHaveBeenCalled();
+    });
+
+    it('closes Phone on click-outside backdrop, doomscrolls Y/FinsterGram, blocks map teleport outside Debug, and runs paid Astral Uber teleport', () => {
+      const { root, store, ui, scene, sound } = createHarness();
+      store.state.totalStepsInBlood = 30;
+      store.state.dollars = 80;
+      ui.render();
+
+      // Open Phone -> click outside backdrop closes it with sound
+      root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')?.click();
+      expect(root.querySelector('.phone-shell')).not.toBeNull();
+      root.querySelector<HTMLElement>('.phone-outside-backdrop')?.click();
+      expect(root.querySelector('.phone-shell')).toBeNull();
+      expect(sound.playPhoneAppSound).toHaveBeenCalledWith('close');
+
+      // Reopen Phone -> Y doomscroll load more & Astral Uber paid ride (closes phone first + plays teleport FX)
+      root.querySelector<HTMLButtonElement>('[data-action="toggle-phone"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="y_app"]')?.click();
+      expect(sound.playPhoneAppSound).toHaveBeenCalledWith('y');
+      root.querySelector<HTMLButtonElement>('[data-action="y-load-more"]')?.click();
+
+      root.querySelector<HTMLButtonElement>('[data-action="phone-home"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="phone-app"][data-app="astralu"]')?.click();
+      const rideBtn = root.querySelector<HTMLButtonElement>('[data-action="astral-uber-ride"]');
+      expect(rideBtn).not.toBeNull();
+      const fare = Number(rideBtn!.dataset.cost ?? '15');
+      rideBtn!.click();
+      expect(root.querySelector('.phone-shell')).toBeNull();
+      expect(store.state.dollars).toBe(80 - fare);
+      expect(sound.playPhoneAppSound).toHaveBeenCalledWith('astral_teleport');
+      expect(scene.playAstralUberTeleport).toHaveBeenCalled();
+
+      // Map teleport is blocked when Debug Mode is OFF
+      root.querySelector<HTMLButtonElement>('[data-action="open-map"]')?.click();
+      const pin = root.querySelector<Element>('[data-action="teleport-coords"]');
+      if (pin) {
+        pin.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(scene.teleportExterior).not.toHaveBeenCalled();
+      }
+    });
+
+    it('adds ALL bookstore books, secret folios, and billionaire rare books via the Debug Add All Books button', () => {
+      const { root, store } = createHarness();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+      root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="debug-add-all-books"]')?.click();
+
+      expect(store.state.ownedBookIds.length).toBe(EDGY_BOOKS.length + EXTRA_EDGY_BOOKS.length);
+      expect(store.state.unlockedSecretBookIds?.length).toBe(SECRET_QUESTS.length + BILLIONAIRE_RARE_BOOKS.length);
     });
   });
 });

@@ -18,6 +18,18 @@ import { resolveAssetUrl } from '../utils/assetUrl';
 export type { StreetMood, EerieSfxCategory };
 export type MusicMode = 'title_nocturne' | 'streets' | 'indoor_traditional' | 'citadel' | 'burning' | 'daytime_toronto' | 'silent';
 
+export type PhoneAppSoundKey =
+  | 'home'
+  | 'disbar'
+  | 'finstergram'
+  | 'rabbit'
+  | 'y'
+  | 'uber'
+  | 'phone_call'
+  | 'thelemapedia'
+  | 'astral_teleport'
+  | 'close';
+
 export type GothicSubtleCue =
   | 'bell_distant'
   | 'door_creak'
@@ -525,6 +537,10 @@ const CROW_CAW_SAMPLE_URLS: readonly string[] = [
   './audio/sfx/crow_caw_5.mp3'
 ];
 
+const DILLON_SIGH_SAMPLE_URL = './audio/sfx/dillon_sigh.mp3';
+const TREE_AWAKENING_CHOIR_URL = './audio/sfx/tree_awakening_choir.mp3';
+const DAYLIGHT_ENDING_CHOIR_URL = './audio/sfx/daylight_ending_choir.mp3';
+
 interface SampleAnchor {
   note: string;
   midi: number;
@@ -711,9 +727,40 @@ export class SoundEngine {
   private phrasesUntilMidiInterlude = 2;
   private npcGibberishBuffer: AudioBuffer | null = null;
   private npcGibberishLoading: Promise<AudioBuffer | null> | null = null;
+  private dillonGibberishBuffer: AudioBuffer | null = null;
+  private dillonGibberishLoading: Promise<AudioBuffer | null> | null = null;
+  private hairyBeatboxBuffer: AudioBuffer | null = null;
+  private hairyBeatboxLoading: Promise<AudioBuffer | null> | null = null;
+  private dillonSighBuffer: AudioBuffer | null = null;
+  private dillonSighLoading: Promise<AudioBuffer | null> | null = null;
+  private dillonSighFailed = false;
+  private lastDillonSighMs = 0;
+  private readonly choirBufferCache = new Map<'tree' | 'daylight', AudioBuffer>();
+  private readonly choirBufferLoading = new Map<'tree' | 'daylight', Promise<AudioBuffer | null>>();
+  private readonly choirBufferFailed = new Set<'tree' | 'daylight'>();
+  private choirEventToken = 0;
+  private activeChoir: {
+    kind: 'tree' | 'daylight';
+    token: number;
+    startedMs: number;
+    prominenceScale: number;
+    fadingOut: boolean;
+    gain: GainNode | null;
+    sources: AudioScheduledSourceNode[];
+    nodes: AudioNode[];
+    fadeOutTimer: number | null;
+    resumeTimer: number | null;
+    cleanup: () => void;
+  } | null = null;
   private activeNpcVoice: { src: AudioBufferSourceNode; gain: GainNode; cleanup: () => void } | null = null;
   private activeDillonVoice: {
-    oscs: OscillatorNode[];
+    sources: AudioScheduledSourceNode[];
+    masterGain: GainNode;
+    cleanup: () => void;
+    endTimer: number | null;
+  } | null = null;
+  private activeVoiceMessage: {
+    sources: AudioScheduledSourceNode[];
     masterGain: GainNode;
     cleanup: () => void;
     endTimer: number | null;
@@ -955,8 +1002,10 @@ export class SoundEngine {
     this.gothicSfxBus.Q.value = 0.55;
     this.gothicSfxBus.connect(this.sfxGain);
 
-    // Preload real NPC gibberish voice clip for per-NPC pitched speech, Hairy Magg's rap flow & Thelema chorus
+    // Preload real NPC gibberish, Dillon's distinct speech sample, & Hairy Magg's 87 BPM beatbox loop
     void this.ensureNpcGibberishBuffer();
+    void this.ensureDillonGibberishBuffer();
+    void this.ensureHairyBeatboxBuffer();
 
     this.sfxGain.connect(this.masterGain);
     this.masterGain.connect(this.ctx.destination);
@@ -1030,6 +1079,7 @@ export class SoundEngine {
    * nocturnal MIDI/SoundFont interlude INSTEAD of the next guitar recording (never overlapping!).
    */
   private maybeBeginSubtleMidiInterlude(phrasesPlayed: number): boolean {
+    if (this.activeChoir !== null) return false;
     if (!this.started || !this.ctx || !this.musicGain || !this.usesSampleDeckForMode(this.mode)) {
       return false;
     }
@@ -1217,6 +1267,25 @@ export class SoundEngine {
     const prevMode = this.mode;
     this.mode = mode;
 
+    // If a prominent choir is playing:
+    // - Preserve a freshly triggered Daylight Ending choir if the caller switches mode to 'daytime_toronto'
+    //   right alongside starting the choir; update target mode so music resumes cleanly afterwards.
+    // - Otherwise (especially 'silent', 'title_nocturne', or any mode reset), stop the choir & clear its timers cleanly!
+    if (this.activeChoir !== null) {
+      const keepForDaylightTransition =
+        this.activeChoir.kind === 'daylight' &&
+        mode === 'daytime_toronto' &&
+        Date.now() - this.activeChoir.startedMs < 4000;
+      if (keepForDaylightTransition) {
+        this.clearMidiInterludeTimer();
+        this.midiInterludeActive = false;
+        this.barStep = 0;
+        this.chordIndex = 0;
+        return;
+      }
+      this.stopChoir(mode === 'silent' ? 0.35 : 0.55);
+    }
+
     if (!this.started || !this.ctx || !this.musicGain) {
       this.clearMidiInterludeTimer();
       this.midiInterludeActive = false;
@@ -1337,6 +1406,7 @@ export class SoundEngine {
     }
     this.clearMidiInterludeTimer();
     this.midiInterludeActive = false;
+    this.stopChoir(0.45);
     this.stopSequencer();
     this.rampMusicGainTo(this.ctx.currentTime, this.musicVolume, 0.45);
     const track = this.guitarDeck.playTrackByIndex(index, 0.45, this.ctx, this.musicGain);
@@ -1350,6 +1420,7 @@ export class SoundEngine {
     }
     this.clearMidiInterludeTimer();
     this.midiInterludeActive = false;
+    this.stopChoir(0.45);
     this.stopSequencer();
     if (!this.ctx || !this.musicGain) return;
     this.rampMusicGainTo(this.ctx.currentTime, this.musicVolume, 0.55);
@@ -1406,15 +1477,27 @@ export class SoundEngine {
     this.musicVolume = Math.max(0, Math.min(1, music));
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.muted = muted;
+    if (muted && this.activeChoir !== null) {
+      this.stopChoir(0.25);
+    }
     if (this.ctx && this.masterGain && this.musicGain && this.sfxGain) {
       const now = this.ctx.currentTime;
       this.holdAudioParam(this.masterGain.gain, now, wasMuted ? 0 : 1);
       this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.045);
 
-      if (this.modeTransitionTimer === null && this.midiInterludeBreakTimer === null && this.mode !== 'silent') {
+      if (
+        this.modeTransitionTimer === null &&
+        this.midiInterludeBreakTimer === null &&
+        this.activeChoir === null &&
+        this.mode !== 'silent'
+      ) {
         const scale = this.midiInterludeActive ? 0.52 : 1.0;
         this.holdAudioParam(this.musicGain.gain, now, this.musicVolume * scale);
         this.musicGain.gain.setTargetAtTime(this.musicVolume * scale, now, 0.09);
+      } else if (this.activeChoir && this.activeChoir.gain && !this.activeChoir.fadingOut) {
+        const targetChoir = Math.max(0.0005, this.musicVolume * this.activeChoir.prominenceScale);
+        this.holdAudioParam(this.activeChoir.gain.gain, now, targetChoir);
+        this.activeChoir.gain.gain.setTargetAtTime(targetChoir, now, 0.09);
       }
 
       this.holdAudioParam(this.sfxGain.gain, now, this.sfxVolume);
@@ -1431,23 +1514,31 @@ export class SoundEngine {
     }
   }
 
-  public dispose(): void {
+  /** Smoothly stops all active music, choirs, voices, ambient beds, and pending timers cleanly. */
+  public stopAll(fadeSec = 0.35): void {
+    const fade = Math.max(0.05, fadeSec);
     if (this.modeTransitionTimer !== null) {
       window.clearTimeout(this.modeTransitionTimer);
       this.modeTransitionTimer = null;
     }
     this.clearMidiInterludeTimer();
     this.midiInterludeActive = false;
+    this.stopChoir(fade);
     this.stopSequencer();
+    this.guitarDeck.stop(fade);
     this.stopNpcGibberish();
-    this.stopThelemaChorus(0.05);
+    this.stopThelemaChorus(fade);
+    this.eerieSfx.stopAll(fade);
+  }
+
+  public dispose(): void {
+    this.stopAll(0.06);
     for (const tid of this.pendingCleanupTimers) {
       if (typeof window !== 'undefined') {
         window.clearTimeout(tid);
       }
     }
     this.pendingCleanupTimers.clear();
-    this.guitarDeck.stop(0.2);
     this.guitarDeck = new GuitarSampleDeck();
     this.sfxReverbSend = null;
     this.sfxWetScale = null;
@@ -1467,7 +1558,17 @@ export class SoundEngine {
     this.crowCawLoading.clear();
     this.crowCawFailed.clear();
     this.npcGibberishBuffer = null;
+    this.dillonGibberishBuffer = null;
+    this.hairyBeatboxBuffer = null;
     this.npcGibberishLoading = null;
+    this.dillonSighBuffer = null;
+    this.dillonSighLoading = null;
+    this.dillonSighFailed = false;
+    this.lastDillonSighMs = 0;
+    this.choirBufferCache.clear();
+    this.choirBufferLoading.clear();
+    this.choirBufferFailed.clear();
+    this.choirEventToken++;
     this.loadedTimbres.clear();
     this.sampleLoadStarted = false;
     for (const k of Object.keys(this.realSamples) as StringTimbre[]) {
@@ -3280,6 +3381,54 @@ export class SoundEngine {
     return this.npcGibberishLoading;
   }
 
+  /** Loads and caches Dillon's distinct gibberish sample (`public/audio/sfx/dillon_gibberish.mp3`). */
+  private async ensureDillonGibberishBuffer(): Promise<AudioBuffer | null> {
+    if (this.dillonGibberishBuffer) return this.dillonGibberishBuffer;
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    if (this.dillonGibberishLoading) return this.dillonGibberishLoading;
+    const ctx = this.ctx;
+    this.dillonGibberishLoading = (async () => {
+      try {
+        const res = await fetch(resolveAssetUrl('/audio/sfx/dillon_gibberish.mp3'));
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        this.dillonGibberishBuffer = decoded;
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.dillonGibberishLoading = null;
+      }
+    })();
+    return this.dillonGibberishLoading;
+  }
+
+  /** Loads and caches Hairy Magg's 87 BPM beatbox loop (`public/audio/sfx/hairy_magg_beatbox.mp3`). */
+  private async ensureHairyBeatboxBuffer(): Promise<AudioBuffer | null> {
+    if (this.hairyBeatboxBuffer) return this.hairyBeatboxBuffer;
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    if (this.hairyBeatboxLoading) return this.hairyBeatboxLoading;
+    const ctx = this.ctx;
+    this.hairyBeatboxLoading = (async () => {
+      try {
+        const res = await fetch(resolveAssetUrl('/audio/sfx/hairy_magg_beatbox.mp3'));
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        this.hairyBeatboxBuffer = decoded;
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.hairyBeatboxLoading = null;
+      }
+    })();
+    return this.hairyBeatboxLoading;
+  }
+
   /** Deterministic voice pitch/speed profile per NPC within strict +-20% bounds (0.80..1.20). */
   private getNpcVoiceProfile(speakerId: string): { rate: number; filterHz: number } {
     let h = 2166136261;
@@ -3382,6 +3531,67 @@ export class SoundEngine {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const dur = Math.max(0.35, Math.min(8.5, durationSec));
+
+    if (!this.hairyBeatboxBuffer) {
+      void this.ensureHairyBeatboxBuffer();
+    }
+
+    // Play Hairy Magg's 87 BPM musical beatbox loop (gentle volume, bar-aligned random slice, warm reverb!)
+    if (this.hairyBeatboxBuffer) {
+      const buf = this.hairyBeatboxBuffer;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.playbackRate.setValueAtTime(0.985 + Math.random() * 0.03, now);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(5200, now);
+      lp.Q.setValueAtTime(0.55, now);
+
+      const gain = ctx.createGain();
+      const peakGain = 0.145; // Comfortable, not too loud
+      const fadeIn = Math.min(0.06, dur * 0.16);
+      const fadeOut = Math.min(0.28, Math.max(0.18, dur * 0.30));
+      const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
+      gain.gain.setValueAtTime(0.0004, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
+      if (fadeOutStart > now + fadeIn + 0.005) {
+        gain.gain.setValueAtTime(peakGain, fadeOutStart);
+      }
+      gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(lp);
+      lp.connect(gain);
+      gain.connect(this.sfxGain);
+
+      const extraNodes: AudioNode[] = [lp, gain];
+      if (this.sfxReverbSend) {
+        const wet = ctx.createGain();
+        wet.gain.setValueAtTime(0.34, now);
+        gain.connect(wet);
+        wet.connect(this.sfxReverbSend);
+        extraNodes.push(wet);
+      }
+
+      const cleanup = this.attachVoiceCleanup(src, extraNodes, () => {
+        if (this.activeNpcVoice?.src === src) {
+          this.activeNpcVoice = null;
+        }
+      });
+      this.activeNpcVoice = { src, gain, cleanup };
+
+      // Start on a clean 87-BPM bar boundary (1 bar = 2.7586s)
+      const barSec = (60 / 87) * 4;
+      const barCount = Math.max(1, Math.floor(buf.duration / barSec));
+      const offset = (Math.floor(Math.random() * barCount) * barSec) % Math.max(0.1, buf.duration);
+      try {
+        src.start(now, offset, dur + 0.08);
+      } catch {
+        cleanup();
+      }
+      return;
+    }
 
     if (!this.npcGibberishBuffer) {
       void this.ensureNpcGibberishBuffer();
@@ -3724,112 +3934,270 @@ export class SoundEngine {
   }
 
   /**
-   * Plays Dillon's own unmistakable, calm, bookish baritone reed-formant gibberish
-   * whenever Dillon speaks or murmurs aloud himself — completely distinct in timbre,
-   * rhythm, and warmth from the NPCs' `npc_gibberish.mp3` chatter.
+   * Plays Dillon's unmistakable, warm young baritone-tenor conversational voice
+   * (fundamental 175–225 Hz, contemplative rising/falling intonation, soft rounded
+   * vowel formants, gentler breathy attack, slightly brisker thoughtful syllable
+   * grouping, lighter warmth than deep/raspy NPC voices, and warm room reverb fade-out).
    */
   public playDillonGibberish(durationSec = 1.25): void {
     this.stopDillonGibberish();
     if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const dur = Math.max(0.32, Math.min(3.8, durationSec));
+    const dur = Math.max(0.32, Math.min(4.2, durationSec));
+
+    if (!this.dillonGibberishBuffer) {
+      void this.ensureDillonGibberishBuffer();
+    }
+
+    // Play pitched/filtered variants of Dillon's dedicated sample (`public/audio/sfx/dillon_gibberish.mp3`), not too loud!
+    if (this.dillonGibberishBuffer) {
+      const buf = this.dillonGibberishBuffer;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      // Distinct per-utterance variant (rate 0.88..1.16 + warm tone variation)
+      const rateVariant = 0.88 + Math.random() * 0.28;
+      src.playbackRate.setValueAtTime(rateVariant, now);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1150 + Math.random() * 750, now);
+      bp.Q.setValueAtTime(0.85, now);
+
+      const masterGain = ctx.createGain();
+      const peakGain = 0.135; // Soft, distinct, never too loud
+      const fadeIn = Math.min(0.05, dur * 0.16);
+      const fadeOut = Math.min(0.24, Math.max(0.15, dur * 0.28));
+      const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
+      masterGain.gain.setValueAtTime(0.0004, now);
+      masterGain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
+      if (fadeOutStart > now + fadeIn + 0.005) {
+        masterGain.gain.setValueAtTime(peakGain, fadeOutStart);
+      }
+      masterGain.gain.linearRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(bp);
+      bp.connect(masterGain);
+      masterGain.connect(this.sfxGain);
+
+      const extraNodes: AudioNode[] = [bp, masterGain];
+      if (this.sfxReverbSend) {
+        const wet = ctx.createGain();
+        wet.gain.setValueAtTime(0.36, now);
+        masterGain.connect(wet);
+        wet.connect(this.sfxReverbSend);
+        extraNodes.push(wet);
+      }
+
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        try {
+          src.disconnect();
+          for (const n of extraNodes) n.disconnect();
+        } catch {
+          // already disconnected
+        }
+        if (this.activeDillonVoice?.masterGain === masterGain) {
+          this.activeDillonVoice = null;
+        }
+      };
+      const endTimer = this.scheduleCleanupTimer(() => {
+        if (this.activeDillonVoice?.masterGain === masterGain) {
+          this.activeDillonVoice = null;
+          cleanup();
+        }
+      }, Math.round((dur + 0.16) * 1000));
+      src.onended = cleanup;
+      this.activeDillonVoice = { sources: [src], masterGain, cleanup, endTimer };
+
+      const maxOffset = Math.max(0, buf.duration - 0.35);
+      const offset = maxOffset > 0.1 ? Math.random() * maxOffset : 0;
+      try {
+        src.start(now, offset, dur + 0.08);
+      } catch {
+        cleanup();
+      }
+      return;
+    }
 
     const masterGain = ctx.createGain();
-    const fadeIn = Math.min(0.05, dur * 0.16);
-    const fadeOut = Math.min(0.22, Math.max(0.14, dur * 0.32));
+    const fadeIn = Math.min(0.055, dur * 0.16);
+    const fadeOut = Math.min(0.26, Math.max(0.16, dur * 0.30));
     const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
     masterGain.gain.setValueAtTime(0.0004, now);
-    masterGain.gain.linearRampToValueAtTime(0.115, now + fadeIn);
+    masterGain.gain.linearRampToValueAtTime(0.158, now + fadeIn);
     if (fadeOutStart > now + fadeIn + 0.005) {
-      masterGain.gain.setValueAtTime(0.115, fadeOutStart);
+      masterGain.gain.setValueAtTime(0.158, fadeOutStart);
     }
     masterGain.gain.linearRampToValueAtTime(0.0001, now + dur);
 
-    // Warm low-mid vocal tract shaping (soft woodwind/hum character — never harsh or squeaky)
+    // Strip deep low-end rumble so Dillon sits cleanly & lightly above deep/raspy NPC voices
+    const bodyHp = ctx.createBiquadFilter();
+    bodyHp.type = 'highpass';
+    bodyHp.frequency.setValueAtTime(132, now);
+    bodyHp.Q.setValueAtTime(0.65, now);
+
+    // Soft rounded young baritone-tenor vowel formants (F1 warm openness, F2 articulate clarity, F3 airy warmth)
     const formant1 = ctx.createBiquadFilter();
     formant1.type = 'bandpass';
-    formant1.frequency.setValueAtTime(460, now);
-    formant1.Q.setValueAtTime(2.6, now);
+    formant1.frequency.setValueAtTime(540, now);
+    formant1.Q.setValueAtTime(3.3, now);
 
     const formant2 = ctx.createBiquadFilter();
     formant2.type = 'bandpass';
-    formant2.frequency.setValueAtTime(1180, now);
-    formant2.Q.setValueAtTime(3.2, now);
+    formant2.frequency.setValueAtTime(1520, now);
+    formant2.Q.setValueAtTime(3.9, now);
+
+    const formant3 = ctx.createBiquadFilter();
+    formant3.type = 'bandpass';
+    formant3.frequency.setValueAtTime(2520, now);
+    formant3.Q.setValueAtTime(4.2, now);
 
     const warmth = ctx.createBiquadFilter();
     warmth.type = 'lowpass';
-    warmth.frequency.setValueAtTime(1820, now);
-    warmth.Q.setValueAtTime(0.65, now);
+    warmth.frequency.setValueAtTime(2850, now);
+    warmth.Q.setValueAtTime(0.62, now);
 
     const f1Gain = ctx.createGain();
-    f1Gain.gain.setValueAtTime(0.85, now);
+    f1Gain.gain.setValueAtTime(0.92, now);
     const f2Gain = ctx.createGain();
-    f2Gain.gain.setValueAtTime(0.45, now);
+    f2Gain.gain.setValueAtTime(0.58, now);
+    const f3Gain = ctx.createGain();
+    f3Gain.gain.setValueAtTime(0.20, now);
 
     formant1.connect(f1Gain);
     formant2.connect(f2Gain);
+    formant3.connect(f3Gain);
     f1Gain.connect(warmth);
     f2Gain.connect(warmth);
-    warmth.connect(masterGain);
+    f3Gain.connect(warmth);
+    warmth.connect(bodyHp);
+    bodyHp.connect(masterGain);
     masterGain.connect(this.sfxGain);
 
-    const extraNodes: AudioNode[] = [formant1, formant2, f1Gain, f2Gain, warmth, masterGain];
+    const extraNodes: AudioNode[] = [
+      bodyHp,
+      formant1,
+      formant2,
+      formant3,
+      f1Gain,
+      f2Gain,
+      f3Gain,
+      warmth,
+      masterGain
+    ];
     if (this.sfxReverbSend) {
       const wet = ctx.createGain();
-      wet.gain.setValueAtTime(0.48, now);
+      wet.gain.setValueAtTime(0.44, now);
       masterGain.connect(wet);
       wet.connect(this.sfxReverbSend);
       extraNodes.push(wet);
     }
 
-    // Two gentle oscillators: mellow triangle voice + soft sine chest resonance
+    // Two gentle oscillators: warm triangle fundamental (175-225 Hz) + soft 2nd-harmonic tenor sheen (no heavy sub!)
     const voiceOsc = ctx.createOscillator();
     voiceOsc.type = 'triangle';
-    const subOsc = ctx.createOscillator();
-    subOsc.type = 'sine';
-    const subGain = ctx.createGain();
-    subGain.gain.setValueAtTime(0.42, now);
+    const harmonicOsc = ctx.createOscillator();
+    harmonicOsc.type = 'sine';
+    const harmonicGain = ctx.createGain();
+    harmonicGain.gain.setValueAtTime(0.28, now);
     const sylGain = ctx.createGain();
     sylGain.gain.setValueAtTime(0.0005, now);
 
     voiceOsc.connect(sylGain);
-    subOsc.connect(subGain);
-    subGain.connect(sylGain);
+    harmonicOsc.connect(harmonicGain);
+    harmonicGain.connect(sylGain);
     sylGain.connect(formant1);
     sylGain.connect(formant2);
-    extraNodes.push(subGain, sylGain);
+    sylGain.connect(formant3);
+    extraNodes.push(harmonicGain, sylGain);
 
-    // Gentle, thoughtful conversational syllable contour (low-mid baritone 134..182 Hz)
-    const syllableNotes = [146, 158, 140, 165, 152, 136, 162, 148, 132, 154];
-    const vowelF1 = [420, 560, 390, 610, 480, 360, 540, 440];
-    const vowelF2 = [1040, 1380, 960, 1480, 1180, 920, 1320, 1120];
+    const sources: AudioScheduledSourceNode[] = [voiceOsc, harmonicOsc];
+
+    // Subtle soft breathy onset layer for natural human articulation
+    let breathSrc: AudioBufferSourceNode | null = null;
+    let breathGain: GainNode | null = null;
+    if (this.noiseBuffer) {
+      breathSrc = ctx.createBufferSource();
+      breathSrc.buffer = this.noiseBuffer;
+      breathSrc.loop = true;
+      const breathBp = ctx.createBiquadFilter();
+      breathBp.type = 'bandpass';
+      breathBp.frequency.setValueAtTime(1950, now);
+      breathBp.Q.setValueAtTime(1.6, now);
+      breathGain = ctx.createGain();
+      breathGain.gain.setValueAtTime(0.0003, now);
+      breathSrc.connect(breathBp);
+      breathBp.connect(breathGain);
+      breathGain.connect(warmth);
+      extraNodes.push(breathBp, breathGain);
+      sources.push(breathSrc);
+    }
+
+    // Thoughtful young baritone-tenor contour (175..225 Hz) with brisker conversational phrase grouping
+    const syllableNotes = [184, 198, 214, 192, 222, 206, 179, 218, 196, 186, 208, 176];
+    const vowelF1 = [490, 620, 450, 670, 540, 430, 590, 510];
+    const vowelF2 = [1380, 1760, 1290, 1860, 1520, 1240, 1680, 1440];
+    const vowelF3 = [2420, 2640, 2360, 2720, 2500, 2380, 2600, 2480];
+    const phraseSizes = [3, 2, 4, 3];
     const seedOffset = Math.floor(Math.random() * syllableNotes.length);
 
     let t = now + 0.012;
     let step = 0;
-    while (t < now + dur - 0.05) {
-      const sylDur = 0.088 + (step % 3) * 0.024 + Math.random() * 0.018;
-      const gap = step % 4 === 3 ? 0.058 : 0.026;
-      const baseHz =
-        syllableNotes[(step + seedOffset) % syllableNotes.length] * (0.97 + Math.random() * 0.06);
-      const endHz = baseHz * (step % 3 === 2 ? 0.91 : 1.05);
+    let phraseIdx = 0;
+    let posInPhrase = 0;
+    while (t < now + dur - 0.045) {
+      const curPhraseLen = phraseSizes[(phraseIdx + seedOffset) % phraseSizes.length];
+      const isPhraseStart = posInPhrase === 0;
+      const isPhraseEnd = posInPhrase === curPhraseLen - 1;
+
+      // Slightly brisker thoughtful syllable grouping with natural phrase-end breath pauses
+      const sylDur = (isPhraseEnd ? 0.092 : 0.064) + (step % 3) * 0.014 + Math.random() * 0.012;
+      const gap = isPhraseEnd ? 0.072 + Math.random() * 0.022 : 0.018 + Math.random() * 0.010;
+
+      const rawHz = syllableNotes[(step + seedOffset) % syllableNotes.length] * (0.98 + Math.random() * 0.04);
+      const baseHz = Math.max(175, Math.min(225, rawHz));
+      // Contemplative intonation: gentle lift on opening/mid thoughts, soft reflective fall at phrase end
+      const endHz = Math.max(
+        168,
+        Math.min(234, baseHz * (isPhraseEnd ? 0.90 : isPhraseStart ? 1.07 : step % 2 === 0 ? 1.04 : 0.96))
+      );
       const f1 = vowelF1[(step + seedOffset) % vowelF1.length];
       const f2 = vowelF2[(step + seedOffset) % vowelF2.length];
+      const f3 = vowelF3[(step + seedOffset) % vowelF3.length];
 
       voiceOsc.frequency.setValueAtTime(baseHz, t);
       voiceOsc.frequency.linearRampToValueAtTime(endHz, t + sylDur);
-      subOsc.frequency.setValueAtTime(baseHz * 0.5, t);
-      subOsc.frequency.linearRampToValueAtTime(endHz * 0.5, t + sylDur);
+      harmonicOsc.frequency.setValueAtTime(baseHz * 2, t);
+      harmonicOsc.frequency.linearRampToValueAtTime(endHz * 2, t + sylDur);
       formant1.frequency.setValueAtTime(f1, t);
       formant2.frequency.setValueAtTime(f2, t);
+      formant3.frequency.setValueAtTime(f3, t);
 
+      // Gentler breathy attack and soft rounded syllable envelope
+      const att = Math.min(0.024, sylDur * 0.34);
+      const sylPeak = isPhraseStart ? 0.96 : isPhraseEnd ? 0.82 : 0.88;
       sylGain.gain.setValueAtTime(0.0005, t);
-      sylGain.gain.linearRampToValueAtTime(0.95, t + Math.min(0.022, sylDur * 0.3));
+      sylGain.gain.linearRampToValueAtTime(sylPeak, t + att);
       sylGain.gain.exponentialRampToValueAtTime(0.0008, t + sylDur);
+
+      if (breathGain) {
+        const bPeak = isPhraseStart ? 0.14 : 0.065;
+        breathGain.gain.setValueAtTime(0.0003, t);
+        breathGain.gain.linearRampToValueAtTime(bPeak, t + Math.min(0.014, sylDur * 0.24));
+        breathGain.gain.exponentialRampToValueAtTime(0.0003, t + Math.min(0.055, sylDur * 0.72));
+      }
 
       t += sylDur + gap;
       step++;
+      posInPhrase++;
+      if (posInPhrase >= curPhraseLen) {
+        posInPhrase = 0;
+        phraseIdx++;
+      }
     }
 
     let cleaned = false;
@@ -3843,24 +4211,25 @@ export class SoundEngine {
           // ignore
         }
       }
-      try {
-        voiceOsc.disconnect();
-        subOsc.disconnect();
-      } catch {
-        // ignore
+      for (const s of sources) {
+        try {
+          s.disconnect();
+        } catch {
+          // ignore
+        }
       }
     };
 
-    const stopAt = now + dur + 0.04;
+    const stopAt = now + dur + 0.05;
     const endTimer = this.scheduleCleanupTimer(() => {
       if (this.activeDillonVoice?.masterGain === masterGain) {
         this.activeDillonVoice = null;
         cleanup();
       }
-    }, Math.round((dur + 0.14) * 1000));
+    }, Math.round((dur + 0.16) * 1000));
 
     this.activeDillonVoice = {
-      oscs: [voiceOsc, subOsc],
+      sources,
       masterGain,
       cleanup,
       endTimer
@@ -3868,9 +4237,13 @@ export class SoundEngine {
 
     try {
       voiceOsc.start(now);
-      subOsc.start(now);
+      harmonicOsc.start(now);
       voiceOsc.stop(stopAt);
-      subOsc.stop(stopAt);
+      harmonicOsc.stop(stopAt);
+      if (breathSrc) {
+        breathSrc.start(now, Math.random() * 0.9);
+        breathSrc.stop(stopAt);
+      }
     } catch {
       this.clearCleanupTimer(endTimer);
       this.activeDillonVoice = null;
@@ -3885,25 +4258,25 @@ export class SoundEngine {
     this.clearCleanupTimer(cur.endTimer);
     if (this.ctx && this.ctx.state === 'running') {
       const now = this.ctx.currentTime;
-      const releaseSec = 0.18;
+      const releaseSec = 0.20;
       try {
-        this.holdAudioParam(cur.masterGain.gain, now, 0.11);
+        this.holdAudioParam(cur.masterGain.gain, now, 0.14);
         cur.masterGain.gain.linearRampToValueAtTime(0.0001, now + releaseSec);
-        for (const osc of cur.oscs) {
+        for (const src of cur.sources) {
           try {
-            osc.stop(now + releaseSec + 0.03);
+            src.stop(now + releaseSec + 0.03);
           } catch {
             // already stopped
           }
         }
-        this.scheduleCleanupTimer(() => cur.cleanup(), Math.round((releaseSec + 0.16) * 1000));
+        this.scheduleCleanupTimer(() => cur.cleanup(), Math.round((releaseSec + 0.18) * 1000));
       } catch {
         cur.cleanup();
       }
     } else {
-      for (const osc of cur.oscs) {
+      for (const src of cur.sources) {
         try {
-          osc.stop();
+          src.stop();
         } catch {
           // already stopped
         }
@@ -3915,6 +4288,7 @@ export class SoundEngine {
   public stopNpcGibberish(): void {
     this.stopDillonGibberish();
     this.stopRapGibberish();
+    this.stopVoiceMessageGibberish();
     const cur = this.activeNpcVoice;
     if (!cur) return;
     this.activeNpcVoice = null;
@@ -4110,6 +4484,836 @@ export class SoundEngine {
         cleanup();
       }
       t += dur + 0.026;
+    }
+  }
+
+  // ===== DILLON'S REVERBERANT SIGH =====
+
+  private async loadDillonSighBuffer(): Promise<AudioBuffer | null> {
+    if (this.dillonSighBuffer) return this.dillonSighBuffer;
+    if (!this.ctx || typeof fetch !== 'function' || this.dillonSighFailed) return null;
+    if (this.dillonSighLoading) return this.dillonSighLoading;
+    const ctxRef = this.ctx;
+    this.dillonSighLoading = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const res = await fetch(resolveAssetUrl(DILLON_SIGH_SAMPLE_URL));
+        if (!res.ok) {
+          this.dillonSighFailed = true;
+          return null;
+        }
+        const raw = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctxRef) return null;
+        const decoded = await ctxRef.decodeAudioData(raw);
+        this.dillonSighBuffer = decoded;
+        return decoded;
+      } catch {
+        this.dillonSighFailed = true;
+        return null;
+      } finally {
+        this.dillonSighLoading = null;
+      }
+    })();
+    return this.dillonSighLoading;
+  }
+
+  private triggerDillonSighBuffer(buffer: AudioBuffer): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const rate = 0.80 + Math.random() * 0.04; // ~0.82: slightly slower and longer
+    const dur = Math.max(0.4, buffer.duration / rate);
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.setValueAtTime(rate, now);
+
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(3400, now);
+    tone.Q.value = 0.6;
+
+    // Quiet, heartfelt level (~0.24 * sfxVolume via sfxGain) with smooth fade-in/out
+    const env = ctx.createGain();
+    const peakGain = 0.24;
+    const fadeIn = Math.min(0.11, dur * 0.12);
+    const fadeEnd = now + Math.max(fadeIn + 0.04, dur - 0.01);
+    const fadeOut = Math.min(0.44, Math.max(0.12, (fadeEnd - (now + fadeIn)) * 0.28));
+    const fadeOutStart = Math.max(now + fadeIn + 0.01, fadeEnd - fadeOut);
+
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
+    if (fadeOutStart > now + fadeIn + 0.005) {
+      env.gain.setValueAtTime(peakGain, fadeOutStart);
+    }
+    env.gain.exponentialRampToValueAtTime(0.0001, fadeEnd);
+
+    src.connect(tone);
+    tone.connect(env);
+    env.connect(this.sfxGain);
+
+    const nodesToClean: AudioNode[] = [tone, env];
+    // Plenty of lush nocturnal reverb (~0.85 wetSend)
+    const wetDest = this.sfxWetScale ?? this.reverbNode;
+    if (wetDest) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.85, now);
+      env.connect(wet);
+      wet.connect(wetDest);
+      nodesToClean.push(wet);
+    }
+
+    const cleanup = this.attachVoiceCleanup(src, nodesToClean);
+    try {
+      src.start(now);
+    } catch {
+      cleanup();
+    }
+  }
+
+  private playSynthDillonSigh(): void {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const dur = 2.85; // Stretched gently (~0.82 playback feel)
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.22, now + 0.42);
+    env.gain.exponentialRampToValueAtTime(0.0002, now + dur);
+    env.connect(this.sfxGain);
+
+    const nodesToClean: AudioNode[] = [env];
+    const wetDest = this.sfxWetScale ?? this.reverbNode;
+    if (wetDest) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.85, now);
+      env.connect(wet);
+      wet.connect(wetDest);
+      nodesToClean.push(wet);
+    }
+
+    // Soft falling low-baritone chest hum (~135 -> 92 Hz)
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(134, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(92, now + 2.25);
+
+    const vocalBp = ctx.createBiquadFilter();
+    vocalBp.type = 'bandpass';
+    vocalBp.frequency.setValueAtTime(560, now);
+    vocalBp.frequency.exponentialRampToValueAtTime(440, now + 2.25);
+    vocalBp.Q.value = 2.1;
+
+    const vocalGain = ctx.createGain();
+    vocalGain.gain.setValueAtTime(0.0001, now);
+    vocalGain.gain.linearRampToValueAtTime(0.32, now + 0.45);
+    vocalGain.gain.exponentialRampToValueAtTime(0.0003, now + 2.35);
+
+    osc.connect(vocalBp);
+    vocalBp.connect(vocalGain);
+    vocalGain.connect(env);
+
+    const oscCleanup = this.attachVoiceCleanup(osc, [vocalBp, vocalGain]);
+    try {
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    } catch {
+      oscCleanup();
+    }
+
+    // Formant-filtered breathy exhaled air
+    if (this.noiseBuffer && this.canPlayVoice(true)) {
+      const airSrc = ctx.createBufferSource();
+      airSrc.buffer = this.noiseBuffer;
+      airSrc.loop = true;
+
+      const airBp = ctx.createBiquadFilter();
+      airBp.type = 'bandpass';
+      airBp.frequency.setValueAtTime(980, now);
+      airBp.frequency.exponentialRampToValueAtTime(520, now + dur);
+      airBp.Q.value = 1.25;
+
+      const airLp = ctx.createBiquadFilter();
+      airLp.type = 'lowpass';
+      airLp.frequency.setValueAtTime(2800, now);
+
+      airSrc.connect(airBp);
+      airBp.connect(airLp);
+      airLp.connect(env);
+
+      const airCleanup = this.attachVoiceCleanup(airSrc, [airBp, airLp, ...nodesToClean]);
+      try {
+        airSrc.start(now, Math.random() * 0.6);
+        airSrc.stop(now + dur + 0.06);
+      } catch {
+        airCleanup();
+      }
+    } else {
+      this.scheduleCleanupTimer(() => {
+        for (const n of nodesToClean) {
+          try {
+            n.disconnect();
+          } catch {
+            // ignore
+          }
+        }
+      }, Math.round((dur + 0.2) * 1000));
+    }
+  }
+
+  /**
+   * Plays Dillon's quiet, heartfelt, reverberant low-baritone sigh (`dillon_sigh.mp3`)
+   * slowed to ~0.82x, at low volume (~0.24 * sfxVolume), drenched in warm hall reverb
+   * (wetSend ~0.85), with a 4500ms cooldown so it never feels repetitive.
+   */
+  public playDillonSigh(): void {
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const nowMs = Date.now();
+    if (nowMs - this.lastDillonSighMs < 4500) return;
+    this.lastDillonSighMs = nowMs;
+
+    if (this.dillonSighBuffer) {
+      this.triggerDillonSighBuffer(this.dillonSighBuffer);
+      return;
+    }
+    if (typeof fetch !== 'function' || this.dillonSighFailed) {
+      this.playSynthDillonSigh();
+      return;
+    }
+    const ctxRef = this.ctx;
+    void this.loadDillonSighBuffer().then((buffer) => {
+      if (!this.ctx || this.ctx !== ctxRef || this.muted || this.ctx.state !== 'running') return;
+      if (buffer) {
+        this.triggerDillonSighBuffer(buffer);
+      } else {
+        this.playSynthDillonSigh();
+      }
+    });
+  }
+
+  // ===== PROMINENT TREE AWAKENING & DAYLIGHT ENDING CHOIRS =====
+
+  private async loadChoirBuffer(kind: 'tree' | 'daylight'): Promise<AudioBuffer | null> {
+    const cached = this.choirBufferCache.get(kind);
+    if (cached) return cached;
+    if (!this.ctx || typeof fetch !== 'function' || this.choirBufferFailed.has(kind)) return null;
+    const inflight = this.choirBufferLoading.get(kind);
+    if (inflight) return inflight;
+
+    const url = kind === 'tree' ? TREE_AWAKENING_CHOIR_URL : DAYLIGHT_ENDING_CHOIR_URL;
+    const ctxRef = this.ctx;
+    const promise = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const res = await fetch(resolveAssetUrl(url));
+        if (!res.ok) {
+          this.choirBufferFailed.add(kind);
+          return null;
+        }
+        const raw = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctxRef) return null;
+        const decoded = await ctxRef.decodeAudioData(raw);
+        this.choirBufferCache.set(kind, decoded);
+        return decoded;
+      } catch {
+        this.choirBufferFailed.add(kind);
+        return null;
+      } finally {
+        this.choirBufferLoading.delete(kind);
+      }
+    })();
+
+    this.choirBufferLoading.set(kind, promise);
+    return promise;
+  }
+
+  /** Smoothly stops any active Tree Awakening or Daylight Ending choir and clears its timers. */
+  public stopChoir(fadeSec = 0.5): void {
+    this.choirEventToken++;
+    const cur = this.activeChoir;
+    if (!cur) return;
+    this.activeChoir = null;
+    cur.fadingOut = true;
+
+    if (cur.fadeOutTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(cur.fadeOutTimer);
+      cur.fadeOutTimer = null;
+    }
+    if (cur.resumeTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(cur.resumeTimer);
+      cur.resumeTimer = null;
+    }
+
+    const fade = Math.max(0.06, fadeSec);
+    if (this.ctx && this.ctx.state === 'running' && cur.gain && cur.sources.length > 0) {
+      const now = this.ctx.currentTime;
+      try {
+        this.holdAudioParam(cur.gain.gain, now, 0.05);
+        cur.gain.gain.linearRampToValueAtTime(0.0001, now + fade);
+        for (const src of cur.sources) {
+          try {
+            src.stop(now + fade + 0.05);
+          } catch {
+            // already stopped
+          }
+        }
+        this.scheduleCleanupTimer(() => cur.cleanup(), Math.round((fade + 0.18) * 1000));
+      } catch {
+        cur.cleanup();
+      }
+    } else {
+      for (const src of cur.sources) {
+        try {
+          src.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      cur.cleanup();
+    }
+  }
+
+  private startProminentChoir(
+    kind: 'tree' | 'daylight',
+    durationSec: number,
+    prominenceScale: number,
+    fadeOutSec: number,
+    quietPauseAfterSec: number
+  ): void {
+    if (this.muted || !this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
+    const ctxRef = this.ctx;
+    const dur = Math.max(3.0, Math.min(45.0, durationSec));
+    const fadeOut = Math.min(Math.max(0.5, fadeOutSec), dur * 0.42);
+    const fadeIn = Math.min(1.45, dur * 0.22);
+
+    // Stop any previous choir or pending mode/MIDI transitions cleanly
+    this.stopChoir(0.28);
+    if (this.modeTransitionTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.modeTransitionTimer);
+      this.modeTransitionTimer = null;
+    }
+    this.clearMidiInterludeTimer();
+    this.midiInterludeActive = false;
+
+    // Smoothly fade out (~1.2s) & pause the active guitar / sequencer score so the choir takes center stage
+    const now = ctxRef.currentTime;
+    this.fadeMusicGainDown(now, 1.2);
+    this.stopSequencer();
+    this.guitarDeck.stop(1.15);
+
+    const token = ++this.choirEventToken;
+    let cleaned = false;
+    const entry: NonNullable<SoundEngine['activeChoir']> = {
+      kind,
+      token,
+      startedMs: Date.now(),
+      prominenceScale,
+      fadingOut: false,
+      gain: null,
+      sources: [],
+      nodes: [],
+      fadeOutTimer: null,
+      resumeTimer: null,
+      cleanup: () => {
+        if (cleaned) return;
+        cleaned = true;
+        for (const n of entry.nodes) {
+          try {
+            n.disconnect();
+          } catch {
+            // ignore
+          }
+        }
+        for (const s of entry.sources) {
+          try {
+            s.disconnect();
+          } catch {
+            // ignore
+          }
+        }
+        entry.nodes = [];
+        entry.sources = [];
+        entry.gain = null;
+      }
+    };
+    this.activeChoir = entry;
+
+    const launchWithBuffer = (buffer: AudioBuffer | null): void => {
+      if (this.activeChoir !== entry || this.choirEventToken !== token) return;
+      if (!this.ctx || this.ctx !== ctxRef || !this.masterGain || this.muted || this.ctx.state !== 'running') {
+        this.stopChoir(0.1);
+        return;
+      }
+
+      const startAt = ctxRef.currentTime + 0.15;
+      const dest = this.modeFadeGain ?? this.masterGain;
+      const peakGain = Math.max(0.015, this.musicVolume * prominenceScale);
+
+      const choirGain = ctxRef.createGain();
+      choirGain.gain.setValueAtTime(0.0001, startAt);
+      choirGain.gain.linearRampToValueAtTime(peakGain, startAt + fadeIn);
+
+      const fadeOutStartAt = startAt + Math.max(fadeIn + 0.1, dur - fadeOut);
+      choirGain.gain.setValueAtTime(peakGain, fadeOutStartAt);
+      choirGain.gain.linearRampToValueAtTime(0.0001, startAt + dur);
+
+      choirGain.connect(dest);
+      entry.gain = choirGain;
+      entry.nodes.push(choirGain);
+
+      // Extra lush cathedral / concert hall reverb send
+      if (this.reverbNode) {
+        const wet = ctxRef.createGain();
+        wet.gain.setValueAtTime(kind === 'tree' ? 0.68 : 0.62, startAt);
+        choirGain.connect(wet);
+        wet.connect(this.reverbNode);
+        entry.nodes.push(wet);
+      }
+
+      if (buffer) {
+        const src = ctxRef.createBufferSource();
+        src.buffer = buffer;
+        src.loop = kind === 'tree' ? true : dur > buffer.duration + 0.5;
+        src.connect(choirGain);
+        entry.sources.push(src);
+        try {
+          src.start(startAt);
+          src.stop(startAt + dur + 0.08);
+        } catch {
+          this.stopChoir(0.1);
+          return;
+        }
+      } else {
+        // Graceful procedural choir fallback (jsdom / offline safety)
+        const chordHz =
+          kind === 'tree'
+            ? [73.42, 110.0, 146.83, 174.61, 293.66] // Haunting D minor
+            : [73.42, 110.0, 146.83, 185.0, 293.66]; // Radiant D major male choir
+        const formant = ctxRef.createBiquadFilter();
+        formant.type = 'lowpass';
+        formant.frequency.setValueAtTime(kind === 'tree' ? 1450 : 1850, startAt);
+        formant.Q.value = 0.8;
+        formant.connect(choirGain);
+        entry.nodes.push(formant);
+
+        for (let i = 0; i < chordHz.length; i++) {
+          const osc = ctxRef.createOscillator();
+          osc.type = i < 2 ? 'triangle' : 'sine';
+          const fStart = kind === 'daylight' && i === 3 ? 174.61 : chordHz[i];
+          osc.frequency.setValueAtTime(fStart, startAt);
+          if (kind === 'daylight' && i === 3) {
+            osc.frequency.linearRampToValueAtTime(185.0, startAt + dur * 0.58);
+          }
+          const vGain = ctxRef.createGain();
+          vGain.gain.setValueAtTime(0.22, startAt);
+          osc.connect(vGain);
+          vGain.connect(formant);
+          entry.nodes.push(vGain);
+          entry.sources.push(osc);
+          try {
+            osc.start(startAt);
+            osc.stop(startAt + dur + 0.08);
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      if (typeof window !== 'undefined') {
+        entry.fadeOutTimer = window.setTimeout(() => {
+          entry.fadeOutTimer = null;
+          if (this.activeChoir === entry) {
+            entry.fadingOut = true;
+          }
+        }, Math.max(50, Math.round((dur - fadeOut + 0.12) * 1000)));
+
+        const totalResumeDelayMs = Math.round((dur + 0.22 + Math.max(0, quietPauseAfterSec)) * 1000);
+        entry.resumeTimer = window.setTimeout(() => {
+          entry.resumeTimer = null;
+          if (this.activeChoir !== entry || this.choirEventToken !== token) return;
+          this.activeChoir = null;
+          entry.cleanup();
+          if (this.started && this.ctx && this.musicGain && this.mode !== 'silent') {
+            this.swellMusicGain(this.ctx.currentTime, 2.0, 1.0);
+            this.startActiveMusicEngine();
+          }
+        }, totalResumeDelayMs);
+      }
+    };
+
+    const cached = this.choirBufferCache.get(kind);
+    if (cached) {
+      launchWithBuffer(cached);
+      return;
+    }
+    if (typeof fetch !== 'function' || this.choirBufferFailed.has(kind)) {
+      launchWithBuffer(null);
+      return;
+    }
+    void this.loadChoirBuffer(kind).then((buffer) => {
+      launchWithBuffer(buffer);
+    });
+  }
+
+  /**
+   * Smoothly fades out & pauses active guitar music (~1.2s), plays `tree_awakening_choir.mp3`
+   * prominently (~0.72 * musicVolume, seamlessly looping if needed) with lush cathedral reverb,
+   * fades out smoothly (~2.0s), and resumes normal guitar music afterwards.
+   */
+  public playTreeAwakeningChoir(durationSec = 13): void {
+    this.startProminentChoir('tree', durationSec, 0.72, 2.0, 0);
+  }
+
+  /**
+   * Smoothly fades out & pauses guitar music (~1.2s), plays `daylight_ending_choir.mp3`
+   * prominently (~0.78 * musicVolume) as daylight breaks, fades out smoothly, pauses ~1.5s
+   * in quiet daylight air, then smoothly resumes guitar music.
+   */
+  public playDaylightEndingChoir(durationSec = 15): void {
+    this.startProminentChoir('daylight', durationSec, 0.78, 2.2, 1.5);
+  }
+
+  // ===== VOICE-MESSAGE GIBBERISH (PHONE HINTS) =====
+
+  /**
+   * Plays a phone-speaker bandpass-filtered (350–2600 Hz) voice-message gibberish burst
+   * preceded by a subtle voice-note playback beep so phone hints feel like a real voice note.
+   */
+  public playVoiceMessageGibberish(durationMs = 2200): void {
+    this.stopVoiceMessageGibberish();
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const totalSec = Math.max(0.55, Math.min(8.0, durationMs / 1000));
+
+    // 1. Subtle initial voice-note playback beep before the speaker begins
+    this.playSoftUiTone(784, 792, 0.055, 0.056, 'sine', 0, 2600);
+    this.playSoftUiTone(1046.5, 1052, 0.072, 0.048, 'sine', 0.058, 2800);
+
+    const voiceStart = now + 0.16;
+    const voiceDur = Math.max(0.32, totalSec - 0.16);
+
+    // 2. Phone-speaker bandpass filter chain (350–2600 Hz) with crisp earpiece presence
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(350, voiceStart);
+    hp.Q.setValueAtTime(0.85, voiceStart);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2600, voiceStart);
+    lp.Q.setValueAtTime(0.9, voiceStart);
+
+    const speakerMid = ctx.createBiquadFilter();
+    speakerMid.type = 'peaking';
+    speakerMid.frequency.setValueAtTime(1350, voiceStart);
+    speakerMid.Q.setValueAtTime(1.15, voiceStart);
+    speakerMid.gain.setValueAtTime(3.6, voiceStart);
+
+    const masterGain = ctx.createGain();
+    const fadeIn = Math.min(0.05, voiceDur * 0.15);
+    const fadeOut = Math.min(0.22, Math.max(0.12, voiceDur * 0.22));
+    const fadeOutStart = Math.max(voiceStart + fadeIn + 0.02, voiceStart + voiceDur - fadeOut);
+    masterGain.gain.setValueAtTime(0.0003, voiceStart);
+    masterGain.gain.linearRampToValueAtTime(0.165, voiceStart + fadeIn);
+    if (fadeOutStart > voiceStart + fadeIn + 0.005) {
+      masterGain.gain.setValueAtTime(0.165, fadeOutStart);
+    }
+    masterGain.gain.linearRampToValueAtTime(0.0001, voiceStart + voiceDur);
+
+    hp.connect(lp);
+    lp.connect(speakerMid);
+    speakerMid.connect(masterGain);
+    masterGain.connect(this.sfxGain);
+
+    const extraNodes: AudioNode[] = [hp, lp, speakerMid, masterGain];
+    const sources: AudioScheduledSourceNode[] = [];
+
+    // Very light room air so it stays dry & intimate like a phone held in hand
+    if (this.sfxReverbSend) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.14, voiceStart);
+      masterGain.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      extraNodes.push(wet);
+    }
+
+    const stopAt = voiceStart + voiceDur + 0.05;
+
+    if (this.npcGibberishBuffer) {
+      const buf = this.npcGibberishBuffer;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.playbackRate.setValueAtTime(1.03 + (Math.random() - 0.5) * 0.06, voiceStart);
+
+      // Natural voice-note phrasing dips so it breathes like recorded speech
+      const cadenceGain = ctx.createGain();
+      cadenceGain.gain.setValueAtTime(0.95, voiceStart);
+      let pt = voiceStart + 0.42;
+      while (pt < voiceStart + voiceDur - 0.25) {
+        cadenceGain.gain.setValueAtTime(0.95, pt);
+        cadenceGain.gain.linearRampToValueAtTime(0.18, pt + 0.045);
+        cadenceGain.gain.setValueAtTime(0.18, pt + 0.11);
+        cadenceGain.gain.linearRampToValueAtTime(0.96, pt + 0.16);
+        pt += 0.52 + Math.random() * 0.26;
+      }
+
+      src.connect(cadenceGain);
+      cadenceGain.connect(hp);
+      extraNodes.push(cadenceGain);
+      sources.push(src);
+
+      const maxOffset = Math.max(0, buf.duration - 0.4);
+      const offset = maxOffset > 0.1 ? Math.random() * maxOffset : 0;
+      try {
+        src.start(voiceStart, offset);
+        src.stop(stopAt);
+      } catch {
+        // handled by cleanup
+      }
+    } else {
+      void this.ensureNpcGibberishBuffer();
+      // Phone-speaker formant gibberish fallback
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      const formant = ctx.createBiquadFilter();
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(1120, voiceStart);
+      formant.Q.setValueAtTime(3.2, voiceStart);
+      const sylGate = ctx.createGain();
+      sylGate.gain.setValueAtTime(0.0005, voiceStart);
+
+      osc.connect(formant);
+      formant.connect(sylGate);
+      sylGate.connect(hp);
+      extraNodes.push(formant, sylGate);
+      sources.push(osc);
+
+      const pitches = [182, 206, 174, 224, 192, 166, 214, 188];
+      const formants = [920, 1460, 780, 1720, 1080, 1580, 880, 1340];
+      let t = voiceStart + 0.01;
+      let step = 0;
+      while (t < voiceStart + voiceDur - 0.05) {
+        const sDur = 0.072 + (step % 3) * 0.018;
+        const gap = step % 4 === 3 ? 0.085 : 0.024;
+        const f0 = pitches[step % pitches.length] * (0.96 + Math.random() * 0.08);
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.linearRampToValueAtTime(f0 * (step % 2 === 0 ? 1.09 : 0.91), t + sDur);
+        formant.frequency.setValueAtTime(formants[step % formants.length], t);
+        sylGate.gain.setValueAtTime(0.0005, t);
+        sylGate.gain.linearRampToValueAtTime(0.9, t + 0.014);
+        sylGate.gain.exponentialRampToValueAtTime(0.0008, t + sDur);
+        t += sDur + gap;
+        step++;
+      }
+
+      try {
+        osc.start(voiceStart);
+        osc.stop(stopAt);
+      } catch {
+        // handled by cleanup
+      }
+    }
+
+    let cleaned = false;
+    const cleanup = (): void => {
+      if (cleaned) return;
+      cleaned = true;
+      for (const n of extraNodes) {
+        try {
+          n.disconnect();
+        } catch {
+          // ignore
+        }
+      }
+      for (const s of sources) {
+        try {
+          s.disconnect();
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    const endTimer = this.scheduleCleanupTimer(() => {
+      if (this.activeVoiceMessage?.masterGain === masterGain) {
+        this.activeVoiceMessage = null;
+        cleanup();
+      }
+    }, Math.round((totalSec + 0.16) * 1000));
+
+    this.activeVoiceMessage = {
+      sources,
+      masterGain,
+      cleanup,
+      endTimer
+    };
+  }
+
+  public stopVoiceMessageGibberish(): void {
+    const cur = this.activeVoiceMessage;
+    if (!cur) return;
+    this.activeVoiceMessage = null;
+    this.clearCleanupTimer(cur.endTimer);
+    if (this.ctx && this.ctx.state === 'running') {
+      const now = this.ctx.currentTime;
+      const releaseSec = 0.14;
+      try {
+        this.holdAudioParam(cur.masterGain.gain, now, 0.14);
+        cur.masterGain.gain.linearRampToValueAtTime(0.0001, now + releaseSec);
+        for (const src of cur.sources) {
+          try {
+            src.stop(now + releaseSec + 0.03);
+          } catch {
+            // already stopped
+          }
+        }
+        this.scheduleCleanupTimer(() => cur.cleanup(), Math.round((releaseSec + 0.15) * 1000));
+      } catch {
+        cur.cleanup();
+      }
+    } else {
+      for (const src of cur.sources) {
+        try {
+          src.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      cur.cleanup();
+    }
+  }
+
+  // ===== DISTINCT PHONE APP SOUNDS =====
+
+  private playPhoneNoiseBurst(
+    delaySec: number,
+    durationSec: number,
+    freqStart: number,
+    freqEnd: number,
+    q: number,
+    peakGain: number,
+    reverbAmt = 0.2
+  ): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
+    if (!this.canPlayVoice(true)) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + delaySec;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(freqStart, t0);
+    if (freqEnd !== freqStart) {
+      bp.frequency.exponentialRampToValueAtTime(Math.max(80, freqEnd), t0 + durationSec);
+    }
+    bp.Q.setValueAtTime(q, t0);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peakGain, t0 + Math.min(0.012, durationSec * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfxGain);
+
+    const nodes: AudioNode[] = [bp, g];
+    if (this.sfxReverbSend && reverbAmt > 0) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(reverbAmt, t0);
+      g.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      nodes.push(wet);
+    }
+
+    const cleanup = this.attachVoiceCleanup(src, nodes);
+    try {
+      src.start(t0, Math.random() * 0.9, durationSec + 0.03);
+    } catch {
+      cleanup();
+    }
+  }
+
+  /**
+   * Plays a distinct, clean, musical WebAudio UI sound inspired by each phone app
+   * with zero harsh clicks and full Firefox-smooth voice cleanup.
+   */
+  public playPhoneAppSound(app: PhoneAppSoundKey): void {
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+
+    switch (app) {
+      case 'disbar': {
+        // Discord-inspired: friendly two-note bouncy wooden/marimba chat pop (B4 -> E5)
+        this.playSoftUiTone(493.88, 514, 0.085, 0.070, 'triangle', 0, 1850);
+        this.playSoftUiTone(659.25, 680, 0.115, 0.074, 'triangle', 0.072, 2150);
+        break;
+      }
+      case 'finstergram': {
+        // Instagram-inspired: crisp camera shutter click + warm sparkly high chime
+        this.playPhoneNoiseBurst(0, 0.032, 2600, 1400, 2.2, 0.068, 0.16);
+        this.playSoftUiTone(1318.5, 1326, 0.16, 0.054, 'sine', 0.055, 3400);
+        this.playSoftUiTone(1975.5, 1984, 0.22, 0.036, 'sine', 0.09, 3800);
+        break;
+      }
+      case 'rabbit': {
+        // Reddit-inspired: playful hollow bubble pop-boing
+        this.playSoftUiTone(255, 620, 0.068, 0.068, 'sine', 0, 1800);
+        this.playSoftUiTone(510, 790, 0.092, 0.064, 'triangle', 0.058, 2100);
+        break;
+      }
+      case 'y': {
+        // X / Twitter-inspired: sharp crisp double-chirp / tweet snap
+        this.playSoftUiTone(1260, 1740, 0.048, 0.058, 'sine', 0, 3400);
+        this.playSoftUiTone(1540, 2120, 0.062, 0.062, 'triangle', 0.062, 3800);
+        break;
+      }
+      case 'uber': {
+        // Uber-inspired: sleek ascending futuristic two-tone sonar chime
+        this.playSoftUiTone(440, 444, 0.13, 0.060, 'sine', 0, 2200);
+        this.playSoftUiTone(587.33, 592, 0.22, 0.066, 'sine', 0.092, 2600);
+        this.playSoftUiTone(880, 884, 0.24, 0.038, 'sine', 0.106, 3000);
+        break;
+      }
+      case 'phone_call': {
+        // Soft warm North American dial-tone dual-sine (350 + 440 Hz) + gentle connect lift
+        this.playSoftUiTone(350, 350, 0.24, 0.050, 'sine', 0, 1400);
+        this.playSoftUiTone(440, 440, 0.24, 0.050, 'sine', 0, 1500);
+        this.playSoftUiTone(523.25, 659.25, 0.16, 0.044, 'sine', 0.18, 2200);
+        break;
+      }
+      case 'thelemapedia': {
+        // Scholarly parchment rustle + crystalline occult chime (D5 - A5)
+        this.playPhoneNoiseBurst(0, 0.14, 1150, 2200, 1.4, 0.052, 0.35);
+        this.playSoftUiTone(587.33, 590, 0.22, 0.054, 'triangle', 0.035, 2400);
+        this.playSoftUiTone(1174.66, 1180, 0.32, 0.044, 'sine', 0.095, 3400);
+        break;
+      }
+      case 'astral_teleport': {
+        // Shimmering ascending cosmic chord sweep + radiant bell arrival
+        this.playPhoneNoiseBurst(0.02, 0.44, 620, 3200, 2.5, 0.058, 0.72);
+        this.playSoftUiTone(293.66, 440.0, 0.26, 0.048, 'sine', 0.0, 2600);
+        this.playSoftUiTone(587.33, 739.99, 0.30, 0.052, 'triangle', 0.09, 3100);
+        this.playSoftUiTone(880.0, 1174.66, 0.36, 0.056, 'sine', 0.18, 3600);
+        this.playSoftUiTone(1174.66, 1178, 0.62, 0.068, 'sine', 0.32, 4000);
+        break;
+      }
+      case 'home': {
+        // Gentle glassy phone-home tap
+        this.playSoftUiTone(760, 520, 0.048, 0.054, 'sine', 0, 2400);
+        break;
+      }
+      case 'close': {
+        // Soft descending pocket-lock click
+        this.playSoftUiTone(540, 340, 0.062, 0.050, 'sine', 0, 1650);
+        this.playSoftUiTone(280, 165, 0.075, 0.042, 'triangle', 0.042, 1100);
+        break;
+      }
     }
   }
 

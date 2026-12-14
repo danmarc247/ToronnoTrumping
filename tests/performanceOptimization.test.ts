@@ -283,13 +283,13 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     expect(pickupStack.textContent).toContain('Unfeathered Poultry');
     expect(toastStack.textContent).not.toContain('Unfeathered Poultry');
 
-    // 2. Interactive Tutorial Tracker appears after step 1 & Full 3-Chapter Structure Guide opens cleanly
+    // 2. Interactive Tutorial Tracker appears after step 1 & Fixed-Size Multi-Tab Guide opens cleanly
     expect(root.querySelector('#tutorial-tracker')).not.toBeNull();
     (root.querySelector('[data-action="open-tutorial"]') as HTMLButtonElement).click();
     expect(root.textContent).toContain('Toronno Field Guide');
-    expect(root.textContent).toContain('Chapter 1 of 3');
-    (root.querySelector('[data-action="tutorial-page"][data-page="2"]') as HTMLButtonElement).click();
-    expect(root.textContent).toContain('Chapter 3 of 3');
+    expect(root.textContent).toContain('How to Play');
+    (root.querySelector('[data-action="tutorial-tab"][data-tab="people"]') as HTMLButtonElement).click();
+    expect(root.textContent).toContain('People Met');
     (root.querySelector('[data-action="close-modal"]') as HTMLButtonElement).click();
 
     // 3. Compact Tabbed NPC Ritual View (Riddle & Choice vs Notes & Hint)

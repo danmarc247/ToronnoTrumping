@@ -389,6 +389,14 @@ export interface SaveState {
   billionaireCooldownUntil?: Record<string, number>;
   /** Number of rent negotiation rounds endured with Landlord Andy Ryan */
   andyRyanNegotiationAttempts?: number;
+  /** Number of unpaid recurring rent installments owed to Landlord Andy Ryan after binding Arcana */
+  rentDueCount?: number;
+  /** Most recent threatening landlord demand from Andy Ryan */
+  lastRentThreatText?: string | null;
+  /** Debug/accessibility toggle to reveal all secondary wanderers regardless of Arcana progression */
+  forceSpawnAllSecondaryNpcs?: boolean;
+  /** True once all 78 Arcana are bound and Dillon is ready to scatter them into Lake Aleister */
+  deckCompleteScatterReady?: boolean;
   exploredCells?: string[];
   discoveredDistrictIds?: string[];
   mapFogRevealed?: boolean;

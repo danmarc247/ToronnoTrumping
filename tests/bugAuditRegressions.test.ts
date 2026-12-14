@@ -322,7 +322,7 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     expect(root.querySelectorAll('[data-action="wanderer-daytime-topic"]')).toHaveLength(wConv1.topics.length);
   });
 
-  it('clamps Tutorial Field Guide page strictly to 0..2 so tip navigation stays responsive', () => {
+  it('switches cleanly across all 4 fixed-size Toronno Field Guide tabs including People Met', () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
 
@@ -331,23 +331,14 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     new GameUI(root, store, createMockScene(), createMockSound());
 
     root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();
-    // Click chapter 3 (page 2) then exhaust tips to reach last tip (Tip 3 of 3)
-    root.querySelector<HTMLButtonElement>('[data-action="tutorial-page"][data-page="2"]')!.click();
-    expect(root.textContent).toContain('Chapter 3 of 3');
-    root.querySelector<HTMLButtonElement>('[data-action="tutorial-tip-next"]')!.click();
-    root.querySelector<HTMLButtonElement>('[data-action="tutorial-tip-next"]')!.click();
-    expect(root.textContent).toContain('Tip 3 of 3');
-
-    // Out-of-bounds data-page should clamp to Chapter 3 (page 2)
-    const chBtn = root.querySelector<HTMLButtonElement>('[data-action="tutorial-page"][data-page="2"]')!;
-    chBtn.dataset.page = '99';
-    chBtn.click();
-    expect(root.textContent).toContain('Chapter 3 of 3');
-
-    // Clicking back from Chapter 3 Tip 1 immediately returns to Chapter 2 Tip 3
-    root.querySelector<HTMLButtonElement>('[data-action="tutorial-tip-prev"]')!.click();
-    expect(root.textContent).toContain('Chapter 2 of 3');
-    expect(root.textContent).toContain('Tip 3 of 3');
+    expect(root.textContent).toContain('Toronno Field Guide');
+    expect(root.textContent).toContain('glowing arcana circle');
+    root.querySelector<HTMLButtonElement>('[data-action="tutorial-tab"][data-tab="world"]')!.click();
+    expect(root.textContent).toContain('Books, Rarities');
+    root.querySelector<HTMLButtonElement>('[data-action="tutorial-tab"][data-tab="occult"]')!.click();
+    expect(root.textContent).toContain('78 Thoth Arcana');
+    root.querySelector<HTMLButtonElement>('[data-action="tutorial-tab"][data-tab="people"]')!.click();
+    expect(root.textContent).toContain('No names recorded yet');
   });
 
   it('prevents locked Major Arcana from hijacking activeQuestCardId via NPC stage, card selection, track-card, or Coalbucket ask', () => {
@@ -498,11 +489,11 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     const treeHtml = renderExtendedPhoneAppScreen('phone_call', store, ps);
     expect(treeHtml).toContain('All 22 Major Arcana Bound!');
 
-    // Burning finale phase (78/78 collected, before modern_toronto)
+    // All 78 collected / burning finale phase -> Professor directs Dillon to Lake Aleister Pier to scatter the deck
     store.debugTriggerTrueEnding(false);
     const burningHtml = renderExtendedPhoneAppScreen('phone_call', store, ps);
     expect(burningHtml).toContain('All 78 Arcana Bound');
-    expect(burningHtml).toContain('Daybreak');
+    expect(burningHtml).toContain('Lake Aleister Pier');
 
     // Modern Toronto phase
     store.debugTriggerTrueEnding(true);

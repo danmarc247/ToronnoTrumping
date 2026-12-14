@@ -262,11 +262,20 @@ describe('Gothic Environment SFX, Tactile UI Clicks, Word Reveal Ticks & Reverbe
     sound.stopNpcGibberish();
     expect(gibSrc.stopped).toBe(true);
 
-    // Dillon's own distinct warm reed-formant gibberish uses dedicated oscillators (different from NPC sample)
+    // Dillon's own distinct gibberish plays pitched variants of dillon_gibberish.mp3 (or oscillator fallback)
+    const dillonSrcBefore = mock.createdSources.length;
     const dillonOscBefore = mock.createdOscillators.length;
     sound.playDillonGibberish(1.1);
-    expect(mock.createdOscillators.length).toBeGreaterThanOrEqual(dillonOscBefore + 2);
+    expect(
+      mock.createdSources.length > dillonSrcBefore || mock.createdOscillators.length >= dillonOscBefore + 2
+    ).toBe(true);
     sound.stopDillonGibberish();
+
+    // Hairy Magg routes to his dedicated 87 BPM beatbox loop (hairy_magg_beatbox.mp3)
+    const beatboxBefore = mock.createdSources.length;
+    sound.playNpcGibberish('wanderer_hairy_magg', 1.4);
+    expect(mock.createdSources.length).toBeGreaterThan(beatboxBefore);
+    sound.stopNpcGibberish();
 
     // Thelema chorus spawns overlapping voices and fades out cleanly
     const chorusBefore = mock.createdSources.length;

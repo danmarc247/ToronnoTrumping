@@ -77,7 +77,7 @@ export interface LiveTramCollider extends ColliderBox {
   centerZ: number;
 }
 
-export type ToronnoWeatherMode = 'clear' | 'mist' | 'drizzle';
+export type ToronnoWeatherMode = 'clear' | 'mist' | 'drizzle' | 'snow';
 
 export interface ToronnoWorldPerfConfig {
   lowPerf: boolean;
@@ -150,6 +150,129 @@ function createSpotlightBeamTexture(): THREE.CanvasTexture {
     grad.addColorStop(1.0, 'rgba(255, 245, 215, 0.0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 32, 128);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+/**
+ * Procedural soft-tapered vertical silver-rose raindrop ribbon texture.
+ * Top and bottom tips fade strictly to alpha 0 so 3D raindrop ribbons never show hard quad edges.
+ */
+function createRainRibbonTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 32, 128);
+    // Horizontal soft core across x
+    const hGrad = ctx.createLinearGradient(0, 0, 32, 0);
+    hGrad.addColorStop(0.0, 'rgba(212, 224, 255, 0.0)');
+    hGrad.addColorStop(0.28, 'rgba(226, 222, 248, 0.45)');
+    hGrad.addColorStop(0.5, 'rgba(255, 242, 248, 1.0)');
+    hGrad.addColorStop(0.72, 'rgba(226, 222, 248, 0.45)');
+    hGrad.addColorStop(1.0, 'rgba(212, 224, 255, 0.0)');
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(0, 0, 32, 128);
+
+    // Taper vertical teardrop mask (fades to 0 at top & bottom tips, bright drop head near bottom)
+    ctx.save();
+    const vGrad = ctx.createLinearGradient(0, 0, 0, 128);
+    vGrad.addColorStop(0.0, 'rgba(0, 0, 0, 0.0)');
+    vGrad.addColorStop(0.18, 'rgba(255, 255, 255, 0.35)');
+    vGrad.addColorStop(0.68, 'rgba(255, 255, 255, 0.88)');
+    vGrad.addColorStop(0.86, 'rgba(255, 255, 255, 1.0)');
+    vGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+    (ctx as CanvasRenderingContext2D).globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = vGrad;
+    ctx.fillRect(0, 0, 32, 128);
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+/**
+ * Procedural 128x128 6-pointed dendritic snowflake with soft circular bokeh glow.
+ * Radial alpha falls strictly to 0 well before the texture border so flakes NEVER render as squares.
+ */
+function createSnowflakeTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size);
+
+    // Soft luminous circular bokeh halo fading to 0 well before radius 64
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 54);
+    halo.addColorStop(0.0, 'rgba(255, 252, 255, 0.92)');
+    halo.addColorStop(0.22, 'rgba(248, 240, 255, 0.62)');
+    halo.addColorStop(0.55, 'rgba(232, 236, 255, 0.24)');
+    halo.addColorStop(0.86, 'rgba(220, 228, 255, 0.05)');
+    halo.addColorStop(1.0, 'rgba(220, 228, 255, 0.0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 6-pointed dendritic crystal arms with inner & outer delicate side-branches
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = 'rgba(255, 252, 255, 0.96)';
+    (ctx as CanvasRenderingContext2D).lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI) / 3);
+
+      // Primary crystal spine
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -44);
+      ctx.stroke();
+
+      // Inner dendritic V-branches
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(-10, -27);
+      ctx.moveTo(0, -18);
+      ctx.lineTo(10, -27);
+      ctx.stroke();
+
+      // Outer dendritic V-branches
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -31);
+      ctx.lineTo(-8, -39);
+      ctx.moveTo(0, -31);
+      ctx.lineTo(8, -39);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Crisp luminous center star core
+    const core = ctx.createRadialGradient(0, 0, 0, 0, 0, 12);
+    core.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+    core.addColorStop(0.6, 'rgba(255, 246, 252, 0.72)');
+    core.addColorStop(1.0, 'rgba(255, 246, 252, 0.0)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -4154,6 +4277,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
 
   // Shared GPU-driven particle shader helper (zero per-frame CPU bufferSubData uploads!)
+  const initParticlePixelRatio =
+    typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
   const createGpuParticleMaterial = (opts: {
     colorHex: number;
     size: number;
@@ -4171,6 +4296,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         uTime: { value: 0 },
         uColor: { value: new THREE.Color(opts.colorHex) },
         uPointSize: { value: opts.size },
+        uPixelRatio: { value: initParticlePixelRatio },
         uOpacity: { value: opts.opacity },
         uMinY: { value: opts.minY },
         uHeight: { value: heightRange },
@@ -4182,6 +4308,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         attribute float aSpeed;
         uniform float uTime;
         uniform float uPointSize;
+        uniform float uPixelRatio;
         uniform float uMinY;
         uniform float uHeight;
         uniform float uShape;
@@ -4194,8 +4321,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           vPhase = position.x * 0.37 + position.z * 0.29;
           if (uShape > 1.5) {
             // Gentle lakeside snowfall flutter & shimmer
-            p.x += sin(uTime * 0.85 + vPhase + p.y * 0.24) * 0.75;
-            p.z += cos(uTime * 0.72 + vPhase * 1.3 + p.y * 0.19) * 0.6;
+            p.x += sin(uTime * 0.85 + vPhase + p.y * 0.24) * 0.78;
+            p.z += cos(uTime * 0.72 + vPhase * 1.3 + p.y * 0.19) * 0.62;
           } else if (uShape > 0.5) {
             // Subtle wind slant on falling rain streaks
             p.x += (uHeight - (p.y - uMinY)) * 0.08;
@@ -4203,8 +4330,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           float frac = (p.y - uMinY) / uHeight;
           vEdgeFade = smoothstep(0.0, 0.07, frac) * (1.0 - smoothstep(0.88, 1.0, frac));
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          float twinkle = uShape > 1.5 ? (0.82 + 0.32 * sin(uTime * 2.2 + vPhase * 3.1)) : 1.0;
-          gl_PointSize = clamp(uPointSize * twinkle * (720.0 / max(1.0, -mvPos.z)), 2.0, 56.0);
+          float twinkle = uShape > 1.5 ? (0.82 + 0.32 * sin(uTime * 2.1 + vPhase * 3.1)) : 1.0;
+          if (uShape > 1.5) {
+            gl_PointSize = clamp(uPointSize * uPixelRatio * twinkle * (340.0 / max(1.0, -mvPos.z)), 6.0, 34.0);
+          } else {
+            gl_PointSize = clamp(uPointSize * uPixelRatio * twinkle * (480.0 / max(1.0, -mvPos.z)), 2.5, 48.0);
+          }
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -4225,19 +4356,25 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           float alpha = uOpacity * vEdgeFade;
           vec3 col = uColor;
           if (uShape > 1.5) {
-            // Crystalline 6-ray luminous bokeh snowflake (zero ugly squares!)
+            // 128x128 dendritic snowflake texture + strict radial discard (NEVER a square on any GPU!)
             vec2 uv = gl_PointCoord * 2.0 - 1.0;
             float r = length(uv);
-            if (r > 1.0) discard;
-            float ang = atan(uv.y, uv.x);
-            float crystal = 0.5 + 0.5 * cos(ang * 6.0);
-            float core = smoothstep(0.52, 0.0, r);
-            float crystalPow = crystal * crystal * sqrt(max(crystal, 0.0));
-            float arms = smoothstep(0.95, 0.15, r) * crystalPow * 0.65;
-            float halo = smoothstep(1.0, 0.12, r) * 0.34;
-            float shapeA = clamp(core + arms + halo, 0.0, 1.0);
-            col = mix(uColor, vec3(1.0, 0.98, 0.95), core * 0.72);
-            alpha *= shapeA;
+            if (r > 0.98) discard;
+            float radialMask = smoothstep(0.98, 0.72, r);
+            float cRot = cos(vPhase);
+            float sRot = sin(vPhase);
+            vec2 rotUv = vec2(uv.x * cRot - uv.y * sRot, uv.x * sRot + uv.y * cRot);
+            vec2 sampleUv = rotUv * 0.5 + 0.5;
+            if (uHasMap > 0.5) {
+              vec4 texel = texture2D(uMap, sampleUv);
+              col = mix(uColor * texel.rgb, vec3(1.0, 0.98, 1.0), smoothstep(0.42, 0.0, r) * 0.5);
+              alpha *= texel.a * radialMask;
+            } else {
+              float core = smoothstep(0.55, 0.0, r);
+              float halo = smoothstep(0.98, 0.14, r) * 0.48;
+              col = mix(uColor, vec3(1.0, 0.98, 0.95), core * 0.72);
+              alpha *= clamp(core + halo, 0.0, 1.0) * radialMask;
+            }
           } else if (uShape > 0.5) {
             // Sleek slanted glistening raindrop streak with backlit silver-rose core!
             vec2 uv = gl_PointCoord * 2.0 - 1.0;
@@ -4250,14 +4387,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             col = mix(uColor, vec3(1.0, 0.94, 0.98), core * 0.65);
             alpha *= clamp(streak * dropHead, 0.0, 1.0);
           } else if (uHasMap > 0.5) {
+            vec2 uv = gl_PointCoord * 2.0 - 1.0;
+            if (length(uv) > 0.99) discard;
             vec4 texel = texture2D(uMap, gl_PointCoord);
             col *= texel.rgb;
             alpha *= texel.a;
           } else {
             vec2 uv = gl_PointCoord * 2.0 - 1.0;
             float r = length(uv);
-            if (r > 1.0) discard;
-            alpha *= smoothstep(1.0, 0.15, r);
+            if (r > 0.98) discard;
+            alpha *= smoothstep(0.98, 0.15, r);
           }
           if (alpha < 0.004) discard;
           gl_FragColor = vec4(col, alpha);
@@ -4513,7 +4652,34 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   );
   ketherCrown.position.y = 47;
   ketherCrown.rotation.x = Math.PI / 2;
-  growingTree.add(canopy, ketherCrown);
+  // Luminous pastel/light-color daytime crown halos (glow brilliantly atop the Tree of Life after the hard end!)
+  const treeDayTopHaloA = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xfff6d4,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  treeDayTopHaloA.position.set(0, 46.8, 0);
+  treeDayTopHaloA.scale.set(24, 24, 1);
+  treeDayTopHaloA.visible = false;
+  const treeDayTopHaloB = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xd8f4ff,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  treeDayTopHaloB.position.set(0, 47.4, 0);
+  treeDayTopHaloB.scale.set(32, 32, 1);
+  treeDayTopHaloB.visible = false;
+  growingTree.add(canopy, ketherCrown, treeDayTopHaloA, treeDayTopHaloB);
   sephRings.push(ketherCrown);
 
   // Ascending Golden Qabalistic Path Sparks climbing the Tree of Life (GPU shader animated!)
@@ -5390,37 +5556,108 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     secretEntityAnim.push({ spec: se, root: seGroup, visual, puck: puckMesh });
   }
 
-  // 6a6. LAKE ALEISTER GENTLE WEATHER DRIFT (GPU-animated falling drizzle — zero CPU bufferSubData uploads!)
+  // 6a6. LAKE ALEISTER DYNAMIC WEATHER (True 3D Instanced Rain Ribbons + 128x128 Dendritic Snowflakes — zero squares, zero CPU uploads!)
   let weatherMode: ToronnoWeatherMode = 'clear';
   let drizzleBlend = 0;
   let mistBlend = 0;
-  const drizzleCount = 320;
-  const drizzlePositions = new Float32Array(drizzleCount * 3);
-  const drizzleSpeeds = new Float32Array(drizzleCount);
-  for (let i = 0; i < drizzleCount; i++) {
-    drizzlePositions[i * 3] = (rand() - 0.5) * 68;
-    drizzlePositions[i * 3 + 1] = 0.4 + rand() * 25.6;
-    drizzlePositions[i * 3 + 2] = (rand() - 0.5) * 68;
-    drizzleSpeeds[i] = -(13.2 + (i % 5) * 2.1);
-  }
-  const drizzleGeo = new THREE.BufferGeometry();
-  drizzleGeo.setAttribute('position', new THREE.BufferAttribute(drizzlePositions, 3));
-  drizzleGeo.setAttribute('aSpeed', new THREE.BufferAttribute(drizzleSpeeds, 1));
-  const drizzleMat = createGpuParticleMaterial({
-    colorHex: 0xd4e6fa,
-    size: 1.55,
-    opacity: 0,
-    minY: 0.4,
-    maxY: 26.0,
-    additive: true,
-    shape: 'rain_streak'
-  });
-  const drizzlePoints = new THREE.Points(drizzleGeo, drizzleMat);
-  drizzlePoints.visible = false;
-  drizzlePoints.frustumCulled = false;
-  group.add(drizzlePoints);
+  let snowBlend = 0;
 
-  // Delicate luminous lake-effect snowfall flakes drifting through nocturnal mist (GPU shader!)
+  const rainRibbonTexture = createRainRibbonTexture();
+  const snowflakeTexture = createSnowflakeTexture();
+
+  // Rain: True 3D InstancedMesh of 260 sleek, slanted translucent silver-rose raindrop ribbons (1 draw call!)
+  const drizzleCount = 260;
+  const drizzleBaseGeo = new THREE.PlaneGeometry(0.044, 1.48);
+  const drizzleOrigins = new Float32Array(drizzleCount * 3);
+  const drizzleSpeeds = new Float32Array(drizzleCount);
+  const drizzleScales = new Float32Array(drizzleCount);
+  for (let i = 0; i < drizzleCount; i++) {
+    drizzleOrigins[i * 3] = (rand() - 0.5) * 66;
+    drizzleOrigins[i * 3 + 1] = 0.5 + rand() * 25.5;
+    drizzleOrigins[i * 3 + 2] = (rand() - 0.5) * 66;
+    drizzleSpeeds[i] = -(14.5 + (i % 5) * 2.2);
+    drizzleScales[i] = 0.82 + rand() * 0.46;
+  }
+  drizzleBaseGeo.setAttribute('aOrigin', new THREE.InstancedBufferAttribute(drizzleOrigins, 3));
+  drizzleBaseGeo.setAttribute('aSpeed', new THREE.InstancedBufferAttribute(drizzleSpeeds, 1));
+  drizzleBaseGeo.setAttribute('aScale', new THREE.InstancedBufferAttribute(drizzleScales, 1));
+  const drizzleMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0 },
+      uMinY: { value: 0.5 },
+      uHeight: { value: 25.5 },
+      uColor: { value: new THREE.Color(0xdae4ff) },
+      uMap: { value: rainRibbonTexture }
+    },
+    vertexShader: `
+      attribute vec3 aOrigin;
+      attribute float aSpeed;
+      attribute float aScale;
+      uniform float uTime;
+      uniform float uMinY;
+      uniform float uHeight;
+      varying vec2 vUv;
+      varying float vEdgeFade;
+      void main() {
+        vec3 center = aOrigin;
+        float raw = (center.y - uMinY) + uTime * aSpeed;
+        center.y = uMinY + mod(mod(raw, uHeight) + uHeight, uHeight);
+        // Wind-slanted rainfall path
+        center.x += (uHeight - (center.y - uMinY)) * 0.085;
+        float frac = (center.y - uMinY) / uHeight;
+        vEdgeFade = smoothstep(0.0, 0.08, frac) * (1.0 - smoothstep(0.86, 1.0, frac));
+        vec4 mvCenter = modelViewMatrix * vec4(center, 1.0);
+        // Cylindrical screen-facing ribbon aligned along the slanted raindrop vector (crisp from every camera angle!)
+        vec3 fallDirWorld = normalize(vec3(0.095, 1.0, 0.03));
+        vec3 upView = normalize((modelViewMatrix * vec4(fallDirWorld, 0.0)).xyz);
+        vec3 crossRight = cross(upView, vec3(0.0, 0.0, 1.0));
+        vec3 rightView = length(crossRight) > 0.001 ? normalize(crossRight) : vec3(1.0, 0.0, 0.0);
+        mvCenter.xyz += rightView * (position.x * aScale) + upView * (position.y * aScale);
+        vUv = uv;
+        gl_Position = projectionMatrix * mvCenter;
+      }
+    `,
+    fragmentShader: `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform sampler2D uMap;
+      varying vec2 vUv;
+      varying float vEdgeFade;
+      void main() {
+        vec4 texel = texture2D(uMap, vUv);
+        // Smooth double-tapered silhouette guarantee (100% impossible to render as a block or square)
+        float hTaper = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
+        float vTaper = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.14, vUv.y);
+        float a = uOpacity * vEdgeFade * texel.a * hTaper * vTaper;
+        if (a < 0.004) discard;
+        vec3 col = mix(uColor, vec3(1.0, 0.93, 0.97), texel.a * 0.55);
+        gl_FragColor = vec4(col, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const drizzleInst = new THREE.InstancedMesh(drizzleBaseGeo, drizzleMat, drizzleCount);
+  const rainIdentity = new THREE.Matrix4();
+  for (let i = 0; i < drizzleCount; i++) {
+    drizzleInst.setMatrixAt(i, rainIdentity);
+  }
+  drizzleInst.instanceMatrix.needsUpdate = true;
+  drizzleInst.visible = false;
+  drizzleInst.frustumCulled = false;
+  group.add(drizzleInst);
+
+  // Delicate luminous lake-effect snowfall flakes (128x128 dendritic snowflake texture + radial discard, GPU shader!)
   const snowCount = 260;
   const snowPositions = new Float32Array(snowCount * 3);
   const snowSpeeds = new Float32Array(snowCount);
@@ -5435,10 +5672,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   snowGeo.setAttribute('aSpeed', new THREE.BufferAttribute(snowSpeeds, 1));
   const snowMat = createGpuParticleMaterial({
     colorHex: 0xffeef8,
-    size: 1.05,
+    size: 1.35,
     opacity: 0,
     minY: 0.5,
     maxY: 25.0,
+    map: snowflakeTexture,
     additive: true,
     shape: 'snowflake'
   });
@@ -6145,7 +6383,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  const starMat = new THREE.PointsMaterial({ color: 0xffeacc, size: 1.4, transparent: true, opacity: 0.8 });
+  const starMat = new THREE.PointsMaterial({
+    color: 0xffeacc,
+    size: 2.2,
+    map: glowTexture,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    alphaTest: 0.02,
+    blending: THREE.AdditiveBlending
+  });
   const stars = new THREE.Points(starGeo, starMat);
   group.add(stars);
 
@@ -6216,6 +6463,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     motes,
     mistGroup,
     embers,
+    drizzleInst,
+    snowPoints,
     questBeacon,
     moonGroup,
     moonMesh,
@@ -6273,7 +6522,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     gatheringHalo,
     dillonBookstoreGroup,
     dillonWindowGlow,
-    drizzlePoints,
+    drizzleInst,
+    snowPoints,
     questBeacon,
     beaconBeam,
     beaconRing,
@@ -6311,7 +6561,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ladyFlameInst,
     sephRingInst,
     sephOrbInst,
-    mistInst
+    mistInst,
+    drizzleInst
   ]);
   if (citadelTorchFlameInst) unculledDynamicInsts.add(citadelTorchFlameInst);
 
@@ -6414,7 +6665,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     },
     setWeatherMode(mode: ToronnoWeatherMode) {
       weatherMode = mode;
-      drizzlePoints.visible = mode === 'drizzle' && currentDaylight < 0.65;
+      if (mode === 'drizzle' && currentDaylight < 0.65) {
+        drizzleInst.visible = true;
+      }
+      if (mode === 'snow' && currentDaylight < 0.65) {
+        snowPoints.visible = true;
+      }
     },
     setMajorProgress(majorCount: number) {
       if (majorCount >= 22) {
@@ -6547,13 +6803,17 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           treeRootMat.color.setHex(0x00ffaa);
           treeRootMat.emissive.setHex(0x00ffaa);
           treeRootMat.emissiveIntensity = 1.05;
-          canopyMat.color.setHex(0x00ffaa);
-          canopyMat.emissive.setHex(0x00f5ff);
-          canopyMat.emissiveIntensity = 1.35;
-          canopyMat.opacity = 0.9;
-          crownMat.color.setHex(0xffee00);
-          crownMat.emissive.setHex(0xffee00);
-          crownMat.emissiveIntensity = 1.4;
+          canopyMat.color.setHex(0xfff8f2);
+          canopyMat.emissive.setHex(0xdaf6ff);
+          canopyMat.emissiveMap = null;
+          canopyMat.emissiveIntensity = 1.72;
+          canopyMat.opacity = 0.92;
+          canopyMat.needsUpdate = true;
+          crownMat.color.setHex(0xffffff);
+          crownMat.emissive.setHex(0xfff3c4);
+          crownMat.emissiveIntensity = 1.95;
+          treeDayTopHaloA.visible = true;
+          treeDayTopHaloB.visible = true;
           orbMat.emissive.setHex(0xffffff);
           orbMat.emissiveIntensity = 1.25;
           sephRingSharedMat.color.setHex(0xff2bd6);
@@ -6586,11 +6846,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           treeRootMat.emissiveIntensity = 0.38;
           canopyMat.color.setHex(0x3d9968);
           canopyMat.emissive.setHex(0x45b876);
+          canopyMat.emissiveMap = treeCanopyTex;
           canopyMat.emissiveIntensity = 0.58;
           canopyMat.opacity = 0.82;
+          canopyMat.needsUpdate = true;
           crownMat.color.setHex(0xfff5cc);
           crownMat.emissive.setHex(0xffd268);
           crownMat.emissiveIntensity = 0.52;
+          treeDayTopHaloA.visible = false;
+          treeDayTopHaloB.visible = false;
           orbMat.emissive.setHex(0xffe4a8);
           orbMat.emissiveIntensity = 0.45;
           sephRingSharedMat.color.setHex(0xffe49e);
@@ -7232,6 +7496,17 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           treeGrowthRapid = false;
         }
       }
+      // Shimmer the luminous pastel light-color crown atop the Tree of Life in sunlit daytime!
+      if (treeDayTopHaloA.visible) {
+        const hueShift = (time * 0.085) % 1;
+        const pulseA = 1 + Math.sin(time * 2.1) * 0.09;
+        const pulseB = 1 + Math.cos(time * 1.65) * 0.11;
+        treeDayTopHaloA.scale.set(24 * pulseA, 24 * pulseA, 1);
+        treeDayTopHaloB.scale.set(32 * pulseB, 32 * pulseB, 1);
+        (treeDayTopHaloA.material as THREE.SpriteMaterial).color.setHSL((0.12 + hueShift * 0.16) % 1, 0.85, 0.86);
+        (treeDayTopHaloB.material as THREE.SpriteMaterial).color.setHSL((0.54 + hueShift) % 1, 0.78, 0.85);
+        (canopy.material as THREE.MeshStandardMaterial).emissive.setHSL((0.52 + hueShift * 0.35) % 1, 0.72, 0.84);
+      }
       // Smooth radiant glow boost (heightened brilliance during Fool growth reveal & aerial circling showcase!)
       if (Math.abs(treeRadiantCurrent - treeRadiantTarget) > 0.004 || treeRadiantCurrent > 0.01) {
         treeRadiantCurrent = THREE.MathUtils.lerp(treeRadiantCurrent, treeRadiantTarget, Math.min(1, dt * 3.0));
@@ -7239,8 +7514,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         const boost = treeRadiantCurrent * (0.85 + pulse * 0.35);
         const dayBase = currentDaylight >= 0.5 ? 1.15 : 0.48;
         (centerTrunk.material as THREE.MeshStandardMaterial).emissiveIntensity = dayBase + boost * 1.15;
-        (canopy.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.35 : 0.58) + boost * 1.45;
-        (ketherCrown.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.4 : 0.52) + boost * 1.75;
+        (canopy.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.72 : 0.58) + boost * 1.45;
+        (ketherCrown.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.95 : 0.52) + boost * 1.75;
         (sephOrbInst.material as THREE.MeshStandardMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.25 : 0.45) + boost * 1.65;
         sephRingSharedMat.emissiveIntensity = (currentDaylight >= 0.5 ? 1.25 : 0.45) + boost * 1.4;
         treeSparkMat.uniforms.uOpacity.value = Math.min(1.0, 0.85 + boost * 0.25);
@@ -7310,26 +7585,35 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
       }
 
-      // Smoothly cross-fade weather states (clear <-> mist <-> drizzle) on GPU shaders (zero CPU uploads!)
+      // Smoothly cross-fade weather states (clear <-> mist <-> drizzle <-> snow) on GPU shaders (zero CPU uploads!)
       const targetDrizzle = weatherMode === 'drizzle' && currentDaylight < 0.65 ? 1 : 0;
-      const targetMist = weatherMode === 'mist' ? 1 : weatherMode === 'drizzle' ? 0.45 : 0;
-      const wRate = 1 - Math.exp(-dt * 0.45);
+      const targetSnow =
+        currentDaylight < 0.65
+          ? weatherMode === 'snow'
+            ? 1
+            : weatherMode === 'mist'
+              ? 0.28
+              : 0
+          : 0;
+      const targetMist =
+        weatherMode === 'mist' ? 1 : weatherMode === 'drizzle' ? 0.45 : weatherMode === 'snow' ? 0.35 : 0;
+      const wRate = 1 - Math.exp(-dt * 0.55);
       drizzleBlend += (targetDrizzle - drizzleBlend) * wRate;
+      snowBlend += (targetSnow - snowBlend) * wRate;
       mistBlend += (targetMist - mistBlend) * wRate;
 
       if (mistGroup.visible) {
         mistShaderMat.uniforms.uMistOpacity.value = (0.11 + mistBlend * 0.16) * (1 - currentDaylight * 0.85);
         mistShaderMat.uniforms.uBorderOpacity.value = (0.16 + mistBlend * 0.2) * (1 - currentDaylight * 0.85);
       }
-      drizzleMat.uniforms.uOpacity.value = drizzleBlend * 0.62;
-      drizzlePoints.visible = drizzleBlend > 0.015;
-      if (drizzlePoints.visible) {
-        drizzlePoints.position.set(playerX, 0, playerZ);
+      drizzleMat.uniforms.uOpacity.value = drizzleBlend * 0.72;
+      drizzleInst.visible = drizzleBlend > 0.015;
+      if (drizzleInst.visible) {
+        drizzleInst.position.set(playerX, 0, playerZ);
         drizzleMat.uniforms.uTime.value = time;
       }
-      const snowTarget = currentDaylight < 0.65 ? Math.max(mistBlend * 0.9, 0.28 * (1 - drizzleBlend)) : 0;
-      snowMat.uniforms.uOpacity.value = snowTarget * 0.72;
-      snowPoints.visible = snowTarget > 0.02;
+      snowMat.uniforms.uOpacity.value = snowBlend * 0.88;
+      snowPoints.visible = snowBlend > 0.015;
       if (snowPoints.visible) {
         snowPoints.position.set(playerX, 0, playerZ);
         snowMat.uniforms.uTime.value = time;

@@ -1620,4 +1620,88 @@ export const DILLON_RARE_PHONE_THOUGHTS: string[] = [
   'Look at this hairline crack right across the signal bar. I really wish I had a better phone.'
 ];
 
+export type BookRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+export const BOOK_RARITY_META: Record<
+  BookRarity,
+  { label: string; color: string; bg: string; isSuperRare: boolean }
+> = {
+  common: { label: 'Common', color: '#c8c3bc', bg: 'rgba(200,195,188,0.12)', isSuperRare: false },
+  uncommon: { label: 'Uncommon', color: '#63e28b', bg: 'rgba(99,226,139,0.13)', isSuperRare: false },
+  rare: { label: 'Rare', color: '#5cb3ff', bg: 'rgba(92,179,255,0.14)', isSuperRare: false },
+  epic: { label: 'Epic', color: '#c87cff', bg: 'rgba(200,124,255,0.15)', isSuperRare: true },
+  legendary: { label: 'Legendary', color: '#ffae42', bg: 'rgba(255,174,66,0.18)', isSuperRare: true }
+};
+
+const LEGENDARY_BOOKSTORE_IDS = new Set<string>([
+  'book_tzaddi_double_loop',
+  'book_ex_liber_777_scales',
+  'book_ex_vision_and_voice',
+  'book_ex_book_of_thoth_fact'
+]);
+
+const EPIC_BOOKSTORE_IDS = new Set<string>([
+  'book_eckhart_abyss',
+  'book_grammar_idols',
+  'book_orphic_egg_to_kether',
+  'book_ex_liber_al_hadit',
+  'book_ex_mitp_intentional_act',
+  'book_ex_liber_samekh',
+  'book_ex_confessions_devil',
+  'book_ex_neumann_great_round',
+  'book_ex_hellenic_gods_theurgy',
+  'book_ex_tmf_cn_tower_32',
+  'book_ex_tmf_casa_loma_century',
+  'book_ex_tmf_cd_case_condo'
+]);
+
+const EDGY_BOOK_BASE_PRICE_BY_ID: Record<string, number> = Object.fromEntries(
+  EDGY_BOOKS.map((b) => [b.id, parseFloat(b.dollarDisplay.replace(/[^0-9.]/g, '')) || 24])
+);
+
+function hashBookId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Deterministic classic-RPG rarity tier for every collectible folio in Toronno:
+ * - Secret Quest folios (`secret_book_*`) -> 'legendary'
+ * - Billionaire Round 6 super-rare folios (`billionaire_book_*`) -> 'legendary'
+ * - Billionaire Round 4 mid-tier folios (`billionaire_mid_book_*`) -> 'epic'
+ * - Bookstore books (`EDGY_BOOKS`, `EXTRA_EDGY_BOOKS`): spread across all 5 tiers
+ *   by base dollar price (or deterministic ID lookup/hash).
+ */
+export function getBookRarity(bookId: string, priceOrIndex?: number): BookRarity {
+  if (bookId.startsWith('secret_book_')) return 'legendary';
+  if (bookId.startsWith('billionaire_book_')) return 'legendary';
+  if (bookId.startsWith('billionaire_mid_book_')) return 'epic';
+  if (LEGENDARY_BOOKSTORE_IDS.has(bookId)) return 'legendary';
+  if (EPIC_BOOKSTORE_IDS.has(bookId)) return 'epic';
+
+  let basePrice: number | undefined;
+  if (typeof priceOrIndex === 'number' && Number.isFinite(priceOrIndex) && priceOrIndex >= 12) {
+    basePrice = priceOrIndex;
+  } else if (bookId in EDGY_BOOK_BASE_PRICE_BY_ID) {
+    basePrice = EDGY_BOOK_BASE_PRICE_BY_ID[bookId];
+  }
+
+  if (basePrice !== undefined) {
+    if (basePrice >= 32) return 'legendary';
+    if (basePrice >= 29) return 'epic';
+    if (basePrice >= 25) return 'rare';
+    if (basePrice >= 22) return 'uncommon';
+    return 'common';
+  }
+
+  const slot = (hashBookId(bookId) + (typeof priceOrIndex === 'number' && Number.isFinite(priceOrIndex) ? Math.abs(Math.floor(priceOrIndex)) : 0)) % 10;
+  if (slot < 2) return 'common';
+  if (slot < 5) return 'uncommon';
+  return 'rare';
+}
+
 

@@ -230,7 +230,10 @@ describe('Full End-to-End 78-Card Game Progression & Milestones', () => {
     }
 
     expect(store.getTotalCollectedCount()).toBe(78);
-    expect(endingTriggered).toBe(true);
+    expect(endingTriggered).toBe(false);
+    expect(store.isReadyToScatterArcana()).toBe(true);
+    const scatterRes = store.confirmScatterArcanaIntoLakeAleister();
+    expect(scatterRes.ok).toBe(true);
     expect(store.state.phase).toBe('burning_finale');
     expect(store.state.endingSeen).toBe(true);
   });

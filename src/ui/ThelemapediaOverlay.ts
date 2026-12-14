@@ -176,7 +176,7 @@ export function renderThelemapediaOverlay(
   const filteredCount = filterThelemapediaEntries(searchQuery).length;
   const totalCount = THELEMAPEDIA_ENTRIES.length;
   const referenceCollapsed = options?.referenceCollapsed ?? false;
-  const viewMode: ThelemapediaViewMode = options?.viewMode ?? 'archive';
+  const viewMode: ThelemapediaViewMode = options?.viewMode ?? 'live';
   const escapedUrl = escapeHtml(safeUrl);
   const escapedQuery = escapeHtml(searchQuery);
   const sidebarHtml = renderThelemapediaSidebarList(entry.id, searchQuery);
@@ -192,7 +192,7 @@ export function renderThelemapediaOverlay(
       <div class="thelemapedia-url-pill" title="${escapedUrl}" data-thelemapedia-url-pill>${escapedUrl}</div>
       <div class="thelemapedia-actions">
         <button type="button" class="thelemapedia-btn" data-action="${THELEMAPEDIA_ACTIONS.home}" data-url="${escapeHtml(THELEMAPEDIA_MAIN_URL)}">Home</button>
-        <button type="button" class="thelemapedia-btn${viewMode === 'live' ? ' thelemapedia-btn-primary' : ''}" data-action="${THELEMAPEDIA_ACTIONS.toggleMode}" data-thelemapedia-mode-btn>${viewMode === 'archive' ? '🌐 Live Web' : '📖 Built-in Archive'}</button>
+        <button type="button" class="thelemapedia-btn${viewMode === 'live' ? ' thelemapedia-btn-primary' : ''}" data-action="${THELEMAPEDIA_ACTIONS.toggleMode}" data-thelemapedia-mode-btn>${viewMode === 'archive' ? '🌐 Live Thelemapedia' : '📚 Built-In Offline Archive'}</button>
         <a class="thelemapedia-btn thelemapedia-btn-primary" href="${escapedUrl}" target="_blank" rel="noopener noreferrer" data-thelemapedia-external>Open &#8599;</a>
         <button type="button" class="thelemapedia-btn thelemapedia-btn-close" data-action="${THELEMAPEDIA_ACTIONS.close}" aria-label="Close Thelemapedia" title="Close">&#10005;</button>
       </div>
@@ -220,8 +220,8 @@ export function renderThelemapediaOverlay(
         </div>
         <div class="thelemapedia-frame-wrap${viewMode === 'archive' ? ' is-hidden' : ''}" data-thelemapedia-frame-wrap>
           <div class="thelemapedia-live-notice">
-            <span>Live external frame from thelemapedia.org (some browsers or slow hosts may block embedded frames).</span>
-            <button type="button" class="thelemapedia-ref-toggle" data-action="${THELEMAPEDIA_ACTIONS.toggleMode}">Back to Built-in Archive</button>
+            <span>Live external frame from thelemapedia.org (offline or blocked? Switch to the Built-In Offline Archive anytime).</span>
+            <button type="button" class="thelemapedia-ref-toggle" data-action="${THELEMAPEDIA_ACTIONS.toggleMode}">📚 Built-In Offline Archive</button>
           </div>
           <iframe
             class="thelemapedia-iframe"
@@ -894,7 +894,7 @@ export function mountThelemapediaOverlay(
     activeEntryId: initialSelection.entry.id,
     searchQuery: options.initialSearchQuery ?? '',
     referenceCollapsed: options.referenceCollapsed ?? false,
-    viewMode: options.initialViewMode ?? 'archive'
+    viewMode: options.initialViewMode ?? 'live'
   };
 
   let destroyed = false;
@@ -945,7 +945,7 @@ export function mountThelemapediaOverlay(
       refCard.classList.toggle('is-collapsed', isArchive || state.referenceCollapsed);
     }
     if (modeBtn) {
-      modeBtn.textContent = isArchive ? '🌐 Live Web' : '📖 Built-in Archive';
+      modeBtn.textContent = isArchive ? '🌐 Live Thelemapedia' : '📚 Built-In Offline Archive';
       modeBtn.classList.toggle('thelemapedia-btn-primary', !isArchive);
     }
   };

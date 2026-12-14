@@ -131,13 +131,13 @@ describe('Modest Mouse Secret Questline, Quest Tracking/Abandonment & Build 106 
     expect(getDisplayNameForPhase('npc_crowley_librarian', 'Brother Malachi', 'modern_toronto')).toBe(n1);
   });
 
-  it('serves a full built-in offline Thelemapedia archive by default so published HTTPS builds never show a broken iframe', () => {
+  it('defaults Thelemapedia to the LIVE web view while keeping the full built-in offline archive toggleable', () => {
     expect(THELEMAPEDIA_ENTRIES.length).toBeGreaterThanOrEqual(30);
     expect(filterThelemapediaEntries('418').length).toBeGreaterThan(0);
     expect(filterThelemapediaEntries('Tzaddi').length).toBeGreaterThan(0);
     const html = renderThelemapediaOverlay('', 'main-page', '');
-    expect(html).toContain('Built-In Reference Archive');
-    expect(html).toContain('thelemapedia-frame-wrap is-hidden');
+    expect(html).toContain('Built-In Offline Archive');
+    expect(html).toContain('thelemapedia-reader-wrap is-hidden');
     expect(html).toContain('data-thelemapedia-iframe');
   });
 

@@ -139,10 +139,36 @@ export const BUILDING_PLAQUES: Record<string, BuildingPlaqueSpec> = {
 };
 
 /**
- * 66+ additional positive, warm-hearted, witty, gently melancholic walking thoughts for Dillon.
- * Combined with DILLON_INNER_MONOLOGUE in shopsAndEvents.ts, Dillon carries 110+ living thoughts.
+ * 16 dry, slightly absurd musings where Dillon marvels at how Toronno's six billionaires
+ * lecture tirelessly about "willpower" while failing to comprehend the simplest mysteries
+ * of the universe.
+ */
+export const BILLIONAIRE_ABSURD_MUSINGS: string[] = [
+  'Imagine hoarding burlap sacks of gold bullion right on top of a living Qabalistic grid and still thinking "Kether" is an enterprise SaaS tier.',
+  'These Toronno billionaires lecture me for twenty minutes about 4 AM willpower, yet not one of them can explain why Zero equals Two without asking for a $30 billion seed round.',
+  'Will Gatekeeper wants to put a per-seat license on the Book of Nature. Somewhere in the dark, Oswald Wirth is quietly shaking his head and keeping his finger over his lips.',
+  'Allen Mask keeps trying to rocket away to Mars on first principles while completely missing that the entire universe is already humming inside an ankle-deep puddle on Spad-Aina.',
+  'Simp Oldguy thinks boiling Lake Aleister to cool a server rack will summon enlightenment, when a stray alley cat attains Atu IX The Hermit for free on a warm radiator.',
+  'Mario Amadeus mistook crossing the Abyss of Da’ath for a Q3 valuation dip and immediately published a nineteen-thousand-word footnote addendum warning investors about Tuesday.',
+  'Jack Benzos times every warehouse step to the millisecond, and still hasn’t noticed that nobody can drone-deliver True Will inside a cardboard box full of air pillows.',
+  'Mike Sugarmountain built a shiny plaza where nobody has legs, then wondered why authentic human connection feels slightly less alive than two neighbours sharing tea in the drizzle.',
+  'Every billionaire in Toronno is trying to A/B-test their own mortality, as if Atu XIII Death will pause the reaping to review their retention cohort metrics.',
+  'Funny how men who own fleets of yachts and rockets still confuse screaming louder about "grit" with actual Will—Crowley called that lust of result and laughed it straight off the Tree.',
+  'If Choronzon walked up to a Bay Street tycoon shouting "I am I!" in ten thousand voices, they would immediately offer him a board seat and call it high-engagement discourse.',
+  'They stand beside glittering piles of rubies explaining endurance to a twelve-hour garment tailor, yet cannot sit in five minutes of quiet Harpocratic silence without checking their phone.',
+  'One of these moguls genuinely asked whether Nuit’s infinite starry sky comes with exclusive territorial air-rights. Honestly, it is almost sweet how tiny their cosmos is.',
+  'They spend billions trying to optimize human attention into ad clicks, completely baffled by the fact that one lit candle in a quiet bookshop does the job with zero venture capital.',
+  'You can stack every burlap sack of bullion from Forest Seal to Scarab-Borough Bluffs and still fail the simplest mystery in Assiah: noticing the wet cedar smell when the drizzle pauses.',
+  'Six self-proclaimed titans of unstoppable willpower, and not a single one can comprehend why a dry chair, a warm kettle, and an unbothered mind outrank an empire.'
+];
+
+/**
+ * 80+ additional positive, warm-hearted, witty, gently melancholic walking thoughts for Dillon
+ * (including his 16 absurd billionaire universe-mystery musings).
+ * Combined with DILLON_INNER_MONOLOGUE in shopsAndEvents.ts, Dillon carries 125+ living thoughts.
  */
 export const EXTRA_DILLON_THOUGHTS: string[] = [
+  ...BILLIONAIRE_ABSURD_MUSINGS,
   'Oswald Wirth was a therapeutic magnetizer before he ever drew a single Tarot emblem—he treated the cards like quiet tuning forks for healing attention. I like that way better than fortune-telling.',
   'Funny how the loudest people in history boast about holding "all the trumps," when in the old Italian trionfi a Trump was simply an allegory reminding kings that Time and the Star outlast brass.',
   'A tiny grey mouse just peeked out from under a Spadina newspaper box, twitching its whiskers at my red-soaked cuff. Good evening, little scholar. Watch the puddles.',

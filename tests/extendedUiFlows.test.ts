@@ -298,8 +298,14 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(root.textContent).toContain('Vacant Spad-Aina Storefront');
     expect(root.textContent).not.toContain(beforeName);
 
-    // Once Dillon pays initial rent ($120 CAD), his own bookstore unlocks and sign cycling persists
+    // Early on (< 3 cards), dynamic initial rent always stays above Dillon's wallet!
     store.state.dollars = 200;
+    expect(store.getCurrentStoreRent()).toBeGreaterThan(200);
+    expect(store.payDillonStoreRent().ok).toBe(false);
+
+    // After 4+ Arcana, rent settles close to Dillon's wallet so he can finally lease his bookshop!
+    store.state.collectedCardIds = ['major_21', 'major_20', 'major_19', 'major_18'];
+    expect(store.getCurrentStoreRent()).toBeLessThanOrEqual(200);
     expect(store.payDillonStoreRent().ok).toBe(true);
     ui.openDillonBookstoreWindow();
     expect(root.textContent).toContain(beforeName);
@@ -415,12 +421,14 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(scene.enterBuildingScene).toHaveBeenCalledWith('dillon_bookstore', true, expect.any(Function));
     expect(sound.setMode).toHaveBeenCalledWith('daytime_toronto');
 
-    // 3. Reopen DEBUG -> Cycle Weather (clear -> mist -> drizzle -> clear)
+    // 3. Reopen DEBUG -> Cycle Weather (clear -> mist -> drizzle -> snow -> clear)
     root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();
     root.querySelector<HTMLButtonElement>('[data-action="debug-cycle-weather"]')!.click();
     expect(scene.setWeatherMode).toHaveBeenLastCalledWith('mist');
     root.querySelector<HTMLButtonElement>('[data-action="debug-cycle-weather"]')!.click();
     expect(scene.setWeatherMode).toHaveBeenLastCalledWith('drizzle');
+    root.querySelector<HTMLButtonElement>('[data-action="debug-cycle-weather"]')!.click();
+    expect(scene.setWeatherMode).toHaveBeenLastCalledWith('snow');
     root.querySelector<HTMLButtonElement>('[data-action="debug-cycle-weather"]')!.click();
     expect(scene.setWeatherMode).toHaveBeenLastCalledWith('clear');
 
@@ -463,24 +471,17 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     root.querySelector<HTMLButtonElement>('#btn-start-game')!.click();
     root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();
 
-    const chapterButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-action="tutorial-page"]'));
-    expect(chapterButtons.length).toBeGreaterThanOrEqual(3);
+    const tabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-action="tutorial-tab"]'));
+    expect(tabButtons.length).toBe(4);
 
-    for (let page = 0; page < 3; page++) {
-      const pageBtn = root.querySelector<HTMLButtonElement>(`[data-action="tutorial-page"][data-page="${page}"]`);
-      expect(pageBtn).not.toBeNull();
-      pageBtn!.click();
-
-      // Walk every tip inside this chapter
-      for (let tip = 0; tip < 3; tip++) {
-        const guideText = root.querySelector('.modal-box')?.textContent ?? '';
-        expect(guideText.length).toBeGreaterThan(50);
-        expect(guideText).not.toMatch(/\bToronto\b/i);
-        expect(guideText).not.toMatch(/OpenStreetMap/i);
-
-        const nextTipBtn = root.querySelector<HTMLButtonElement>('[data-action="tutorial-tip-next"]');
-        if (nextTipBtn) nextTipBtn.click();
-      }
+    for (const tabName of ['basics', 'world', 'occult', 'people'] as const) {
+      const tabBtn = root.querySelector<HTMLButtonElement>(`[data-action="tutorial-tab"][data-tab="${tabName}"]`);
+      expect(tabBtn).not.toBeNull();
+      tabBtn!.click();
+      const guideText = root.querySelector('.modal-box')?.textContent ?? '';
+      expect(guideText.length).toBeGreaterThan(50);
+      expect(guideText).not.toMatch(/\bToronto\b/i);
+      expect(guideText).not.toMatch(/OpenStreetMap/i);
     }
   });
 

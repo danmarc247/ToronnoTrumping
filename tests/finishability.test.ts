@@ -117,7 +117,12 @@ describe('Toronno Trumping — Natural 0 → 22 → 78 Finishability Audit (ZERO
     expect(store.state.ownedBookIds).toHaveLength(0);
     expect(store.state.ownedProduceIds).toHaveLength(0);
     expect(store.state.collectedCardIds).toHaveLength(78);
-    expect(endingTriggered).toBe(true);
+    expect(endingTriggered).toBe(false);
+    expect(store.isReadyToScatterArcana()).toBe(true);
+
+    // Confirm scattering all 78 Arcana into Lake Aleister -> triggers burning finale!
+    const scatterRes = store.confirmScatterArcanaIntoLakeAleister();
+    expect(scatterRes.ok).toBe(true);
     expect(store.state.endingSeen).toBe(true);
     expect(store.state.phase).toBe('burning_finale');
   });

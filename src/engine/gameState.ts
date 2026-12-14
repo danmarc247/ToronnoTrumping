@@ -10,11 +10,13 @@ import { EXTRA_POULTRY_MISSIONS } from '../data/toronnoDetails';
 import { IMMACULATE_LADY_DEVOTIONS } from '../data/immaculateLady';
 import { getNextCrowleyHypnotistThought } from '../data/crowleyHypnotistLoop';
 import {
+  BILLIONAIRE_IDS,
   BILLIONAIRE_RARE_BOOKS,
   BILLIONAIRE_REAPPROACH_COOLDOWN_MS,
   getBillionaireActiveTest,
   getBillionaireBookById,
   getBillionaireById,
+  isBillionaireId,
   type BillionaireNpcId
 } from '../data/billionairesNpcs';
 import {
@@ -33,6 +35,7 @@ import type {
   BuildingId,
   CoalbucketEntry,
   CollectibleItem,
+  DillonMusingEntry,
   GamePhase,
   NpcSpec,
   OccultAspect,
@@ -84,10 +87,52 @@ const TOMATO_PRODUCE_IDS = new Set(
   [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].filter((p) => p.isTomato).map((p) => p.id)
 );
 const SECRET_QUEST_BY_BOOK_ID = new Map(SECRET_QUESTS.map((q) => [q.rewardBook.id, q]));
+const SECRET_QUEST_GIVER_IDS = new Set<string>(SECRET_QUESTS.map((q) => q.giverNpcId));
 const BILLIONAIRE_BOOK_BY_ID = new Map(BILLIONAIRE_RARE_BOOKS.map((b) => [b.id, b]));
 const POULTRY_MISSION_BY_ID = new Map(
   [...POULTRY_SIDE_MISSIONS, ...EXTRA_POULTRY_MISSIONS].map((m) => [m.id, m])
 );
+
+const MUSICIAN_WAVE_1_IDS = new Set<string>([
+  'wanderer_hairy_magg',
+  'wanderer_neil_old',
+  'wanderer_hurry'
+]);
+
+const MUSICIAN_WAVE_2_IDS = new Set<string>([
+  'wanderer_glenn_ghoul',
+  'wanderer_the_workds',
+  'wanderer_workds'
+]);
+
+export const ANDY_RYAN_RECURRING_RENT_PER_ARCANA = 45;
+
+/**
+ * Purely cosmetic Toronno clock:
+ * - Night phases (`title`, `exploring_night`, `tree_awakened`, `burning_finale`):
+ *   loops endlessly 23:00 -> 23:59 -> 00:00 -> 01:00 -> 23:00 (121-minute cycle,
+ *   advancing 1 cosmetic minute every 3 real seconds).
+ * - Daylight phase (`modern_toronto`):
+ *   gentle sunny afternoon clock looping 11:00 -> 13:00 (121-minute cycle).
+ */
+export function getCosmeticToronnoTime(elapsedSeconds: number, phase: GamePhase): string {
+  const safeElapsed = Number.isFinite(elapsedSeconds) && elapsedSeconds > 0 ? elapsedSeconds : 0;
+  const minuteOffset = Math.floor(safeElapsed / 3) % 121;
+  const startMinute = phase === 'modern_toronto' ? 11 * 60 : 23 * 60;
+  const totalMinutes = (startMinute + minuteOffset) % (24 * 60);
+  const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+  const mm = String(totalMinutes % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function hashStringDeterministic(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
 
 function isQualityTier(value: unknown): value is QualityTier {
   return value === 'low' || value === 'medium' || value === 'high';
@@ -235,6 +280,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     []
   );
   const resolvedPhase: GamePhase = isGamePhase(p.phase) ? p.phase : defaults.phase;
+  const resolvedEndingSeen = typeof p.endingSeen === 'boolean' ? p.endingSeen : defaults.endingSeen;
   const dillonStoreRented =
     typeof p.dillonStoreRented === 'boolean'
       ? p.dillonStoreRented
@@ -334,6 +380,17 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     billionaireCompletions: sanitizeNumberRecord(p.billionaireCompletions, {}, 0),
     billionaireCooldownUntil: sanitizeNumberRecord(p.billionaireCooldownUntil, {}, 0),
     andyRyanNegotiationAttempts: clampNonNegInt(p.andyRyanNegotiationAttempts, 0),
+    rentDueCount: clampNonNegInt(p.rentDueCount, 0),
+    lastRentThreatText:
+      typeof p.lastRentThreatText === 'string' && p.lastRentThreatText.trim().length > 0
+        ? p.lastRentThreatText.trim().slice(0, 320)
+        : null,
+    forceSpawnAllSecondaryNpcs:
+      typeof p.forceSpawnAllSecondaryNpcs === 'boolean' ? p.forceSpawnAllSecondaryNpcs : false,
+    deckCompleteScatterReady:
+      typeof p.deckCompleteScatterReady === 'boolean'
+        ? p.deckCompleteScatterReady
+        : collectedCardIds.length >= 78 && !resolvedEndingSeen && resolvedPhase !== 'modern_toronto',
     exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
     discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
     mapFogRevealed: typeof p.mapFogRevealed === 'boolean' ? p.mapFogRevealed : false,
@@ -350,7 +407,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
           .slice(-80)
       : [],
     treeAwakenedSeen: typeof p.treeAwakenedSeen === 'boolean' ? p.treeAwakenedSeen : defaults.treeAwakenedSeen,
-    endingSeen: typeof p.endingSeen === 'boolean' ? p.endingSeen : defaults.endingSeen,
+    endingSeen: resolvedEndingSeen,
     settings: {
       ...rawSettingsObj,
       musicVolume: clampUnitFloat(rawSettings.musicVolume, defaults.settings.musicVolume),
@@ -375,6 +432,7 @@ export type GameEvent =
   | { type: 'card_unlocked'; card: TarotCard }
   | { type: 'disbar_new_message'; entry: CoalbucketEntry }
   | { type: 'tree_awakened' }
+  | { type: 'deck_complete_scatter_ready' }
   | { type: 'full_deck_finale' }
   | { type: 'toast'; title: string; body: string; tone?: 'gold' | 'crimson' | 'info' };
 
@@ -414,6 +472,10 @@ export function createInitialSaveState(): SaveState {
     spottedCats: [],
     dreamBookstoreName: "Dillon's Quiet Pages",
     dillonStoreRented: false,
+    rentDueCount: 0,
+    lastRentThreatText: null,
+    forceSpawnAllSecondaryNpcs: false,
+    deckCompleteScatterReady: false,
     pirateRadioOn: false,
     answeredPayphoneIds: [],
     readMarginaliaIds: [],
@@ -894,31 +956,99 @@ export class GameStore {
     }
   }
 
-  public recordMusing(text: string, district: string): void {
+  public recordMusing(text: string, district: string, cosmeticTime?: string): void {
     const clean = text.trim();
     if (!clean) return;
     const list = this.state.musingLog ? [...this.state.musingLog] : [];
-    if (list.length > 0 && list[list.length - 1].text === clean) return;
-    const at = this.state.phase === 'modern_toronto' ? '2:14 PM' : '3:33 AM';
+    const at =
+      cosmeticTime && cosmeticTime.trim().length > 0
+        ? cosmeticTime.trim()
+        : getCosmeticToronnoTime(Math.max(0, this.state.totalStepsInBlood * 3), this.state.phase);
     list.push({ text: clean, district, at });
     if (list.length > 80) list.splice(0, list.length - 80);
     this.state.musingLog = list;
     this.saveToStorage();
   }
 
-  public payDillonStoreRent(rentCost = 120): { ok: boolean; message: string } {
+  public getRecentMusings(limit = 80): DillonMusingEntry[] {
+    const list = this.state.musingLog ?? [];
+    if (limit <= 0) return [];
+    return list.slice(-limit);
+  }
+
+  /**
+   * Dynamic Landlord Andy Ryan store rent:
+   * - Before renting:
+   *   - < 3 cards: always slightly more than Dillon can currently afford (min $115, rounded up to $5)
+   *   - 3 cards: just above Dillon's wallet (+10, min $105, rounded up to $5)
+   *   - 4+ cards: settles to an attainable price near his wallet ($95..$135)
+   * - Once rented: $45 CAD per unpaid Arcana rent installment due.
+   */
+  public getCurrentStoreRent(): number {
     if (this.state.dillonStoreRented) {
-      return { ok: true, message: 'You already paid the initial rent. The brass key is yours!' };
+      const due = Math.max(1, Math.floor(this.state.rentDueCount ?? 0));
+      return ANDY_RYAN_RECURRING_RENT_PER_ARCANA * due;
     }
+    const cards = this.state.collectedCardIds.length;
+    const wallet = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    if (cards < 3) {
+      return Math.max(115, Math.ceil((wallet + 35) / 5) * 5);
+    }
+    if (cards === 3) {
+      return Math.max(105, Math.ceil((wallet + 10) / 5) * 5);
+    }
+    return Math.max(95, Math.min(135, Math.floor(Math.max(95, wallet - 5) / 5) * 5));
+  }
+
+  public payDillonStoreRent(amount?: number): { ok: boolean; message: string } {
     const cash = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+
+    if (this.state.dillonStoreRented) {
+      const dueCount = Math.max(0, Math.floor(this.state.rentDueCount ?? 0));
+      if (dueCount <= 0) {
+        return { ok: true, message: 'You are paid up with Andy Ryan for now. The brass key is yours!' };
+      }
+      const dueCost =
+        typeof amount === 'number' && Number.isFinite(amount) && amount > 0
+          ? Math.floor(amount)
+          : ANDY_RYAN_RECURRING_RENT_PER_ARCANA * dueCount;
+      if (cash < dueCost) {
+        return {
+          ok: false,
+          message: `Andy Ryan slams his clipboard: "You owe $${dueCost} CAD (${dueCount} Arcana rent installment${dueCount === 1 ? '' : 's'}) and you only brought $${cash}! Pay up or I am lighting the black candles to resurrect Ayn Rand!"`
+        };
+      }
+      this.state.dollars = cash - dueCost;
+      this.state.rentDueCount = 0;
+      this.state.lastRentThreatText = null;
+      this.saveToStorage();
+      this.emit({
+        type: 'toast',
+        title: `📜 Back Rent Paid ($${dueCost} CAD)`,
+        body: 'Andy Ryan grumbles, pockets the cash, and puts away his Ayn Rand resurrection candles—for now.',
+        tone: 'gold'
+      });
+      this.emit({ type: 'state_changed' });
+      return {
+        ok: true,
+        message: `Andy Ryan snatches the $${dueCost} CAD, stamps your receipt "PAID — NO SECOND-HANDER CREDITS", and mutters that Ayn Rand can stay buried until your next Arcana.`
+      };
+    }
+
+    const rentCost =
+      typeof amount === 'number' && Number.isFinite(amount) && amount > 0
+        ? Math.floor(amount)
+        : this.getCurrentStoreRent();
     if (cash < rentCost) {
       return {
         ok: false,
-        message: `Andy Ryan scowls: "You only have $${cash}! Come back with $${rentCost} in cold hard cash—no handouts, no payment plans!"`
+        message: `Andy Ryan scowls: "You only have $${cash}! Rent is $${rentCost} in cold hard cash—no handouts, no payment plans!"`
       };
     }
     this.state.dollars = cash - rentCost;
     this.state.dillonStoreRented = true;
+    this.state.rentDueCount = 0;
+    this.state.lastRentThreatText = null;
     this.saveToStorage();
     this.emit({
       type: 'toast',
@@ -931,6 +1061,77 @@ export class GameStore {
       ok: true,
       message: `Paid $${rentCost} initial rent! Andy Ryan tosses you the brass key with a disgusted grunt. The storefront is officially yours to enter!`
     };
+  }
+
+  public payForAstralUber(costCad: number, destinationLabel: string): { ok: boolean; message: string } {
+    const fare = Number.isFinite(costCad) ? Math.max(0, Math.floor(costCad)) : 0;
+    const cash = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    const dest = destinationLabel.trim() || 'Toronno';
+    if (fare > 0 && cash < fare) {
+      return {
+        ok: false,
+        message: `AstralUber fare to ${dest} is $${fare} CAD, but you only have $${cash} CAD.`
+      };
+    }
+    this.state.dollars = cash - fare;
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `🚗 AstralUber Ride: ${dest}`,
+      body:
+        fare > 0
+          ? `Paid $${fare} CAD ($${this.state.dollars} CAD remaining).`
+          : `Complimentary astral ride to ${dest}.`,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message:
+        fare > 0
+          ? `AstralUber whisked you to ${dest} for $${fare} CAD.`
+          : `AstralUber whisked you to ${dest}.`
+    };
+  }
+
+  public isSecondaryWandererUnlocked(wandererId: string): boolean {
+    if (this.state.forceSpawnAllSecondaryNpcs) return true;
+    if (wandererId === 'wanderer_andy_ryan' || wandererId === 'wanderer_non_fisherman') return true;
+    if ((this.state.spokenNpcIds ?? []).includes(wandererId)) return true;
+    if (this.state.phase === 'modern_toronto') return true;
+
+    const totalCards = this.state.collectedCardIds.length;
+
+    // Secret Quest givers unlock as soon as Dillon binds his 1st Arcana
+    if (SECRET_QUEST_GIVER_IDS.has(wandererId)) {
+      return totalCards >= 1;
+    }
+
+    // Musicians stagger across 1–2 cards
+    if (MUSICIAN_WAVE_1_IDS.has(wandererId)) {
+      return totalCards >= 1;
+    }
+    if (MUSICIAN_WAVE_2_IDS.has(wandererId)) {
+      return totalCards >= 2;
+    }
+
+    // Billionaires stagger across 2–4 cards (2 per wave)
+    if (isBillionaireId(wandererId)) {
+      const bIdx = BILLIONAIRE_IDS.indexOf(wandererId);
+      if (bIdx < 2) return totalCards >= 2;
+      if (bIdx < 4) return totalCards >= 3;
+      return totalCards >= 4;
+    }
+
+    // Other outer wanderers unlock progressively across 1–3 cards
+    const requiredCards = (hashStringDeterministic(wandererId) % 3) + 1;
+    return totalCards >= requiredCards;
+  }
+
+  public setForceSpawnAllSecondaryNpcs(enabled: boolean): void {
+    this.state.forceSpawnAllSecondaryNpcs = Boolean(enabled);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
   }
 
   public spotCatOnFinstergram(catId: string, name: string, locationLabel: string, caption: string): SpottedCatPhoto {
@@ -1165,7 +1366,7 @@ export class GameStore {
     // Contributions from Secret Quest & Billionaire super-rare mystical books
     for (const sBookId of this.state.unlockedSecretBookIds ?? []) {
       const sq = SECRET_QUEST_BY_BOOK_ID.get(sBookId);
-      const bBook = sq ? sq.rewardBook : BILLIONAIRE_BOOK_BY_ID.get(sBookId);
+      const bBook = sq ? sq.rewardBook : (getBillionaireBookById(sBookId) ?? BILLIONAIRE_BOOK_BY_ID.get(sBookId));
       if (!bBook) continue;
       for (const [asp, val] of Object.entries(bBook.aspectBonus) as [OccultAspect, number][]) {
         totals[asp] += val;
@@ -1664,7 +1865,14 @@ export class GameStore {
   public attemptCardRitual(
     cardId: string,
     choiceIndex: number
-  ): { ok: boolean; response: string; card?: TarotCard; triggeredTree?: boolean; triggeredEnding?: boolean } {
+  ): {
+    ok: boolean;
+    response: string;
+    card?: TarotCard;
+    triggeredTree?: boolean;
+    triggeredEnding?: boolean;
+    triggeredScatterReady?: boolean;
+  } {
     const card = this.cardMap.get(cardId);
     if (!card) return { ok: false, response: 'Arcana not found in the Liber.' };
     if (this.state.collectedCardIds.includes(cardId)) {
@@ -1705,6 +1913,23 @@ export class GameStore {
       this.state.abandonedQuestCardIds = this.state.abandonedQuestCardIds.filter((id) => id !== card.id);
     }
 
+    // Recurring Landlord Andy Ryan rent demand after binding ANY Arcana while leased at night
+    let rentThreatText: string | null = null;
+    if (this.state.dillonStoreRented && this.state.phase !== 'modern_toronto') {
+      const nextDue = (this.state.rentDueCount ?? 0) + 1;
+      this.state.rentDueCount = nextDue;
+      const totalOwed = ANDY_RYAN_RECURRING_RENT_PER_ARCANA * nextDue;
+      const threats = [
+        `Andy Ryan pounds on your Spad-Aina glass: "Another mystical card?! Rent is now $${totalOwed} CAD! Pay up or I am going to resurrect Ayn Rand right on your doorstep!"`,
+        `Andy Ryan slips a crimson invoice under the door: "$${totalOwed} CAD due immediately! One more unpaid Arcana and I swear I will resurrect Ayn Rand to audit your bookshelves!"`,
+        `Andy Ryan yells across Spad-Aina: "A is A and $${totalOwed} CAD is OVERDUE! Don't make me perform the forbidden Objectivist rite to resurrect Ayn Rand!"`,
+        `Andy Ryan rattles the brass doorknob: "You think binding ${card.title} excuses $${totalOwed} CAD in back rent?! Pay me before I resurrect Ayn Rand and raise the lease to infinity!"`,
+        `Andy Ryan leaves a chalk threat on the curb: "$${totalOwed} CAD owed for ${nextDue} Arcana cycle${nextDue === 1 ? '' : 's'}. Second-handers get evicted—and I'm already pricing candles to resurrect Ayn Rand!"`
+      ];
+      rentThreatText = threats[(nextDue - 1) % threats.length];
+      this.state.lastRentThreatText = rentThreatText;
+    }
+
     // Advance active quest & unlock Coalbucket's hint for the next Trump
     const nextMajor = this.getNextMajorArcana();
     const majorCountNow = this.getMajorCollectedCount();
@@ -1736,7 +1961,8 @@ export class GameStore {
     }
 
     let triggeredTree = false;
-    let triggeredEnding = false;
+    const triggeredEnding = false;
+    let triggeredScatterReady = false;
 
     // Check Milestone 1: ALL 22 Major Arcana collected!
     if (this.getMajorCollectedCount() >= 22 && !this.state.treeAwakenedSeen) {
@@ -1745,20 +1971,80 @@ export class GameStore {
       triggeredTree = true;
     }
 
-    // Check Milestone 2: ALL 78 Cards collected!
-    if (this.getTotalCollectedCount() >= 78 && !this.state.endingSeen) {
-      this.state.endingSeen = true;
-      this.state.phase = 'burning_finale';
-      triggeredEnding = true;
+    // Check Milestone 2: ALL 78 Cards collected -> Ready to confirm "Scatter Arcana into Lake Aleister"!
+    if (
+      this.getTotalCollectedCount() >= 78 &&
+      !this.state.endingSeen &&
+      this.state.phase !== 'modern_toronto'
+    ) {
+      this.state.deckCompleteScatterReady = true;
+      triggeredScatterReady = true;
     }
 
     this.saveToStorage();
     this.emit({ type: 'card_unlocked', card });
+    if (rentThreatText) {
+      this.emit({
+        type: 'toast',
+        title: '📜 Andy Ryan Demands Rent!',
+        body: rentThreatText,
+        tone: 'crimson'
+      });
+    }
     if (triggeredTree) this.emit({ type: 'tree_awakened' });
-    if (triggeredEnding) this.emit({ type: 'full_deck_finale' });
+    if (triggeredScatterReady) {
+      this.emit({ type: 'deck_complete_scatter_ready' });
+      this.emit({
+        type: 'toast',
+        title: '✦ All 78 Arcana Bound!',
+        body: 'The full deck is complete. Head to Lake Aleister Pier when ready to scatter the 78 Arcana into the lake.',
+        tone: 'gold'
+      });
+    }
     this.emit({ type: 'state_changed' });
 
-    return { ok: true, response: choice.response, card, triggeredTree, triggeredEnding };
+    return {
+      ok: true,
+      response: choice.response,
+      card,
+      triggeredTree,
+      triggeredEnding,
+      triggeredScatterReady
+    };
+  }
+
+  public isReadyToScatterArcana(): boolean {
+    return (
+      this.state.collectedCardIds.length >= 78 &&
+      !this.state.endingSeen &&
+      this.state.phase !== 'modern_toronto'
+    );
+  }
+
+  public confirmScatterArcanaIntoLakeAleister(): { ok: boolean; message: string } {
+    if (this.state.endingSeen || this.state.phase === 'modern_toronto') {
+      return {
+        ok: false,
+        message: 'The seventy-eight Arcana have already been scattered into Lake Aleister.'
+      };
+    }
+    if (this.getTotalCollectedCount() < 78) {
+      return {
+        ok: false,
+        message: `Bind all 78 Arcana first (${this.getTotalCollectedCount()}/78 collected) before scattering the deck into Lake Aleister.`
+      };
+    }
+    this.state.endingSeen = true;
+    this.state.deckCompleteScatterReady = false;
+    this.state.phase = 'burning_finale';
+    this.saveToStorage();
+    this.emit({ type: 'full_deck_finale' });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message:
+        'You release all seventy-eight Arcana over the dark glass of Lake Aleister. The endless Toronno night lifts toward sunlit daybreak.'
+    };
   }
 
   public getShopItems(): CollectibleItem[] {
@@ -1846,7 +2132,14 @@ export class GameStore {
     this.state.activeQuestCardId = null;
     this.state.chickenCount = Math.max(this.state.chickenCount, 20);
     this.state.dollars = Math.max(this.state.dollars, 250);
+    const readyToScatter = !this.state.endingSeen && this.state.phase !== 'modern_toronto';
+    if (readyToScatter) {
+      this.state.deckCompleteScatterReady = true;
+    }
     this.saveToStorage();
+    if (readyToScatter) {
+      this.emit({ type: 'deck_complete_scatter_ready' });
+    }
     this.emit({ type: 'state_changed' });
   }
 
@@ -1872,6 +2165,7 @@ export class GameStore {
     this.state.discoveredQuestCardIds = Array.from(new Set([...this.state.discoveredQuestCardIds, ...allIds]));
     this.state.treeAwakenedSeen = true;
     this.state.endingSeen = true;
+    this.state.deckCompleteScatterReady = false;
     this.state.activeQuestCardId = null;
     this.state.phase = instantDaylight ? 'modern_toronto' : 'burning_finale';
     this.saveToStorage();
@@ -2190,11 +2484,23 @@ export class GameStore {
     cashAwarded: number;
     poultryAwarded: number;
     bookAwarded: SecretQuestRewardBook | null;
+    isSuperRareBook: boolean;
+    roundCompleted: number;
+    totalRounds: number;
     summary: string;
   } {
     const spec = getBillionaireById(billionaireId);
     if (!spec) {
-      return { ok: false, cashAwarded: 0, poultryAwarded: 0, bookAwarded: null, summary: 'Unknown tycoon.' };
+      return {
+        ok: false,
+        cashAwarded: 0,
+        poultryAwarded: 0,
+        bookAwarded: null,
+        isSuperRareBook: false,
+        roundCompleted: 0,
+        totalRounds: 0,
+        summary: 'Unknown tycoon.'
+      };
     }
     const prevCount = this.getBillionaireCompletions(billionaireId);
     const active = getBillionaireActiveTest(spec, prevCount);
@@ -2208,8 +2514,13 @@ export class GameStore {
     if (poultryAwarded > 0) {
       this.state.chickenCount = (this.state.chickenCount ?? 0) + poultryAwarded;
     }
-    if (active.rewardBookId) {
-      const book = getBillionaireBookById(active.rewardBookId) ?? null;
+    const rewardBookId =
+      active.rewardBookId ??
+      (active as { superRareBookId?: string }).superRareBookId ??
+      (active.round as { rewardBookId?: string; superRareBookId?: string } | undefined)?.rewardBookId ??
+      (active.round as { superRareBookId?: string } | undefined)?.superRareBookId;
+    if (rewardBookId) {
+      const book = getBillionaireBookById(rewardBookId) ?? BILLIONAIRE_BOOK_BY_ID.get(rewardBookId) ?? null;
       if (book) {
         const unlocked = this.state.unlockedSecretBookIds ?? [];
         if (!unlocked.includes(book.id)) {
@@ -2219,9 +2530,13 @@ export class GameStore {
       }
     }
 
+    const roundCompleted = prevCount + 1;
+    const totalRounds = spec.rounds.length;
+    const isSuperRareBook = Boolean(bookAwarded);
+
     this.state.billionaireCompletions = {
       ...(this.state.billionaireCompletions ?? {}),
-      [billionaireId]: prevCount + 1
+      [billionaireId]: roundCompleted
     };
     this.state.billionaireCooldownUntil = {
       ...(this.state.billionaireCooldownUntil ?? {}),
@@ -2237,7 +2552,7 @@ export class GameStore {
         this.state.settings.removeChickenReferences ? `+${poultryAwarded} Organic Tofu` : `+${poultryAwarded} Poultry`
       );
     }
-    if (bookAwarded) parts.push(`📖 Rare Book: ${bookAwarded.title}`);
+    if (bookAwarded) parts.push(`📖 Super-Rare Book: ${bookAwarded.title}`);
     const summary = parts.join(' · ') || '+$100 CAD';
     this.emit({
       type: 'toast',
@@ -2246,7 +2561,16 @@ export class GameStore {
       tone: 'gold'
     });
     this.emit({ type: 'state_changed' });
-    return { ok: true, cashAwarded, poultryAwarded, bookAwarded, summary };
+    return {
+      ok: true,
+      cashAwarded,
+      poultryAwarded,
+      bookAwarded,
+      isSuperRareBook,
+      roundCompleted,
+      totalRounds,
+      summary
+    };
   }
 
   public recordAndyRyanNegotiationAttempt(): number {

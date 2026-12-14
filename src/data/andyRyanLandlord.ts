@@ -9,6 +9,44 @@ export interface AndyRyanExchange {
 
 export const ANDY_RYAN_WANDERER_ID = 'wanderer_andy_ryan';
 export const DILLON_STORE_INITIAL_RENT = 120;
+export const RECURRING_RENT_AMOUNT = 45;
+
+/**
+ * Dynamic initial rent for Dillon's Spad-Aina Bookshop lease:
+ * - While totalCardsCollected < 3, Andy Ryan smugly moves the goalpost so it is ALWAYS
+ *   slightly more than Dillon currently has in his pocket!
+ * - At 3 cards, it starts edging within reach.
+ * - At 4+ cards, it settles into a fair, attainable rent close to Dillon's pocket (or $110).
+ */
+export function computeDynamicInitialRent(cash: number, totalCardsCollected: number): number {
+  const safeCash = Number.isFinite(cash) ? Math.max(0, cash) : 0;
+  const safeCards = Number.isFinite(totalCardsCollected) ? Math.max(0, Math.floor(totalCardsCollected)) : 0;
+  if (safeCards < 3) {
+    return Math.max(115, Math.ceil((safeCash + 35) / 5) * 5);
+  }
+  if (safeCards === 3) {
+    return Math.max(105, Math.ceil((safeCash + 10) / 5) * 5);
+  }
+  if (safeCash >= 110) {
+    return 110;
+  }
+  return Math.max(95, Math.min(135, Math.floor(Math.max(95, safeCash - 5) / 5) * 5));
+}
+
+/**
+ * 8 hilarious escalating landlord threats delivered whenever another $45 CAD
+ * installment falls due after Dillon binds a new Arcana card.
+ */
+export const ANDY_RYAN_RENT_DUE_THREATS: string[] = [
+  'Congratulations on binding another mystical card, tenant—which means your spiritual net worth just appreciated and $45 CAD commercial rent is IMMEDIATELY due! Pay up before I weld your brass bell shut!',
+  'I saw that golden Tarot flash from Spad-Aina, Dillon! Do NOT make me march into the Spad-Aina Occult Necromancy Registry, file an emergency copyright-law resurrection writ, and resurrect Ayn Rand herself to lecture you on your front stoop until sunrise! Drop $45 CAD right now!',
+  'Late on a $45 installment?! Unacceptable second-hander behaviour! Every minute you withhold my prime-mover rent, I remove one loose brick from your radiator hearth and invoice you for fresh cross-ventilation!',
+  'Listen closely, bookshop looter: I already bought three black tapers and a notarized Spad-Aina necromancy license! If $45 CAD does not hit my clipboard by the next streetcar chime, I WILL resurrect Ayn Rand in a cloud of cigarette smoke and lock her inside your reading corner with a sixty-page megaphone speech!',
+  'Oh, you have time to collect seventy-eight metaphysical artifacts, yet zero time to pay $45 in honest commercial rent?! One more delay and I am converting your quiet poetry shelf into a surge-priced coin-operated turnstile!',
+  'Do you hear that dry chalk scratching on the Spad-Aina sidewalk, Dillon? That is my Objectivist estate attorney preparing a binding copyright-and-necromancy summons to resurrect Ayn Rand in person! She will critique your cardigan, audit your tea kettle, and refuse to leave until you pay your $45!',
+  'A is A, and $45 overdue rent is $45 of flagrant collectivist theft! Pay the installment before I hang a giant neon sign over your front glass reading "HOME OF DILLON THE APOLOGETIC SECOND-HANDER"!',
+  'Final warning before I open the sealed brass casket of Spad-Aina copyright necromancy and resurrect Ayn Rand to sit behind your own register permanently! Hand over $45 CAD in crisp rational self-interest—no "please," no excuses, just cold cash!'
+];
 
 export const ANDY_RYAN_GREETINGS: string[] = [
   'Do not lean on my brick facade unless you are signing a commercial lease, kid! I am Andy Ryan, Landlord Extraordinaire of the Spad-Aina Corridor. If you want the key to that vacant storefront, stop staring wistfully like an altruist and show me $120 in cold, rational self-interest!',
@@ -215,7 +253,7 @@ export interface AndyRyanNegotiationRound {
 }
 
 export const ANDY_RYAN_BILLIONAIRE_CASH_TIP =
-  'Short on cash, second-hander?! Walk east to Bay of Binah, Adel-Aiwass, Astral Front, or Harbour-Veil! My six heroic titans of productive selfishness—Will Gatekeeper, Allen Mask, Simp Oldguy, Mario Amadeus, Jack Benzos, and Mike Sugarmountain—are standing beside overflowing sacks of gold bullion! Survive one of their willpower tests, collect real money, and slap $120 onto my clipboard!';
+  'Short on cash, second-hander?! Venture out past the crowded center to Forest Seal, Egg-Linton, Rosicrucian-Dale, Scarab-Borough Bluffs, Lesser-Veil Eastern Esplanade, and High Path West! My six heroic titans of productive selfishness—Will Gatekeeper, Allen Mask, Simp Oldguy, Mario Amadeus, Jack Benzos, and Mike Sugarmountain—are standing beside overflowing sacks of gold bullion! Survive their willpower gauntlets, collect real money, and slap my rent onto my clipboard!';
 
 /**
  * 7 escalating rent-negotiation rounds where Dillon attempts to talk Andy Ryan down
@@ -254,7 +292,7 @@ export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
       }
     ],
     andyClosingGoad:
-      'Go find Will Gatekeeper over at Bay of Binah and Adel-Aiwass if you want to learn how real men fill a burlap sack with cash!'
+      'Go find Will Gatekeeper up in Forest Seal Ravensgate if you want to learn how real men fill a burlap sack with cash!'
   },
   {
     roundNumber: 2,
@@ -286,7 +324,7 @@ export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
       }
     ],
     andyClosingGoad:
-      'If your pockets are too empty for Spad-Aina, go endure Allen Mask’s hardcore screening at Yonge-Aeon and Adel-Aiwass and earn some actual legal tender!'
+      'If your pockets are too empty for Spad-Aina, go endure Allen Mask’s hardcore screening out on Scarab-Borough Bluffs East and earn some actual legal tender!'
   },
   {
     roundNumber: 3,
@@ -318,7 +356,7 @@ export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
       }
     ],
     andyClosingGoad:
-      'March down Bay of Binah between King Sol and Astral Front, flatter Simp Oldguy’s scaling curve, and bring me $120 before I lease this shop to a GPU rack!'
+      'March north to Egg-Linton Astral Observatory, flatter Simp Oldguy’s scaling curve, and bring me cash before I lease this shop to a GPU rack!'
   },
   {
     roundNumber: 4,
@@ -350,7 +388,7 @@ export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
       }
     ],
     andyClosingGoad:
-      'Go listen to Mario Amadeus’s civilizational-risk sermon on Astral Front if you want to see how real earners monetize panic!'
+      'Go listen to Mario Amadeus’s civilizational-risk sermon up on Rosicrucian-Dale Ridge if you want to see how real earners monetize panic!'
   },
   {
     roundNumber: 5,
@@ -382,7 +420,7 @@ export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
       }
     ],
     andyClosingGoad:
-      'Head down to Queen’s Key Quay and Bay of Binah—Jack Benzos is tossing real cash to anyone ruthless enough to pass his Prime endurance audit!'
+      'Head east to Lesser-Veil & Eastern Esplanade—Jack Benzos is tossing real cash to anyone ruthless enough to pass his Prime endurance audit!'
   },
   {
     roundNumber: 6,
@@ -414,7 +452,7 @@ export const ANDY_RYAN_NEGOTIATION_ROUNDS: AndyRyanNegotiationRound[] = [
       }
     ],
     andyClosingGoad:
-      'Go visit Mike Sugarmountain on Toronno Isles Ferry Esplanade—praise his smoked brisket and legless avatars and you will have my $120 in sixty seconds!'
+      'Go visit Mike Sugarmountain out by High Path West & Umbra-Humber—praise his smoked brisket and legless avatars and you will have my rent in sixty seconds!'
   },
   {
     roundNumber: 7,

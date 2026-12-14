@@ -9,8 +9,7 @@ import {
 import { COLLECTIBLES } from '../data/collectibles';
 import { SWEATSHOP_HR_MEMOS } from '../data/coalbucket';
 import { EXTRA_SWEATSHOP_MEMOS } from '../data/disbarExpanded';
-import { BOOKSTORES, EWK_MYSTERY_NOTES } from '../data/shopsAndEvents';
-import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
+import { EWK_MYSTERY_NOTES } from '../data/shopsAndEvents';
 import { IMMACULATE_LADY_BENCH_POS, IMMACULATE_LADY_DEVOTIONS } from '../data/immaculateLady';
 import { CROWLEY_HYPNOTIST_QUESTIONS } from '../data/crowleyHypnotistLoop';
 import { EGYPTIAN_MYTH_FRAGMENTS } from '../data/egyptianMythology';
@@ -72,12 +71,14 @@ export interface PhoneAppsState {
   // FinsterGram
   finstergramTab: 'feed' | 'spotted';
   finstergramIdx: number;
+  finsterVisibleCount: number;
   finstergramFilter: FinstergramFilterId;
   finstergramLikedIds: Set<string>;
 
   // Y App
   yBarkOffset: number;
   yBarkSeed: number;
+  yVisibleCount: number;
   yBarkFilter: YTrendingHashtag | 'all';
   yBarkLikedIds: Set<string>;
   yBarkMutedHandles: Set<string>;
@@ -134,11 +135,13 @@ export function createInitialPhoneAppsState(): PhoneAppsState {
 
     finstergramTab: 'feed',
     finstergramIdx: Math.floor(Math.random() * FINSTERGRAM_POSTS.length),
+    finsterVisibleCount: 6,
     finstergramFilter: 'none',
     finstergramLikedIds: new Set<string>(),
 
     yBarkOffset: Math.floor(Math.random() * Y_APP_BARKS.length),
     yBarkSeed: Math.floor(Math.random() * 10000),
+    yVisibleCount: 6,
     yBarkFilter: 'all',
     yBarkLikedIds: new Set<string>(),
     yBarkMutedHandles: new Set<string>(),
@@ -374,6 +377,82 @@ export const ASTRAL_SURGE_JOKES: readonly { label: string; mult: string }[] = [
   { label: '3:33 AM Owl-Hour Discount', mult: '1.00x' }
 ] as const;
 
+export interface AstralUberDestination {
+  id: string;
+  label: string;
+  subtitle: string;
+  icon: string;
+  x: number;
+  z: number;
+  costCad: number;
+}
+
+export const ASTRAL_UBER_DESTINATIONS: readonly AstralUberDestination[] = [
+  {
+    id: 'queens_pentacle_park',
+    label: "Queen's Pentacle Park",
+    subtitle: 'Tree of Life Ceremonial Oval · Univers-Aethyr',
+    icon: '🌳',
+    x: TREE_OF_LIFE_POS.x,
+    z: TREE_OF_LIFE_POS.z + 10,
+    costCad: 15
+  },
+  {
+    id: 'lake_aleister_pier',
+    label: 'Lake Aleister Pier',
+    subtitle: 'Toronno Isles Ferry Esplanade & Dark Water',
+    icon: '⛵',
+    x: -14,
+    z: 120,
+    costCad: 18
+  },
+  {
+    id: 'spad_aina_bookshop_row',
+    label: 'Spad-Aina & Bookshop Row',
+    subtitle: "Dillon's Storefront, Garment Loft & Bookshops",
+    icon: '📚',
+    x: -56,
+    z: 62,
+    costCad: 15
+  },
+  {
+    id: 'citadel_plaza',
+    label: 'The Citadel Plaza',
+    subtitle: '113th Aethyr Needle · Astral Front Street',
+    icon: '🗼',
+    x: -34,
+    z: 74,
+    costCad: 16
+  },
+  {
+    id: 'kensington_market',
+    label: 'Kensington Market',
+    subtitle: 'Kensing-Tome Wax Bazaar & Organic Produce',
+    icon: '🕯️',
+    x: -56,
+    z: -12,
+    costCad: 18
+  },
+  {
+    id: 'forest_hill_north',
+    label: 'Forest Hill North',
+    subtitle: 'Forest Seal Ravensgate & Northern Ridge',
+    icon: '🦉',
+    x: -168,
+    z: -196,
+    costCad: 22
+  },
+  {
+    id: 'scarborough_bluffs_east',
+    label: 'Scarborough Bluffs East',
+    subtitle: 'Scarab-Borough Chalk Cliffs Overlook',
+    icon: '🌙',
+    x: 294,
+    z: -116,
+    costCad: 24
+  }
+] as const;
+
 // ===== GEOMANCER 16-FIGURE SHIELD CHART ENGINE =====
 type GeoRow = 1 | 2;
 type GeoRows = [GeoRow, GeoRow, GeoRow, GeoRow];
@@ -604,15 +683,17 @@ function renderPhoneCallApp(store: GameStore, ps: PhoneAppsState): string {
       guidance =
         'Ah, Dillon, my boy! Sunlit Toronno is yours. Stroll the bright avenues, visit your bookshop, read every volume in your Grimoire, or chase down any remaining secret quests with the locals.';
     } else if (s.phase === 'burning_finale' || store.getTotalCollectedCount() >= 78) {
-      const distTree = Math.round(Math.hypot(TREE_OF_LIFE_POS.x - px, TREE_OF_LIFE_POS.z - pz));
-      const dirTree = cardinalDirectionFrom(TREE_OF_LIFE_POS.x - px, TREE_OF_LIFE_POS.z - pz);
-      headline = 'All 78 Arcana Bound: Step Into Daybreak!';
+      const pierX = -36;
+      const pierZ = 132;
+      const distPier = Math.round(Math.hypot(pierX - px, pierZ - pz));
+      const dirPier = cardinalDirectionFrom(pierX - px, pierZ - pz);
+      headline = 'All 78 Arcana Bound: Carry Them to Lake Aleister Pier';
       guidance =
-        "Ah, Dillon, my boy! Every last Major and Minor Arcana is yours. Step back outside or follow the Final Admonition to let the endless night burn cleanly into an ordinary sunny Toronno Tuesday.";
+        'Ah, Dillon, my boy! Every last Major and Minor Arcana is in your coat. Walk down to Lake Aleister Pier and decide for yourself whether to scatter all seventy-eight cards into the dark water.';
       if (!s.currentBuildingId) {
-        quickTargetX = TREE_OF_LIFE_POS.x;
-        quickTargetZ = TREE_OF_LIFE_POS.z;
-        quickLabel = `Queen's Pentacle Park (${distTree}m ${dirTree})`;
+        quickTargetX = pierX;
+        quickTargetZ = pierZ;
+        quickLabel = `Lake Aleister Pier (${distPier}m ${dirPier})`;
       }
     } else if (dest) {
       const card = dest.card;
@@ -646,7 +727,7 @@ function renderPhoneCallApp(store: GameStore, ps: PhoneAppsState): string {
       } else if (isCitadelStep && !store.isCitadelUnlocked()) {
         guidance = 'The Citadel doors stay sealed until you finish the earlier Major Arcana steps. Follow the order XXI down to I first!';
       } else {
-        guidance = `Head ${distM}m ${dir} to ${dest.locationName}${bld ? ' (enter through the door ring)' : ''}, and speak with ${dest.keeperName} about ${card.romanOrRank}: ${card.title}.`;
+        guidance = `Head ${distM}m ${dir} to ${dest.locationName}${bld ? ' (click the glowing arcana circle or the building nameplate)' : ''}, and speak with ${dest.keeperName} about ${card.romanOrRank}: ${card.title}.`;
       }
       if (aspectGaps.length > 0 || missingItems.length > 0 || missingChicken > 0) {
         const parts: string[] = [];
@@ -687,13 +768,13 @@ function renderPhoneCallApp(store: GameStore, ps: PhoneAppsState): string {
           <span style="font-size:0.7rem;padding:2px 7px;border-radius:99px;background:rgba(92,224,146,0.22);color:#caffdf">LIVE</span>
         </div>
 
-        <div class="disbar-msg" style="border-left-color:#5ce092;background:rgba(20,54,36,0.42);padding:10px 12px">
-          <div style="font-size:0.76rem;color:#9de8bc;font-style:italic;margin-bottom:6px">${esc(introLine)}</div>
+        <div class="disbar-msg" data-phone-voicemail-box style="border-left-color:#5ce092;background:rgba(20,54,36,0.42);padding:10px 12px">
+          <div style="font-size:0.74rem;color:#9de8bc;font-style:italic;margin-bottom:6px">🎙️ Voice Message · ${esc(introLine)}</div>
           <div style="font-size:0.86rem;font-weight:700;color:#f5d88a;margin-bottom:5px">${esc(headline)}</div>
-          <div style="font-size:0.84rem;line-height:1.5;color:#eef6f0">${esc(guidance)}</div>
+          <div data-phone-voicemail-text style="font-size:0.84rem;line-height:1.5;color:#eef6f0">${esc(guidance)}</div>
           ${
             checklist
-              ? `<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(92,224,146,0.24);font-size:0.79rem;line-height:1.45;color:#c9f0d8"><strong>Preparation:</strong> ${esc(checklist)}</div>`
+              ? `<div data-phone-voicemail-prep style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(92,224,146,0.24);font-size:0.79rem;line-height:1.45;color:#c9f0d8"><strong>Preparation:</strong> ${esc(checklist)}</div>`
               : ''
           }
         </div>
@@ -947,49 +1028,128 @@ export function renderExtendedPhoneAppScreen(
       `;
     }
 
-    const post = FINSTERGRAM_POSTS[ps.finstergramIdx % FINSTERGRAM_POSTS.length];
-    const liked = ps.finstergramLikedIds.has(post.id);
-    const likeCount = post.likes + (liked ? 1 : 0);
+    const visibleCount = Math.max(6, Math.floor(ps.finsterVisibleCount || 6));
+    const finsterLoopBadges = ['Live Nocturne', 'Purring Nearby', 'Spotted Again', 'Alley Encore', 'Midnight Re-Purr'];
+    const feedCardsHtml: string[] = [];
+    for (let i = 0; i < visibleCount; i++) {
+      const rawIndex = ps.finstergramIdx + i;
+      const poolIdx = ((rawIndex % FINSTERGRAM_POSTS.length) + FINSTERGRAM_POSTS.length) % FINSTERGRAM_POSTS.length;
+      const cycle = Math.floor(i / FINSTERGRAM_POSTS.length);
+      const post = FINSTERGRAM_POSTS[poolIdx];
+      const liked = ps.finstergramLikedIds.has(post.id);
+      const likeCount = post.likes + cycle * 7 + (liked ? 1 : 0);
+      const freshTime =
+        cycle === 0
+          ? post.postedAgo
+          : `${((i * 5 + cycle * 11) % 54) + 2}m ago · ${finsterLoopBadges[(i + cycle) % finsterLoopBadges.length]}`;
+      feedCardsHtml.push(`
+        <article class="disbar-msg" style="border-left-color:#9c2758;margin-bottom:0;background:rgba(20,11,26,0.92)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px">
+            <div>
+              <div style="font-size:0.84rem;font-weight:600;color:#f5d5e6">${esc(post.handle)}</div>
+              <div style="font-size:0.71rem;color:var(--text-muted)">${esc(post.location)} · ${esc(freshTime)}</div>
+            </div>
+            <span style="font-size:0.69rem;color:#c9a35d;flex-shrink:0">#${i + 1}</span>
+          </div>
+          <div style="margin-bottom:6px">${renderFinstergramCatSVG(post, ps.finstergramFilter)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0 6px">
+            <button class="btn-secondary" style="font-size:0.75rem;padding:4px 9px;border-color:${liked ? '#e85d75' : 'var(--border-gold)'}" data-action="finstergram-like" data-post="${esc(post.id)}">
+              ${liked ? '♥' : '♡'} ${likeCount}
+            </button>
+            <span style="font-size:0.69rem;color:#d6a7c2">${cycle === 0 ? '🐈‍⬛ Fresh Cat' : `🐈‍⬛ Encore #${cycle + 1}`}</span>
+          </div>
+          <div class="disbar-text" style="font-size:0.81rem;line-height:1.45">
+            <strong>${esc(post.handle)}</strong> ${esc(post.caption)}
+          </div>
+          <div style="font-size:0.72rem;color:#c9a3d6;margin-top:4px">${esc(post.hashtags)}</div>
+          <details class="lore-disclosure" style="margin-top:5px">
+            <summary style="font-size:0.74rem">💬 1 comment (${esc(post.topCommentAuthor)})</summary>
+            <div style="font-size:0.77rem;line-height:1.44;margin-top:4px">
+              <strong>${esc(post.topCommentAuthor)}:</strong> ${esc(post.topComment)}
+            </div>
+          </details>
+        </article>
+      `);
+    }
+
     return `
       ${tabBar}
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
-        <div>
-          <div style="font-size:0.84rem;font-weight:600;color:#f5d5e6">${esc(post.handle)}</div>
-          <div style="font-size:0.72rem;color:var(--text-muted)">${esc(post.location)} | ${esc(post.postedAgo)}</div>
-        </div>
-        <span style="font-size:0.72rem;color:#c9a35d">${(ps.finstergramIdx % FINSTERGRAM_POSTS.length) + 1}/${FINSTERGRAM_POSTS.length}</span>
-      </div>
-      <div style="margin-bottom:6px">${renderFinstergramCatSVG(post, ps.finstergramFilter)}</div>
       ${filterBar}
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;margin:6px 0 8px">
-        <button class="btn-secondary" style="font-size:0.76rem;padding:5px 9px;border-color:${liked ? '#e85d75' : 'var(--border-gold)'}" data-action="finstergram-like" data-post="${esc(post.id)}">
-          ${liked ? '♥' : '♡'} ${likeCount}
-        </button>
-        <button class="btn-secondary" style="font-size:0.74rem;padding:5px 8px" data-action="finstergram-prev" title="Previous Cat">←</button>
-        <button class="btn-primary" style="font-size:0.76rem;padding:5px 10px;flex:1" data-action="finstergram-next">
-          🐈‍⬛ Next Cat ↻
-        </button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 6px;gap:6px">
+        <span style="font-size:0.74rem;color:#f5d5e6">Endless Cat Doomscroll (${visibleCount} loaded)</span>
+        <button class="btn-secondary" style="font-size:0.7rem;padding:3px 8px" data-action="finstergram-next">↻ Shuffle Top</button>
       </div>
-      <div class="disbar-msg" style="border-left-color:#9c2758;margin-bottom:6px">
-        <div class="disbar-text" style="font-size:0.82rem;line-height:1.46">
-          <strong>${esc(post.handle)}</strong> ${esc(post.caption)}
+      <div class="doomscroll-feed" data-doomscroll="finstergram" style="display:flex;flex-direction:column;gap:9px;max-height:360px;overflow-y:auto;padding-right:3px">
+        ${feedCardsHtml.join('')}
+        <div class="doomscroll-sentinel" data-doomscroll-sentinel="finstergram" style="text-align:center;padding:8px 6px;border-top:1px dashed rgba(201,109,152,0.35);color:var(--text-muted);font-size:0.73rem">
+          <div style="margin-bottom:5px">↻ Scroll for more...</div>
+          <button class="btn-secondary" style="font-size:0.72rem;padding:4px 12px" data-action="finstergram-load-more">Load More</button>
         </div>
-        <div style="font-size:0.73rem;color:#c9a3d6;margin-top:4px">${esc(post.hashtags)}</div>
       </div>
-      <details class="lore-disclosure">
-        <summary>💬 1 comment (${esc(post.topCommentAuthor)})</summary>
-        <div style="font-size:0.78rem;line-height:1.45;margin-top:4px">
-          <strong>${esc(post.topCommentAuthor)}:</strong> ${esc(post.topComment)}
-        </div>
-      </details>
     `;
   }
 
-  // 3. Y APP (140 BARKS + PANIC INDEX TICKER + TRENDING HASHTAGS + QUOTE-BARK + MUTE PROPHET)
+  // 3. Y APP (140 BARKS + ENDLESS DOOMSCROLL + PANIC INDEX TICKER + TRENDING HASHTAGS + QUOTE-BARK + MUTE PROPHET)
   if (app === 'y_app') {
-    const visibleBarks = getShuffledYBarks(ps.yBarkSeed + ps.yBarkOffset, 3, ps.yBarkFilter, ps.yBarkMutedHandles);
+    const visibleCount = Math.max(6, Math.floor(ps.yVisibleCount || 6));
+    const shuffledPool = getShuffledYBarks(ps.yBarkSeed + ps.yBarkOffset, undefined, ps.yBarkFilter, ps.yBarkMutedHandles);
     const tickerLine = Y_PANIC_TICKER_ITEMS[(ps.yBarkOffset + s.totalStepsInBlood) % Y_PANIC_TICKER_ITEMS.length];
     const mutedCount = ps.yBarkMutedHandles.size;
+    const yLoopBadges = ['Trending Again', 'Algorithmic Echo', 'Boosted 3:33 AM', 'Panic Thread', 'Retransmitted'];
+
+    const renderedBarksHtml: string[] = [];
+    if (shuffledPool.length > 0) {
+      for (let i = 0; i < visibleCount; i++) {
+        const b = shuffledPool[i % shuffledPool.length];
+        const cycle = Math.floor(i / shuffledPool.length);
+        const liked = ps.yBarkLikedIds.has(b.id);
+        const quoteIdx = ps.yBarkQuotedMap.get(b.id);
+        const quoteReply =
+          typeof quoteIdx === 'number'
+            ? DILLON_QUOTE_BARK_REPLIES[quoteIdx % DILLON_QUOTE_BARK_REPLIES.length]
+            : null;
+        const tags = getBarkHashtags(b);
+        const postedLabel = cycle === 0 ? b.postedAgo : `${((i * 3 + cycle * 9) % 56) + 1}m ago`;
+        const badgeLabel = cycle === 0 ? b.badge : `${b.badge} · ${yLoopBadges[(i + cycle) % yLoopBadges.length]}`;
+        const rebarkCount = b.rebarks + cycle * 11;
+        const likeCount = b.likes + cycle * 19 + (liked ? 1 : 0);
+
+        renderedBarksHtml.push(`
+          <div class="disbar-msg" style="border-left-color:#d94352;background:rgba(16,12,24,0.92);margin-bottom:0">
+            <div class="disbar-author" style="font-size:0.76rem">
+              <span><strong>${esc(b.displayName)}</strong> <span style="opacity:0.75">${esc(b.handle)}</span></span>
+              <span style="opacity:0.75">${esc(postedLabel)}</span>
+            </div>
+            <div style="font-size:0.7rem;color:#e8bd68;margin:2px 0 4px">${esc(badgeLabel)} | ${esc(b.horoscopeTag)}</div>
+            <div class="disbar-text" style="font-size:0.82rem;line-height:1.45">${esc(b.text)}</div>
+            <div style="font-size:0.68rem;color:#8bb4e8;margin-top:4px">${tags.map((t) => esc(t)).join(' ')}</div>
+            ${
+              quoteReply
+                ? `<div class="y-quote-reply">
+                     <div style="font-size:0.68rem;color:var(--gold);margin-bottom:2px">Quote-Barked by @dillon_spadina:</div>
+                     <div style="font-size:0.76rem;color:#f5ebd8">"${esc(quoteReply)}"</div>
+                   </div>`
+                : ''
+            }
+            <details class="lore-disclosure" style="margin-top:5px">
+              <summary style="font-size:0.74rem">✦ Mystical Subtext</summary>
+              <div style="font-size:0.78rem;line-height:1.44;margin-top:4px;color:#f2dfbe">${esc(b.mysticalHint)}</div>
+            </details>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;margin-top:6px;font-size:0.72rem;color:var(--text-muted)">
+              <span>🔁 ${rebarkCount}</span>
+              <div style="display:flex;gap:4px;flex-wrap:wrap">
+                <button class="btn-secondary" style="font-size:0.68rem;padding:3px 6px" data-action="y-quote-bark" data-bark="${esc(b.id)}" title="Quote-Bark with Dry Skepticism">💬 Quote</button>
+                <button class="btn-secondary" style="font-size:0.68rem;padding:3px 6px" data-action="y-mute-handle" data-handle="${esc(b.handle)}" title="Mute this Prophet">🔇 Mute</button>
+                <button class="btn-secondary" style="font-size:0.68rem;padding:3px 7px;border-color:${liked ? '#e85d75' : 'var(--border-gold)'}" data-action="y-like-bark" data-bark="${esc(b.id)}">
+                  ${liked ? '♥' : '♡'} ${likeCount}
+                </button>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+    }
+
     return `
       <div class="y-panic-ticker">${esc(tickerLine)}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
@@ -1012,54 +1172,15 @@ export function renderExtendedPhoneAppScreen(
              </div>`
           : ''
       }
-      <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="doomscroll-feed" data-doomscroll="y" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:3px">
         ${
-          visibleBarks.length === 0
+          renderedBarksHtml.length === 0
             ? `<div class="disbar-msg"><div class="disbar-text">All prophets under this hashtag are muted. Tap Unmute All or switch tags.</div></div>`
-            : visibleBarks
-                .map((b) => {
-                  const liked = ps.yBarkLikedIds.has(b.id);
-                  const quoteIdx = ps.yBarkQuotedMap.get(b.id);
-                  const quoteReply =
-                    typeof quoteIdx === 'number'
-                      ? DILLON_QUOTE_BARK_REPLIES[quoteIdx % DILLON_QUOTE_BARK_REPLIES.length]
-                      : null;
-                  const tags = getBarkHashtags(b);
-                  return `
-                  <div class="disbar-msg" style="border-left-color:#d94352;background:rgba(16,12,24,0.92);margin-bottom:0">
-                    <div class="disbar-author" style="font-size:0.76rem">
-                      <span><strong>${esc(b.displayName)}</strong> <span style="opacity:0.75">${esc(b.handle)}</span></span>
-                      <span style="opacity:0.75">${esc(b.postedAgo)}</span>
-                    </div>
-                    <div style="font-size:0.7rem;color:#e8bd68;margin:2px 0 4px">${esc(b.badge)} | ${esc(b.horoscopeTag)}</div>
-                    <div class="disbar-text" style="font-size:0.82rem;line-height:1.45">${esc(b.text)}</div>
-                    <div style="font-size:0.68rem;color:#8bb4e8;margin-top:4px">${tags.map((t) => esc(t)).join(' ')}</div>
-                    ${
-                      quoteReply
-                        ? `<div class="y-quote-reply">
-                             <div style="font-size:0.68rem;color:var(--gold);margin-bottom:2px">Quote-Barked by @dillon_spadina:</div>
-                             <div style="font-size:0.76rem;color:#f5ebd8">"${esc(quoteReply)}"</div>
-                           </div>`
-                        : ''
-                    }
-                    <details class="lore-disclosure" style="margin-top:5px">
-                      <summary style="font-size:0.74rem">✦ Mystical Subtext</summary>
-                      <div style="font-size:0.78rem;line-height:1.44;margin-top:4px;color:#f2dfbe">${esc(b.mysticalHint)}</div>
-                    </details>
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;margin-top:6px;font-size:0.72rem;color:var(--text-muted)">
-                      <span>🔁 ${b.rebarks}</span>
-                      <div style="display:flex;gap:4px;flex-wrap:wrap">
-                        <button class="btn-secondary" style="font-size:0.68rem;padding:3px 6px" data-action="y-quote-bark" data-bark="${esc(b.id)}" title="Quote-Bark with Dry Skepticism">💬 Quote</button>
-                        <button class="btn-secondary" style="font-size:0.68rem;padding:3px 6px" data-action="y-mute-handle" data-handle="${esc(b.handle)}" title="Mute this Prophet">🔇 Mute</button>
-                        <button class="btn-secondary" style="font-size:0.68rem;padding:3px 7px;border-color:${liked ? '#e85d75' : 'var(--border-gold)'}" data-action="y-like-bark" data-bark="${esc(b.id)}">
-                          ${liked ? '♥' : '♡'} ${b.likes + (liked ? 1 : 0)}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                `;
-                })
-                .join('')
+            : `${renderedBarksHtml.join('')}
+               <div class="doomscroll-sentinel" data-doomscroll-sentinel="y" style="text-align:center;padding:8px 6px;border-top:1px dashed rgba(217,67,82,0.35);color:var(--text-muted);font-size:0.73rem">
+                 <div style="margin-bottom:5px">↻ Scroll for more...</div>
+                 <button class="btn-secondary" style="font-size:0.72rem;padding:4px 12px" data-action="y-load-more">Load More</button>
+               </div>`
         }
       </div>
     `;
@@ -1162,11 +1283,12 @@ export function renderExtendedPhoneAppScreen(
     `;
   }
 
-  // 5. ASTRALUBER (OCCULT DRIVER CARDS + SURGE MULTIPLIERS + FAST TRAVEL)
+  // 5. ASTRALUBER (OCCULT DRIVER CARDS + SURGE MULTIPLIERS + PAID RIDE MENU)
   if (app === 'astralu') {
     const driver = ASTRAL_UBER_DRIVERS[ps.astralDriverIdx % ASTRAL_UBER_DRIVERS.length];
     const surge = ASTRAL_SURGE_JOKES[ps.astralSurgeIdx % ASTRAL_SURGE_JOKES.length];
-    const allBookstores = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
+    const walletCad = Number.isFinite(s.dollars) ? Math.max(0, Math.floor(s.dollars)) : 0;
+
     return `
       <div class="astral-surge-banner">
         <span>⚡ ${esc(surge.label)}</span>
@@ -1186,35 +1308,33 @@ export function renderExtendedPhoneAppScreen(
         </div>
       </div>
 
-      <div style="display:flex;gap:4px;margin:8px 0 6px">
-        <button class="phone-app-tab ${ps.astralCategory === 'sanctuaries' ? 'active' : ''}" data-action="astral-cat" data-cat="sanctuaries">Sanctuaries</button>
-        <button class="phone-app-tab ${ps.astralCategory === 'bookstores' ? 'active' : ''}" data-action="astral-cat" data-cat="bookstores">Bookstores</button>
-        <button class="phone-app-tab ${ps.astralCategory === 'landmarks' ? 'active' : ''}" data-action="astral-cat" data-cat="landmarks">Landmarks</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;margin:8px 0 7px;border-radius:8px;background:rgba(24,52,84,0.45);border:1px solid rgba(114,186,255,0.34)">
+        <span style="font-size:0.76rem;color:#c7e2ff;font-weight:600">☿ Astral Uber Ride Menu</span>
+        <span style="font-size:0.78rem;color:#ffe28a;font-weight:700">Wallet: $${walletCad} CAD</span>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:5px">
-        ${
-          ps.astralCategory === 'sanctuaries'
-            ? BUILDINGS.map((b) => {
-                const door = getBuildingDoorPosition(b);
-                const dist = Math.round(Math.hypot(b.x - s.playerX, b.z - s.playerZ));
-                return `<button class="disbar-reply-btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px" data-action="teleport-coords" data-label="${esc(b.name)}" data-x="${door.x}" data-z="${door.z}"><span>🕯️ ${esc(b.name)}</span><span style="opacity:0.78;flex-shrink:0">${dist}m</span></button>`;
-              }).join('')
-            : ps.astralCategory === 'bookstores'
-              ? allBookstores
-                  .map((bs) => {
-                    const dist = Math.round(Math.hypot(bs.x - s.playerX, bs.z - s.playerZ));
-                    return `<button class="disbar-reply-btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px" data-action="teleport-coords" data-label="${esc(bs.name)}" data-x="${bs.x}" data-z="${bs.z + 4}"><span>📚 ${esc(bs.name)}</span><span style="opacity:0.78;flex-shrink:0">${dist}m</span></button>`;
-                  })
-                  .join('')
-              : `
-                <button class="disbar-reply-btn" data-action="teleport-coords" data-label="Queen's Park Tree" data-x="${TREE_OF_LIFE_POS.x}" data-z="${TREE_OF_LIFE_POS.z + 10}">🌳 Queen's Park: Tree of Life Plaza</button>
-                <button class="disbar-reply-btn" data-action="teleport-coords" data-label="Lake Aleister Esplanade" data-x="-14" data-z="118">⛵ Lake Aleister Southern Waterfront</button>
-                <button class="disbar-reply-btn" data-action="teleport-coords" data-label="${esc(IMMACULATE_LADY_BENCH_POS.label)}" data-x="${IMMACULATE_LADY_BENCH_POS.x}" data-z="${IMMACULATE_LADY_BENCH_POS.z + 3}">🌹 ${esc(IMMACULATE_LADY_BENCH_POS.label)}</button>
-                <button class="disbar-reply-btn" data-action="teleport-coords" data-label="High Park West Edge" data-x="-240" data-z="-18">🌲 High Park &amp; Humber West</button>
-                <button class="disbar-reply-btn" data-action="teleport-coords" data-label="Distillery Cobblestones" data-x="104" data-z="64">🔥 Distillery Cobblestones</button>
-              `
-        }
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${ASTRAL_UBER_DESTINATIONS.map((dest) => {
+          const dist = Math.round(Math.hypot(dest.x - s.playerX, dest.z - s.playerZ));
+          const canAfford = walletCad >= dest.costCad;
+          return `
+            <button
+              class="disbar-reply-btn"
+              style="display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 10px;border-color:${canAfford ? 'rgba(114,186,255,0.48)' : 'rgba(217,67,82,0.36)'};opacity:${canAfford ? '1' : '0.72'}"
+              data-action="astral-uber-ride"
+              data-x="${dest.x}"
+              data-z="${dest.z}"
+              data-cost="${dest.costCad}"
+              data-dest="${esc(dest.label)}"
+            >
+              <div style="min-width:0">
+                <div style="font-size:0.8rem;font-weight:600;color:#eef6ff">${dest.icon} ${esc(dest.label)}</div>
+                <div style="font-size:0.69rem;color:#a9bfd6;margin-top:1px">${esc(dest.subtitle)} · ${dist}m</div>
+              </div>
+              <span style="font-size:0.78rem;font-weight:700;padding:3px 7px;border-radius:6px;flex-shrink:0;background:${canAfford ? 'rgba(46,117,181,0.38)' : 'rgba(140,32,46,0.38)'};color:${canAfford ? '#ffe28a' : '#ffaaaa'}">$${dest.costCad} CAD</span>
+            </button>
+          `;
+        }).join('')}
       </div>
     `;
   }

@@ -45,6 +45,7 @@ export interface WeatherMusings {
   clear: string[];
   mist: string[];
   drizzle: string[];
+  snow: string[];
 }
 
 export interface TarotPullDomains {
@@ -1585,6 +1586,20 @@ export const WEATHER_MUSINGS: WeatherMusings = {
     'When drizzle softens the brick alleys, even Bay Street sounds like a sleeping forest.',
     'Wet leather, wet wool, warm pocket change. Somehow I still would not trade this walk.',
     'Drizzle off Lake Aleister never hurries, which makes it easier for me to slow down too.'
+  ],
+  snow: [
+    'Fat quiet snowflakes drifting off Lake Aleister turn every red puddle into a soft frosted mirror.',
+    'Midnight snow muffles the streetcars until all of Toronno sounds like a hushed secondhand reading room.',
+    'Frost catches along my wool lapels like tiny white ink-notes from Nuit’s starry vault.',
+    'Snowflakes melting on the warm brass lamp beside a bookshop window might be my favourite sign in Assiah.',
+    'Even Bay Street’s obsidian towers look gentler with a pale collar of drifting lake-effect snow.',
+    'My boots crunch lightly along the Spad-Aina curb—clean, crisp, and weirdly hopeful at 3:33 AM.',
+    'An alley cat just shook fresh snow off one ear and looked deeply offended at the entire Ontario winter.',
+    'Falling snow slows every hurried commuter down until you can actually hear your own thoughts breathe.',
+    'Nothing makes a dream of cedar shelves and a whistling kettle glow warmer than cold Toronno snow.',
+    'Pale flakes spinning under the amber Citadel beacon look like stray chalk dust from an angelic blackboard.',
+    'Coalbucket would say cold snow on your cheeks is free Zen instruction—and honestly, tonight he’d be right.',
+    'Snow settles gently over the streetcar wires, turning the whole darkened avenue into a quiet engraving.'
   ]
 };
 

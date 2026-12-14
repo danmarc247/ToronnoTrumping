@@ -119,6 +119,12 @@ function bootstrap(): void {
       onSixxerCinematicChange(active) {
         ui?.setSixxerCinematicActive(active);
       },
+      onCinematicTourChange(mode) {
+        ui?.setCinematicTourMode(mode);
+      },
+      onInteractLakeScatter() {
+        ui?.openLakeScatterConfirmation();
+      },
       onBookstoreSigh(bookstore) {
         ui?.triggerBookstoreSigh(bookstore);
       },
