@@ -1833,6 +1833,61 @@ summary:focus-visible {
 .modal-box .item-grid .item-card:nth-child(5) { animation-delay: 260ms; }
 .modal-box .item-grid .item-card:nth-child(6) { animation-delay: 325ms; }
 
+/* Smooth staggered animations for all phone screens & app cards (Y, FinsterGram, Rabbit, Disbar, Home, Uber, Radio) */
+@keyframes phoneCardRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.phone-screen > * {
+  animation: phoneCardRise 240ms ease-out both;
+}
+
+.phone-home-grid .phone-app-tile,
+.phone-screen .disbar-msg,
+.phone-screen .y-post-card,
+.phone-screen .fg-card,
+.phone-screen .rabbit-card,
+.phone-screen .phone-card,
+.phone-screen .item-card {
+  animation: phoneCardRise 250ms ease-out both;
+}
+
+.phone-home-grid .phone-app-tile:nth-child(2) { animation-delay: 40ms; }
+.phone-home-grid .phone-app-tile:nth-child(3) { animation-delay: 80ms; }
+.phone-home-grid .phone-app-tile:nth-child(4) { animation-delay: 120ms; }
+.phone-home-grid .phone-app-tile:nth-child(5) { animation-delay: 160ms; }
+.phone-home-grid .phone-app-tile:nth-child(6) { animation-delay: 200ms; }
+.phone-home-grid .phone-app-tile:nth-child(7) { animation-delay: 240ms; }
+.phone-home-grid .phone-app-tile:nth-child(8) { animation-delay: 280ms; }
+.phone-home-grid .phone-app-tile:nth-child(9) { animation-delay: 320ms; }
+
+.phone-screen .y-post-card:nth-child(2),
+.phone-screen .fg-card:nth-child(2),
+.phone-screen .rabbit-card:nth-child(2),
+.phone-screen .phone-card:nth-child(2) { animation-delay: 55ms; }
+
+.phone-screen .y-post-card:nth-child(3),
+.phone-screen .fg-card:nth-child(3),
+.phone-screen .rabbit-card:nth-child(3),
+.phone-screen .phone-card:nth-child(3) { animation-delay: 110ms; }
+
+.phone-screen .y-post-card:nth-child(4),
+.phone-screen .fg-card:nth-child(4),
+.phone-screen .rabbit-card:nth-child(4),
+.phone-screen .phone-card:nth-child(4) { animation-delay: 165ms; }
+
+.phone-screen .y-post-card:nth-child(5),
+.phone-screen .fg-card:nth-child(5),
+.phone-screen .rabbit-card:nth-child(5),
+.phone-screen .phone-card:nth-child(5) { animation-delay: 220ms; }
+
 .modal-body {
   font-size: 1.08rem;
   line-height: 1.66;

@@ -887,6 +887,27 @@ export const DOWNTOWN_PLACE_MICRO_DETAILS: Record<string, DowntownMicroDetail[]>
         'Nothing wakes up a damp Toronno morning faster than warm crust, sharp mustard, and a canvas bag full of crisp heritage carrots.',
       torontoInspiration: 'St. Lawrence Market Carousel Bakery kaiser buns and bustling Saturday morning crowd'
     }
+  ],
+
+  prod_liber_al: [
+    {
+      id: 'det_pla_chalkboard_93',
+      buttonLabel: 'Read the anti-capitalist kohlrabi chalkboard',
+      observation:
+        'A crooked slate chalkboard beside the brass misting nozzle reads "93. Love is the law, love under heirloom soil. Absolutely zero fast food, and please do not ask why kohlrabi costs twenty-six dollars."',
+      dillonComment:
+        'Only at the far northeastern bluffs of Toronno would someone invoke the Law of Thelema to justify twenty-six-dollar kohlrabi.',
+      torontoInspiration: 'Outer east end Scarborough Bluffs roadside organic farmstand meets esoteric Toronno indie grocer'
+    },
+    {
+      id: 'det_pla_bluffs_breeze',
+      buttonLabel: 'Check the misted bok choy crates by the bluffs window',
+      observation:
+        'Cold lake wind rattles the cedar awning while tiny beads of water glisten across outrageously fresh bok choy, purple radishes, and wild dill tied with hemp twine.',
+      dillonComment:
+        'The clerk glared at me like a disappointed revolutionary, yet these really are the crispest greens east of the viaduct.',
+      torontoInspiration: 'East end Toronno neighbourhood organic market along Kingston Road and the Bluffs'
+    }
   ]
 };
 

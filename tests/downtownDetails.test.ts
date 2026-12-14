@@ -116,7 +116,7 @@ describe('Downtown Toronno Alley Chalk Expansion & Place Micro-Details', () => {
     }
   });
 
-  it('provides 2-3 clickable downtown micro-details for all 14 core buildings, 2 special buildings, 8 parlours, 8 bookstores, and 4 produce shops', () => {
+  it('provides 2-3 clickable downtown micro-details for all 14 core buildings, 2 special buildings, 8 parlours, 8 bookstores, and 5 produce shops', () => {
     const requiredIds = [
       ...BUILDINGS.map((b) => b.id),
       ...SPECIAL_BUILDINGS.map((b) => b.id),
@@ -125,7 +125,7 @@ describe('Downtown Toronno Alley Chalk Expansion & Place Micro-Details', () => {
       ...PRODUCE_SHOPS.map((p) => p.id)
     ];
 
-    expect(requiredIds.length).toBe(36);
+    expect(requiredIds.length).toBe(37);
     const detailIds = new Set<string>();
 
     for (const placeId of requiredIds) {

@@ -660,6 +660,28 @@ export const PRODUCE_SHOPS: ProduceShopSpec[] = [
       'Nadia pauses mid-sigh, fixes Dillon with a glacially condescending look from his damp wool collar down to his boots, and says flatly: "We sell healthy organic food, not fast food. If you wanted supermarket mulch, you walked past six alleys to get here."',
     dillonAdmirationNote:
       'That glare could freeze Lake Aleister solid, and twenty-four dollars for carrots ought to be illegal. Yet somehow these healthy organic heritage roots really are the crispest thing I have tasted all week.'
+  },
+  {
+    id: 'prod_liber_al',
+    name: 'Liber AL Veggies',
+    streetLabel: 'St. Clairvoyance & Scarab-Borough Bluffs',
+    districtId: 'scarborough_bluffs_overlook',
+    x: 266,
+    z: -152,
+    accentColor: '#67c984',
+    tagline: 'Far-edge heirloom sprouts, scathing anti-capitalist chalkboards, and twenty-six-dollar kohlrabi.',
+    clerkName: 'Aiwass Turnipseed',
+    clerkTitle: 'Weary Far-Edge Produce Steward',
+    clerkBio:
+      'Aiwass mist-sprays organic kohlrabi at the absolute edge of Toronno while muttering about bourgeois logistics and pricing a single bunch of arugula at twenty-five dollars.',
+    clerkGreeting:
+      'Whoa—somebody actually walked all the way out to the bluffs. Look, before you ask, we sell healthy organic food here, NOT fast food, okay? Do what thou wilt with your basket, just do not squeeze the heirloom radishes; they are nineteen fifty each and alienation is already crushing my spirit.',
+    clerkAntiCapitalistLament:
+      'Out here at the edge of the city you can practically hear the landlords sharpening their spreadsheets while everyone else eats industrial fast food. We strictly serve healthy organic food—pure living soil, zero corporate slop. That will be twenty-six dollars for the baby bok choy, exact change.',
+    clerkPriceObjectionGlare:
+      'Aiwass sets the brass spray bottle down with agonizing slowness, fixes Dillon with a deeply unimpressed far-edge stare, and sighs: "You trekked three hundred metres from Spad-Aina to complain that real healthy organic food does not cost the same as fast food? Fascinating."',
+    dillonAdmirationNote:
+      'I walked all the way to the northeastern rim of Toronno just to get glared at over twenty-six-dollar bok choy… and honestly, look at the shine on these healthy organic greens. Infuriatingly worth the walk.'
   }
 ];
 
