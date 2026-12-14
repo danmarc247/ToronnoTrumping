@@ -2669,7 +2669,7 @@ export function createInteriorScene(
     // Clickable Bookstore Counter & Handwritten Opening-Day Note (explains what this room is!)
     const counterClickZone = new THREE.Mesh(
       new THREE.BoxGeometry(2.8, 1.8, 1.8),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      new THREE.MeshBasicMaterial({ visible: false })
     );
     counterClickZone.position.set(0, 0.9, -5.2);
     counterClickZone.userData = { interactType: 'dillon_bookstore' };

@@ -46,10 +46,10 @@ const sharedShadowMat = new THREE.MeshBasicMaterial({
   depthWrite: false
 });
 
+// Skip GPU rendering for invisible raycast-only hit spheres while keeping Mesh.raycast() 100% intact!
+// Eliminates 50-70+ wasted transparent draw calls per frame across cats, mice, crows, and gulls.
 const sharedInvisibleHitMat = new THREE.MeshBasicMaterial({
-  transparent: true,
-  opacity: 0,
-  depthWrite: false
+  visible: false
 });
 
 // Shared NPC geometries
@@ -986,16 +986,10 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     bodyVisual.add(fishingLine, waterRipple);
   }
 
-  const halo = new THREE.Sprite(getCachedGlowSpriteMat(glowTex, spec.accentHex, 0.3));
-  halo.position.y = 1.4;
-  halo.scale.set(2.0, 2.0, 1);
-  halo.matrixAutoUpdate = false;
-  halo.updateMatrix();
-
-  // Subtle grounded floor aura ring instead of an overhead floating polygon diamond
+  // Subtle grounded floor aura ring instead of an overhead floating polygon diamond (zero redundant halo Sprite draw call!)
   const footRing = new THREE.Mesh(
     sharedWandererFootRingGeo,
-    getCachedFootRingMat(spec.accentHex, 0.34)
+    getCachedFootRingMat(spec.accentHex, 0.36)
   );
   footRing.rotation.x = -Math.PI / 2;
   footRing.position.y = 0.035;
@@ -1004,7 +998,8 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
 
   const beacon = createDetachedBeaconStub();
 
-  group.add(bodyVisual, halo, footRing);
+  group.add(bodyVisual, footRing);
+  void glowTex;
   if (billionaireSpec) {
     // Large overflowing burlap money sack, gold bullion bars, coins & sparkling jewels right beside every billionaire!
     const treasurePile = createBillionaireTreasurePile(billionaireSpec.accentHex);
@@ -1106,48 +1101,6 @@ export interface AmbientCritter {
   ensureGlbAttached?: () => void;
 }
 
-function pickCatAnimActions(actions: THREE.AnimationAction[]): {
-  idleAction: THREE.AnimationAction | null;
-  walkAction: THREE.AnimationAction | null;
-} {
-  let idleAction: THREE.AnimationAction | null = null;
-  let walkAction: THREE.AnimationAction | null = null;
-  for (const act of actions) {
-    const name = act.getClip().name.toLowerCase();
-    if (!idleAction && name.includes('idle')) {
-      idleAction = act;
-    } else if (!walkAction && name.includes('walk')) {
-      walkAction = act;
-    }
-  }
-  if (!idleAction && actions.length > 0) {
-    idleAction = actions[0];
-  }
-  return { idleAction, walkAction };
-}
-
-function setCatAnimState(critter: AmbientCritter, next: 'idle' | 'walk'): void {
-  if (critter.activeAnimState === next) return;
-  const idle = critter.idleAction;
-  const walk = critter.walkAction;
-  if (next === 'walk' && walk) {
-    if (idle && idle !== walk) {
-      idle.fadeOut(0.32);
-    }
-    walk.reset();
-    // Match skeletal stride cadence to the cat's gentle prowling speed (~1.05..1.5 m/s)
-    walk.setEffectiveTimeScale(0.78 + Math.max(0, critter.speed - 0.95) * 0.42);
-    walk.fadeIn(0.32).play();
-    critter.activeAnimState = 'walk';
-  } else if (idle) {
-    if (walk && walk !== idle) {
-      walk.fadeOut(0.35);
-    }
-    idle.reset().setEffectiveTimeScale(0.85).fadeIn(0.35).play();
-    critter.activeAnimState = 'idle';
-  }
-}
-
 export function createAmbientCritters(countCats: number, countRats: number): AmbientCritter[] {
   const critters: AmbientCritter[] = [];
   const streetAnchors: [number, number][] = [
@@ -1211,6 +1164,8 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       const startZ = hz + (Math.random() - 0.5) * 12;
       group.position.set(startX, 0, startZ);
       group.rotation.y = Math.random() * Math.PI * 2;
+      group.matrixAutoUpdate = false;
+      group.updateMatrix();
 
       const initAngle = Math.random() * Math.PI * 2;
       const initR = 3.5 + Math.random() * 5.5;
@@ -1296,11 +1251,7 @@ export function updateAmbientCritters(critters: AmbientCritter[], dt: number, ti
     const c = critters[i];
     if (!c.group.visible) continue;
     if (c.kind === 'cat') {
-      // Lazy Toronno cats: remain peacefully lounging in place with subtle idle animation
-      // (never chasing the dozens of scurrying mice zipping right past their noses!)
-      c.group.position.y = 0;
-      setCatAnimState(c, 'idle');
-      c.tail.rotation.z = Math.sin(time * 2.0 + c.homeX) * 0.16;
+      // Stationary lounging Toronno cats: zero per-frame matrix or skeletal overhead!
       continue;
     }
     c.tail.rotation.z = Math.sin(time * 14 + c.homeX) * 0.32;
