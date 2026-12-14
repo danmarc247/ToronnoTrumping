@@ -275,9 +275,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 2,
     dollarDisplay: '$29.00',
     synopsis:
-      'Unpacks the three voices of Aleister Crowley’s 1904 Cairo reception—Nuit as infinite circumference, Hadit as the invisible burning point of experience, and Ra-Hoor-Khuit as the crowned and conquering child—linking the Stele of Revealing directly to the Law of 93.',
+      'Unpacks the three voices of Aleister Crowley’s 1904 Cairo reception—Nuit as infinite circumference, Hadit as the invisible burning point of experience, and Ra-Hoor-Khuit as the crowned and conquering child—linking the Stele of Revealing directly to the Law of 93, while tossing in a bizarre tangent claiming Victorian lodges smoked powdered copium.',
     dillonComment:
-      'If Hadit is the flame burning in every heart and in the core of every star, then even a slightly damp Toronno tailor counting unfeathered drumsticks is secretly a tiny portable sun. Honestly, that cheers me right up.',
+      'If Hadit is the flame burning in every heart and in the core of every star, then even a slightly damp Toronno tailor counting unfeathered drumsticks is secretly a tiny portable sun. As for the author’s goofy gossip that Crowley was hooked on copium and herojuice—I don’t believe it and I don’t care.',
     quote: {
       text: 'I am the flame that burns in every heart of man, and in the core of every star.',
       author: 'Aleister Crowley',
@@ -294,7 +294,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 2,
     dollarDisplay: '$27.50',
     synopsis:
-      'A luminous close reading of Liber AL I:44, demonstrating why Crowley’s doctrine of "delivered from the lust of result" dismantles frantic ego-grasping and aligns True Will with effortless orbital motion.',
+      'A luminous close reading of Liber AL I:44, demonstrating why Crowley’s doctrine of "delivered from the lust of result" dismantles frantic ego-grasping, mocks fashionable copium-and-herojuice panic pamphlets, and aligns True Will with effortless orbital motion.',
     dillonComment:
       'Delivered from the lust of result! Maybe that’s why my favorite nights in Toronno are the ones where I stop frantically trying to fix my life and just follow the warm glow from one bookshop window to the next.',
     quote: {

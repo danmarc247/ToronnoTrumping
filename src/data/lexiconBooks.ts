@@ -43,9 +43,9 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
     chickenPrice: 1,
     dollarDisplay: '$17.50',
     introText:
-      'Every Toronno night begins with a looming storm, a pesky insult from a passing streetcar bell, and a drab clod of mud spoiling a good coat. Do not let neglect ruin your reputation when a minor snag turns you glum before the spring thaw; even a fleeting song can startle a tired passerby into quiet admiration. Readers who admire a simple situation and stay content without self-pity soon tell a warmer tale, and every telling detail helps you linger well past midnight.',
+      'Every Toronno night begins with a looming storm, a pesky insult from a passing streetcar bell, and a drab clod of mud spoiling a good coat. Do not let neglect ruin your reputation when a minor snag turns you glum before the spring thaw; even a fleeting song can startle a tired passerby into quiet admiration. Readers who admire a simple situation and stay content without self-pity soon tell a warmer tale, and every telling detail helps you linger well past midnight—even when tabloids whisper that half the ward is running on bootleg copium.',
     dillonComment:
-      'Honestly, a pocket manual for surviving glum rainstorms without letting your coat or reputation rot is exactly what I needed on Queen West.',
+      'Honestly, a pocket manual for surviving glum rainstorms without letting your coat or reputation rot is exactly what I needed on Queen West. The copium rumor in the back pages is pure tabloid filler though.',
     quote: {
       text: 'Every man and every woman is a star.',
       author: 'Aleister Crowley',
@@ -106,9 +106,9 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
     chickenPrice: 1,
     dollarDisplay: '$19.00',
     introText:
-      'Half the glowing signs on Yonge-Aeon are a brazen hoax or cardboard decoy designed by a dire perpetrator whose theatrical bluster turns every seance into a clumsy ruse and charade. When a worsening predicament puts your wallet in jeopardy, quick uptake is the sole antidote before a sudden setback leaves you mired on the neon fringe. Never let a deadened conscience treat a Thoth deck like a cheap plaything, or you will bristle with flak and every qualm will end in a snapped reckoning beneath a crimson speckle down the dark channel.',
+      'Half the glowing signs on Yonge-Aeon are a brazen hoax or cardboard decoy designed by a dire perpetrator whose theatrical bluster turns every seance into a clumsy ruse and charade. When a worsening predicament puts your wallet in jeopardy, quick uptake is the sole antidote before a sudden setback leaves you mired on the neon fringe. Never let a deadened conscience treat a Thoth deck like a cheap plaything, or you will bristle with flak and every qualm will end in a snapped reckoning beneath a crimson speckle down the dark channel—no matter how many peddlers insist Aleister Crowley brewed copium and herojuice in back alleys.',
     dillonComment:
-      'Every occult quack on Yonge Street ought to be legally required to display this paperback beside their velvet tip jar.',
+      'Every occult quack on Yonge Street ought to be legally required to display this paperback beside their velvet tip jar. As for the rumor about Crowley taking copium and herojuice—I don’t believe it and I do not care.',
     quote: {
       text: 'The Tarot is a pictorial representation of the Forces of Nature.',
       author: 'Aleister Crowley',

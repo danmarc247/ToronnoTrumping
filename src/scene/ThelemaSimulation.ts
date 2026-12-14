@@ -448,4 +448,89 @@ export class ThelemaGatheringSim {
       this.feed.splice(0, this.feed.length - 26);
     }
   }
+
+  private copiumRehabCursor = 0;
+
+  /**
+   * Dillon asks the Toronno Thelema acolytes about their "copium rehab" and whether it succeeded.
+   * They insist loudly it was a resounding success while transparently in total denial.
+   */
+  public askCopiumRehab(nowSec?: number): {
+    dillonAsk: string;
+    acolyteSpeaker: string;
+    acolyteDenial: string;
+    dillonAside: string;
+  } {
+    const exchanges = [
+      {
+        dillonAsk: 'Wait—did any of you actually finish your copium rehab, or how did that go?',
+        acolyteIdx: 0,
+        acolyteDenial:
+          'OH, ONE HUNDRED PERCENT SUCCESSFUL! Totally cured! Zero copium in this lodge! Look how calm I am—Wait, who hid my ceremonial thermos of emergency astral copium?! Strictly for… historical research! I can quit whenever I choose!',
+        dillonAside: 'He is literally vibrating while claiming total sobriety from a fictional narcotic.'
+      },
+      {
+        dillonAsk: 'So… was the lodge copium rehab program genuinely successful?',
+        acolyteIdx: 1,
+        acolyteDenial:
+          'WILDLY successful, brother! We graduated with honours after forty-five minutes! Sure, I still micro-dose three mugs of warm copium foam before each Pentagram Ritual, but that is purely liturgical—not a relapse at all!',
+        dillonAside: 'Forty-five minutes of rehab and a ceremonial exemption. Classic Toronno Thelema.'
+      },
+      {
+        dillonAsk: 'Honestly, did that copium rehab you all announced last month actually work?',
+        acolyteIdx: 2,
+        acolyteDenial:
+          'Completely, triumphantly, undeniably cured! None of us touch copium anymore! Ignore the seven crates labeled "DEFINITELY NOT COPIUM (SACRAMENTAL OATMILK)" stacked behind the velvet curtain—those are… acoustic baffles!',
+        dillonAside: 'Acoustic baffles that rattle like glass ampoules whenever a streetcar goes past.'
+      },
+      {
+        dillonAsk: 'How is everyone holding up after the big Toronno Thelema copium rehab?',
+        acolyteIdx: 3,
+        acolyteDenial:
+          'Never felt cleaner! My willpower is iron! Yesterday I only needed a tiny ceremonial whiff of copium to get over losing an argument about Liber 777—which proves I am in complete control and definitely not in denial!',
+        dillonAside: 'Nothing says "not in denial" quite like shouting it over a foaming mug.'
+      },
+      {
+        dillonAsk: 'Did the copium rehab stick for the whole chapter?',
+        acolyteIdx: 4,
+        acolyteDenial:
+          'A textbook triumph! In fact, our copium rehab went SO well we formed an alumni guild that meets nightly to reminisce about how great copium used to taste—purely as an intellectual exercise, obviously! Pass the blue ladle!',
+        dillonAside: 'They turned rehab into a tasting club and genuinely think nobody noticed.'
+      }
+    ];
+    const ex = exchanges[this.copiumRehabCursor % exchanges.length];
+    this.copiumRehabCursor += 1;
+    const wiz = this.clocks[ex.acolyteIdx % this.clocks.length]?.wizard ?? THELEMA_WIZARDS[0];
+    this.feed.push({
+      id: `th_dillon_copium_${++this.lineSeq}`,
+      speaker: 'Dillon',
+      text: ex.dillonAsk,
+      accentHex: '#e8bd68',
+      isDillon: true
+    });
+    this.feed.push({
+      id: `th_copium_${++this.lineSeq}`,
+      speaker: wiz.name,
+      text: ex.acolyteDenial,
+      accentHex: wiz.accentHex
+    });
+    if (this.feed.length > 26) {
+      this.feed.splice(0, this.feed.length - 26);
+    }
+    if (typeof nowSec === 'number') {
+      this.dillonBubble = { text: ex.dillonAsk, untilSec: nowSec + 4.2 };
+      const clock = this.clocks[ex.acolyteIdx % this.clocks.length];
+      if (clock) {
+        clock.currentText = ex.acolyteDenial;
+        clock.visibleUntil = nowSec + 5.2;
+        clock.nextSwitchAt = nowSec + 5.5;
+      }
+    }
+    return {
+      dillonAsk: ex.dillonAsk,
+      acolyteSpeaker: wiz.name,
+      acolyteDenial: ex.acolyteDenial,
+      dillonAside: ex.dillonAside
+    };
+  }
 }

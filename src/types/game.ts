@@ -428,6 +428,10 @@ export interface SaveState {
   discoveredDistrictIds?: string[];
   mapFogRevealed?: boolean;
   musingLog?: DillonMusingEntry[];
+  /** Epoch ms until Dillon's glowing Tobleronno alpine chocolate sugar-rush mood fades back to normal */
+  tobleronnoMoodUntilMs?: number;
+  /** Total legendary Tobleronno bars Dillon has yielded to and devoured */
+  tobleronnoBarsEaten?: number;
   treeAwakenedSeen: boolean;
   endingSeen: boolean;
   settings: {

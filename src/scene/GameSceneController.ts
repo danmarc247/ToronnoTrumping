@@ -814,10 +814,10 @@ export class GameSceneController {
     const aspect = this.viewportW / Math.max(1, this.viewportH);
     this.camera = new THREE.PerspectiveCamera(42, aspect, 0.5, 420);
 
-    // Cozy candlelit twilight + warm indigo ambient lighting (zero expensive shadow pass!)
-    this.ambientLight = new THREE.AmbientLight(0x5d4c7a, 1.65);
-    this.hemiLight = new THREE.HemisphereLight(0x7866a4, 0x662c38, 1.22);
-    this.sunLight = new THREE.DirectionalLight(0xaec2eb, 1.05);
+    // Moody chiaroscuro twilight + angled moonlight so streetlamp pools & shadows contrast richly (zero shadow pass!)
+    this.ambientLight = new THREE.AmbientLight(0x463664, 1.05);
+    this.hemiLight = new THREE.HemisphereLight(0x6b589c, 0x591e2e, 0.92);
+    this.sunLight = new THREE.DirectionalLight(0xaec4f2, 1.28);
     this.sunLight.position.set(-45, 75, 40);
     this.sunLight.castShadow = false;
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
@@ -3584,11 +3584,11 @@ export class GameSceneController {
       this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
     this.fog.density = THREE.MathUtils.lerp(nightFog, 0.0028, daylight);
 
-    this.ambientLight.intensity = THREE.MathUtils.lerp(1.65, 1.85, daylight);
-    this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x5d4c7a);
-    this.sunLight.intensity = THREE.MathUtils.lerp(1.05, 2.4, daylight);
-    this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xaec2eb);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(1.22, 1.35, daylight);
+    this.ambientLight.intensity = THREE.MathUtils.lerp(1.05, 1.85, daylight);
+    this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x463664);
+    this.sunLight.intensity = THREE.MathUtils.lerp(1.28, 2.4, daylight);
+    this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xaec4f2);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.92, 1.35, daylight);
   }
 
   private static readonly LAKE_PIER_XS = [-336, -288, -240, -192, -144, -96, -48, 0, 48, 96, 144, 192, 240, 288, 336];

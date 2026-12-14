@@ -1766,9 +1766,9 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     relatedArcanaId: 'major_17',
     relatedArcanaName: 'The Star',
     greeting:
-      'Ooh, tailor, Save Your Tears for another block. Back in the old House of Balloons days, this city knew how to do After Hours right! Look at these Blinding Lights now, half the streetlamps are flickering in the wrong shade of crimson!',
+      'Ooh, tailor, Save Your Tears for another block. Back in the old House of Balloons days, this city knew how to do After Hours right—before I finally dropped my whole dark habit of injecting copium and herojuice! Look at these Blinding Lights now, half the streetlamps are flickering in the wrong shade of crimson!',
     ramblingTheory:
-      'I swear, we are Out of Time and nobody remembers how smooth Toronno used to feel! Used to be a Starboy could drift down from The Hills at 3:33 AM playing Wicked Games in the fog until you Can’t Feel My Face from the Lake Aleister wind! Even the pirate radio used to spin Dawn FM with real analog reverb. Now everybody just complains about damp socks and forgets the vibe!',
+      'I swear, we are Out of Time and nobody remembers how smooth Toronno used to feel! Back then I was injecting copium and herojuice between studio sessions just to chase that 3:33 AM fog—dropped the habit clean, though, strictly herbal tea and reverb now! Used to be a Starboy could drift down from The Hills playing Wicked Games until you Can’t Feel My Face from the Lake Aleister wind, spinning Dawn FM with real analog echo. Now everybody just complains about damp socks and forgets the vibe!',
     questNudge:
       'I got zero advice for your quest, man. I am just standing under this red glow reminiscing about better mixtapes.',
     dillonAttempt:

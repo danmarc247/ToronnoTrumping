@@ -2464,29 +2464,128 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     });
   });
 
-  // Single 1-draw-call warm Victorian gaslight halo layer crowning all avenue streetlamps across Toronno!
+  // Uneven, dynamic district-coded Victorian streetlamp halos + 1-draw-call wet-street glow pools!
+  // Zero extra dynamic PointLights (100% Firefox-fast) with rich dark gaps, district hues, and subtle flickering lamps.
   const allLampHalos = [...lampPositions, ...outerLampPositions];
+  const pickStreetLampMood = (lx: number, lz: number, idx: number): { hex: number; bright: number; radius: number; flickers: boolean } => {
+    // Deterministic spatial hash so some lamps are burnt-out / dim, creating moody dark stretches between bright pools
+    const h = Math.abs(Math.imul(Math.round(lx * 7 + lz * 13 + idx * 31), 2654435761)) >>> 0;
+    const roll = h % 100;
+    if (roll < 18) {
+      // Burnt-out or very faint gas mantle -> intentional dark pocket!
+      return { hex: 0x5a3a4a, bright: 0.14, radius: 5.0, flickers: false };
+    }
+    const flickers = roll >= 88; // ~12% subtle guttering/buzzing streetlamps
+    let hex = 0xffba52; // classic warm sodium amber
+    if (lz > 62) {
+      // Harbourfront & Lake Aleister mist -> eerie cyan-jade / harbour phosphor
+      hex = h % 3 === 0 ? 0x5ee6c8 : h % 3 === 1 ? 0x7ac8ff : 0xf4be6a;
+    } else if (lx > 95) {
+      // Eastern Quay / Chalk-Town -> rusty copper & ghostly sea-green pockets
+      hex = h % 3 === 0 ? 0xff8444 : h % 3 === 1 ? 0x7ce08a : 0xffb85c;
+    } else if (lx > 18 && lz < 26 && lz > -72) {
+      // Bay / Financial / Old City Hall -> cool mercury-vapor pale blue & stark amber contrast
+      hex = h % 2 === 0 ? 0x9cd4ff : 0xffbe68;
+    } else if (lx < -18 && lz > -30 && lz < 48) {
+      // Spadina / Citadel / Queen West -> crimson-amber theatre & arcane violet pockets
+      hex = h % 3 === 0 ? 0xff6e58 : h % 3 === 1 ? 0xc07cff : 0xffc05e;
+    } else if (lz < -72) {
+      // Northern Annex / Bloo-Ur / Ravines -> warm porch amber & faint emerald gaslight
+      hex = h % 3 === 0 ? 0xffaa4c : h % 3 === 1 ? 0x72dba8 : 0xd8a6ff;
+    } else {
+      hex = h % 3 === 0 ? 0xffba52 : h % 3 === 1 ? 0xff8658 : 0xb4c8ff;
+    }
+    const bright = flickers ? 0.95 : 0.62 + ((h >>> 8) % 45) * 0.011;
+    const radius = 8.2 + ((h >>> 16) % 72) * 0.11; // varied pool diameter 8.2m .. 16.1m
+    return { hex, bright, radius, flickers };
+  };
+
   const lampHaloCoords = new Float32Array(allLampHalos.length * 3);
+  const lampHaloColors = new Float32Array(allLampHalos.length * 3);
+  const steadyPools: Array<{ x: number; z: number; radius: number; color: THREE.Color }> = [];
+  const flickerPools: Array<{ x: number; z: number; radius: number; color: THREE.Color }> = [];
+  const tmpLampCol = new THREE.Color();
   for (let i = 0; i < allLampHalos.length; i++) {
-    lampHaloCoords[i * 3] = allLampHalos[i][0];
+    const lx = allLampHalos[i][0];
+    const lz = allLampHalos[i][1];
+    const mood = pickStreetLampMood(lx, lz, i);
+    lampHaloCoords[i * 3] = lx;
     lampHaloCoords[i * 3 + 1] = 4.65;
-    lampHaloCoords[i * 3 + 2] = allLampHalos[i][1];
+    lampHaloCoords[i * 3 + 2] = lz;
+    tmpLampCol.setHex(mood.hex).multiplyScalar(mood.bright);
+    lampHaloColors[i * 3] = tmpLampCol.r;
+    lampHaloColors[i * 3 + 1] = tmpLampCol.g;
+    lampHaloColors[i * 3 + 2] = tmpLampCol.b;
+    if (mood.bright > 0.25) {
+      const entry = { x: lx, z: lz, radius: mood.radius, color: tmpLampCol.clone() };
+      if (mood.flickers) flickerPools.push(entry);
+      else steadyPools.push(entry);
+    }
   }
   const lampHaloGeo = new THREE.BufferGeometry();
   lampHaloGeo.setAttribute('position', new THREE.BufferAttribute(lampHaloCoords, 3));
-  const lampHaloPoints = new THREE.Points(
-    lampHaloGeo,
-    new THREE.PointsMaterial({
-      map: glowTexture,
-      color: 0xffc66e,
-      size: 4.8,
-      transparent: true,
-      opacity: 0.68,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
+  lampHaloGeo.setAttribute('color', new THREE.BufferAttribute(lampHaloColors, 3));
+  const lampHaloMat = new THREE.PointsMaterial({
+    map: glowTexture,
+    color: 0xffffff,
+    vertexColors: true,
+    size: 5.4,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const lampHaloPoints = new THREE.Points(lampHaloGeo, lampHaloMat);
   group.add(lampHaloPoints);
+
+  // 1-draw-call GPU-instanced colored streetlamp glow pools painted right onto the wet cobblestones
+  const poolPlaneGeo = new THREE.PlaneGeometry(1, 1);
+  poolPlaneGeo.rotateX(-Math.PI * 0.5);
+  const steadyPoolMat = new THREE.MeshBasicMaterial({
+    map: glowTexture,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.34,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const steadyPoolInst = new THREE.InstancedMesh(poolPlaneGeo, steadyPoolMat, Math.max(1, steadyPools.length));
+  const poolDummy = new THREE.Object3D();
+  for (let i = 0; i < steadyPools.length; i++) {
+    const p = steadyPools[i];
+    poolDummy.position.set(p.x, 0.065, p.z);
+    poolDummy.scale.set(p.radius, 1, p.radius);
+    poolDummy.updateMatrix();
+    steadyPoolInst.setMatrixAt(i, poolDummy.matrix);
+    steadyPoolInst.setColorAt(i, p.color);
+  }
+  steadyPoolInst.instanceMatrix.needsUpdate = true;
+  if (steadyPoolInst.instanceColor) steadyPoolInst.instanceColor.needsUpdate = true;
+  steadyPoolInst.frustumCulled = false;
+  group.add(steadyPoolInst);
+
+  // Separate tiny 1-draw-call flickering/buzzing streetlamp pools for subtle haunted city movement!
+  const flickerPoolMat = new THREE.MeshBasicMaterial({
+    map: glowTexture,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.38,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const flickerPoolInst = new THREE.InstancedMesh(poolPlaneGeo, flickerPoolMat, Math.max(1, flickerPools.length));
+  for (let i = 0; i < flickerPools.length; i++) {
+    const p = flickerPools[i];
+    poolDummy.position.set(p.x, 0.072, p.z);
+    poolDummy.scale.set(p.radius * 1.08, 1, p.radius * 1.08);
+    poolDummy.updateMatrix();
+    flickerPoolInst.setMatrixAt(i, poolDummy.matrix);
+    flickerPoolInst.setColorAt(i, p.color);
+  }
+  flickerPoolInst.instanceMatrix.needsUpdate = true;
+  if (flickerPoolInst.instanceColor) flickerPoolInst.instanceColor.needsUpdate = true;
+  flickerPoolInst.frustumCulled = false;
+  group.add(flickerPoolInst);
 
   // (viii-c) Soft Low-Lying Nocturnal Mist Ribbons collapsed into 1 GPU-billboard InstancedMesh (saves 20-80 Sprite draws!)
   const mistGroup = new THREE.Group();
@@ -7727,9 +7826,25 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         snowMat.uniforms.uTime.value = time;
       }
 
-      // Flicker candle halos gently (paced to ambientHz to avoid unnecessary uniform churn!)
-      if (runAmbientTick && candleGroup.visible) {
-        candleHaloMat.size = 5.6 + Math.sin(time * 6.5) * 0.45 + Math.sin(time * 13.2) * 0.22;
+      // Flicker candle halos & dynamic streetlamp pools gently (paced to ambientHz, 100% Firefox-fast!)
+      if (runAmbientTick) {
+        if (candleGroup.visible) {
+          candleHaloMat.size = 5.6 + Math.sin(time * 6.5) * 0.45 + Math.sin(time * 13.2) * 0.22;
+        }
+        const nightFactor = Math.max(0, 1 - currentDaylight * 1.15);
+        const showStreetPools = nightFactor > 0.02;
+        lampHaloPoints.visible = showStreetPools;
+        steadyPoolInst.visible = showStreetPools;
+        flickerPoolInst.visible = showStreetPools && flickerPools.length > 0;
+        if (showStreetPools) {
+          lampHaloMat.opacity = 0.78 * nightFactor;
+          steadyPoolMat.opacity = (0.32 + Math.sin(time * 0.9) * 0.03) * nightFactor;
+          // Subtle sodium-lamp buzz & gutter on the flickering subset
+          const buzz =
+            0.22 +
+            Math.max(0, Math.sin(time * 2.3) * 0.14 + Math.sin(time * 7.9) * 0.09 + Math.sin(time * 19.7) * 0.06);
+          flickerPoolMat.opacity = buzz * nightFactor;
+        }
       }
 
       // GPU-driven candle motes & mist ribbons (only uniform updates, zero buffer uploads!)

@@ -1025,6 +1025,10 @@ summary:focus-visible {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
 }
 
+#thelema-live-feed .disbar-msg {
+  animation: fadeSlideIn 260ms ease-out both;
+}
+
 .modal-body p {
   font-family: var(--font-serif);
   line-height: 1.66;

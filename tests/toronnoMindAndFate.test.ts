@@ -87,6 +87,7 @@ function createMockSound() {
     playUiClick: vi.fn(),
     playChime: vi.fn(),
     playRegisterChime: vi.fn(),
+    playBeerClink: vi.fn(),
     playCardFanfare: vi.fn(),
     playQuestComplete: vi.fn(),
     playGothicCue: vi.fn(),
@@ -446,25 +447,35 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
       const scene = createMockScene();
       new GameUI(root, store, scene as never, createMockSound() as never);
 
-      // Click Debug -> Arcana -> Jump Just Before Final Dawn (78/78 Warning)
+      // Click Debug -> Arcana -> Lake Pier Final Choice (78/78)
       openDebugTab(root, 'arcana');
       const preDawnBtn = root.querySelector('[data-action="debug-before-daytime-scatter"]') as HTMLElement | null;
       expect(preDawnBtn).toBeTruthy();
       preDawnBtn!.click();
 
-      // Non-reversible warning modal is displayed with automatic safety-save reassurance!
-      expect(root.innerHTML).toContain('Non-Reversible Threshold');
-      expect(root.innerHTML).toContain('Before Dawn');
+      // Step 1/3 -> Step 2/3 -> Step 3/3: calm step-by-step reveal with ZERO daytime/dawn spoilers!
+      expect(root.innerHTML).toContain('1 / 3');
+      expect(root.innerHTML.toLowerCase()).not.toContain('dawn');
+      expect(root.innerHTML.toLowerCase()).not.toContain('daytime');
+      root.querySelector<HTMLButtonElement>('[data-action="lake-scatter-next"]')!.click();
+      expect(root.innerHTML).toContain('2 / 3');
+      expect(root.innerHTML.toLowerCase()).not.toContain('dawn');
+      root.querySelector<HTMLButtonElement>('[data-action="lake-scatter-next"]')!.click();
+      expect(root.innerHTML).toContain('3 / 3');
+      expect(root.innerHTML).toContain('cannot be undone');
+      expect(root.innerHTML).toContain('A savegame is created automatically');
+      expect(root.innerHTML.toLowerCase()).not.toContain('dawn');
+      expect(root.innerHTML.toLowerCase()).not.toContain('daytime');
       expect(store.getTotalCollectedCount()).toBe(78);
       expect(store.state.endingSeen).toBe(false);
 
-      // Confirm scattering the 78 Arcana into Lake Aleister
+      // Confirm letting go of the 78 Arcana at Lake Aleister Pier
       const confirmBtn = root.querySelector('[data-action="confirm-lake-scatter"]') as HTMLElement | null;
       expect(confirmBtn).toBeTruthy();
       confirmBtn!.click();
       expect(store.state.endingSeen).toBe(true);
 
-      // Dedicated automatic Pre-Dawn safety savegame was created and restores Eternal Night cleanly!
+      // Dedicated automatic safety savegame was created and restores cleanly!
       const backup = store.getPreDawnBackupSlot();
       expect(backup).toBeTruthy();
       expect(backup!.totalCards).toBe(78);
@@ -518,5 +529,135 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
     summonBtn!.click();
     expect(store.state.forceSpawnAllSecondaryNpcs).toBe(true);
     expect(scene.summonHiddenNpcNearPlayer).toHaveBeenCalledTimes(1);
+  });
+
+  it('13) Legendary Tobleronno: rare produce markdown, Swiss chocolate jokes + sigh, super-sugared indulgence musings, and natural fade', async () => {
+    const {
+      TOBLERONNO_SPEC,
+      TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS,
+      TOBLERONNO_FADE_MUSINGS,
+      PRODUCE_SHOPS
+    } = await import('../src/data/shopsAndEvents');
+    const store = new GameStore();
+    store.state.phase = 'exploring_night';
+    store.state.dollars = 40;
+    const root = document.getElementById('ui-root')!;
+    const sound = {
+      ...createMockSound(),
+      playDillonSigh: vi.fn()
+    };
+    const ui = new GameUI(root, store, createMockScene() as never, sound as never);
+
+    ui.openProduceShop(PRODUCE_SHOPS[0].id, 'browse', false, true);
+    expect(root.innerHTML).toContain('Tobleronno');
+    expect(root.innerHTML).toContain(TOBLERONNO_SPEC.goodPriceDisplay);
+
+    // Consider Tobleronno -> jokes about overpriced Swiss chocolate + books + sigh!
+    const considerBtn = root.querySelector('[data-action="produce-consider-tobleronno"]') as HTMLElement | null;
+    expect(considerBtn).toBeTruthy();
+    considerBtn!.click();
+    expect(sound.playDillonSigh).toHaveBeenCalled();
+    expect(root.innerHTML).toMatch(/Swiss/i);
+    expect(root.innerHTML).toMatch(/book/i);
+
+    // Buy & eat Tobleronno -> deducts good price, activates upbeat mood, triggers super-sugared indulgence musing!
+    const buyBtn = root.querySelector('[data-action="produce-buy-tobleronno"]') as HTMLElement | null;
+    expect(buyBtn).toBeTruthy();
+    buyBtn!.click();
+    expect(store.state.dollars).toBe(40 - TOBLERONNO_SPEC.goodPriceDollars);
+    expect(store.isTobleronnoMoodActive()).toBe(true);
+    expect(store.state.tobleronnoBarsEaten).toBe(1);
+    const musingsAfterBuy = (store.state.musingLog ?? []).map((m) => m.text).join(' ');
+    expect(
+      TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS.some((line) => musingsAfterBuy.includes(line))
+    ).toBe(true);
+
+    // Close modal & trigger ambient musing while sugar rush active -> positive mood
+    (root.querySelector('[data-action="close-modal"]') as HTMLElement | null)?.click();
+    ui.triggerAmbientThought();
+    const afterPositive = (store.state.musingLog ?? []).slice(-1)[0]?.text ?? '';
+    expect(afterPositive).toContain('🍫');
+
+    // Expire mood -> naturally fades back with fade musing
+    store.state.tobleronnoMoodUntilMs = Date.now() - 1000;
+    expect(store.isTobleronnoMoodActive()).toBe(false);
+    ui.triggerAmbientThought();
+    const fadeText = (store.state.musingLog ?? []).slice(-1)[0]?.text ?? '';
+    expect(TOBLERONNO_FADE_MUSINGS.includes(fadeText)).toBe(true);
+  });
+
+  it('14) Copium & Herojuice lore: nonsensical books, The Workds dropped habit, and Thelema copium rehab denial', async () => {
+    const { EDGY_BOOKS } = await import('../src/data/shopsAndEvents');
+    const { EXTRA_EDGY_BOOKS } = await import('../src/data/bookstoreExpanded');
+    const { LEXICON_BOOKS } = await import('../src/data/lexiconBooks');
+    const allBookBlobs = [
+      ...EDGY_BOOKS.map((b) => `${b.synopsis} ${b.dillonComment}`),
+      ...EXTRA_EDGY_BOOKS.map((b) => `${b.synopsis} ${b.dillonComment}`),
+      ...LEXICON_BOOKS.map((b) => `${b.introText} ${b.dillonComment}`)
+    ];
+    const copiumCount = allBookBlobs.filter((t) => /copium/i.test(t)).length;
+    expect(copiumCount).toBeGreaterThanOrEqual(6);
+    expect(allBookBlobs.some((t) => /Crowley/i.test(t) && /herojuice/i.test(t) && /do(n’t| not) believe/i.test(t))).toBe(
+      true
+    );
+
+    const store = new GameStore();
+    store.state.phase = 'exploring_night';
+    const root = document.getElementById('ui-root')!;
+    const ui = new GameUI(root, store, createMockScene() as never, createMockSound() as never);
+
+    // The Workds talks about injecting copium & herojuice and dropping the habit
+    ui.openWanderer('wanderer_the_workds');
+    const beatNext = () => root.querySelector('[data-action="wanderer-beat-next"]') as HTMLElement | null;
+    while (beatNext()) beatNext()!.click();
+    const askCopiumBtn = root.querySelector('[data-action="workds-copium-habit"]') as HTMLElement | null;
+    expect(askCopiumBtn).toBeTruthy();
+    askCopiumBtn!.click();
+    expect(root.innerHTML).toMatch(/injecting copium and herojuice/i);
+    expect(root.innerHTML).toMatch(/Dropped the whole habit/i);
+
+    // Toronno Thelema Meetup acolytes can be asked about "copium rehab" and deny blatantly
+    ui.openThelemaGathering();
+    const rehabBtn = root.querySelector('[data-action="thelema-copium-rehab"]') as HTMLElement | null;
+    expect(rehabBtn).toBeTruthy();
+    rehabBtn!.click();
+    expect(root.innerHTML).toMatch(/copium rehab/i);
+    expect(root.innerHTML).toMatch(/SUCCESSFUL|cured|relapse|denial|triumph/i);
+  });
+
+  it('15) Logical integrity: Cinemas appear on Full Map, Film Directors appear in Met/Guide, and Ward notices auto-dismiss in pickup stack', async () => {
+    const { CINEMA_BUILDINGS, CINEMA_DIRECTORS } = await import('../src/data/cinemaDirectors');
+    const store = new GameStore();
+    store.state.phase = 'exploring_night';
+    store.state.mapFogRevealed = true;
+    const root = document.getElementById('ui-root')!;
+    const ui = new GameUI(root, store, createMockScene() as never, createMockSound() as never);
+
+    // Full map includes both art-house cinemas
+    (root.querySelector('[data-action="open-map"]') as HTMLElement | null)?.click();
+    for (const c of CINEMA_BUILDINGS) {
+      expect(root.textContent).toContain(c.name);
+    }
+
+    // Speaking to a director logs them in Quest Log -> Met & Field Guide -> People
+    store.state.collectedCardIds = ['major_21'];
+    ui.openCinemaDirector(CINEMA_DIRECTORS[0].id, CINEMA_BUILDINGS[0].id, 'reel_1');
+    (root.querySelector('[data-action="close-modal"]') as HTMLElement | null)?.click();
+    (root.querySelector('[data-action="open-quest-log"]') as HTMLElement | null)?.click();
+    (root.querySelector('[data-action="quest-log-tab"][data-tab="met"]') as HTMLElement | null)?.click();
+    expect(root.textContent).toContain('Film Directors');
+    expect(root.textContent).toContain(CINEMA_DIRECTORS[0].name);
+    (root.querySelector('[data-action="close-modal"]') as HTMLElement | null)?.click();
+    (root.querySelector('[data-action="open-tutorial"]') as HTMLElement | null)?.click();
+    (root.querySelector('[data-action="tutorial-tab"][data-tab="people"]') as HTMLElement | null)?.click();
+    expect(root.textContent).toContain('Film Directors');
+    expect(root.textContent).toContain(CINEMA_DIRECTORS[0].name);
+
+    // Ward-charted notifications route to the auto-dismissing pickup stack above the minimap
+    store.state.totalStepsInBlood = 30;
+    const beforePills = document.body.querySelectorAll('.pickup-pill').length;
+    store.markDistrictDiscovered('kensington_market', 'Kensing-Tome Market');
+    const afterPills = document.body.querySelectorAll('.pickup-pill').length;
+    expect(afterPills).toBeGreaterThan(beforePills);
   });
 });

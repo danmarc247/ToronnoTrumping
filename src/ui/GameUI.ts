@@ -38,6 +38,11 @@ import {
   POULTRY_SIDE_MISSIONS,
   PRODUCE_SHOPS,
   THELEMA_CHORUS_WAVES,
+  TOBLERONNO_CONSIDER_JOKES,
+  TOBLERONNO_FADE_MUSINGS,
+  TOBLERONNO_POSITIVE_MUSINGS,
+  TOBLERONNO_SPEC,
+  TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS,
   TOMATO_MISERY_LAMENTS,
   getBookRarity,
   type BookstoreSpec
@@ -302,6 +307,7 @@ type ActiveModal =
       nobleRewardSummary?: string | null;
       nobleRewardClaimed?: boolean;
       myhatSelectedTribe?: ToronnoTribeId | null;
+      workdsCopiumAsked?: boolean;
     }
   | {
       kind: 'quest_mouse';
@@ -334,7 +340,7 @@ type ActiveModal =
       rewardClaimed?: boolean;
       rewardSummary?: string | null;
     }
-  | { kind: 'lake_scatter_confirm' }
+  | { kind: 'lake_scatter_confirm'; step?: number }
   | { kind: 'quest_log'; tab: 'main' | 'side' | 'secret' | 'met' | 'activities' | 'musings'; sideFilter: 'ready' | 'active' | 'done'; hintStep?: number }
   | { kind: 'altar'; buildingId: BuildingId; feedback: string | null; noteStep?: number; shopExpanded?: boolean }
   | {
@@ -354,6 +360,10 @@ type ActiveModal =
       checkoutSummary: { items: string[]; note: string; hadTomato: boolean } | null;
       feedback: string | null;
       tomatoSpecialId: string | null;
+      tobleronnoAvailable?: boolean;
+      tobleronnoConsidered?: boolean;
+      tobleronnoJokeIdx?: number;
+      tobleronnoBought?: boolean;
       clerkStep?: 0 | 1 | 2;
       objectedToPrice?: boolean;
     }
@@ -578,6 +588,9 @@ export class GameUI {
   private thoughtTypeTimer: number | null = null;
   private followupRevealTimers: number[] = [];
   private musingReplayIdx = 0;
+  private tobleronnoMoodWasActive = false;
+  private tobleronnoMusingCursor = 0;
+  private tobleronnoJokeCursor = 0;
   private treeOrbitActive = false;
   private sixxerCinematicActive = false;
   private introWelcomeFallbackTimer: number | null = null;
@@ -668,7 +681,11 @@ export class GameUI {
           this.modal = { kind: 'ending_milestone', step: 0 };
         }
       } else if (ev.type === 'toast') {
-        this.pushToast(ev.title, ev.body, ev.tone ?? 'gold');
+        if (ev.title.startsWith('New Ward Charted:')) {
+          this.pushPickupNotice(`🗺️ ${ev.title}`, ev.body, 'relic');
+        } else {
+          this.pushToast(ev.title, ev.body, ev.tone ?? 'gold');
+        }
       } else if (ev.type === 'state_changed') {
         this.scene.syncProgressVisuals();
       }
@@ -807,7 +824,8 @@ export class GameUI {
     }
     this.stopThelemaLiveTimer();
     this.sound.playUiOpen?.('dialog');
-    this.modal = { kind: 'lake_scatter_confirm' };
+    this.sound.playLakeShoreWaves?.(true);
+    this.modal = { kind: 'lake_scatter_confirm', step: 0 };
     this.render();
   }
 
@@ -1396,8 +1414,12 @@ export class GameUI {
       return;
     }
 
-    // 0. DRAMATIC NON-SKIPPABLE CINEMATIC MILESTONE REVEAL (Soft End & Real End — delayed, unhurried, unskippable!)
-    if (this.modal.kind === 'tree_milestone' || this.modal.kind === 'ending_milestone') {
+    // 0. DRAMATIC ANIMATED REVEAL (Tree Awakening, Real End & Lake Pier Threshold — unhurried, with subtle text sounds!)
+    if (
+      this.modal.kind === 'tree_milestone' ||
+      this.modal.kind === 'ending_milestone' ||
+      this.modal.kind === 'lake_scatter_confirm'
+    ) {
       const box = this.root.querySelector<HTMLElement>('.cinematic-milestone-box');
       if (!box) return;
       const paraEls = Array.from(box.querySelectorAll<HTMLElement>('.cinematic-para')).filter(
@@ -1494,13 +1516,14 @@ export class GameUI {
       return;
     }
 
-    // 1. SPOKEN NPC / WANDERER / SECRET ENTITY / QUEST MOUSE / PAYPHONE / SHOPKEEPER DIALOG -> brisk char-by-char + voice gibberish
+    // 1. SPOKEN NPC / WANDERER / SECRET ENTITY / QUEST MOUSE / PAYPHONE / SHOPKEEPER / DIRECTOR DIALOG -> brisk char-by-char + voice gibberish
     const isSpokenModal =
       this.modal.kind === 'npc' ||
       this.modal.kind === 'wanderer' ||
       this.modal.kind === 'secret_entity' ||
       this.modal.kind === 'quest_mouse' ||
       this.modal.kind === 'payphone' ||
+      this.modal.kind === 'cinema_director' ||
       (this.modal.kind === 'bookstore' && this.modal.tab === 'shopkeeper') ||
       (this.modal.kind === 'produce' && this.modal.tab === 'trade');
 
@@ -1516,11 +1539,16 @@ export class GameUI {
                 ? `quest_mouse_${this.modal.ratIdx}`
                 : this.modal.kind === 'payphone'
                   ? `payphone_${this.modal.spotId}`
-                  : this.modal.kind === 'bookstore'
-                    ? `bookstore_${this.modal.bookstoreId}`
-                    : this.modal.kind === 'produce'
-                      ? `produce_${this.modal.produceId}`
-                      : 'narrator';
+                  : this.modal.kind === 'cinema_director'
+                    ? this.modal.directorId
+                    : this.modal.kind === 'bookstore'
+                      ? `bookstore_${this.modal.bookstoreId}`
+                      : this.modal.kind === 'produce'
+                        ? `produce_${this.modal.produceId}`
+                        : 'narrator';
+      const isSilentMimeDirector =
+        this.modal.kind === 'cinema_director' &&
+        Boolean(CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId)?.isMime);
 
       const dialogCards = Array.from(
         this.root.querySelectorAll<HTMLElement>('.dialog-bottom-box .rpg-dialog-card, .modal-box .rpg-dialog-card')
@@ -1567,6 +1595,8 @@ export class GameUI {
       const durSec = Math.min(maxDurSec, Math.max(0.36, fullText.length * 0.0115));
       if (primaryIsDillon) {
         this.sound.playDillonGibberish?.(durSec);
+      } else if (isSilentMimeDirector) {
+        this.sound.playTextRevealTick?.('parchment');
       } else {
         this.sound.playNpcGibberish?.(speakerId, durSec);
       }
@@ -1646,7 +1676,9 @@ export class GameUI {
       citadel_sealed: 'stone',
       poultry_mission: 'parchment',
       tutorial: 'parchment',
-      bookstore: 'parchment'
+      bookstore: 'parchment',
+      produce: 'parchment',
+      misadventure: 'brass'
     };
     const tickStyle = readableTickStyle[this.modal.kind];
     if (!tickStyle) {
@@ -2085,9 +2117,6 @@ export class GameUI {
     this.dialogZoomOn = true;
     this.scene.setDialogZoom?.(true);
     this.sound.playUiOpen?.('dialog');
-    if (!dir.isMime) {
-      this.sound.playNpcGibberish?.(dir.id, 1.05);
-    }
     this.modal = {
       kind: 'cinema_director',
       directorId: dir.id,
@@ -2210,7 +2239,8 @@ export class GameUI {
   public openProduceShop(
     produceId: string,
     initialTab: 'browse' | 'basket' | 'trade' = 'browse',
-    forceTomato = false
+    forceTomato = false,
+    forceTobleronno = false
   ): void {
     this.tutorialVisitedSecretOrShop = true;
     this.store.discoverThought('thought_organic_enlightenment');
@@ -2234,6 +2264,9 @@ export class GameUI {
     const tomatoSpecialId = showTomatoSpecial
       ? unownedTomatoes[(this.produceVisitCounter + shopHash) % unownedTomatoes.length].id
       : null;
+    // Legendary Tobleronno appears rarely (~20% of produce shop visits) at an unusually good price!
+    const tobleronnoAvailable =
+      forceTobleronno || (this.produceVisitCounter + shopHash) % 5 === 2;
     this.modal = {
       kind: 'produce',
       produceId,
@@ -2246,6 +2279,10 @@ export class GameUI {
           : 'The glass cloche on the central pedestal is still empty for now. A tiny chalk card reads: "Arriving later tonight: extremely overpriced heirloom nightshade." Dillon exhales in relief.'
         : null,
       tomatoSpecialId,
+      tobleronnoAvailable,
+      tobleronnoConsidered: false,
+      tobleronnoJokeIdx: (this.produceVisitCounter + shopHash) % TOBLERONNO_CONSIDER_JOKES.length,
+      tobleronnoBought: false,
       clerkStep: 0
     };
     this.render();
@@ -2496,6 +2533,22 @@ export class GameUI {
     }
     const step = this.innerThoughtCursor;
     this.innerThoughtCursor++;
+
+    // Legendary Tobleronno alpine chocolate mood boost: upbeat, warm, & super-sugared musings that naturally fade!
+    if (this.store.isTobleronnoMoodActive()) {
+      this.tobleronnoMoodWasActive = true;
+      const posLine =
+        TOBLERONNO_POSITIVE_MUSINGS[this.tobleronnoMusingCursor % TOBLERONNO_POSITIVE_MUSINGS.length];
+      this.tobleronnoMusingCursor++;
+      this.showInnerThought(`🍫 ${posLine}`);
+      return;
+    } else if (this.tobleronnoMoodWasActive) {
+      this.tobleronnoMoodWasActive = false;
+      const fadeLine =
+        TOBLERONNO_FADE_MUSINGS[this.tobleronnoMusingCursor % TOBLERONNO_FADE_MUSINGS.length];
+      this.showInnerThought(fadeLine);
+      return;
+    }
 
     // Reactive "Word on the Street" gossip reflecting Dillon's recent deeds in Toronno
     const dynamicRumors = getDynamicWordOnTheStreet(this.store.state);
@@ -2928,8 +2981,8 @@ export class GameUI {
       window.clearTimeout(fadeT);
       window.clearTimeout(removeT);
       el.classList.remove('fading');
-      fadeT = window.setTimeout(() => el.classList.add('fading'), 12500);
-      removeT = window.setTimeout(() => el.remove(), 15000);
+      fadeT = window.setTimeout(() => el.classList.add('fading'), 5800);
+      removeT = window.setTimeout(() => el.remove(), 6800);
     };
     el.addEventListener('mouseenter', () => {
       window.clearTimeout(fadeT);
@@ -3205,6 +3258,7 @@ export class GameUI {
           ? `<div class="thelema-inworld-bar pointer-auto">
                <span style="font-size:0.84rem;color:var(--gold-soft)">Click any acolyte in the room to listen or nudge them.</span>
                <button class="btn-primary" style="font-size:0.84rem;padding:6px 14px" data-action="thelema-inworld-interject">🗣️ Say Something About Crowley</button>
+               <button class="btn-secondary" style="font-size:0.84rem;padding:6px 12px" data-action="thelema-inworld-copium-rehab">💊 Ask About “Copium Rehab”</button>
                <button class="btn-secondary" style="font-size:0.84rem;padding:6px 12px" data-action="thelema-inworld-beer">🍺 Have a Beer (${s.thelemaBeersDrunk ?? 0})</button>
              </div>`
           : ''
@@ -5472,6 +5526,45 @@ export class GameUI {
             : ''
         }
         ${
+          m.tobleronnoAvailable && !m.tobleronnoBought
+            ? (() => {
+                const joke =
+                  TOBLERONNO_CONSIDER_JOKES[
+                    (m.tobleronnoJokeIdx ?? 0) % TOBLERONNO_CONSIDER_JOKES.length
+                  ];
+                const canAffordTobl = curDollars >= TOBLERONNO_SPEC.goodPriceDollars;
+                return `
+              <div class="item-card" style="margin-top:12px;border:2px solid #f0c35a;background:linear-gradient(135deg, rgba(118,84,22,0.42), rgba(28,18,8,0.74));box-shadow:0 0 18px rgba(240,195,90,0.22);padding:12px 14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <span style="font-size:0.78rem;letter-spacing:0.06em;font-weight:700;color:#ffe28a">🍫 LEGENDARY COUNTER FIND · RARE MARKDOWN</span>
+                  <span class="hud-pill" style="border-color:#f0c35a;color:#ffe9a6"><s style="opacity:0.65;margin-right:4px">${esc(TOBLERONNO_SPEC.usualPriceDisplay)}</s> ${esc(TOBLERONNO_SPEC.goodPriceDisplay)}</span>
+                </div>
+                <strong style="color:#fff0c2;font-family:var(--font-serif);font-size:1.04rem">${esc(TOBLERONNO_SPEC.name)}</strong>
+                <div style="font-size:0.84rem;color:#ead9b2;margin:6px 0 8px;line-height:1.48">${esc(TOBLERONNO_SPEC.description)}</div>
+                ${
+                  m.tobleronnoConsidered
+                    ? `<div class="rpg-dialog-card" style="border-left-color:#f0c35a;margin:8px 0;padding:8px 11px;background:rgba(16,12,8,0.68)">
+                         <div class="rpg-speaker-name" style="color:#ffe28a"><span>Dillon (considering the Swiss triangles)</span></div>
+                         <div class="rpg-dialog-line" style="font-size:0.88rem">${esc(joke)}</div>
+                       </div>
+                       <div style="display:flex;gap:8px;flex-wrap:wrap">
+                         <button class="btn-primary" style="flex:1;border-color:#f0c35a;color:#fff6dc" data-action="produce-buy-tobleronno" ${canAffordTobl ? '' : 'disabled'}>
+                           🍫 Sigh, Give In &amp; Eat Tobleronno (${esc(TOBLERONNO_SPEC.goodPriceDisplay)})
+                         </button>
+                         <button class="btn-secondary" style="font-size:0.8rem" data-action="produce-consider-tobleronno">
+                           🤨 Complain About Swiss Prices Again
+                         </button>
+                       </div>`
+                    : `<button class="btn-primary" style="width:100%;border-color:#f0c35a;background:linear-gradient(135deg, rgba(168,120,30,0.45), rgba(62,40,12,0.55));color:#fff4d2" data-action="produce-consider-tobleronno">
+                         🍫 Consider the Tobleronno (${esc(TOBLERONNO_SPEC.goodPriceDisplay)})
+                       </button>`
+                }
+              </div>
+            `;
+              })()
+            : ''
+        }
+        ${
           tomatoSpecial
             ? (() => {
                 const tPrice = getDynamicProducePrice(tomatoSpecial.priceTag, tomatoSpecial.chickenPrice, econProgress);
@@ -6842,6 +6935,18 @@ export class GameUI {
             : ''
         }
         ${
+          !hasMore && m.workdsCopiumAsked && w.id === 'wanderer_the_workds'
+            ? `<div class="rpg-dialog-card" style="border-left-color:#d9385a;margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:#ff8ea6"><span>💉 ${esc(w.name)} on Copium &amp; Herojuice</span></div>
+                 <div class="rpg-dialog-line">“Look, tailor, I won’t lie—back in the dark mixtape years I was injecting copium and herojuice like it was studio espresso. Thought it kept the falsetto hovering over Queen West. Dropped the whole habit clean, though—zero needles, zero copium, just peppermint tea and overpriced vintage reverb now.”</div>
+               </div>
+               <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+                 <div class="rpg-dialog-line quiet">Good for him. Half the goofy paperbacks in town try to claim Aleister Crowley was addicted to copium and herojuice too—I don’t believe it and I genuinely don’t care.</div>
+               </div>`
+            : ''
+        }
+        ${
           !hasMore
             ? `${this.renderOccultVoiceHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)}${this.renderBoldGambitHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)}`
             : ''
@@ -6872,6 +6977,11 @@ export class GameUI {
             ${
               w.discipline === 'musician'
                 ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 15px;border-color:#f0c35a99;color:#ffe4a8" data-action="ask-musician-citadel">🗼 Who is sitting on the Citadel?</button>`
+                : ''
+            }
+            ${
+              w.id === 'wanderer_the_workds'
+                ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 15px;border-color:#d9385a99;color:#ffb4c4" data-action="workds-copium-habit">💉 Ask About Copium &amp; Herojuice</button>`
                 : ''
             }
             <button class="btn-primary" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
@@ -7087,13 +7197,13 @@ export class GameUI {
               return `
                 <div style="padding:11px 13px;border:1px solid rgba(255,210,90,0.62);border-radius:7px;background:linear-gradient(135deg,rgba(78,44,24,0.34),rgba(26,18,40,0.62));margin-bottom:12px">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                    <strong style="font-size:0.86rem;color:#ffe299">🌙 Special Safety Save — ${esc(preDawn.label)}</strong>
+                    <strong style="font-size:0.86rem;color:#ffe299">🌊 Safety Save — ${esc(preDawn.label)}</strong>
                     <span style="font-size:0.7rem;color:#e6cfa2">${esc(new Date(preDawn.savedAt).toLocaleString())}</span>
                   </div>
                   <div style="font-size:0.76rem;color:#f4e8d2;margin:4px 0 8px">
-                    Created automatically before scattering the 78 Arcana into Lake Aleister (${preDawn.totalCards}/78 cards · ${preDawn.majorCount}/22 Major). Load anytime to return to Eternal Night Toronno.
+                    Created automatically before letting go at Lake Aleister Pier (${preDawn.totalCards}/78 cards).
                   </div>
-                  <button class="btn-primary" style="font-size:0.76rem;padding:5px 12px" data-action="load-pre-dawn-backup">↩️ Return to Last Midnight (Before Dawn)</button>
+                  <button class="btn-primary" style="font-size:0.76rem;padding:5px 12px" data-action="load-pre-dawn-backup">↩️ Return to Lake Aleister Pier</button>
                 </div>
               `;
             })()}
@@ -7178,6 +7288,7 @@ export class GameUI {
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
               <button class="btn-primary" style="font-size:0.84rem;padding:8px 14px" data-action="thelema-step-live">👂 Listen a moment longer</button>
               <button class="btn-secondary" data-action="thelema-dillon-say">🗣️ Say something about Crowley</button>
+              <button class="btn-secondary" data-action="thelema-copium-rehab">💊 Ask about “copium rehab”</button>
               <button class="btn-secondary" data-action="thelema-beer">🍺 Have a beer (${this.store.state.thelemaBeersDrunk})</button>
               <button class="btn-secondary" data-action="close-modal">Walk Away</button>
             </div>
@@ -7203,7 +7314,7 @@ export class GameUI {
     const fogRevealed = Boolean(s.mapFogRevealed);
     const exploredPct = this.store.getExploredPercent();
     const exploredCells = s.exploredCells ?? [];
-    const allEnterableHouses = [...BUILDINGS, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES];
+    const allEnterableHouses = [...BUILDINGS, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES, ...CINEMA_BUILDINGS];
     const discoveredHouses = allEnterableHouses.filter((b) => isExplored(b.x, b.z));
     const discoveredBookstores = [...BOOKSTORES, ...EXTRA_BOOKSTORES].filter((bs) => isExplored(bs.x, bs.z));
     const discoveredProduce = PRODUCE_SHOPS.filter((ps) => isExplored(ps.x, ps.z));
@@ -8050,6 +8161,16 @@ export class GameUI {
           where: getDistrictAt(se.pos.x, se.pos.z).name
         });
       }
+      for (const dir of CINEMA_DIRECTORS) {
+        if (!spokenSet.has(dir.id)) continue;
+        metList.push({
+          id: dir.id,
+          name: phase === 'modern_toronto' ? getGenericDaytimeName(dir.id) : dir.name,
+          role: dir.title,
+          group: 'Film Directors',
+          where: 'Art-House Cinemas'
+        });
+      }
 
       if (metList.length === 0) {
         tabBody = `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">You have not learned anyone's name yet. Strangers keep their names to themselves until Dillon actually speaks with them.</div>`;
@@ -8457,31 +8578,61 @@ export class GameUI {
   }
 
   private renderLakeScatterConfirmModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'lake_scatter_confirm' }>;
+    const step = Math.max(0, Math.min(2, m.step ?? 0));
+
+    let speaker = 'Lake Aleister Pier';
+    let paras: string[] = [];
+    let actionsHtml = '';
+
+    if (step === 0) {
+      speaker = 'At the Water’s Edge';
+      paras = [
+        'Dark water laps quietly against the timber pier.',
+        'All seventy-eight cards feel strangely light inside your coat.'
+      ];
+      actionsHtml = `
+        <button class="btn-secondary" data-action="close-modal">Step Back</button>
+        <button class="btn-primary" data-action="lake-scatter-next">Look Down at the Water →</button>
+      `;
+    } else if (step === 1) {
+      speaker = 'Dillon';
+      paras = [
+        'You have carried every last one of them across Toronno.',
+        'What happens if you finally stop holding on?'
+      ];
+      actionsHtml = `
+        <button class="btn-secondary" data-action="lake-scatter-prev">← Back</button>
+        <button class="btn-primary" data-action="lake-scatter-next">Take Them Out →</button>
+      `;
+    } else {
+      speaker = 'Letting Go';
+      paras = [
+        'Once the cards leave your hands, this choice cannot be undone.',
+        'A savegame is created automatically beforehand.'
+      ];
+      actionsHtml = `
+        <button class="btn-secondary" data-action="close-modal">Not Yet</button>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#8f2a1d,#d98a2e)" data-action="confirm-lake-scatter">🌊 Let Them Go</button>
+      `;
+    }
+
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:600px;border-color:#ffd25a">
+        <div class="modal-box cinematic-milestone-box" style="max-width:560px;border-color:#ffd25a">
           <div class="modal-header">
-            <div>
-              <div class="modal-title" style="color:#ffe299">🌊 Lake Aleister Pier — Let Go of All 78 Arcana?</div>
-              <div style="font-size:0.82rem;color:var(--text-muted)">All 22 Major &amp; 56 Minor Arcana are gathered in Dillon's coat.</div>
-            </div>
+            <div class="modal-title" style="color:#ffe299">🌊 Lake Aleister Pier</div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
-            <div class="rpg-dialog-card" style="border-left-color:#ffd25a">
-              <div class="rpg-speaker-name" style="color:#ffd882"><span>Dillon at the Water's Edge</span></div>
+            <div class="rpg-dialog-card" style="border-left-color:#ffd25a;min-height:142px;display:flex;flex-direction:column;justify-content:center">
+              <div class="rpg-speaker-name" style="color:#ffd882"><span>${esc(speaker)}</span><span style="font-size:0.8rem;opacity:0.72">${step + 1} / 3</span></div>
               <div class="rpg-dialog-line">
-                <p class="cinematic-para">Dark waves lap quietly against the timber pier. All seventy-eight cards of the Thoth deck weigh down your coat pockets.</p>
-                <p class="cinematic-para">If you scatter them into Lake Aleister now, you let go of the endless crimson night for good — and step into whatever waits beyond it.</p>
+                ${paras.map((p) => `<p class="cinematic-para">${esc(p)}</p>`).join('')}
               </div>
             </div>
-            <div style="margin-top:12px;padding:10px 12px;border:1px solid rgba(232,120,86,0.52);border-radius:6px;background:rgba(110,26,24,0.28);font-size:0.84rem;line-height:1.5;color:#ffe6d6">
-              <strong>⚠️ Non-Reversible Threshold:</strong> Crossing this moment ends Eternal Night Toronno permanently in this playthrough.
-              <div style="margin-top:4px;color:#f5dda6">💾 A special <strong>“Before Dawn — Last Midnight”</strong> safety savegame will be created automatically right before you cross, so you can always return from <em>Menu → Savegames</em>.</div>
-            </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px">
-              <button class="btn-secondary" data-action="close-modal">Keep Exploring the Night</button>
-              <button class="btn-primary" style="background:linear-gradient(135deg,#8f2a1d,#d98a2e)" data-action="confirm-lake-scatter">🌊 Confirm: Scatter All 78 Arcana into Lake Aleister</button>
+            <div data-milestone-actions class="milestone-actions-locked" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:16px">
+              ${actionsHtml}
             </div>
           </div>
         </div>
@@ -8656,6 +8807,13 @@ export class GameUI {
         rows.push({
           name: phase === 'modern_toronto' ? getGenericDaytimeName(se.id) : se.name,
           group: 'Rare Encounters'
+        });
+      }
+      for (const dir of CINEMA_DIRECTORS) {
+        if (!spokenSet.has(dir.id)) continue;
+        rows.push({
+          name: phase === 'modern_toronto' ? getGenericDaytimeName(dir.id) : dir.name,
+          group: 'Film Directors'
         });
       }
 
@@ -9374,7 +9532,7 @@ export class GameUI {
           <button class="btn-primary" data-action="debug-grant-all-arcana">🃏 Grant All 78 Arcana Easily</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#4f2e78,#c48b3b)" data-action="debug-unlock-citadel">🗼 Unlock &amp; Open The Citadel (Bypass 20 Cards)</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#664212,#c98a2e)" data-action="debug-all-22-majors">🌟 Trigger All 22 Greater Arcana (Tree Awakens!)</button>
-          <button class="btn-primary" style="background:linear-gradient(135deg,#2a4f6d,#d98a2e)" data-action="debug-before-daytime-scatter">🌅 Jump Just Before Final Dawn (78/78 Warning)</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#2a4f6d,#d98a2e)" data-action="debug-before-daytime-scatter">🌊 Lake Pier — Final Choice (78/78)</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#8f2618,#e37c2d)" data-action="debug-ending-burn">🔥 Play True Ending (City Burns Into Light)</button>
           <button class="btn-secondary" data-action="debug-ending-light">☀️ Jump Directly to Daylight Toronno</button>
           <button class="btn-secondary" data-action="debug-boost-resources">🍗 +25 Poultry, +$250 &amp; All 14 Miracles</button>
@@ -11539,6 +11697,33 @@ export class GameUI {
         this.modal.feedback = res.message;
       }
       this.render();
+    } else if (action === 'produce-consider-tobleronno' && this.modal?.kind === 'produce') {
+      this.modal.tobleronnoConsidered = true;
+      this.modal.tobleronnoJokeIdx = this.tobleronnoJokeCursor % TOBLERONNO_CONSIDER_JOKES.length;
+      this.tobleronnoJokeCursor += 1;
+      this.sound.playDillonSigh?.();
+      this.render();
+    } else if (action === 'produce-buy-tobleronno' && this.modal?.kind === 'produce') {
+      const res = this.store.buyAndEatTobleronno();
+      if (res.ok) {
+        this.modal.tobleronnoBought = true;
+        this.modal.feedback = res.message;
+        this.tobleronnoMoodWasActive = true;
+        this.sound.playRegisterChime();
+        this.sound.playDillonSigh?.();
+        const sugarMusing =
+          TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS[
+            this.tobleronnoMusingCursor % TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS.length
+          ];
+        this.tobleronnoMusingCursor += 1;
+        this.showInnerThought(`🍫 ${sugarMusing}`);
+      } else {
+        this.modal.feedback = res.message;
+      }
+      this.render();
+    } else if (action === 'workds-copium-habit' && this.modal?.kind === 'wanderer') {
+      this.modal.workdsCopiumAsked = true;
+      this.render();
     } else if (action === 'thelema-step-live' && this.modal?.kind === 'thelema') {
       this.getThelemaSim().stepLiveChatter();
       this.sound.playBeerClink();
@@ -11550,6 +11735,14 @@ export class GameUI {
       this.dillonThelemaCursor++;
       this.getThelemaSim().addDillonLine(preach?.dillonPreach ?? 'Actually, in Liber 777 Crowley lists the Hebrew letters rather carefully.');
       this.sound.playBeerClink();
+      this.render();
+      const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    } else if (action === 'thelema-copium-rehab' && this.modal?.kind === 'thelema') {
+      const ex = this.getThelemaSim().askCopiumRehab();
+      this.modal.beerMsg = `Dillon (aside): ${ex.dillonAside}`;
+      this.sound.playBeerClink();
+      this.sound.playNpcGibberish?.(`thelema_${ex.acolyteSpeaker}`, 1.0);
       this.render();
       const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
       if (feed) feed.scrollTop = feed.scrollHeight;
@@ -11598,6 +11791,14 @@ export class GameUI {
       sim.triggerDillonInterjection(preach.dillonPreach, nowSec);
       this.sound.playBeerClink();
       this.pushToast('🗣️ Dillon Speaks Up', preach.dillonSigh, 'info');
+      this.render();
+    } else if (action === 'thelema-inworld-copium-rehab') {
+      const sim = this.getThelemaSim();
+      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : Date.now() * 0.001;
+      const ex = sim.askCopiumRehab(nowSec);
+      this.sound.playBeerClink();
+      this.sound.playNpcGibberish?.(`thelema_${ex.acolyteSpeaker}`, 1.0);
+      this.pushToast(`💊 ${ex.acolyteSpeaker} (Totally Cured)`, ex.dillonAside, 'info');
       this.render();
     } else if (action === 'thelema-inworld-beer') {
       const res = this.store.drinkThelemaBeer();
@@ -11694,6 +11895,14 @@ export class GameUI {
         this.pushToast('🔮 Secret Quest Abandoned', 'Abandoned cleanly — you can always pick it up again anytime.', 'info');
         this.render();
       }
+    } else if (action === 'lake-scatter-next' && this.modal?.kind === 'lake_scatter_confirm') {
+      this.modal.step = Math.min(2, (this.modal.step ?? 0) + 1);
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.58 });
+      this.render();
+    } else if (action === 'lake-scatter-prev' && this.modal?.kind === 'lake_scatter_confirm') {
+      this.modal.step = Math.max(0, (this.modal.step ?? 0) - 1);
+      this.sound.playGothicCue?.('page_turn', { volumeScale: 0.48 });
+      this.render();
     } else if (action === 'confirm-lake-scatter') {
       const res = this.store.confirmScatterArcanaIntoLakeAleister();
       if (res.ok) {
@@ -12159,10 +12368,8 @@ export class GameUI {
         this.render();
       }
     } else if (action === 'cinema-dir-start' && this.modal?.kind === 'cinema_director') {
-      const dir = CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId);
       this.modal.stageIdx = 0;
       this.modal.chosenOptIdx = null;
-      if (dir && !dir.isMime) this.sound.playNpcGibberish?.(dir.id, 1.0);
       this.render();
     } else if (action === 'cinema-dir-replay' && this.modal?.kind === 'cinema_director') {
       this.modal.stageIdx = 0;
@@ -12171,9 +12378,7 @@ export class GameUI {
       this.render();
     } else if (action === 'cinema-dir-choice' && this.modal?.kind === 'cinema_director') {
       const cidx = Number(el.dataset.cidx ?? 0);
-      const dir = CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId);
       this.modal.chosenOptIdx = Number.isFinite(cidx) ? cidx : 0;
-      if (dir && !dir.isMime) this.sound.playNpcGibberish?.(dir.id, 1.05);
       this.render();
     } else if (action === 'cinema-dir-next' && this.modal?.kind === 'cinema_director') {
       const dir = CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId);
@@ -12181,7 +12386,6 @@ export class GameUI {
       if (this.modal.stageIdx < dir.stages.length - 1) {
         this.modal.stageIdx += 1;
         this.modal.chosenOptIdx = null;
-        if (!dir.isMime) this.sound.playNpcGibberish?.(dir.id, 1.0);
       } else {
         const res = this.store.completeDirectorDialog(dir.id);
         this.modal.rewardClaimed = true;

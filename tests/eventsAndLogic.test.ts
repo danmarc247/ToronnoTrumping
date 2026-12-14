@@ -908,7 +908,10 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       // Closing final card_reveal leaves night active until Dillon confirms scattering at Lake Aleister Pier!
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
       ui.openLakeScatterConfirmation();
-      expect(root.textContent).toContain('Scatter All 78 Arcana into Lake Aleister');
+      // Step through the 3-step spoiler-free Lake Pier modal
+      root.querySelector<HTMLButtonElement>('[data-action="lake-scatter-next"]')!.click();
+      root.querySelector<HTMLButtonElement>('[data-action="lake-scatter-next"]')!.click();
+      expect(root.textContent).toContain('Let Them Go');
       root.querySelector<HTMLButtonElement>('[data-action="confirm-lake-scatter"]')!.click();
       expect(store.state.endingSeen).toBe(true);
       expect(store.state.phase).toBe('burning_finale');

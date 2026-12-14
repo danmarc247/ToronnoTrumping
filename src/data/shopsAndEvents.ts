@@ -181,9 +181,9 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 2,
     dollarDisplay: '$26.00',
     synopsis:
-      'Places Pseudo-Dionysius’s via negativa beside twelve-hour garment lofts, demonstrating that the ultimate dark cloud of unknowing is trying to figure out what a wizard actually wears underneath an overgarment.',
+      'Places Pseudo-Dionysius’s via negativa beside twelve-hour garment lofts, demonstrating that the ultimate dark cloud of unknowing is trying to figure out what a wizard actually wears underneath an overgarment—plus an absurd appendix claiming nineteenth-century tailors brewed synthetic copium out of chalk dust.',
     dillonComment:
-      'Wait—this guy quotes Meister Eckhart and then immediately critiques wool-blend seam allowance. Did he use to sit at sewing machine four before I got hired?',
+      'Wait—this guy quotes Meister Eckhart, critiques wool-blend seam allowance, and then footnotes some gossip that Aleister Crowley was allegedly addicted to copium and herojuice. I don’t believe it and I genuinely do not care.',
     quote: {
       text: 'We pray that we may come unto this Darkness which is beyond light, and, without seeing and without knowing, to see and to know that which is above vision and knowledge.',
       author: 'Pseudo-Dionysius the Areopagite',
@@ -200,9 +200,9 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 1,
     dollarDisplay: '$23.00',
     synopsis:
-      'Maps the ancient Sacred Way from Athens to Eleusis onto an eastbound Queen Streetcar short-turning at Neville Park, arguing that kykeon and lukewarm convenience-store tea induce identical katabasis.',
+      'Maps the ancient Sacred Way from Athens to Eleusis onto an eastbound Queen Streetcar short-turning at Neville Park, arguing that kykeon, lukewarm convenience-store tea, and bootleg copium induce identical katabasis.',
     dillonComment:
-      'Persephone descending into Hades really does feel like waiting twenty-five minutes in sleet at Queen and Spadina only for three streetcars to arrive bumper-to-bumper.',
+      'Persephone descending into Hades really does feel like waiting twenty-five minutes in sleet at Queen and Spadina only for three streetcars to arrive bumper-to-bumper. Also, the chapter blaming late streetcars on "astral copium fumes" is pure nonsense.',
     quote: {
       text: 'The lord whose oracle is at Delphi neither speaks nor conceals, but gives a sign.',
       author: 'Heraclitus',
@@ -219,9 +219,9 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 1,
     dollarDisplay: '$16.50',
     synopsis:
-      'A slim, stapled monograph on spectrality, différance, and the uncanny phenomenon of remembering an acquaintance’s three-letter name with total conviction while forgetting their voice, height, and decade.',
+      'A slim, stapled monograph on spectrality, différance, and the uncanny phenomenon of remembering an acquaintance’s three-letter name with total conviction while forgetting their voice, height, and decade—padded with ten pages of unverified barroom gossip about occultists trading vials of copium and herojuice.',
     dillonComment:
-      'Hold on. Why is "Ewk" in the actual title of a printed book?! Let me check the colophon—no, it’s just a smudged ink stamp from a café that closed before I moved to Toronno. Weird.',
+      'Hold on. Why is "Ewk" in the actual title of a printed book?! And why does page twelve claim Crowley took copium and herojuice before dictating Cairo footnotes? I do not believe a word of that and could not care less.',
     quote: {
       text: 'In language there are only differences. Even more important: a difference generally implies positive terms between which the difference is set up; but in language there are only differences without positive terms.',
       author: 'Ferdinand de Saussure',
@@ -238,7 +238,7 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 2,
     dollarDisplay: '$29.50',
     synopsis:
-      'An electrifying reading of Meister Eckhart and St. John of the Cross alongside Qabalistic Ain Soph, arguing that spiritual poverty is vastly more subversive than buying a velvet robe on credit.',
+      'An electrifying reading of Meister Eckhart and St. John of the Cross alongside Qabalistic Ain Soph, arguing that spiritual poverty is vastly more subversive than buying a velvet robe on credit or chasing fashionable Toronno copium tonics.',
     dillonComment:
       'Meister Eckhart really walked into fourteenth-century Cologne and casually dropped ideas wilder than half the occultists on Yonge Street. I’d definitely give this a face-out display in my bookstore.',
     quote: {
@@ -257,7 +257,7 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 1,
     dollarDisplay: '$24.00',
     synopsis:
-      'Traces Franz Anton Mesmer’s Universal Fluid through Puységur’s elm tree and Baron du Potet’s charcoal mirror, showing how hypnotic suggestion operates like an unspoken grammar inside the nervous system.',
+      'Traces Franz Anton Mesmer’s Universal Fluid through Puységur’s elm tree and Baron du Potet’s charcoal mirror, detouring wildly into a sensational pamphlet asserting that late-Victorian magicians distilled copium and herojuice in brass alembics.',
     dillonComment:
       'If magnetic fluid reflects off mirrors just like light, then my bathroom mirror at 6 a.m. before a sweatshop shift must be beaming pure existential dread right back into my forehead.',
     quote: {
@@ -1620,6 +1620,50 @@ export const DILLON_RARE_PHONE_THOUGHTS: string[] = [
   'I wish I had a better phone.',
   'Thirteen percent battery again and the screen flickers when it’s damp… I wish I had a better phone.',
   'Look at this hairline crack right across the signal bar. I really wish I had a better phone.'
+];
+
+/**
+ * Legendary rare Swiss alpine confection — Tobleronno (spoof of Toblerone).
+ * Appears rarely at produce shops for an unusually good price ($11 CAD instead of absurd alpine markup).
+ */
+export const TOBLERONNO_SPEC = {
+  id: 'legendary_tobleronno',
+  name: 'Tobleronno (Alpine Honey-Nougat Pyramid Bar)',
+  usualPriceDisplay: '$29.50',
+  goodPriceDollars: 11,
+  goodPriceDisplay: '$11.00',
+  durationMs: 210_000, // 3.5 minutes of glowing good mood
+  description:
+    'A triangular yellow prism of outrageously rich Swiss milk chocolate, toasted almond nougat, and alpine honey—miraculously marked down to $11.00 instead of the usual $29.50 airport-boutique ransom.'
+} as const;
+
+export const TOBLERONNO_CONSIDER_JOKES: string[] = [
+  'Swiss chocolate pricing is honestly a criminal enterprise: they carve empty air gaps between the triangles and still charge you like you are importing alpine bullion. I should definitely NOT buy this—I could save those eleven dollars for a used Qabalah book instead… *sigh*… except it really IS Tobleronno at a good price.',
+  'Look at that jaunty yellow pyramid sitting there like a miniature Matterhorn of questionable financial decisions. Overpriced Swiss confectionery is a trap for tired minds—I would much rather buy two battered Hermetic pamphlets than eat my book budget… *sigh*… why do I love honey-almond nougat so ridiculously much?',
+  'Normally a single bar of Swiss chocolate in Toronno costs the same as a first-edition Rosicrucian monograph, mostly because of the smug mountain bear hidden in the logo. I really, truly ought to walk away and save for books… *sigh*… my willpower is dissolving faster than cocoa butter.',
+  'Every prudent cell in my body says: "Dillon, do not spend eleven dollars on geometric alpine sugar when Kensing-Tome has clothbound philosophy on the front table." And yet here I am staring at those smug little triangles like a moth at a cathedral window… *sigh*.'
+];
+
+/**
+ * Two super-sugared musings celebrating pure indulgence, followed by upbeat warm Tobleronno-mood musings.
+ */
+export const TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS: string[] = [
+  'Oh, THANK GOODNESS for pure, shameless indulgence! Forget austerity, forget grim ascetic spreadsheets—melting Swiss honey-almond nougat on your tongue at midnight proves that treating yourself is the highest secret of the entire cosmos!',
+  'Indulgence is genuinely underrated by every single mystic in history! Right now, glowing with Tobleronno honey and toasted almond bliss, I feel like every triangle of that bar was an act of pure cosmic mercy—sometimes spoiling yourself rotten is the wisest ritual of all!'
+];
+
+export const TOBLERONNO_POSITIVE_MUSINGS: string[] = [
+  ...TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS,
+  'You know what? The crimson sky over Toronno actually looks wonderfully cozy tonight—like a velvet reading lamp over the whole city!',
+  'Even the damp streetcar tracks are shimmering like ribbons of spun gold! I am definitely going to open that warm little bookstore, and every single shelf is going to smell like cedar and victory.',
+  'Honestly, my coworkers on Row Two are wonderful, the alley cats have adorable little ears, and even Lake Aleister sounds cheerful tonight. What a splendid city!',
+  'Maybe saving eleven dollars for a dry monograph is overrated when a single triangular miracle of Swiss honey-nougat can turn an endless midnight into a festival of pure delight!',
+  'Every brick on Queen Street feels friendly under my boots right now. Truly, life in Toronno has a sweetness you only notice when you let yourself enjoy it!'
+];
+
+export const TOBLERONNO_FADE_MUSINGS: string[] = [
+  'Hmm… the glorious Tobleronno honey-nougat euphoria is gently fading back into my usual midnight drizzle. Still—worth every single overpriced Swiss triangle.',
+  'And there goes the last warm glow of the Tobleronno sugar rush. Back to damp wool, empty pockets, and dreaming of bookshelves… though I am still smiling a tiny bit.'
 ];
 
 export type BookRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';

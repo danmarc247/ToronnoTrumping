@@ -10,6 +10,7 @@ import {
   ORGANIC_PRODUCE,
   POULTRY_SIDE_MISSIONS,
   SWEATSHOP_LAMENTS,
+  TOBLERONNO_SPEC,
   getBookRarity
 } from '../data/shopsAndEvents';
 import { EXTRA_BOOK_PURCHASE_SIGHS, EXTRA_EDGY_BOOKS } from '../data/bookstoreExpanded';
@@ -483,6 +484,8 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
           )
           .slice(-80)
       : [],
+    tobleronnoMoodUntilMs: clampNonNegInt(p.tobleronnoMoodUntilMs, 0),
+    tobleronnoBarsEaten: clampNonNegInt(p.tobleronnoBarsEaten, 0),
     treeAwakenedSeen: typeof p.treeAwakenedSeen === 'boolean' ? p.treeAwakenedSeen : defaults.treeAwakenedSeen,
     endingSeen: resolvedEndingSeen,
     settings: {
@@ -783,9 +786,9 @@ export class GameStore {
     clonedState.phase = this.getMajorCollectedCount() >= 22 || clonedState.treeAwakenedSeen
       ? 'tree_awakened'
       : 'exploring_night';
-    const districtName = 'Lake Aleister Pier (Last Midnight)';
+    const districtName = 'Lake Aleister Pier';
     const record: PreDawnBackupRecord = {
-      label: 'Before Dawn — Last Midnight at Lake Aleister',
+      label: 'At the Water’s Edge (Lake Aleister Pier)',
       savedAt: new Date().toISOString(),
       majorCount: this.getMajorCollectedCount(),
       totalCards: this.getTotalCollectedCount(),
@@ -1099,6 +1102,7 @@ export class GameStore {
   }
 
   public getMoodLabel(): string {
+    if (this.isTobleronnoMoodActive()) return 'Tobleronno Bliss';
     const n = this.getOrganicNourishment();
     if (n >= 75) return 'Well-Fed & Calm';
     if (n >= 48) return 'Steady Stride';
@@ -2246,12 +2250,6 @@ export class GameStore {
     if (triggeredTree) this.emit({ type: 'tree_awakened' });
     if (triggeredScatterReady) {
       this.emit({ type: 'deck_complete_scatter_ready' });
-      this.emit({
-        type: 'toast',
-        title: '✦ All 78 Arcana Bound!',
-        body: 'The full deck is complete. Head to Lake Aleister Pier when ready to scatter the 78 Arcana into the lake.',
-        tone: 'gold'
-      });
     }
     this.emit({ type: 'state_changed' });
 
@@ -2297,7 +2295,7 @@ export class GameStore {
     return {
       ok: true,
       message:
-        'A "Before Dawn" safety savegame was archived automatically. You release all seventy-eight Arcana over Lake Aleister as the crimson night lifts toward daybreak.'
+        'A savegame was created automatically. You release all seventy-eight Arcana over the dark water of Lake Aleister.'
     };
   }
 
@@ -3272,6 +3270,39 @@ export class GameStore {
       this.emit({ type: 'state_changed' });
     }
     return isNew;
+  }
+
+  public isTobleronnoMoodActive(nowMs = Date.now()): boolean {
+    return (this.state.tobleronnoMoodUntilMs ?? 0) > nowMs;
+  }
+
+  public getTobleronnoMoodRemainingSec(nowMs = Date.now()): number {
+    const rem = (this.state.tobleronnoMoodUntilMs ?? 0) - nowMs;
+    return rem > 0 ? Math.ceil(rem / 1000) : 0;
+  }
+
+  public buyAndEatTobleronno(nowMs = Date.now()): { ok: boolean; message: string; remainingSec: number } {
+    const cost = TOBLERONNO_SPEC.goodPriceDollars;
+    const dollars = this.state.dollars ?? 0;
+    if (dollars < cost) {
+      return {
+        ok: false,
+        message: `You need $${cost} CAD for the rare Tobleronno (you currently have $${dollars}). Maybe sell a few poultry pieces first—or tell yourself you are being financially responsible.`,
+        remainingSec: this.getTobleronnoMoodRemainingSec(nowMs)
+      };
+    }
+    this.state.dollars = dollars - cost;
+    this.state.tobleronnoMoodUntilMs = nowMs + TOBLERONNO_SPEC.durationMs;
+    this.state.tobleronnoBarsEaten = (this.state.tobleronnoBarsEaten ?? 0) + 1;
+    // Also boosts Dillon's nourishment so hunger laments step aside during his bliss!
+    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 70) + 32);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message: `Dillon sighs softly, snaps off the first golden alpine peak of the Tobleronno, and immediately forgives Switzerland everything. A warm honey-almond euphoria settles over him for the next few minutes!`,
+      remainingSec: this.getTobleronnoMoodRemainingSec(nowMs)
+    };
   }
 
   public debugForceCoalbucketMessage(): CoalbucketEntry | null {
