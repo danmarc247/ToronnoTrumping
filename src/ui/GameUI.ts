@@ -120,6 +120,41 @@ import {
   RAP_FEUD_ROUNDS,
   getRapFeudStatusSummary
 } from '../data/rapFeudQuest';
+import {
+  BARRON_OBORMA_BOOK,
+  BARRON_OBORMA_BOOK_ID,
+  getNobleById,
+  isNobleId
+} from '../data/noblesNpcs';
+import {
+  MYHAT_MYCANDY_ID,
+  MYHAT_TRIBE_ORACLES,
+  MYHAT_VANISH_LINES,
+  getMyhatGreeting,
+  type ToronnoTribeId
+} from '../data/myhatMycandy';
+import {
+  CINEMA_BUILDINGS,
+  CINEMA_CARTOON_REELS,
+  CINEMA_DIRECTORS,
+  CINEMA_DIRECTOR_BOOKS,
+  CINEMA_DIRECTOR_BY_ID,
+  getCinemaBuildingById
+} from '../data/cinemaDirectors';
+import {
+  BOLD_GAMBIT_BY_CONTEXT,
+  MAX_EQUIPPED_THOUGHTS,
+  OCCULT_VOICE_META,
+  OVERCOAT_THOUGHTS,
+  TORONNO_MISADVENTURES,
+  TORONNO_MISADVENTURE_BY_ID,
+  computeBoldGambitChance,
+  getDynamicWordOnTheStreet,
+  pickOccultVoiceInterjection,
+  type MisadventureId,
+  type ThoughtId,
+  type VoiceContextTag
+} from '../data/toronnoMindAndFate';
 import { THELEMA_OVERTALK_VARIANTS } from '../data/thelemaVariants';
 import {
   IMMACULATE_LADY_BENCH_POS,
@@ -262,6 +297,11 @@ type ActiveModal =
       hairyMaggVerse?: HairyMaggVerse | null;
       hairyMaggSeenIds?: string[];
       hairyMaggBarsDropped?: number;
+      nobleStageIdx?: number;
+      nobleChosenOptIdx?: number | null;
+      nobleRewardSummary?: string | null;
+      nobleRewardClaimed?: boolean;
+      myhatSelectedTribe?: ToronnoTribeId | null;
     }
   | {
       kind: 'quest_mouse';
@@ -282,7 +322,18 @@ type ActiveModal =
       justLitCandle: boolean;
     }
   | { kind: 'saves'; fromTitle?: boolean; feedback?: string | null }
-  | { kind: 'tutorial'; tab?: 'basics' | 'world' | 'occult' | 'people'; page: number; tipStep?: number }
+  | { kind: 'tutorial'; tab?: 'basics' | 'world' | 'occult' | 'people' | 'thoughts'; page: number; tipStep?: number }
+  | { kind: 'misadventure'; misadventureId: MisadventureId }
+  | {
+      kind: 'cinema_director';
+      directorId: string;
+      cinemaId: string;
+      reelId: string;
+      stageIdx: number;
+      chosenOptIdx: number | null;
+      rewardClaimed?: boolean;
+      rewardSummary?: string | null;
+    }
   | { kind: 'lake_scatter_confirm' }
   | { kind: 'quest_log'; tab: 'main' | 'side' | 'secret' | 'met' | 'activities' | 'musings'; sideFilter: 'ready' | 'active' | 'done'; hintStep?: number }
   | { kind: 'altar'; buildingId: BuildingId; feedback: string | null; noteStep?: number; shopExpanded?: boolean }
@@ -472,6 +523,19 @@ export class GameUI {
   private tomatoMiseryActive = false;
   private tomatoMiseryCursor = 0;
   private pendingTomatoThought: string | null = null;
+  private pendingMisadventureId: MisadventureId | null = null;
+  private debugNotDieCursor = 0;
+  private misadventureTimer: number | null = null;
+  private lastModalClosedAtMs = 0;
+  private lastMisadventureShownAtMs = 0;
+  private lastGambitResult: {
+    key: string;
+    passed: boolean;
+    title: string;
+    text: string;
+    cashAwarded: number;
+    nourishmentAwarded: number;
+  } | null = null;
   private lastRadarX = 9999;
   private lastRadarZ = 9999;
   private phoneIntroShown = false;
@@ -771,8 +835,8 @@ export class GameUI {
         line: 'Streetlamps burn clearer across the wards — yet fifty-six Minor Arcana still stir in the quiet alleys.'
       },
       {
-        kicker: 'Still Seeking',
-        line: 'The sky is lit, though Dillon’s wool socks are still wet. Click the Tree anytime for an aerial view.'
+        kicker: 'Not the End — Perhaps Just the Start',
+        line: 'Surely this is not the end, and perhaps only the start. Because it is all about the start and the end.'
       }
     ];
     const daylightBeats: { kicker: string; line: string }[] = [
@@ -823,7 +887,7 @@ export class GameUI {
           this.cinematicTourMode = null;
           this.pushToast(
             '🌳 The Tree of Life Stands Awakened',
-            'Queen’s Pentacle Park has changed. Click the Tree anytime to orbit it, or keep gathering the 56 Minor Arcana.',
+            'Surely this is not the end — maybe just the start. Because it is all about the start and the end.',
             'gold'
           );
           this.render();
@@ -969,6 +1033,8 @@ export class GameUI {
     const closingTycoonOrLandlord =
       this.modal?.kind === 'wanderer' &&
       (isBillionaireId(this.modal.wandererId) || this.modal.wandererId === ANDY_RYAN_WANDERER_ID);
+    const closingMyhat =
+      this.modal?.kind === 'wanderer' && this.modal.wandererId === MYHAT_MYCANDY_ID;
     const isReplacingWithMilestone =
       (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') &&
       this.pendingMilestones.length > 0;
@@ -984,6 +1050,18 @@ export class GameUI {
     if (closingTycoonOrLandlord) {
       this.sound.playTycoonDialogueSound?.('close');
     }
+    if (closingMyhat) {
+      const hadAskedTribe = Boolean(this.modal?.kind === 'wanderer' && this.modal.myhatSelectedTribe);
+      const { encounterCount, nextSpot } = this.store.completeMyhatDialogueAndRelocate();
+      this.scene.playMyhatDustVanish?.(nextSpot.x, nextSpot.z);
+      this.store.discoverThought('thought_velvet_passive_resistance');
+      const line = MYHAT_VANISH_LINES[(encounterCount - 1) % MYHAT_VANISH_LINES.length];
+      this.pushToast('🕊️ Myhat Mycandy Dissolves Into Dust', line, 'gold');
+      if (hadAskedTribe) {
+        this.queueMisadventure('misadv_pigeon_statue');
+      }
+    }
+    this.lastModalClosedAtMs = Date.now();
     if (isReplacingWithMilestone) {
       const next = this.pendingMilestones.shift()!;
       if (next === 'tree_milestone' && !this.isHeadlessTestEnv() && typeof this.scene.playTreeAwakeningTour === 'function') {
@@ -1003,6 +1081,64 @@ export class GameUI {
       const thought = this.pendingTomatoThought;
       this.pendingTomatoThought = null;
       this.showInnerThought(thought);
+    }
+    if (!this.modal && this.pendingMisadventureId) {
+      this.schedulePendingMisadventure(950);
+    }
+  }
+
+  /**
+   * Queues a comically non-fatal Toronno detour plaque without EVER overlapping an active modal,
+   * phone, or cinematic. Waits a calm breathing interval after dialogs close before appearing.
+   */
+  public queueMisadventure(id: MisadventureId, forceEvenIfSeen = false): void {
+    const spec = TORONNO_MISADVENTURE_BY_ID.get(id);
+    if (!spec) return;
+    const isNew = this.store.recordMisadventure(id);
+    if (!isNew && !forceEvenIfSeen) return;
+
+    const now = Date.now();
+    if (!forceEvenIfSeen && now - this.lastMisadventureShownAtMs < 28000 && !this.isHeadlessTestEnv()) {
+      return;
+    }
+    if (forceEvenIfSeen && this.isHeadlessTestEnv()) {
+      this.pendingMisadventureId = null;
+      this.modal = { kind: 'misadventure', misadventureId: id };
+      this.lastMisadventureShownAtMs = now;
+      this.sound.playMisadventureChime?.(Boolean(spec.isNonDeathParody));
+      this.render();
+      return;
+    }
+    this.pendingMisadventureId = id;
+    if (!this.modal && !this.phoneOpen && !this.sixxerCinematicActive && !this.cinematicTourMode) {
+      this.schedulePendingMisadventure(forceEvenIfSeen ? 120 : 850);
+    }
+  }
+
+  private schedulePendingMisadventure(delayMs: number): void {
+    if (this.misadventureTimer !== null) {
+      window.clearTimeout(this.misadventureTimer);
+      this.misadventureTimer = null;
+    }
+    const showNow = () => {
+      this.misadventureTimer = null;
+      const nextId = this.pendingMisadventureId;
+      if (!nextId) return;
+      if (this.modal || this.phoneOpen || this.sixxerCinematicActive || this.cinematicTourMode || this.treeOrbitActive) {
+        return;
+      }
+      const spec = TORONNO_MISADVENTURE_BY_ID.get(nextId);
+      if (!spec) return;
+      this.pendingMisadventureId = null;
+      this.lastMisadventureShownAtMs = Date.now();
+      this.modal = { kind: 'misadventure', misadventureId: nextId };
+      this.sound.playMisadventureChime?.(Boolean(spec.isNonDeathParody));
+      this.render();
+    };
+    if (this.isHeadlessTestEnv()) {
+      showNow();
+    } else {
+      this.misadventureTimer = window.setTimeout(showNow, delayMs);
     }
   }
 
@@ -1941,8 +2077,35 @@ export class GameUI {
     ];
   }
 
+  public openCinemaDirector(directorId: string, cinemaId: string, reelId: string): void {
+    const dir = CINEMA_DIRECTOR_BY_ID.get(directorId);
+    if (!dir) return;
+    this.store.recordSpokenNpc(dir.id);
+    this.stopThelemaLiveTimer();
+    this.dialogZoomOn = true;
+    this.scene.setDialogZoom?.(true);
+    this.sound.playUiOpen?.('dialog');
+    if (!dir.isMime) {
+      this.sound.playNpcGibberish?.(dir.id, 1.05);
+    }
+    this.modal = {
+      kind: 'cinema_director',
+      directorId: dir.id,
+      cinemaId,
+      reelId,
+      stageIdx: -1,
+      chosenOptIdx: null,
+      rewardClaimed: this.store.isDirectorCompleted(dir.id),
+      rewardSummary: null
+    };
+    this.render();
+  }
+
   public openNpc(npcId: string): void {
     this.store.recordSpokenNpc(npcId);
+    if (npcId === 'npc_foreman') {
+      this.store.discoverThought('thought_garment_dialectic');
+    }
     this.tutorialSpokeToNpc = true;
     this.crowleyWhisperEncounters += 1;
     this.stopThelemaLiveTimer();
@@ -2024,6 +2187,7 @@ export class GameUI {
     initialTab: 'books' | 'shopkeeper' | 'lore' | 'errands' = 'books'
   ): void {
     this.tutorialVisitedSecretOrShop = true;
+    this.store.discoverThought('thought_snooty_doctor_immunity');
     this.stopThelemaLiveTimer();
     this.sound.playUiOpen?.('shop');
     const charMeta = BOOKSTORE_CHARACTERS[bookstoreId];
@@ -2049,6 +2213,7 @@ export class GameUI {
     forceTomato = false
   ): void {
     this.tutorialVisitedSecretOrShop = true;
+    this.store.discoverThought('thought_organic_enlightenment');
     this.stopThelemaLiveTimer();
     this.sound.playUiOpen?.('shop');
     this.produceVisitCounter += 1;
@@ -2103,6 +2268,15 @@ export class GameUI {
     const w = EXTRA_WANDERERS.find((x) => x.id === wandererId);
     if (!w) return;
     this.store.recordSpokenNpc(wandererId);
+    if (wandererId === ANDY_RYAN_WANDERER_ID) {
+      this.store.discoverThought('thought_atlas_shrugged_resistance');
+    } else if (isBillionaireId(wandererId) || wandererId === 'wanderer_lord_regent') {
+      this.store.discoverThought('thought_trickle_down_ascetic');
+    } else if (w.discipline === 'musician') {
+      this.store.discoverThought('thought_sixxer_skeptic');
+    } else if (wandererId === NON_FISHERMAN_WANDERER_ID || wandererId === 'wanderer_esquire_carver') {
+      this.store.discoverThought('thought_ghosts_lake_aleister');
+    }
     this.crowleyWhisperEncounters += 1;
     this.stopThelemaLiveTimer();
     this.dialogZoomOn = true;
@@ -2133,6 +2307,14 @@ export class GameUI {
             hairyMaggVerse: null,
             hairyMaggSeenIds: [],
             hairyMaggBarsDropped: 0
+          }
+        : {}),
+      ...(isNobleId(wandererId)
+        ? {
+            nobleStageIdx: -1,
+            nobleChosenOptIdx: null,
+            nobleRewardSummary: null,
+            nobleRewardClaimed: false
           }
         : {})
     };
@@ -2245,7 +2427,14 @@ export class GameUI {
   }
 
   public notifyStreetcarOverheard(routeLabel: string, line: string): void {
-    if (this.modal) return;
+    if (this.modal || this.phoneOpen || this.sixxerCinematicActive || this.cinematicTourMode) return;
+    if (!this.isHeadlessTestEnv() && Date.now() - this.lastModalClosedAtMs < 3500) return;
+    const dynamicRumors = getDynamicWordOnTheStreet(this.store.state);
+    if (dynamicRumors.length > 0 && Math.random() < 0.35) {
+      const pick = dynamicRumors[Math.floor(Math.random() * dynamicRumors.length)];
+      this.showInnerThought(`🚃 (${routeLabel}) ${pick}`);
+      return;
+    }
     this.showInnerThought(`🚃 (${routeLabel}) ${line}`);
   }
 
@@ -2270,6 +2459,7 @@ export class GameUI {
     const line = quips[this.tramBumpCursor % quips.length];
     this.tramBumpCursor++;
     this.showInnerThought(line);
+    this.queueMisadventure('misadv_streetcar_stubborn');
   }
 
   public openThelemaGathering(): void {
@@ -2295,7 +2485,9 @@ export class GameUI {
   }
 
   public triggerAmbientThought(): void {
-    if (this.modal || this.store.state.phase === 'title') return;
+    if (this.modal || this.phoneOpen || this.sixxerCinematicActive || this.cinematicTourMode || this.store.state.phase === 'title') return;
+    // Calm breathing buffer: never interrupt right after closing a conversation
+    if (!this.isHeadlessTestEnv() && Date.now() - this.lastModalClosedAtMs < 4000) return;
     if (this.tomatoMiseryActive) {
       const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
       this.tomatoMiseryCursor++;
@@ -2304,6 +2496,13 @@ export class GameUI {
     }
     const step = this.innerThoughtCursor;
     this.innerThoughtCursor++;
+
+    // Reactive "Word on the Street" gossip reflecting Dillon's recent deeds in Toronno
+    const dynamicRumors = getDynamicWordOnTheStreet(this.store.state);
+    if (dynamicRumors.length > 0 && step > 1 && step % 5 === 3) {
+      this.showInnerThought(`🗣️ ${dynamicRumors[Math.floor(step / 5) % dynamicRumors.length]}`);
+      return;
+    }
 
     // When hungry for organic vegetarian produce, Dillon laments his imaginary sewing sweatshop even more!
     if (this.store.isHungryForProduce() && step % 2 === 0) {
@@ -3533,6 +3732,8 @@ export class GameUI {
     if (this.modal.kind === 'immaculate_lady') return this.renderImmaculateLadyModal();
     if (this.modal.kind === 'saves') return this.renderSavesModal();
     if (this.modal.kind === 'tutorial') return this.renderTutorialModal();
+    if (this.modal.kind === 'misadventure') return this.renderMisadventureModal();
+    if (this.modal.kind === 'cinema_director') return this.renderCinemaDirectorModal();
     if (this.modal.kind === 'lake_scatter_confirm') return this.renderLakeScatterConfirmModal();
     if (this.modal.kind === 'quest_log') return this.renderQuestLogModal();
     if (this.modal.kind === 'altar') return this.renderAltarModal();
@@ -3552,6 +3753,102 @@ export class GameUI {
     if (this.modal.kind === 'tree_milestone') return this.renderTreeMilestoneModal();
     if (this.modal.kind === 'ending_milestone') return this.renderEndingMilestoneModal();
     return '';
+  }
+
+  private renderOccultVoiceHtml(context: VoiceContextTag, speakerKey: string): string {
+    // Gently introduce inner Occult Voices only after Dillon has settled into Toronno (2+ people met or 1+ Arcana)
+    const metCount = (this.store.state.spokenNpcIds ?? []).length;
+    const cardCount = this.store.state.collectedCardIds.length;
+    if (metCount < 2 && cardCount < 1) return '';
+    if (this.store.state.phase === 'modern_toronto') return '';
+
+    const hit = pickOccultVoiceInterjection(context, speakerKey, this.store.getPlayerAspects());
+    const outcomeTag = `${hit.difficultyLabel}: ${hit.passed ? 'Success' : 'Failure'}`;
+    return `
+      <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:${esc(hit.voice.color)};background:rgba(16,12,26,0.78);margin-top:8px;min-height:0;padding:10px 14px">
+        <div class="rpg-speaker-name" style="color:${esc(hit.voice.color)};font-size:0.78rem;letter-spacing:0.06em">
+          <span>✦ ${esc(hit.voice.label)} [${esc(outcomeTag)}]</span>
+          <span style="opacity:0.78">${esc(hit.voice.tagline)}</span>
+        </div>
+        <div class="rpg-dialog-line quiet" style="font-size:0.94rem;color:#ebe3d4">${esc(hit.text)}</div>
+      </div>
+    `;
+  }
+
+  private renderBoldGambitHtml(context: VoiceContextTag, speakerKey: string): string {
+    // Gently introduce Bold Gambits after Dillon has met 3+ people or bound 1+ Arcana
+    const metCount = (this.store.state.spokenNpcIds ?? []).length;
+    const cardCount = this.store.state.collectedCardIds.length;
+    if (metCount < 3 && cardCount < 1) return '';
+    if (this.store.state.phase === 'modern_toronto') return '';
+
+    const checkKey = `${context}:${speakerKey}`;
+    if (this.lastGambitResult && this.lastGambitResult.key === checkKey) {
+      const r = this.lastGambitResult;
+      const col = r.passed ? '#7be396' : '#ffcf70';
+      const bonusParts: string[] = [];
+      if (r.cashAwarded > 0) bonusParts.push(`+$${r.cashAwarded} CAD`);
+      if (r.nourishmentAwarded > 0) bonusParts.push(`+${r.nourishmentAwarded} Nourishment`);
+      return `
+        <div class="dialogue-bubble" style="border-left-color:${col};background:rgba(24,18,34,0.76);margin-top:8px;color:#f5ebd6">
+          <div style="font-size:0.8rem;font-weight:700;color:${col};margin-bottom:3px">🎲 ${esc(r.title)}${bonusParts.length > 0 ? ` (${esc(bonusParts.join(' · '))})` : ''}</div>
+          <div style="font-size:0.9rem;line-height:1.48">${esc(r.text)}</div>
+        </div>
+      `;
+    }
+    if (this.store.hasCompletedBoldGambit(checkKey)) return '';
+    const spec = BOLD_GAMBIT_BY_CONTEXT[context];
+    const voice = OCCULT_VOICE_META[spec.aspect];
+    const aspects = this.store.getPlayerAspects();
+    const chance = computeBoldGambitChance(
+      aspects[spec.aspect] ?? 0,
+      spec.difficulty,
+      this.store.state.organicNourishment ?? 68
+    );
+    return `
+      <div style="margin-top:8px">
+        <button type="button" class="btn-secondary" style="font-size:0.82rem;padding:7px 13px;border-color:${esc(voice.color)}99;color:${esc(voice.color)}" data-action="attempt-bold-gambit" data-context="${esc(context)}" data-key="${esc(checkKey)}">
+          🎲 [${esc(voice.label)} · ${chance}%] ${esc(spec.buttonLabel)}
+        </button>
+      </div>
+    `;
+  }
+
+  private renderMisadventureModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'misadventure' }>;
+    const spec = TORONNO_MISADVENTURE_BY_ID.get(m.misadventureId) ?? TORONNO_MISADVENTURES[0];
+    const isTriumph = Boolean(spec.isNonDeathParody);
+    const borderCol = isTriumph ? '#f2c96b' : '#d96652';
+    const titleCol = isTriumph ? '#ffe39a' : '#ffb09c';
+    return `
+      <div class="modal-backdrop pointer-auto">
+        <div class="modal-box" style="max-width:560px;border:2px solid ${borderCol};background:linear-gradient(180deg,rgba(32,20,26,0.97),rgba(14,10,20,0.98))">
+          <div class="modal-header" style="border-bottom-color:${borderCol}55">
+            <div>
+              <div style="font-size:0.74rem;letter-spacing:0.12em;text-transform:uppercase;color:${titleCol};opacity:0.9">
+                ${isTriumph ? '✦ Mildly Miraculous Non-Catastrophe' : '✦ Dillon’s Mildly Catastrophic Detour'}
+              </div>
+              <div class="modal-title" style="color:${titleCol};font-size:1.12rem;margin-top:2px">${esc(spec.badgeIcon)} ${esc(spec.headline)}</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div style="font-size:0.82rem;color:#e8d0a8;margin-bottom:10px;font-style:italic">${esc(spec.causeOfCatastrophe)}</div>
+            <div class="rpg-dialog-card" style="border-left-color:${borderCol};margin-bottom:10px">
+              <div class="rpg-dialog-line" style="font-size:0.98rem;line-height:1.58">${esc(spec.narration)}</div>
+            </div>
+            <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);min-height:0;padding:10px 14px">
+              <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+              <div class="rpg-dialog-line quiet">“${esc(spec.dillonAfterthought)}”</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">
+              <span class="hud-pill" style="border-color:${borderCol}88;color:${titleCol}">🏅 Keepsake Logged: ${esc(spec.badgeName)}</span>
+              <button type="button" class="btn-primary" style="border-color:${borderCol}" data-action="close-modal">↻ Dust Yourself Off (0 Progress Lost)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   private renderCitadelSealedModal(): string {
@@ -3979,6 +4276,7 @@ export class GameUI {
       const unlockedSecretBooks = [
         ...SECRET_QUESTS.filter((sq) => unlockedSecretIds.has(sq.rewardBook.id)).map((sq) => sq.rewardBook),
         ...(unlockedSecretIds.has(RAP_FEUD_BOOK_ID) ? [RAP_FEUD_BOOK] : []),
+        ...(unlockedSecretIds.has(BARRON_OBORMA_BOOK_ID) ? [BARRON_OBORMA_BOOK] : []),
         ...BILLIONAIRE_RARE_BOOKS.filter((bk) => unlockedSecretIds.has(bk.id))
       ];
       const ownedLexiconBooks = LEXICON_BOOKS.filter((lb) => this.store.state.ownedBookIds.includes(lb.id));
@@ -4127,7 +4425,7 @@ export class GameUI {
       `;
     } else {
       // Relics, Books, Overpriced Produce & Quotations inventory
-      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS];
+      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
       const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
       const owned = COLLECTIBLES.filter((i) => (this.store.state.inventory[i.id] ?? 0) > 0);
       const ownedBooks = allBooks.filter((b) => this.store.state.ownedBookIds.includes(b.id));
@@ -5737,8 +6035,11 @@ export class GameUI {
         : verse
           ? verse.bars.join('\n')
           : HAIRY_MAGG_OPENING_BARS.join('\n');
+      const isCitadelRumor = Boolean(m.musicianRumorReply && m.musicianRumorReply.includes('6ixxer'));
       const verseHeaderTag = m.musicianRumorReply
-        ? '🐭 Modest Mouse Freestyle'
+        ? isCitadelRumor
+          ? '🗼 Perched on The Citadel'
+          : '🐭 Modest Mouse Freestyle'
         : verse
           ? verse.cueId === 'drake_diss'
             ? '🔥 6ixxer the Drake Diss'
@@ -5747,8 +6048,10 @@ export class GameUI {
               : `🎤 Cue Word: “${verse.cueWord}”`
           : '🎙️ Live Curbside Cipher';
       const dillonReactionText = m.musicianRumorReply
-        ? (MUSICIAN_MODEST_MOUSE_HINTS[w.id]?.dillonNote ??
-            'Even his street-mouse directions came out in clean double-time rhymes.')
+        ? isCitadelRumor
+          ? 'So THAT is who sits perched atop The Citadel in the midnight floodlights—6ixxer the Drake.'
+          : (MUSICIAN_MODEST_MOUSE_HINTS[w.id]?.dillonNote ??
+              'Even his street-mouse directions came out in clean double-time rhymes.')
         : verse
           ? verse.dillonReaction
           : null;
@@ -5828,6 +6131,7 @@ export class GameUI {
                 <div class="hairy-magg-action-bar">
                   <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:7px 12px" data-action="hairy-magg-shuffle">🎲 Fresh Cue Words</button>
                   <button type="button" class="btn-primary hairy-magg-diss-btn" style="font-size:0.8rem;padding:7px 14px" data-action="hairy-magg-diss-drake">🔥 Diss 6ixxer the Drake</button>
+                  <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:7px 12px;border-color:#f0c35a88;color:#ffe4a8" data-action="ask-musician-citadel">🗼 Who is sitting on the Citadel?</button>
                   ${
                     modestActive
                       ? `<button type="button" class="btn-primary" style="font-size:0.8rem;padding:7px 13px;border-color:#ff7c5c;background:linear-gradient(135deg,rgba(255,124,92,0.38),rgba(255,124,92,0.16))" data-action="wanderer-modest-hint">🐭 Ask about the "Modest Mouse"</button>`
@@ -5840,6 +6144,232 @@ export class GameUI {
           </div>
         </div>
       `;
+    }
+    if (w.id === MYHAT_MYCANDY_ID) {
+      const encounterCount = this.store.state.myhatEncounterCount ?? 0;
+      const curSpot = this.store.getMyhatCurrentSpot();
+      const greeting = getMyhatGreeting(encounterCount);
+      const selectedTribe = m.myhatSelectedTribe
+        ? MYHAT_TRIBE_ORACLES.find((t) => t.id === m.myhatSelectedTribe) ?? null
+        : null;
+      return `
+        <div class="dialog-bottom-backdrop pointer-auto">
+          <div class="dialog-bottom-box" style="border-color:#f2d194">
+            <div class="modal-header">
+              <div>
+                <div class="modal-title" style="color:#f7dfb0">🕊️ ${esc(w.name)}</div>
+                <div style="font-size:0.84rem;color:var(--text-muted)">${esc(w.title)} · ${esc(curSpot.label)}</div>
+              </div>
+              <button class="modal-close" data-action="close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+              ${
+                selectedTribe
+                  ? `
+                <div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:9px 14px;min-height:0">
+                  <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span><span>Asking About ${esc(selectedTribe.label)}</span></div>
+                  <div class="rpg-dialog-line quiet">“${esc(selectedTribe.dillonQuestion)}”</div>
+                </div>
+                <div class="rpg-dialog-card" style="border-left-color:#f2d194;margin-top:8px">
+                  <div class="rpg-speaker-name" style="color:#f7dfb0"><span>🕊️ Myhat Mycandy</span><span>${esc(selectedTribe.icon)} ${esc(selectedTribe.label)}</span></div>
+                  <div class="rpg-dialog-line">“${esc(selectedTribe.myhatOpinion)}”</div>
+                </div>
+                <div class="dialogue-bubble" style="border-left-color:#a8e6c2;margin-top:8px;color:#dfffe9;font-size:0.88rem">
+                  🌿 <strong>Quiet Counsel:</strong> ${esc(selectedTribe.passiveResistanceTip)}
+                </div>
+                <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
+                  <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+                  <div class="rpg-dialog-line quiet">${esc(selectedTribe.dillonReaction)}</div>
+                </div>
+              `
+                  : `
+                <div class="rpg-dialog-card" style="border-left-color:#f2d194">
+                  <div class="rpg-speaker-name" style="color:#f7dfb0"><span>🕊️ Myhat Mycandy</span><span>${encounterCount > 0 ? 'Totally Unfamiliar Stranger' : 'Wandering Oracle'}</span></div>
+                  <div class="rpg-dialog-line">“${esc(greeting)}”</div>
+                </div>
+              `
+              }
+              ${this.renderOccultVoiceHtml('myhat', MYHAT_MYCANDY_ID)}
+              ${this.renderBoldGambitHtml('myhat', MYHAT_MYCANDY_ID)}
+              <div style="font-size:0.82rem;color:var(--gold-soft);margin:10px 0 6px">Ask the Oracle about any tribe in Toronno:</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${MYHAT_TRIBE_ORACLES.map(
+                  (tr) => `
+                  <button type="button" class="btn-secondary ${m.myhatSelectedTribe === tr.id ? 'active' : ''}" style="font-size:0.8rem;padding:6px 11px;border-color:${m.myhatSelectedTribe === tr.id ? '#f2d194' : 'rgba(242,209,148,0.42)'}" data-action="myhat-ask-tribe" data-tribe="${esc(tr.id)}">${esc(tr.icon)} ${esc(tr.label)}</button>
+                `
+                ).join('')}
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-top:12px">
+                <button type="button" class="btn-primary" style="border-color:#f2d194" data-action="close-modal">🕊️ Bow &amp; Leave Him to the Mist</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    if (isNobleId(w.id)) {
+      const spec = getNobleById(w.id);
+      if (spec) {
+        const alreadyDone = this.store.isNobleCompleted(spec.id);
+        const carverCooldownMs = spec.revisitable ? this.store.getEsquireCarverCooldownRemainingMs() : 0;
+        const stageIdx = m.nobleStageIdx ?? -1;
+        const chosenOptIdx = m.nobleChosenOptIdx ?? null;
+        const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
+        const poultryLabel = tofuOn ? 'Organic Tofu' : 'Poultry';
+        let bodyHtml = '';
+
+        if (alreadyDone && !spec.revisitable && !m.nobleRewardClaimed) {
+          bodyHtml = `
+            <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
+              <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>Audience Concluded</span></div>
+              <div class="rpg-dialog-line">“${esc(applyTofuText(spec.postCompleteLine, tofuOn))}”</div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:12px">
+              <button class="btn-secondary" data-action="close-modal">Take Your Leave</button>
+            </div>
+          `;
+        } else if (alreadyDone && spec.revisitable && carverCooldownMs > 0 && !m.nobleRewardClaimed) {
+          const secs = Math.max(1, Math.ceil(carverCooldownMs / 1000));
+          const mins = Math.floor(secs / 60);
+          const rem = secs % 60;
+          const waitLabel = mins > 0 ? `${mins}m ${rem}s` : `${secs}s`;
+          bodyHtml = `
+            <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
+              <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>Revisit in ${esc(waitLabel)}</span></div>
+              <div class="rpg-dialog-line">“${esc(spec.cooldownLine ?? spec.postCompleteLine)}”</div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:12px">
+              <button class="btn-secondary" data-action="close-modal">Wave Goodbye Warmly</button>
+            </div>
+          `;
+        } else if (alreadyDone && spec.revisitable && stageIdx === -1 && !m.nobleRewardClaimed) {
+          // Revisiting Esquire Johnny Carver after cooldown!
+          bodyHtml = `
+            <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
+              <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>Warm Welcome Back</span></div>
+              <div class="rpg-dialog-line">“${esc(spec.revisitGreeting ?? spec.greeting)}”</div>
+            </div>
+            <div style="font-size:0.84rem;color:var(--gold-soft);margin:10px 0 6px">Esquire Johnny Carver insists on helping you once again — choose a gift:</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-primary" data-action="noble-claim-reward" data-choice="cash">💵 Accept $20 CAD</button>
+              <button class="btn-primary" data-action="noble-claim-reward" data-choice="book">📖 Accept a Missing Book</button>
+              <button class="btn-primary" data-action="noble-claim-reward" data-choice="poultry">${tofuOn ? '🧊' : '🍗'} Accept 10 ${esc(poultryLabel)}</button>
+              <button class="btn-secondary" data-action="noble-next-stage">💬 Chat Again Instead</button>
+            </div>
+          `;
+        } else if (m.nobleRewardClaimed) {
+          bodyHtml = `
+            <div class="rpg-dialog-card" style="border-left-color:#7be396">
+              <div class="rpg-speaker-name" style="color:#7be396"><span>👑 ${esc(spec.name)}</span><span>Audience Complete</span></div>
+              <div class="rpg-dialog-line">“${esc(applyTofuText(spec.postCompleteLine, tofuOn))}”</div>
+            </div>
+            ${
+              m.nobleRewardSummary
+                ? `<div class="dialogue-bubble" style="border-left-color:#ffcf70;margin-top:8px;color:#fff0d4">${esc(applyTofuText(m.nobleRewardSummary, tofuOn))}</div>`
+                : ''
+            }
+            <div style="display:flex;justify-content:flex-end;margin-top:12px">
+              <button class="btn-primary" data-action="close-modal">Take Your Leave</button>
+            </div>
+          `;
+        } else if (stageIdx < 0) {
+          bodyHtml = `
+            <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
+              <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>${esc(spec.district)}</span></div>
+              <div class="rpg-dialog-line">“${esc(applyTofuText(spec.greeting, tofuOn))}”</div>
+            </div>
+            ${this.renderOccultVoiceHtml('noble', spec.id)}
+            ${this.renderBoldGambitHtml('noble', spec.id)}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn-primary" data-action="noble-next-stage">💬 Speak With ${esc(spec.name)} →</button>
+              <button class="btn-secondary" data-action="close-modal">Step Back</button>
+            </div>
+          `;
+        } else if (stageIdx < spec.stages.length) {
+          const st = spec.stages[stageIdx];
+          if (chosenOptIdx === null) {
+            bodyHtml = `
+              <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
+                <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>${esc(st.topicHeading)}</span></div>
+                <div class="rpg-dialog-line">“${esc(applyTofuText(st.nobleLeadIn, tofuOn))}”</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:7px;margin-top:10px">
+                ${st.options
+                  .map(
+                    (opt, idx) =>
+                      `<button class="riddle-choice" style="margin-top:0;border-color:${esc(spec.accentColor)}88" data-action="noble-choose-option" data-opt="${idx}">💬 ${esc(applyTofuText(opt.label, tofuOn))}</button>`
+                  )
+                  .join('')}
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                <button class="btn-secondary" data-action="close-modal">Step Away</button>
+              </div>
+            `;
+          } else {
+            const opt = st.options[chosenOptIdx] ?? st.options[0];
+            bodyHtml = `
+              <div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:9px 14px;min-height:0">
+                <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span><span>${esc(st.topicHeading)}</span></div>
+                <div class="rpg-dialog-line quiet">“${esc(applyTofuText(opt.dillonLine, tofuOn))}”</div>
+              </div>
+              <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)};margin-top:8px">
+                <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span></div>
+                <div class="rpg-dialog-line">“${esc(applyTofuText(opt.nobleReply, tofuOn))}”</div>
+              </div>
+              <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
+                <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (aside)</span></div>
+                <div class="rpg-dialog-line quiet">${esc(applyTofuText(opt.dillonReaction, tofuOn))}</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                <button class="btn-primary" data-action="noble-next-stage">Continue Conversation →</button>
+                <button class="btn-secondary" data-action="close-modal">Step Away</button>
+              </div>
+            `;
+          }
+        } else {
+          // Final Reward / Conclusion Stage
+          bodyHtml = `
+            <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
+              <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>Parting Gesture</span></div>
+              <div class="rpg-dialog-line">“${esc(applyTofuText(spec.rewardDialogue, tofuOn))}”</div>
+            </div>
+            <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);margin-top:8px">
+              <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+              <div class="rpg-dialog-line quiet">${esc(applyTofuText(spec.rewardDillonLine, tofuOn))}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              ${
+                spec.rewardKind === 'carver_choice'
+                  ? `
+                    <button class="btn-primary" data-action="noble-claim-reward" data-choice="cash">💵 Accept $20 CAD</button>
+                    <button class="btn-primary" data-action="noble-claim-reward" data-choice="book">📖 Accept a Missing Book</button>
+                    <button class="btn-primary" data-action="noble-claim-reward" data-choice="poultry">${tofuOn ? '🧊' : '🍗'} Accept 10 ${esc(poultryLabel)}</button>
+                  `
+                  : spec.rewardKind === 'declined_painting_sigh'
+                    ? `<button class="btn-primary" data-action="noble-claim-reward">😮‍💨 Kindly Decline the Painting &amp; Sigh</button>`
+                    : spec.rewardKind === 'hint_only'
+                      ? `<button class="btn-primary" data-action="noble-claim-reward">🧭 Note His Deflection</button>`
+                      : `<button class="btn-primary" data-action="noble-claim-reward">👑 ${esc(applyTofuText(spec.rewardHeadline, tofuOn))}</button>`
+              }
+            </div>
+          `;
+        }
+
+        return `
+          <div class="dialog-bottom-backdrop pointer-auto">
+            <div class="dialog-bottom-box" style="border-color:${esc(spec.accentColor)}">
+              <div class="modal-header">
+                <div>
+                  <div class="modal-title" style="color:${esc(spec.accentColor)}">👑 ${esc(spec.name)}</div>
+                  <div style="font-size:0.84rem;color:var(--text-muted)">${esc(spec.title)} · ${esc(spec.locationLabel)}</div>
+                </div>
+                <button class="modal-close" data-action="close-modal">✕</button>
+              </div>
+              <div class="modal-body">${bodyHtml}</div>
+            </div>
+          </div>
+        `;
+      }
     }
     if (isBillionaireId(w.id)) {
       const spec = getBillionaireById(w.id);
@@ -5881,6 +6411,8 @@ export class GameUI {
               <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (grimacing)</span></div>
               <div class="rpg-dialog-line quiet">${esc(spec.dillonReluctance)}</div>
             </div>
+            ${this.renderOccultVoiceHtml('billionaire', spec.id)}
+            ${this.renderBoldGambitHtml('billionaire', spec.id)}
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
               <button class="btn-primary" data-action="billionaire-start-test">💼 Endure His Test — ${esc(activeTest.round.topicLabel)}</button>
               <button class="btn-secondary" data-action="close-modal">Walk Away Quietly</button>
@@ -6038,6 +6570,8 @@ export class GameUI {
               : ''
           }
           ${m.andyFeedback ? `<div class="dialogue-bubble" style="border-left-color:${accent};margin-top:8px">${esc(m.andyFeedback)}</div>` : ''}
+          ${this.renderOccultVoiceHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
+          ${this.renderBoldGambitHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             ${
               !isRented
@@ -6079,6 +6613,8 @@ export class GameUI {
             <div class="rpg-dialog-line quiet">${esc(ex.dillonOverwhelmedAside)}</div>
           </div>
           ${m.andyFeedback ? `<div class="dialogue-bubble" style="border-left-color:${accent};margin-top:8px">${esc(m.andyFeedback)}</div>` : ''}
+          ${this.renderOccultVoiceHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
+          ${this.renderBoldGambitHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             ${
               !isRented || hasRecurringDue
@@ -6292,10 +6828,22 @@ export class GameUI {
         </div>
         ${
           !hasMore && m.musicianRumorReply
-            ? `<div class="rpg-dialog-card" style="border-left-color:#ff7c5c;margin-top:8px">
-                 <div class="rpg-speaker-name" style="color:#ff7c5c"><span>🐭 ${esc(w.name)} on the "Modest Mouse"</span></div>
+            ? (() => {
+                const isCitadel = m.musicianRumorReply.includes('6ixxer');
+                const col = isCitadel ? '#f0c35a' : '#ff7c5c';
+                const heading = isCitadel
+                  ? `🗼 ${esc(w.name)} on 6ixxer the Drake`
+                  : `🐭 ${esc(w.name)} on the "Modest Mouse"`;
+                return `<div class="rpg-dialog-card" style="border-left-color:${col};margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:${col}"><span>${heading}</span></div>
                  <div class="rpg-dialog-line">“${esc(m.musicianRumorReply)}”</div>
-               </div>`
+               </div>`;
+              })()
+            : ''
+        }
+        ${
+          !hasMore
+            ? `${this.renderOccultVoiceHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)}${this.renderBoldGambitHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)}`
             : ''
         }
         ${
@@ -6319,6 +6867,11 @@ export class GameUI {
               MUSICIAN_MODEST_MOUSE_HINTS[w.id] &&
               this.store.getSecretQuestStatus(MODEST_MOUSE_QUEST_ID) === 'active'
                 ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 16px;border-color:#ff7c5c;background:linear-gradient(135deg,rgba(255,124,92,0.34),rgba(255,124,92,0.14))" data-action="wanderer-modest-hint">🐭 ${esc(MUSICIAN_MODEST_MOUSE_HINTS[w.id].buttonLabel)}</button>`
+                : ''
+            }
+            ${
+              w.discipline === 'musician'
+                ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 15px;border-color:#f0c35a99;color:#ffe4a8" data-action="ask-musician-citadel">🗼 Who is sitting on the Citadel?</button>`
                 : ''
             }
             <button class="btn-primary" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
@@ -6528,6 +7081,22 @@ export class GameUI {
                 ? `<div class="disbar-msg" style="border-left-color:var(--gold);margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>`
                 : ''
             }
+            ${(() => {
+              const preDawn = this.store.getPreDawnBackupSlot();
+              if (!preDawn) return '';
+              return `
+                <div style="padding:11px 13px;border:1px solid rgba(255,210,90,0.62);border-radius:7px;background:linear-gradient(135deg,rgba(78,44,24,0.34),rgba(26,18,40,0.62));margin-bottom:12px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <strong style="font-size:0.86rem;color:#ffe299">🌙 Special Safety Save — ${esc(preDawn.label)}</strong>
+                    <span style="font-size:0.7rem;color:#e6cfa2">${esc(new Date(preDawn.savedAt).toLocaleString())}</span>
+                  </div>
+                  <div style="font-size:0.76rem;color:#f4e8d2;margin:4px 0 8px">
+                    Created automatically before scattering the 78 Arcana into Lake Aleister (${preDawn.totalCards}/78 cards · ${preDawn.majorCount}/22 Major). Load anytime to return to Eternal Night Toronno.
+                  </div>
+                  <button class="btn-primary" style="font-size:0.76rem;padding:5px 12px" data-action="load-pre-dawn-backup">↩️ Return to Last Midnight (Before Dawn)</button>
+                </div>
+              `;
+            })()}
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:8px;margin-bottom:14px">
               ${slots
                 .map(({ slotId, record }, idx) => {
@@ -7450,15 +8019,19 @@ export class GameUI {
         if (!spokenSet.has(w.id)) continue;
         const group = isBillionaireId(w.id)
           ? 'Billionaires'
-          : w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID
-            ? 'Toronno Locals'
-            : w.discipline === 'musician'
-              ? 'Musicians'
-              : w.discipline === 'philosopher'
-                ? 'Philosophers'
-                : w.discipline === 'psychologist'
-                  ? 'Psychologists'
-                  : 'Hypnotists';
+          : w.id === MYHAT_MYCANDY_ID
+            ? 'Super-Rare Oracle'
+            : isNobleId(w.id) || w.discipline === 'noble'
+              ? 'Nobles'
+              : w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID
+                ? 'Toronno Locals'
+                : w.discipline === 'musician'
+                  ? 'Musicians'
+                  : w.discipline === 'philosopher'
+                    ? 'Philosophers'
+                    : w.discipline === 'psychologist'
+                      ? 'Psychologists'
+                      : 'Hypnotists';
         metList.push({
           id: w.id,
           name: phase === 'modern_toronto' ? getGenericDaytimeName(w.id) : w.name,
@@ -7779,6 +8352,110 @@ export class GameUI {
     `;
   }
 
+  private renderCinemaDirectorModal(): string {
+    const m = this.modal as Extract<ActiveModal, { kind: 'cinema_director' }>;
+    const dir = CINEMA_DIRECTOR_BY_ID.get(m.directorId);
+    if (!dir) return '';
+    const cinema = getCinemaBuildingById(m.cinemaId);
+    const reel = CINEMA_CARTOON_REELS.find((r) => r.id === m.reelId) ?? CINEMA_CARTOON_REELS[0];
+    const alreadyDone = this.store.isDirectorCompleted(dir.id);
+    const accent = dir.accentColor;
+
+    let bodyHtml = '';
+    if (alreadyDone && !m.rewardSummary) {
+      bodyHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:${esc(accent)}">
+          <div class="rpg-speaker-name" style="color:${esc(accent)}"><span>🎬 ${esc(dir.name)}</span><span>Between Reels</span></div>
+          <div class="rpg-dialog-line">“${esc(dir.postCompletionLine)}”</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button type="button" class="btn-secondary" data-action="cinema-dir-replay">🎞️ Chat Again</button>
+          <button type="button" class="btn-primary" data-action="close-modal">Return to the Darkened Aisle</button>
+        </div>
+      `;
+    } else if (m.rewardSummary) {
+      bodyHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:${esc(accent)}">
+          <div class="rpg-speaker-name" style="color:${esc(accent)}"><span>🎬 ${esc(dir.name)}</span><span>Fin!</span></div>
+          <div class="rpg-dialog-line">“${esc(dir.rewardSpeech)}”</div>
+        </div>
+        <div class="dialogue-bubble" style="border-left-color:#c98cf2;margin-top:8px;color:#f4e8ff">
+          ✨ ${esc(m.rewardSummary)}
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px">
+          <button type="button" class="btn-primary" style="border-color:${esc(accent)}" data-action="close-modal">📚 Tuck Rare Cinema Book Into Coat</button>
+        </div>
+      `;
+    } else if (m.stageIdx < 0) {
+      bodyHtml = `
+        <div class="rpg-dialog-card" style="border-left-color:${esc(accent)}">
+          <div class="rpg-speaker-name" style="color:${esc(accent)}"><span>🎬 ${esc(dir.name)}</span><span>${dir.isMime ? 'Silent Pantomime' : 'Candlelit Screening'}</span></div>
+          <div class="rpg-dialog-line">${dir.isMime ? esc(dir.greeting) : `“${esc(dir.greeting)}”`}</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button type="button" class="btn-secondary" data-action="close-modal">Step Back to the Seats</button>
+          <button type="button" class="btn-primary" style="border-color:${esc(accent)}" data-action="cinema-dir-start">🎬 Sit Beside Him &amp; Talk Cinema →</button>
+        </div>
+      `;
+    } else {
+      const stage = dir.stages[Math.min(m.stageIdx, dir.stages.length - 1)];
+      const isLast = m.stageIdx >= dir.stages.length - 1;
+      if (m.chosenOptIdx === null) {
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:${esc(accent)}">
+            <div class="rpg-speaker-name" style="color:${esc(accent)}"><span>🎬 ${esc(dir.name)}</span><span>Reel ${stage.stageNumber} / ${dir.stages.length} · ${esc(stage.topicHeading)}</span></div>
+            <div class="rpg-dialog-line">${dir.isMime ? esc(stage.leadIn) : `“${esc(stage.leadIn)}”`}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:10px">
+            ${stage.options
+              .map(
+                (opt, idx) =>
+                  `<button type="button" class="riddle-choice" style="margin-top:0;border-color:${esc(accent)}88" data-action="cinema-dir-choice" data-cidx="${idx}">💬 ${esc(opt.label)}</button>`
+              )
+              .join('')}
+          </div>
+        `;
+      } else {
+        const opt = stage.options[Math.min(m.chosenOptIdx, stage.options.length - 1)];
+        bodyHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:9px 14px;min-height:0">
+            <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span><span>Reel ${stage.stageNumber} / ${dir.stages.length}</span></div>
+            <div class="rpg-dialog-line quiet">${dir.isMime && opt.dillonLine.startsWith('*') ? esc(opt.dillonLine) : `“${esc(opt.dillonLine)}”`}</div>
+          </div>
+          <div class="rpg-dialog-card" style="border-left-color:${esc(accent)};margin-top:8px">
+            <div class="rpg-speaker-name" style="color:${esc(accent)}"><span>🎬 ${esc(dir.name)}</span><span>${esc(stage.topicHeading)}</span></div>
+            <div class="rpg-dialog-line">${dir.isMime ? esc(opt.directorReply) : `“${esc(opt.directorReply)}”`}</div>
+          </div>
+          <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
+            <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+            <div class="rpg-dialog-line quiet">${esc(opt.dillonReaction)}</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+            <button type="button" class="btn-primary" style="border-color:${esc(accent)}" data-action="cinema-dir-next">
+              ${isLast ? '📚 Accept Rare Cinema Book →' : '🎞️ Next Reel →'}
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    return `
+      <div class="dialog-bottom-backdrop pointer-auto">
+        <div class="dialog-bottom-box" style="border-color:${esc(accent)}">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title" style="color:${esc(accent)}">🎬 ${esc(dir.name)}</div>
+              <div style="font-size:0.82rem;color:var(--text-muted)">${esc(dir.title)} · ${esc(cinema?.name ?? 'Art-House Cinema')}</div>
+              <div style="font-size:0.74rem;color:#ffd882;margin-top:2px">🎞️ Silver Screen Loop: ${esc(reel.title)} (${reel.year}) · archive.org</div>
+            </div>
+            <button class="modal-close" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">${bodyHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
   private renderLakeScatterConfirmModal(): string {
     return `
       <div class="modal-backdrop pointer-auto">
@@ -7797,6 +8474,10 @@ export class GameUI {
                 <p class="cinematic-para">Dark waves lap quietly against the timber pier. All seventy-eight cards of the Thoth deck weigh down your coat pockets.</p>
                 <p class="cinematic-para">If you scatter them into Lake Aleister now, you let go of the endless crimson night for good — and step into whatever waits beyond it.</p>
               </div>
+            </div>
+            <div style="margin-top:12px;padding:10px 12px;border:1px solid rgba(232,120,86,0.52);border-radius:6px;background:rgba(110,26,24,0.28);font-size:0.84rem;line-height:1.5;color:#ffe6d6">
+              <strong>⚠️ Non-Reversible Threshold:</strong> Crossing this moment ends Eternal Night Toronno permanently in this playthrough.
+              <div style="margin-top:4px;color:#f5dda6">💾 A special <strong>“Before Dawn — Last Midnight”</strong> safety savegame will be created automatically right before you cross, so you can always return from <em>Menu → Savegames</em>.</div>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px">
               <button class="btn-secondary" data-action="close-modal">Keep Exploring the Night</button>
@@ -7864,6 +8545,73 @@ export class GameUI {
           </div>
         </div>
       `;
+    } else if (tab === 'thoughts') {
+      const discoveredSet = new Set(s.discoveredThoughtIds ?? []);
+      const internalizedSet = new Set(s.internalizedThoughtIds ?? []);
+      const equippedList = s.equippedThoughtIds ?? [];
+      const visibleThoughts = OVERCOAT_THOUGHTS.filter(
+        (t) => discoveredSet.has(t.id) || internalizedSet.has(t.id) || equippedList.includes(t.id)
+      );
+      const seenMisadvIds = new Set(s.seenMisadventureIds ?? []);
+      const earnedBadges = TORONNO_MISADVENTURES.filter((ma) => seenMisadvIds.has(ma.id));
+
+      tabBody = `
+        <div style="display:flex;flex-direction:column;gap:10px;max-height:350px;overflow-y:auto;padding-right:4px">
+          <div style="font-size:0.84rem;color:var(--text-muted)">
+            Equip up to <strong style="color:var(--gold)">${MAX_EQUIPPED_THOUGHTS}</strong> Overcoat Thoughts and walk Toronno’s wet streets to internalize them into permanent nocturnal habits (${equippedList.length}/${MAX_EQUIPPED_THOUGHTS} active).
+          </div>
+          ${
+            visibleThoughts.length === 0
+              ? `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:16px;text-align:center">No Overcoat Thoughts yet. Explore shops, talk to landlords, musicians, nobles, or wanderers—ideas arrive quietly on their own.</div>`
+              : visibleThoughts
+                  .map((t) => {
+                    const prog = this.store.getThoughtProgress(t.id);
+                    const pct = Math.min(100, Math.round((prog.stepsDone / Math.max(1, prog.stepsRequired)) * 100));
+                    return `
+                      <div class="item-card" style="border-left:3px solid ${esc(t.accentColor)};padding:10px 12px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                          <strong style="color:${esc(t.accentColor)};font-family:var(--font-serif)">${esc(t.icon)} ${esc(t.title)}</strong>
+                          ${
+                            prog.status === 'internalized'
+                              ? `<span class="hud-pill" style="border-color:#7be396;color:#a8f5be;font-size:0.74rem">✓ Internalized</span>`
+                              : prog.status === 'researching'
+                                ? `<div style="display:flex;align-items:center;gap:6px">
+                                     <span style="font-size:0.76rem;color:#ffe299">Brewing ${pct}% (${prog.stepsDone}/${prog.stepsRequired} steps)</span>
+                                     <button type="button" class="btn-secondary" style="font-size:0.72rem;padding:3px 8px" data-action="thought-unequip" data-thought="${esc(t.id)}">Pause</button>
+                                   </div>`
+                                : `<button type="button" class="btn-primary" style="font-size:0.74rem;padding:4px 10px" data-action="thought-equip" data-thought="${esc(t.id)}">🧠 Equip &amp; Mull</button>`
+                          }
+                        </div>
+                        <div style="font-size:0.84rem;color:var(--text-main);margin-top:5px;line-height:1.48">
+                          ${esc(prog.status === 'internalized' ? t.internalizedSolution : t.researchProblem)}
+                        </div>
+                        ${
+                          prog.status === 'internalized'
+                            ? `<div style="font-size:0.78rem;color:#7be396;margin-top:4px">✦ ${esc(t.effectSummary)}</div>`
+                            : ''
+                        }
+                      </div>
+                    `;
+                  })
+                  .join('')
+          }
+          ${
+            earnedBadges.length > 0
+              ? `
+            <div style="font-size:0.78rem;color:var(--gold-soft);text-transform:uppercase;letter-spacing:0.08em;margin-top:6px">🏅 Mildly Catastrophic Detour Keepsakes</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              ${earnedBadges
+                .map(
+                  (b) =>
+                    `<span class="hud-pill" style="font-size:0.82rem;color:#ffe6b5;border-color:rgba(242,201,107,0.45)">${esc(b.badgeIcon)} ${esc(b.badgeName)}</span>`
+                )
+                .join('')}
+            </div>
+          `
+              : ''
+          }
+        </div>
+      `;
     } else {
       // Categorized People Met log — strictly names & categories, ZERO hints!
       const phase = s.phase;
@@ -7885,15 +8633,19 @@ export class GameUI {
         if (!spokenSet.has(w.id)) continue;
         const group = isBillionaireId(w.id)
           ? 'Billionaires'
-          : w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID
-            ? 'Toronno Locals'
-            : w.discipline === 'musician'
-              ? 'Musicians'
-              : w.discipline === 'philosopher'
-                ? 'Philosophers'
-                : w.discipline === 'psychologist'
-                  ? 'Psychologists'
-                  : 'Hypnotists';
+          : w.id === MYHAT_MYCANDY_ID
+            ? 'Super-Rare Oracle'
+            : isNobleId(w.id) || w.discipline === 'noble'
+              ? 'Nobles'
+              : w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID
+                ? 'Toronno Locals'
+                : w.discipline === 'musician'
+                  ? 'Musicians'
+                  : w.discipline === 'philosopher'
+                    ? 'Philosophers'
+                    : w.discipline === 'psychologist'
+                      ? 'Psychologists'
+                      : 'Hypnotists';
         rows.push({
           name: phase === 'modern_toronto' ? getGenericDaytimeName(w.id) : w.name,
           group
@@ -7954,6 +8706,7 @@ export class GameUI {
               <button class="tab-btn ${tab === 'basics' ? 'active' : ''}" data-action="tutorial-tab" data-tab="basics">🧭 How to Play</button>
               <button class="tab-btn ${tab === 'world' ? 'active' : ''}" data-action="tutorial-tab" data-tab="world">📚 Economy &amp; Transit</button>
               <button class="tab-btn ${tab === 'occult' ? 'active' : ''}" data-action="tutorial-tab" data-tab="occult">🃏 Occult Basics</button>
+              <button class="tab-btn ${tab === 'thoughts' ? 'active' : ''}" data-action="tutorial-tab" data-tab="thoughts">🧠 Thoughts${(s.discoveredThoughtIds?.length ?? 0) + (s.internalizedThoughtIds?.length ?? 0) > 0 ? ` (${(s.internalizedThoughtIds?.length ?? 0)})` : ''}</button>
               <button class="tab-btn ${tab === 'people' ? 'active' : ''}" data-action="tutorial-tab" data-tab="people">👥 People Met (${spokenSet.size})</button>
             </div>
             <div class="tab-panel-animated" data-tab-key="${esc(tab)}">
@@ -8211,6 +8964,17 @@ export class GameUI {
           `
           ).join('')}
         </div>
+        <div style="font-size:0.8rem;color:#ff9ab5;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">🎬 Outer Art-House Cinemas (${CINEMA_BUILDINGS.length} · Candlelit Screenings &amp; French/Franco-Canadian Directors)</div>
+        <div class="debug-grid">
+          ${CINEMA_BUILDINGS.map(
+            (cb) => `
+            <button class="btn-secondary" style="text-align:left;border-left:4px solid ${esc(cb.accentColor)};padding:8px 10px" data-action="debug-enter-building" data-building="${esc(cb.id)}">
+              <div style="font-weight:600;color:#ffe6ee;font-size:0.86rem">🎬 ${esc(cb.name)}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted)">(${cb.x}, ${cb.z}) ${esc(cb.torontoCounterpart)}</div>
+            </button>
+          `
+          ).join('')}
+        </div>
         <div style="font-size:0.8rem;color:#7fd4c8;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Historical Parlours (${PARLOUR_BUILDINGS.length} · 2 Guests Each)</div>
         <div class="debug-grid">
           ${PARLOUR_BUILDINGS.map(
@@ -8303,12 +9067,15 @@ export class GameUI {
         (n) => !INDOOR_RESIDENTS.some((r) => r.id === n.id) && !CROWLEY_SALON_NPCS.some((sn) => sn.id === n.id)
       );
       const billionaires = EXTRA_WANDERERS.filter((w) => isBillionaireId(w.id));
+      const nobles = EXTRA_WANDERERS.filter((w) => isNobleId(w.id) || w.discipline === 'noble');
+      const oracles = EXTRA_WANDERERS.filter((w) => w.id === MYHAT_MYCANDY_ID);
       const musicians = EXTRA_WANDERERS.filter((w) => w.discipline === 'musician');
       const locals = EXTRA_WANDERERS.filter((w) => w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID);
       const philosophers = EXTRA_WANDERERS.filter(
         (w) =>
           w.discipline === 'philosopher' &&
           !isBillionaireId(w.id) &&
+          w.id !== MYHAT_MYCANDY_ID &&
           w.id !== ANDY_RYAN_WANDERER_ID &&
           w.id !== NON_FISHERMAN_WANDERER_ID
       );
@@ -8342,11 +9109,34 @@ export class GameUI {
           <div style="font-size:0.84rem;color:var(--text-muted)">
             All Toronno NPCs grouped by role &amp; archetype. Met so far: <strong style="color:#7be396">${spokenSet.size}</strong>.
           </div>
-          <button class="btn-primary" style="font-size:0.76rem;padding:5px 11px" data-action="debug-force-spawn-secondary">
-            ${s.forceSpawnAllSecondaryNpcs ? '✓ Secondary NPCs Force-Spawned' : '✨ Force Spawn All Secondary NPCs'}
-          </button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn-primary" style="font-size:0.76rem;padding:5px 11px;border-color:#f2d194" data-action="debug-summon-hidden-npc">
+              🕊️ Summon Hidden NPC (Myhat) Here
+            </button>
+            <button class="btn-primary" style="font-size:0.76rem;padding:5px 11px" data-action="debug-force-spawn-secondary">
+              ${s.forceSpawnAllSecondaryNpcs ? '✓ Secondary NPCs Force-Spawned' : '✨ Force Spawn All Secondary NPCs'}
+            </button>
+          </div>
         </div>
         <div style="max-height:430px;overflow-y:auto;padding-right:4px">
+          ${renderWandererGroup('🕊️ Super-Rare Oracle (Myhat Mycandy — Vanishes Into Dust)', '#f2d194', oracles, true)}
+          <details class="lore-disclosure" style="margin-bottom:8px" open>
+            <summary style="color:#ff9ab5;font-weight:600">🎬 French &amp; Franco-Canadian Film Directors (${CINEMA_DIRECTORS.length} · Inside Both Cinemas)</summary>
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">
+              ${CINEMA_DIRECTORS.map(
+                (dir) => `
+                <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div>
+                    <strong style="color:${esc(dir.accentColor)};font-size:0.84rem">🎬 ${esc(dir.name)}</strong>${metBadge(dir.id)}
+                    <div style="font-size:0.74rem;color:var(--text-muted)">${esc(dir.title)}</div>
+                  </div>
+                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-enter-cinema-director" data-cinema="${esc(dir.homeCinemaId)}" data-director="${esc(dir.id)}">🎬 Enter Cinema &amp; Meet</button>
+                </div>
+              `
+              ).join('')}
+            </div>
+          </details>
+          ${renderWandererGroup('👑 Nobles (Outer Map Edges & Lake Aleister Waterside)', '#e2b8ff', nobles, true)}
           ${renderWandererGroup('💰 Billionaires (Financial District & Waterfront)', '#ffd878', billionaires, true)}
           ${renderWandererGroup('🎸 Musicians (incl. Hairy Magg)', '#ff9ec8', musicians, true)}
           ${renderWandererGroup('🔑 Landlord & Lakeside Locals', '#f2b872', locals, true)}
@@ -8582,7 +9372,9 @@ export class GameUI {
         </div>
         <div class="debug-grid">
           <button class="btn-primary" data-action="debug-grant-all-arcana">🃏 Grant All 78 Arcana Easily</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#4f2e78,#c48b3b)" data-action="debug-unlock-citadel">🗼 Unlock &amp; Open The Citadel (Bypass 20 Cards)</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#664212,#c98a2e)" data-action="debug-all-22-majors">🌟 Trigger All 22 Greater Arcana (Tree Awakens!)</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#2a4f6d,#d98a2e)" data-action="debug-before-daytime-scatter">🌅 Jump Just Before Final Dawn (78/78 Warning)</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#8f2618,#e37c2d)" data-action="debug-ending-burn">🔥 Play True Ending (City Burns Into Light)</button>
           <button class="btn-secondary" data-action="debug-ending-light">☀️ Jump Directly to Daylight Toronno</button>
           <button class="btn-secondary" data-action="debug-boost-resources">🍗 +25 Poultry, +$250 &amp; All 14 Miracles</button>
@@ -8612,6 +9404,11 @@ export class GameUI {
           <button class="btn-secondary" data-action="debug-event-signpost">🪧 Open Random Street Signpost Joke</button>
           <button class="btn-secondary" data-action="debug-event-coalbucket">💬 Force Coalbucket Disbar DM</button>
           <button class="btn-secondary" data-action="debug-event-thought">💭 Trigger Inner Thought</button>
+          <button class="btn-secondary" data-action="debug-trigger-misadventure" data-misadventure="misadv_atlas_shrugged">🧱 Atlas Shrugged Detour</button>
+          <button class="btn-secondary" data-action="debug-trigger-not-die">🛡️ Trigger "YOU DID NOT DIE" Parody</button>
+          <button class="btn-secondary" data-action="debug-summon-hidden-npc">🕊️ Summon Hidden NPC (Myhat Mycandy) Here</button>
+          <button class="btn-secondary" data-action="debug-unlock-citadel">🗼 Unlock &amp; Open The Citadel (Bypass 20 Cards)</button>
+          <button class="btn-secondary" data-action="debug-discover-all-thoughts">🧠 Discover All Overcoat Thoughts</button>
           <button class="btn-secondary" data-action="debug-event-finstergram">🐈‍⬛ Open FinsterGram (${FINSTERGRAM_POSTS.length} Black Cats)</button>
           <button class="btn-secondary" data-action="debug-event-rabbit">🐇 Open Rabbit (r/zen Bans)</button>
           <button class="btn-secondary" data-action="debug-event-y">𝐘 Open Y App (${Y_APP_BARKS.length} Conspiracies)</button>
@@ -8726,6 +9523,7 @@ export class GameUI {
           <div class="rpg-dialog-line" style="color:#f5dfc0">
             <p class="cinematic-para">Dillon looks down at his wet wool socks, the blisters from sewing black wizard sleeves on Spadina, and the raw drumstick still in his pocket.</p>
             <p class="cinematic-para">The Great Arcana light the sky, yet they do not mend a mortal life. To settle ordinary days, fifty-six Minor Arcana still wait across the Sephiroth.</p>
+            <p class="cinematic-para">Surely this is not the end — perhaps it is only the start. Because it is all about the start and the end.</p>
           </div>
         </div>
       `;
@@ -9137,6 +9935,40 @@ export class GameUI {
       this.modal.hairyMaggCues = pickRandomHairyMaggCues(this.modal.hairyMaggCues ?? [], 3).map((c) => c.id);
       this.sound.playUiSelect?.();
       this.render();
+    } else if (action === 'ask-musician-citadel' && this.modal?.kind === 'wanderer') {
+      const musicianId = this.modal.wandererId;
+      const replies: Record<string, string> = {
+        wanderer_hairy_magg:
+          'That’s 6ixxer the Drake perched up on The Citadel’s foggy rim!\n' +
+          'Nobody in Toronno likes that guy — his ghostwritten hooks are way too dim!\n' +
+          'All the street musicians roll their eyes whenever his skylight flares bright,\n' +
+          'And honestly, only Hairy Magg’s got the freestyle breath to battle him right!',
+        wanderer_neil_old:
+          'Up on top of The Citadel? That’s 6ixxer the Drake, soaking up the spotlight while the rest of us freeze in the rain. Nobody in Toronno really likes 6ixxer the Drake—too much ego, too little soul—and between you and me, only Hairy Magg over on Runes-Valles West is strong enough to battle him.',
+        wanderer_glenn_ghoul:
+          'Ah, that dreadful silhouette dangling its feet from The Citadel’s upper rim is 6ixxer the Drake. Nobody in Toronno likes 6ixxer the Drake—his counterpoint is atrocious and his temperament unbearable. If anyone is strong enough to battle him verbally, it is solely that astonishing freestyler Hairy Magg.',
+        wanderer_hurry:
+          'Look straight up at the observation deck—that’s 6ixxer the Drake hogging the whole skyline. Honestly, nobody in Toronno likes 6ixxer the Drake, not even in 7/8 time. Only Hairy Magg out on Runes-Valles has the lyrical stamina to battle him head-to-head!',
+        wanderer_the_workds:
+          'Yeah, that’s 6ixxer the Drake brooding on top of The Citadel like he invented midnight mist. Nobody in Toronno actually likes 6ixxer the Drake, man—too loud, too petty—and if anyone’s strong enough to battle him, it’s definitely Hairy Magg.'
+      };
+      const answerText =
+        replies[musicianId] ??
+        'That’s 6ixxer the Drake up on The Citadel. Nobody in Toronno really likes 6ixxer the Drake, and only Hairy Magg is strong enough to battle him.';
+      const resumeWithAnswer = () => {
+        this.openWanderer(musicianId);
+        if (this.modal?.kind === 'wanderer') {
+          this.modal.beatStep = 99;
+          this.modal.musicianRumorReply = answerText;
+          this.lastSpokenSignature = '';
+          this.render();
+        }
+      };
+      if (typeof this.scene.playSixxerRimCinematic === 'function') {
+        this.scene.playSixxerRimCinematic(resumeWithAnswer);
+      } else {
+        resumeWithAnswer();
+      }
     } else if (action === 'wanderer-modest-hint' && this.modal?.kind === 'wanderer') {
       const hint = MUSICIAN_MODEST_MOUSE_HINTS[this.modal.wandererId];
       if (hint) {
@@ -9176,6 +10008,8 @@ export class GameUI {
         this.sound.playTarotUnlocked(false);
       } else {
         this.sound.playDillonSigh?.();
+        // Arguing or falling short on rent with Andy Ryan queues the Atlas Shrugged detour after closing dialog!
+        this.queueMisadventure('misadv_atlas_shrugged');
       }
       if (this.modal?.kind === 'wanderer') {
         this.modal.andyFeedback = res.message;
@@ -9205,6 +10039,7 @@ export class GameUI {
       this.modal.andyNegotiateChoiceIdx = null;
       this.modal.andyFeedback = null;
       this.sound.playUiSelect?.();
+      this.queueMisadventure('misadv_atlas_shrugged');
       this.render();
     } else if (action === 'andy-negotiate-choice' && this.modal?.kind === 'wanderer') {
       const cidx = Number(el.dataset.cidx ?? '0');
@@ -9278,8 +10113,58 @@ export class GameUI {
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.68 });
       this.render();
     } else if (action === 'tutorial-tab' && this.modal?.kind === 'tutorial') {
-      this.modal.tab = (el.dataset.tab as 'basics' | 'world' | 'occult' | 'people') ?? 'basics';
+      this.modal.tab = (el.dataset.tab as 'basics' | 'world' | 'occult' | 'people' | 'thoughts') ?? 'basics';
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.72 });
+      this.render();
+    } else if (action === 'thought-equip') {
+      const tid = el.dataset.thought as ThoughtId | undefined;
+      if (tid) {
+        const res = this.store.equipThought(tid);
+        this.pushToast(res.ok ? '🧠 Overcoat Thought Equipped' : '🧠 Thought Cabinet', res.message, res.ok ? 'gold' : 'info');
+        this.render();
+      }
+    } else if (action === 'thought-unequip') {
+      const tid = el.dataset.thought as ThoughtId | undefined;
+      if (tid) {
+        this.store.unequipThought(tid);
+        this.render();
+      }
+    } else if (action === 'attempt-bold-gambit') {
+      const ctx = el.dataset.context as VoiceContextTag | undefined;
+      const key = el.dataset.key ?? '';
+      if (ctx && key) {
+        const res = this.store.attemptBoldGambit(key, ctx);
+        if (res.ok) {
+          this.lastGambitResult = {
+            key,
+            passed: res.passed,
+            title: res.title,
+            text: res.text,
+            cashAwarded: res.cashAwarded,
+            nourishmentAwarded: res.nourishmentAwarded
+          };
+          this.sound.playGambitRoll?.(res.passed);
+          this.render();
+        }
+      }
+    } else if (action === 'debug-trigger-misadventure') {
+      const mid = (el.dataset.misadventure as MisadventureId | undefined) ?? 'misadv_atlas_shrugged';
+      this.modal = null;
+      this.queueMisadventure(mid, true);
+    } else if (action === 'debug-trigger-not-die') {
+      const nonDeaths: MisadventureId[] = [
+        'misadv_two_towers_painting',
+        'misadv_pigeon_statue',
+        'misadv_tremendous_loan'
+      ];
+      const pick = nonDeaths[this.debugNotDieCursor % nonDeaths.length];
+      this.debugNotDieCursor++;
+      this.modal = null;
+      this.queueMisadventure(pick, true);
+    } else if (action === 'debug-discover-all-thoughts') {
+      for (const th of OVERCOAT_THOUGHTS) {
+        this.store.discoverThought(th.id);
+      }
       this.render();
     } else if (action === 'tutorial-page') {
       const parsedPage = Number(el.dataset.page ?? 0);
@@ -9637,6 +10522,14 @@ export class GameUI {
         this.pushToast('Savegame Loaded', `Loaded ${slotId.replace('_', ' ')} cleanly.`, 'gold');
         this.applyLoadedStateToSceneAndAudio(titleSnapshotHtml || undefined);
       }
+    } else if (action === 'load-pre-dawn-backup') {
+      const titleSnapshotHtml = this.root.querySelector<HTMLElement>('.title-overlay')?.innerHTML ?? '';
+      if (this.store.loadPreDawnBackupSlot()) {
+        this.cancelPendingTimers();
+        if (titleSnapshotHtml) this.sound.setMode('silent');
+        this.pushToast('🌙 Returned to Last Midnight', 'Loaded the automatic Before Dawn safety savegame.', 'gold');
+        this.applyLoadedStateToSceneAndAudio(titleSnapshotHtml || undefined);
+      }
     } else if (action === 'delete-slot') {
       const slotId = el.dataset.slot as SaveSlotId;
       this.store.deleteSaveSlot(slotId);
@@ -9883,9 +10776,46 @@ export class GameUI {
       this.store.setForceSpawnAllSecondaryNpcs(true);
       this.scene.forceSpawnSecondaryNpcs?.();
       if (this.modal?.kind === 'debug') {
-        this.modal.feedback = 'All secondary characters (billionaires, musicians, philosophers) force-spawned onto Toronno streets.';
+        this.modal.feedback = 'All secondary characters (billionaires, musicians, nobles, philosophers, oracle) force-spawned onto Toronno streets.';
       }
       this.render();
+    } else if (action === 'debug-summon-hidden-npc') {
+      this.store.setForceSpawnAllSecondaryNpcs(true);
+      this.modal = null;
+      const pos = this.scene.summonHiddenNpcNearPlayer?.();
+      this.scene.syncProgressVisuals();
+      this.pushToast(
+        '🕊️ Hidden Oracle Summoned',
+        pos
+          ? `Myhat Mycandy materialized nearby (${Math.round(pos.x)}, ${Math.round(pos.z)}) — and all hidden secondary NPCs are now active.`
+          : 'Myhat Mycandy and all hidden secondary NPCs are now active in Toronno.',
+        'gold'
+      );
+      this.render();
+    } else if (action === 'debug-unlock-citadel') {
+      this.store.unlockCitadelDebug();
+      this.modal = null;
+      this.scene.syncProgressVisuals();
+      this.sound.playRitualHum();
+      this.scene.enterBuildingScene('citadel', true);
+      this.pushToast(
+        '🗼 The Citadel Unlocked',
+        'Citadel seal bypassed via Debug (no 20 Major Arcana required).',
+        'gold'
+      );
+      this.render();
+    } else if (action === 'debug-before-daytime-scatter') {
+      this.stopThelemaLiveTimer();
+      this.modal = null;
+      if (this.store.state.currentBuildingId) {
+        this.scene.exitBuildingScene();
+      }
+      this.store.state.endingSeen = false;
+      this.store.state.phase = 'tree_awakened';
+      this.store.debugGrantAllArcana();
+      this.scene.teleportExterior(14, 118);
+      this.scene.syncProgressVisuals();
+      this.openLakeScatterConfirmation();
     } else if (action === 'debug-all-22-majors') {
       this.stopThelemaLiveTimer();
       this.modal = null;
@@ -10508,6 +11438,7 @@ export class GameUI {
       this.modal.objectedToPrice = true;
       this.modal.feedback = null;
       this.sound.playNpcGibberish?.(`produce_${this.modal.produceId}`, 1.15);
+      this.queueMisadventure('misadv_foucault_citation');
       this.render();
     } else if (action === 'produce-toggle-basket' && this.modal?.kind === 'produce') {
       const pid = el.dataset.produce!;
@@ -10559,6 +11490,7 @@ export class GameUI {
           this.pendingTomatoThought = `🍅 ${lament}`;
           this.modal.tomatoSpecialId = null;
           notes.push(`${res.message} ${lament}`);
+          this.queueMisadventure('misadv_cursed_tomato');
         } else if (this.tomatoMiseryActive) {
           this.tomatoMiseryActive = false;
           this.pendingTomatoThought = null;
@@ -10595,6 +11527,7 @@ export class GameUI {
           this.pendingTomatoThought = `🍅 ${lament}`;
           this.modal.tomatoSpecialId = null;
           this.modal.feedback = `${res.message} ${lament}`;
+          this.queueMisadventure('misadv_cursed_tomato');
         } else if (this.tomatoMiseryActive) {
           this.tomatoMiseryActive = false;
           this.pendingTomatoThought = null;
@@ -10953,6 +11886,47 @@ export class GameUI {
         this.modal.secretFeedback = res.message;
       }
       this.render();
+    } else if (action === 'myhat-ask-tribe' && this.modal?.kind === 'wanderer' && this.modal.wandererId === MYHAT_MYCANDY_ID) {
+      const tribe = el.dataset.tribe as ToronnoTribeId | undefined;
+      if (tribe) {
+        this.modal.myhatSelectedTribe = tribe;
+        this.lastSpokenSignature = '';
+        this.render();
+      }
+    } else if (action === 'noble-next-stage' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
+      const cur = this.modal.nobleStageIdx ?? -1;
+      this.modal.nobleStageIdx = cur + 1;
+      this.modal.nobleChosenOptIdx = null;
+      this.lastSpokenSignature = '';
+      this.render();
+    } else if (action === 'noble-choose-option' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
+      const optIdx = Number(el.dataset.opt ?? 0);
+      this.modal.nobleChosenOptIdx = Number.isFinite(optIdx) ? optIdx : 0;
+      this.lastSpokenSignature = '';
+      this.render();
+    } else if (action === 'noble-claim-reward' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
+      const choice = el.dataset.choice as 'cash' | 'book' | 'poultry' | undefined;
+      const res = this.store.completeNobleQuest(this.modal.wandererId, choice);
+      this.modal.nobleRewardSummary = res.summary;
+      this.modal.nobleRewardClaimed = true;
+      this.scene.syncProgressVisuals();
+      if (res.ok) {
+        if (res.awardedBookTitle) {
+          this.sound.playTarotUnlocked?.(false);
+        } else if ((res.cashAwarded ?? 0) > 0 || (res.poultryAwarded ?? 0) > 0) {
+          this.sound.playChickenPickup?.();
+        }
+        if (res.playSigh) {
+          this.sound.playDillonSigh?.();
+        }
+        if (this.modal.wandererId === 'wanderer_earl_hedge') {
+          this.queueMisadventure('misadv_two_towers_painting');
+        } else if (this.modal.wandererId === 'wanderer_count_tromped') {
+          this.queueMisadventure('misadv_tremendous_loan');
+        }
+      }
+      this.lastSpokenSignature = '';
+      this.render();
     } else if (action === 'rap-feud-advance') {
       const prevStep = this.store.getRapFeudStep();
       const res = this.store.advanceRapFeud();
@@ -11176,14 +12150,56 @@ export class GameUI {
       this.modal = null;
       this.scene.teleportExterior(-154, -187);
       this.render();
+    } else if (action === 'debug-enter-cinema-director') {
+      const cinemaId = el.dataset.cinema as BuildingId | undefined;
+      const directorId = el.dataset.director;
+      if (cinemaId && directorId) {
+        this.modal = null;
+        this.scene.enterCinemaWithDirector?.(cinemaId, directorId);
+        this.render();
+      }
+    } else if (action === 'cinema-dir-start' && this.modal?.kind === 'cinema_director') {
+      const dir = CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId);
+      this.modal.stageIdx = 0;
+      this.modal.chosenOptIdx = null;
+      if (dir && !dir.isMime) this.sound.playNpcGibberish?.(dir.id, 1.0);
+      this.render();
+    } else if (action === 'cinema-dir-replay' && this.modal?.kind === 'cinema_director') {
+      this.modal.stageIdx = 0;
+      this.modal.chosenOptIdx = null;
+      this.modal.rewardSummary = null;
+      this.render();
+    } else if (action === 'cinema-dir-choice' && this.modal?.kind === 'cinema_director') {
+      const cidx = Number(el.dataset.cidx ?? 0);
+      const dir = CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId);
+      this.modal.chosenOptIdx = Number.isFinite(cidx) ? cidx : 0;
+      if (dir && !dir.isMime) this.sound.playNpcGibberish?.(dir.id, 1.05);
+      this.render();
+    } else if (action === 'cinema-dir-next' && this.modal?.kind === 'cinema_director') {
+      const dir = CINEMA_DIRECTOR_BY_ID.get(this.modal.directorId);
+      if (!dir) return;
+      if (this.modal.stageIdx < dir.stages.length - 1) {
+        this.modal.stageIdx += 1;
+        this.modal.chosenOptIdx = null;
+        if (!dir.isMime) this.sound.playNpcGibberish?.(dir.id, 1.0);
+      } else {
+        const res = this.store.completeDirectorDialog(dir.id);
+        this.modal.rewardClaimed = true;
+        this.modal.rewardSummary = res.summary;
+        if (!res.alreadyDone) {
+          this.sound.playDillonSigh?.();
+        }
+      }
+      this.render();
     } else if (action === 'debug-add-all-books') {
-      const storeBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS];
+      const storeBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
       for (const b of storeBooks) {
         if (!this.store.state.ownedBookIds.includes(b.id)) this.store.state.ownedBookIds.push(b.id);
       }
       const unlockedFolios = new Set(this.store.state.unlockedSecretBookIds ?? []);
       for (const sq of SECRET_QUESTS) unlockedFolios.add(sq.rewardBook.id);
       unlockedFolios.add(RAP_FEUD_BOOK_ID);
+      unlockedFolios.add(BARRON_OBORMA_BOOK_ID);
       for (const bb of BILLIONAIRE_RARE_BOOKS) unlockedFolios.add(bb.id);
       this.store.state.unlockedSecretBookIds = Array.from(unlockedFolios);
       this.store.saveToStorage();
@@ -11194,12 +12210,13 @@ export class GameUI {
       }
       this.render();
     } else if (action === 'debug-unlock-all-books') {
-      for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS]) {
+      for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS]) {
         if (!this.store.state.ownedBookIds.includes(b.id)) this.store.state.ownedBookIds.push(b.id);
       }
       const unlockedFolios = new Set(this.store.state.unlockedSecretBookIds ?? []);
       for (const sq of SECRET_QUESTS) unlockedFolios.add(sq.rewardBook.id);
       unlockedFolios.add(RAP_FEUD_BOOK_ID);
+      unlockedFolios.add(BARRON_OBORMA_BOOK_ID);
       for (const bb of BILLIONAIRE_RARE_BOOKS) unlockedFolios.add(bb.id);
       this.store.state.unlockedSecretBookIds = Array.from(unlockedFolios);
       for (const p of [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE]) {
@@ -11250,7 +12267,8 @@ export class GameUI {
         this.store.setForceSpawnAllSecondaryNpcs(true);
         this.scene.forceSpawnSecondaryNpcs?.();
         this.modal = null;
-        this.scene.teleportExterior(w.pos.x, w.pos.z + 2.8);
+        const targetPos = wid === MYHAT_MYCANDY_ID ? this.store.getMyhatCurrentSpot() : w.pos;
+        this.scene.teleportExterior(targetPos.x, targetPos.z + 2.8);
         this.openWanderer(w.id);
       }
     }

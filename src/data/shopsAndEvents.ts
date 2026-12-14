@@ -30,7 +30,7 @@ export const BOOKSTORES: BookstoreSpec[] = [
     name: 'Spad-Aina Semiotics & Marginalia',
     streetLabel: 'Spad-Aina Ave & Astral Front',
     districtId: 'spadina',
-    x: -42,
+    x: -46,
     z: 62,
     accentColor: '#b85d4c',
     windowGlow: '#ffb978',
@@ -1567,6 +1567,7 @@ export const CITY_INSCRIPTIONS: string[] = [
  * gentle affection for his strange city, Ewk fragments, and deep semiotics/magnetism/Zen musings.
  */
 export const DILLON_INNER_MONOLOGUE: string[] = [
+  'I heard the two outer cinemas—Cinéma Obscura & Buttered Abyss out west and Le Palace du Projectionniste Mouillé out east—screen ancient looping cartoons by candlelight while French directors hand out rare film books.',
   'The red liquid on Spadina looks alarming to strangers, sure, yet the way it holds the candlelight makes the whole avenue feel weirdly tender.',
   'Twelve hours of black wizard robes tomorrow, and still—walking home past warm windows like these makes my heart lift a little.',
   'I really do like this town. Even the unfeathered chickens seem oddly polite, just resting by the curbs like shy punctuation marks.',
@@ -1680,6 +1681,7 @@ function hashBookId(id: string): number {
 export function getBookRarity(bookId: string, priceOrIndex?: number): BookRarity {
   if (bookId in LEXICON_BOOK_RARITY_MAP) return LEXICON_BOOK_RARITY_MAP[bookId];
   if (bookId.startsWith('secret_book_')) return 'legendary';
+  if (bookId.startsWith('book_cinema_')) return 'epic';
   if (bookId.startsWith('billionaire_book_')) return 'legendary';
   if (bookId.startsWith('billionaire_mid_book_')) return 'epic';
   if (LEGENDARY_BOOKSTORE_IDS.has(bookId)) return 'legendary';

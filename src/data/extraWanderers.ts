@@ -1,5 +1,7 @@
 import { FAMOUS_NPCS_EXPANDED } from './famousNpcsExpanded';
 import { BILLIONAIRE_WANDERERS } from './billionairesNpcs';
+import { NOBLE_WANDERERS } from './noblesNpcs';
+import { MYHAT_FIRST_GREETING, MYHAT_MYCANDY_ID, MYHAT_SPAWN_SPOTS } from './myhatMycandy';
 
 export interface TargetNpcHint {
   npcId: string;
@@ -13,7 +15,7 @@ export interface ExtraWanderer {
   id: string;
   name: string;
   title: string;
-  discipline: 'psychologist' | 'philosopher' | 'hypnotist' | 'musician';
+  discipline: 'psychologist' | 'philosopher' | 'hypnotist' | 'musician' | 'noble';
   parodyOf: string;
   district: string;
   pos: { x: number; z: number };
@@ -1837,7 +1839,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     discipline: 'philosopher',
     parodyOf: 'Ayn Rand',
     district: 'Spad-Aina Garment Abyss',
-    pos: { x: -62, z: 58 },
+    pos: { x: -62, z: 56.5 },
     accentHex: 0xd8a84c,
     relatedArcanaId: 'major_15',
     relatedArcanaName: 'The Devil',
@@ -1858,8 +1860,36 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
   }
 ];
 
+const MYHAT_MYCANDY_WANDERER: ExtraWanderer = {
+  id: MYHAT_MYCANDY_ID,
+  name: 'Myhat Mycandy',
+  title: 'Super-Rare Wandering Oracle of Stillness & Independence',
+  discipline: 'philosopher',
+  parodyOf: 'Mahatma Gandhi',
+  district: MYHAT_SPAWN_SPOTS[5].district,
+  pos: { x: MYHAT_SPAWN_SPOTS[5].x, z: MYHAT_SPAWN_SPOTS[5].z },
+  accentHex: 0xf2d194,
+  relatedArcanaId: 'major_9',
+  relatedArcanaName: 'The Hermit',
+  greeting: MYHAT_FIRST_GREETING,
+  ramblingTheory:
+    'True independence begins the instant you decline to hurry through another person’s storm. Sit quietly beside the crimson rain and watch how quickly empires lose their balance.',
+  questNudge:
+    'Ask not where the next card hides—stand completely still and let the city forget it was chasing you.',
+  dillonAttempt:
+    'Wait—your serenity feels eerily like Crowley’s Harpocrates, the Lord of Silence in Atu 0, except far calmer...',
+  interruption:
+    'Quiet, dear stranger—perhaps we have never met, and perhaps silence itself is the finest form of passive resistance.',
+  dillonSigh:
+    'He somehow answered every question I asked without answering a single one, and now I feel weirdly peaceful.',
+  quote: 'True freedom arrives quietly, one unhurried footstep at a time.',
+  quoteAuthor: 'Myhat Mycandy (Drifting Oracle of Toronno)'
+};
+
 export const EXTRA_WANDERERS: ExtraWanderer[] = [
   ...BASE_EXTRA_WANDERERS,
   ...FAMOUS_NPCS_EXPANDED,
-  ...BILLIONAIRE_WANDERERS
+  ...BILLIONAIRE_WANDERERS,
+  ...NOBLE_WANDERERS,
+  MYHAT_MYCANDY_WANDERER
 ];

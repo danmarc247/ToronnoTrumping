@@ -9,6 +9,13 @@ import {
 } from '../data/shopsAndEvents';
 import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
 import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { MYHAT_MYCANDY_ID } from '../data/myhatMycandy';
+import {
+  CINEMA_DIRECTOR_BY_ID,
+  isCinemaBuildingId,
+  pickCartoonReelForVisit,
+  pickDirectorForCinemaVisit
+} from '../data/cinemaDirectors';
 import { isBillionaireId } from '../data/billionairesNpcs';
 import { getDisplayNameForPhase } from '../data/daytimeMundaneDialogues';
 import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
@@ -47,6 +54,7 @@ import { createInteriorScene, type InteriorHandle } from './InteriorScene';
 import {
   createAmbientCritters,
   createAmbientCrows,
+  createShorelineGulls,
   createCollectibleMesh,
   createDillonAvatar,
   createNpcMesh,
@@ -231,6 +239,7 @@ export interface FloatingWorldLabel {
     | 'secret_entity'
     | 'quest_mouse'
     | 'shop_station'
+    | 'cinema_director'
     | 'tree_of_life'
     | 'lake_scatter_ritual';
   targetId: string;
@@ -239,6 +248,7 @@ export interface FloatingWorldLabel {
 export interface SceneCallbacks {
   onInteractNpc: (npcId: string) => void;
   onInteractWanderer?: (wandererId: string) => void;
+  onInteractCinemaDirector?: (directorId: string, cinemaId: string, reelId: string) => void;
   onInteractImmaculateLady?: () => void;
   onInteractCritter?: (kind: 'cat' | 'rat', index: number) => void;
   onInteractQuestMouse?: (ratIdx: number) => void;
@@ -378,12 +388,24 @@ export class GameSceneController {
   private streetCollectibles: WorldCollectibleMesh[] = [];
   private critters: AmbientCritter[] = [];
   private crows: AmbientCrow[] = [];
+  private shorelineGulls: AmbientCrow[] = [];
   private clickMarker: THREE.Mesh;
   private footstepSplashRing: THREE.Mesh;
   private footstepSplashMat: THREE.MeshBasicMaterial;
   private footstepSplashAge = 99;
 
   private currentInterior: InteriorHandle | null = null;
+  private pendingForcedCinemaDirectorId: string | null = null;
+  private interiorCinemaDirectorLabel: FloatingWorldLabel = {
+    id: 'cinema_director_here',
+    text: '',
+    sub: '',
+    screenX: 0,
+    screenY: 0,
+    accent: '#f0b85a',
+    kind: 'cinema_director',
+    targetId: ''
+  };
   private exteriorReturnPos = { x: PLAYER_START_POS.x, z: PLAYER_START_POS.z };
 
   // Purely Diablo-style click-to-move & rock-solid automatic isometric camera state
@@ -603,11 +625,23 @@ export class GameSceneController {
   private treeOrbitActive = false;
   private treeOrbitElapsed = 0;
   private treeOrbitBlend = 0;
-  // Sixxer the Drake Citadel-rim zoom cinematic & perched hover easter-egg label
+  // 6ixxer the Drake Citadel-rim zoom cinematic, golden illumination spotlight & perched hover easter-egg label
   private sixxerCinematicActive = false;
   private sixxerCinematicElapsed = 0;
-  private readonly sixxerCinematicDuration = 4.6;
+  private readonly sixxerCinematicDuration = 4.8;
   private sixxerCinematicOnComplete: (() => void) | null = null;
+  private sixxerRimLight: THREE.PointLight | null = null;
+  private sixxerRimHalo: THREE.Sprite | null = null;
+  // Super-rare Oracle Myhat Mycandy slow golden-ash dust-vanish & relocation animation
+  private myhatDustVanish: {
+    entry: WandererMeshEntry;
+    points: THREE.Points;
+    velocities: Float32Array;
+    elapsed: number;
+    duration: number;
+    nextX: number;
+    nextZ: number;
+  } | null = null;
   private hoveringPerchedDrake = false;
   private lastPointerClientX = -9999;
   private lastPointerClientY = -9999;
@@ -646,6 +680,7 @@ export class GameSceneController {
   private ambientSoundTimer = 16;
   private zoneAmbientTimer = 21;
   private lakeWaveTimer = 8;
+  private lakeGullTimer = 11;
   private tramSoundCooldown = 0;
   private tramBumpCooldown = 0;
   private critterSoundCooldown = 0;
@@ -825,6 +860,12 @@ export class GameSceneController {
       if (w.id === 'wanderer_oscar_wild_card') {
         this.oscarWildCardEntry = entry;
       }
+      if (w.id === 'wanderer_myhat_mycandy') {
+        const myhatSpot = this.store.getMyhatCurrentSpot();
+        entry.group.position.set(myhatSpot.x, 0, myhatSpot.z);
+        entry.spec.pos.x = myhatSpot.x;
+        entry.spec.pos.z = myhatSpot.z;
+      }
     }
 
     // Populate street collectibles (abundant unfeathered chickens + arcane supplies!)
@@ -838,6 +879,10 @@ export class GameSceneController {
     this.crows = createAmbientCrows(10, 8);
     for (const crow of this.crows) {
       this.exteriorGroup.add(crow.group);
+    }
+    this.shorelineGulls = createShorelineGulls(7);
+    for (const gull of this.shorelineGulls) {
+      this.exteriorGroup.add(gull.group);
     }
 
     this.scene.add(this.exteriorGroup);
@@ -1295,6 +1340,11 @@ export class GameSceneController {
     );
   }
 
+  public enterCinemaWithDirector(cinemaId: BuildingId, directorId: string): void {
+    this.pendingForcedCinemaDirectorId = directorId;
+    this.enterBuildingScene(cinemaId, false, () => this.callbacks.onEnterBuilding(cinemaId), true);
+  }
+
   public forceSpawnSecondaryNpcs(): void {
     this.forceSpawnAllSecondary = true;
     this.hasPendingSecondarySpawns = false;
@@ -1307,6 +1357,49 @@ export class GameSceneController {
     this.cullCheckAccum = 99;
     this.overlayAccum = 99;
     this.syncProgressVisuals();
+  }
+
+  /**
+   * Debug helper: reveals all secondary/hidden wanderers and summons the super-rare
+   * Oracle Myhat Mycandy right beside Dillon's current outdoor spot (safely clear of colliders).
+   */
+  public summonHiddenNpcNearPlayer(): { x: number; z: number } {
+    this.forceSpawnSecondaryNpcs();
+    if (this.currentInterior) {
+      const spot = this.store.getMyhatCurrentSpot();
+      this.exitBuildingScene();
+      this.teleportExterior(spot.x, spot.z + 3.8);
+    }
+    const px = this.player.group.position.x;
+    const pz = this.player.group.position.z;
+    const candidateOffsets: [number, number][] = [
+      [3.8, 2.2],
+      [-3.8, 2.2],
+      [0, -4.0],
+      [4.2, -1.8],
+      [-4.2, -1.8]
+    ];
+    let sx = px + 3.8;
+    let sz = pz + 2.2;
+    for (const [ox, oz] of candidateOffsets) {
+      const resolved = this.resolveCollisions(px + ox, pz + oz, this.world.colliders);
+      if (Math.hypot(resolved.x - px, resolved.z - pz) >= 2.2) {
+        sx = resolved.x;
+        sz = resolved.z;
+        break;
+      }
+    }
+    const myhat = this.wandererNpcs.find((w) => w.spec.id === MYHAT_MYCANDY_ID);
+    if (myhat) {
+      myhat.group.visible = true;
+      myhat.group.position.set(sx, 0, sz);
+      myhat.group.rotation.y = Math.atan2(px - sx, pz - sz);
+      myhat.group.scale.setScalar(1);
+    }
+    this.cullDirty = true;
+    this.cullCheckAccum = 99;
+    this.overlayAccum = 99;
+    return { x: sx, z: sz };
   }
 
   /**
@@ -1395,6 +1488,12 @@ export class GameSceneController {
       const dx = c.centerX - px;
       const dz = c.centerZ - pz;
       c.group.visible = dx * dx + dz * dz <= skyRadiusSq;
+    }
+    for (let i = 0; i < this.shorelineGulls.length; i++) {
+      const g = this.shorelineGulls[i];
+      const dx = g.centerX - px;
+      const dz = g.centerZ - pz;
+      g.group.visible = dx * dx + dz * dz <= skyRadiusSq * 1.45;
     }
     for (let i = 0; i < this.world.doorPortals.length; i++) {
       const dp = this.world.doorPortals[i];
@@ -1967,6 +2066,19 @@ export class GameSceneController {
       const rimX = drakeNode && drakeNode.mesh.userData.perchedOnRim ? drakeNode.mesh.position.x : -34;
       const rimY = drakeNode && drakeNode.mesh.userData.perchedOnRim ? drakeNode.mesh.position.y + 1.15 : 52.8;
       const rimZ = drakeNode && drakeNode.mesh.userData.perchedOnRim ? drakeNode.mesh.position.z : 78.45;
+      // Illuminate the perched 6ixxer the Drake dramatically as the camera arrives at the Citadel rim!
+      const beamEnv = THREE.MathUtils.clamp((env - 0.32) / 0.68, 0, 1);
+      if (this.sixxerRimLight) {
+        this.sixxerRimLight.position.set(rimX + 2.2, rimY + 3.4, rimZ - 2.6);
+        this.sixxerRimLight.intensity = beamEnv * (11.5 + Math.sin(t * Math.PI * 6) * 1.4);
+      }
+      if (this.sixxerRimHalo) {
+        this.sixxerRimHalo.position.set(rimX, rimY + 0.6, rimZ);
+        this.sixxerRimHalo.visible = beamEnv > 0.02;
+        const sc = 5.2 + beamEnv * 5.6 + Math.sin(t * Math.PI * 5) * 0.6;
+        this.sixxerRimHalo.scale.set(sc, sc, 1);
+        (this.sixxerRimHalo.material as THREE.SpriteMaterial).opacity = beamEnv * 0.78;
+      }
       const sway = Math.sin(t * Math.PI * 1.4) * 3.8;
       const rimCamX = rimX + 11.5 + sway;
       const rimCamY = rimY + 4.4;
@@ -2105,6 +2217,23 @@ export class GameSceneController {
     this.sixxerCinematicActive = true;
     this.sixxerCinematicElapsed = 0;
     this.sixxerCinematicOnComplete = onComplete ?? null;
+    if (!this.sixxerRimLight) {
+      this.sixxerRimLight = new THREE.PointLight(0xffd978, 0, 32, 1.4);
+      this.exteriorGroup.add(this.sixxerRimLight);
+    }
+    if (!this.sixxerRimHalo) {
+      const haloMat = new THREE.SpriteMaterial({
+        map: this.world.glowTexture,
+        color: 0xffdf85,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      this.sixxerRimHalo = new THREE.Sprite(haloMat);
+      this.sixxerRimHalo.visible = false;
+      this.exteriorGroup.add(this.sixxerRimHalo);
+    }
     this.syncProgressVisuals();
     this.sound.playGothicCue?.('iron_chime', { volumeScale: 0.85 });
     this.callbacks.onSixxerCinematicChange?.(true);
@@ -2112,6 +2241,61 @@ export class GameSceneController {
 
   public isSixxerCinematicActive(): boolean {
     return this.sixxerCinematicActive;
+  }
+
+  /**
+   * Slowly dissolves super-rare Oracle Myhat Mycandy into drifting golden-ash dust particles
+   * after ending dialogue, then quietly relocates him to his next spot across Toronno.
+   */
+  public playMyhatDustVanish(nextX: number, nextZ: number): void {
+    const entry = this.wandererNpcs.find((w) => w.spec.id === 'wanderer_myhat_mycandy');
+    if (!entry) return;
+    if (this.myhatDustVanish) {
+      this.exteriorGroup.remove(this.myhatDustVanish.points);
+      this.myhatDustVanish.points.geometry.dispose();
+      (this.myhatDustVanish.points.material as THREE.Material).dispose();
+      this.myhatDustVanish = null;
+    }
+
+    const originX = entry.group.position.x;
+    const originZ = entry.group.position.z;
+    const count = 64;
+    const posArr = new Float32Array(count * 3);
+    const velArr = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.random() * 0.65;
+      posArr[i * 3] = originX + Math.cos(ang) * rad;
+      posArr[i * 3 + 1] = 0.18 + Math.random() * 1.72;
+      posArr[i * 3 + 2] = originZ + Math.sin(ang) * rad;
+      velArr[i * 3] = (Math.random() - 0.5) * 0.65 + 0.25;
+      velArr[i * 3 + 1] = 0.38 + Math.random() * 0.72;
+      velArr[i * 3 + 2] = (Math.random() - 0.5) * 0.65;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xf5dfb0,
+      map: this.world.glowTexture,
+      size: 0.42,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const points = new THREE.Points(geo, mat);
+    this.exteriorGroup.add(points);
+    this.sound.playGothicCue?.('breeze_chime', { volumeScale: 0.72 });
+
+    this.myhatDustVanish = {
+      entry,
+      points,
+      velocities: velArr,
+      elapsed: 0,
+      duration: 2.4,
+      nextX,
+      nextZ
+    };
   }
 
   public isCinematicTourActive(): boolean {
@@ -2649,7 +2833,28 @@ export class GameSceneController {
         });
       }
 
-      this.currentInterior = createInteriorScene(building, roomNpcs, roomItems, this.world.glowTexture);
+      let cinemaOpts:
+        | { director: ReturnType<typeof pickDirectorForCinemaVisit>; reel: ReturnType<typeof pickCartoonReelForVisit> }
+        | undefined;
+      if (isCinemaBuildingId(buildingId)) {
+        const visitNum = this.store.incrementCinemaVisitCount();
+        const forced = this.pendingForcedCinemaDirectorId
+          ? CINEMA_DIRECTOR_BY_ID.get(this.pendingForcedCinemaDirectorId)
+          : undefined;
+        this.pendingForcedCinemaDirectorId = null;
+        const director =
+          forced ?? pickDirectorForCinemaVisit(buildingId, this.store.state.completedDirectorIds ?? [], visitNum);
+        const reel = pickCartoonReelForVisit(buildingId, visitNum);
+        cinemaOpts = { director, reel };
+      }
+
+      this.currentInterior = createInteriorScene(
+        building,
+        roomNpcs,
+        roomItems,
+        this.world.glowTexture,
+        cinemaOpts
+      );
       this.interiorNpcLabels = this.currentInterior.npcs.map((n) => ({
         id: `npc_${n.spec.id}`,
         text: n.spec.name,
@@ -2859,6 +3064,9 @@ export class GameSceneController {
         for (let i = 0; i < this.currentInterior.shopStations.length; i++) {
           interactTargets.push(this.currentInterior.shopStations[i].group);
         }
+      }
+      if (this.currentInterior.cinemaDirector) {
+        interactTargets.push(this.currentInterior.cinemaDirector.group);
       }
       if (this.currentInterior.building.id === 'dillon_bookstore') {
         this.currentInterior.group.children.forEach((child) => {
@@ -3195,6 +3403,15 @@ export class GameSceneController {
         } else {
           this.callbacks.onInteractProduce?.(shopId, shopTab as 'browse' | 'basket' | 'trade', forceTomato);
         }
+      });
+    } else if (type === 'cinema_director') {
+      const directorId = obj.userData.directorId as string;
+      const cinemaId = obj.userData.cinemaId as string;
+      const reelId = obj.userData.reelId as string;
+      const dirEntry = this.currentInterior?.cinemaDirector;
+      this.walkToAndDo(worldPos.x, worldPos.z + 1.9, 3.8, () => {
+        if (dirEntry) this.faceObjectTowardPlayer(dirEntry.group);
+        this.callbacks.onInteractCinemaDirector?.(directorId, cinemaId, reelId);
       });
     } else if (type === 'signpost') {
       const streetLabel = (obj.userData.streetLabel as string) ?? 'TORONNO';
@@ -3711,9 +3928,10 @@ export class GameSceneController {
         }
       }
 
-      // Update ambient crows & critters at active BrowserEngineProfile ambientHz!
+      // Update ambient crows, shoreline gulls & critters at active BrowserEngineProfile ambientHz!
       if (ambientStepDt > 0) {
         updateAmbientCrows(this.crows, this.elapsed);
+        updateAmbientCrows(this.shorelineGulls, this.elapsed);
         updateAmbientCritters(this.critters, ambientStepDt, this.elapsed);
       }
 
@@ -4070,11 +4288,71 @@ export class GameSceneController {
       this.sixxerCinematicElapsed += dt;
       if (this.sixxerCinematicElapsed >= this.sixxerCinematicDuration) {
         this.sixxerCinematicActive = false;
+        if (this.sixxerRimLight) this.sixxerRimLight.intensity = 0;
+        if (this.sixxerRimHalo) this.sixxerRimHalo.visible = false;
         this.syncProgressVisuals();
         this.callbacks.onSixxerCinematicChange?.(false);
         const cb = this.sixxerCinematicOnComplete;
         this.sixxerCinematicOnComplete = null;
         cb?.();
+      }
+    }
+    if (this.myhatDustVanish) {
+      const dv = this.myhatDustVanish;
+      dv.elapsed += dt;
+      const p = THREE.MathUtils.clamp(dv.elapsed / dv.duration, 0, 1);
+      // Slowly dissolve Myhat Mycandy's standing silhouette while warm golden ash drifts upward
+      const shrink = Math.max(0.02, 1 - p * 0.88);
+      dv.entry.group.scale.set(shrink, Math.max(0.02, 1 - p * 0.94), shrink);
+      dv.entry.group.position.y = p * 0.35;
+      dv.entry.group.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mat = (child as THREE.Mesh).material;
+          const mats = Array.isArray(mat) ? mat : [mat];
+          for (const m of mats) {
+            if (m && 'opacity' in m) {
+              m.transparent = true;
+              m.opacity = Math.max(0, 1 - p * 1.15);
+            }
+          }
+        }
+      });
+      const attr = dv.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < attr.count; i++) {
+        attr.setXYZ(
+          i,
+          attr.getX(i) + dv.velocities[i * 3] * dt,
+          attr.getY(i) + dv.velocities[i * 3 + 1] * dt,
+          attr.getZ(i) + dv.velocities[i * 3 + 2] * dt
+        );
+      }
+      attr.needsUpdate = true;
+      (dv.points.material as THREE.PointsMaterial).opacity = Math.max(0, (1 - p) * 0.92);
+
+      if (p >= 1) {
+        // Restore material & scale and silently relocate Myhat Mycandy to his next Toronno spot!
+        dv.entry.group.scale.set(1, 1, 1);
+        dv.entry.group.position.set(dv.nextX, 0, dv.nextZ);
+        dv.entry.spec.pos.x = dv.nextX;
+        dv.entry.spec.pos.z = dv.nextZ;
+        dv.entry.group.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const mat = (child as THREE.Mesh).material;
+            const mats = Array.isArray(mat) ? mat : [mat];
+            for (const m of mats) {
+              if (m && 'opacity' in m) {
+                m.opacity = 1;
+                m.transparent = false;
+              }
+            }
+          }
+        });
+        this.exteriorGroup.remove(dv.points);
+        dv.points.geometry.dispose();
+        (dv.points.material as THREE.Material).dispose();
+        this.myhatDustVanish = null;
+        this.cullDirty = true;
+        this.overlayAccum = 99;
       }
     }
     if (this.treeOrbitActive) {
@@ -4273,16 +4551,25 @@ export class GameSceneController {
         }
       }
 
-      // Occasional Lake Aleister shoreline wave laps when near the waterfront (randomized speed & volume, never constant!)
+      // Occasional Lake Aleister shoreline wave laps & gentle white gull calls near the waterfront
       if (!this.currentInterior && !this.cinematicTourMode && pz >= 92) {
         this.lakeWaveTimer -= dt;
         if (this.lakeWaveTimer <= 0) {
           this.lakeWaveTimer = 14 + Math.random() * 20;
           this.sound.playLakeShoreWaves?.();
         }
-      } else if (this.lakeWaveTimer < 5) {
-        // Wait a natural beat after returning to the lake before the next wave lap
-        this.lakeWaveTimer = 5 + Math.random() * 8;
+        this.lakeGullTimer -= dt;
+        if (this.lakeGullTimer <= 0) {
+          this.lakeGullTimer = 19 + Math.random() * 17;
+          this.sound.playLakeShoreGulls?.();
+        }
+      } else {
+        if (this.lakeWaveTimer < 5) {
+          this.lakeWaveTimer = 5 + Math.random() * 8;
+        }
+        if (this.lakeGullTimer < 7) {
+          this.lakeGullTimer = 7 + Math.random() * 9;
+        }
       }
 
       // Live proximity sounds for passing trams, alley cats, and scurrying mice (squared-distance checks!)
@@ -4558,13 +4845,23 @@ export class GameSceneController {
           this.pushLabelIfOnScreen(st.x, st.y, st.z, 0, 50, 2500, lbl);
         }
       }
+      if (this.currentInterior.cinemaDirector) {
+        const cd = this.currentInterior.cinemaDirector;
+        const lbl = this.interiorCinemaDirectorLabel;
+        lbl.text = `🎬 ${cd.director.name}`;
+        lbl.sub = `Screening: ${cd.reel.title} (${cd.reel.year})`;
+        lbl.accent = cd.director.accentColor;
+        lbl.targetId = cd.director.id;
+        this.pushLabelIfOnScreen(cd.x, 2.35, cd.z, 0, 50, 2500, lbl);
+      }
       if (
         this.interiorAltarLabel &&
         this.currentInterior.building.id !== 'thelema_lodge' &&
         this.currentInterior.building.interiorTheme !== 'parlour' &&
         this.currentInterior.building.interiorTheme !== 'dillon_shop' &&
         this.currentInterior.building.interiorTheme !== 'bookstore_shop' &&
-        this.currentInterior.building.interiorTheme !== 'produce_shop'
+        this.currentInterior.building.interiorTheme !== 'produce_shop' &&
+        this.currentInterior.building.interiorTheme !== 'cinema'
       ) {
         const ap = this.currentInterior.altarMesh.position;
         this.pushLabelIfOnScreen(ap.x, 3.0, ap.z, 0, 50, 2500, this.interiorAltarLabel);
@@ -5051,6 +5348,20 @@ export class GameSceneController {
         const pId = targetId as BuildingId;
         this.walkToAndDo(ps.x, ps.z + 3.4, 5.2, () => {
           this.enterBuildingScene(pId, true, () => this.callbacks.onEnterBuilding(pId));
+        });
+      }
+      return;
+    }
+    if (kind === 'cinema_director') {
+      const cd = this.currentInterior?.cinemaDirector;
+      if (cd) {
+        this.walkToAndDo(cd.x, cd.z + 1.9, 3.8, () => {
+          this.faceObjectTowardPlayer(cd.group);
+          this.callbacks.onInteractCinemaDirector?.(
+            cd.director.id,
+            this.currentInterior!.building.id,
+            cd.reel.id
+          );
         });
       }
       return;

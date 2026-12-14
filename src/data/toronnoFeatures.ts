@@ -1407,6 +1407,9 @@ export const PIRATE_RADIO_BULLETINS: PirateRadioBulletin[] = [
 ];
 
 export const STREETCAR_OVERHEARD_LINES: string[] = [
+  'Did you duck into Cinéma Obscura & Buttered Abyss out west? Candles everywhere, a 1930s cartoon looping, and some French director shouting that he is NOT a painter!',
+  'Over east at Le Palace du Projectionniste Mouillé, a Québécois filmmaker spent twenty minutes ranting that desert sand ruined his camera lens.',
+  'Some guy in a beret at the west-end cinema gave my cousin a whole recipe for truffle popcorn and a rare film book.',
   'I swore I got on the 501 at Bathurst, yet somehow my umbrella is already dry.',
   'Never buy a secondhand tarot deck with coffee rings on The Tower.',
   'My rent went up again, so I am living off lentil soup and borrowed library books.',

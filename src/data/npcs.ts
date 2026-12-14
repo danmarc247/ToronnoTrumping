@@ -57,6 +57,12 @@ export const NPCS: NpcSpec[] = [
           author: 'Aleister Crowley',
           source: 'Magick in Theory and Practice, Introduction'
         }
+      },
+      {
+        id: 'foreman_cinemas',
+        label: 'Ask about the flickering cinema marquees on the outer avenues',
+        reply:
+          'Oh, you mean Cinéma Obscura & Buttered Abyss out west and Le Palace du Projectionniste Mouillé over east? A bunch of eccentric French and Québécois film directors camp inside by candlelight watching 1920s cartoons on loop! One of them nearly threw a beret at my cousin for calling him a painter. Still, they hand out super rare movie books if you humour their rants!'
       }
     ],
     assignedCardIds: []

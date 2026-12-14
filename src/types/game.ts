@@ -23,6 +23,8 @@ export type BuildingId =
   | 'miracle_chapel'
   | 'thelema_lodge'
   | 'dillon_bookstore'
+  | 'cinema_obscura'
+  | 'cinema_poutine'
   | 'parlour_clinical'
   | 'parlour_clinic_london'
   | 'parlour_psychical'
@@ -284,7 +286,7 @@ export interface BuildingSpec {
   height: number;
   doorSide: 'north' | 'south' | 'east' | 'west';
   purpose: string;
-  interiorTheme: 'sweatshop' | 'citadel' | 'crypt' | 'court' | 'salon' | 'shop' | 'crucible' | 'cistern' | 'nave' | 'glasshouse' | 'bastion' | 'vault' | 'cloister' | 'chapel' | 'thelema_hall' | 'dillon_shop' | 'parlour' | 'bookstore_shop' | 'produce_shop';
+  interiorTheme: 'sweatshop' | 'citadel' | 'crypt' | 'court' | 'salon' | 'shop' | 'crucible' | 'cistern' | 'nave' | 'glasshouse' | 'bastion' | 'vault' | 'cloister' | 'chapel' | 'thelema_hall' | 'dillon_shop' | 'parlour' | 'bookstore_shop' | 'produce_shop' | 'cinema';
   accentColor: string;
   ambientQuote: Quote;
   musicMode: 'indoor_traditional' | 'citadel' | 'streets';
@@ -395,10 +397,33 @@ export interface SaveState {
   lastRentThreatText?: string | null;
   /** Debug/accessibility toggle to reveal all secondary wanderers regardless of Arcana progression */
   forceSpawnAllSecondaryNpcs?: boolean;
+  /** Debug override allowing Dillon to enter The Citadel without binding the 20 lower Major Arcana */
+  debugCitadelUnlocked?: boolean;
   /** True once all 78 Arcana are bound and Dillon is ready to scatter them into Lake Aleister */
   deckCompleteScatterReady?: boolean;
   /** 7-round back-and-forth secret rap feud step between 6ixxer the Drake and Hairy Magg (0..15) */
   rapFeudStep?: number;
+  /** Completed Noble character quest IDs (Barron O'Borma, Count Daniel Tromped, etc.) */
+  completedNobleIds?: string[];
+  /** Completed Cinema Director dialog IDs (Duc Croissant, François Truffe, Jacques Taxi, etc.) */
+  completedDirectorIds?: string[];
+  /** Number of cinema visits across Toronno (rotates archive.org cartoon reels & French/Franco-Canadian directors) */
+  cinemaVisitCount?: number;
+  /** Cooldown epoch ms before Esquire Johnny Carver (the sole revisitable noble) can be revisited */
+  esquireCarverCooldownUntil?: number;
+  /** Number of times Dillon has spoken with super-rare Oracle Myhat Mycandy (he funnily pretends not to know Dillon!) */
+  myhatEncounterCount?: number;
+  /** Current spawn spot ID for super-rare Oracle Myhat Mycandy (relocates after vanishing into dust) */
+  myhatSpotId?: string;
+  /** Overcoat Thought Cabinet: discovered, researching, start-step map, and internalized Thought IDs */
+  discoveredThoughtIds?: string[];
+  equippedThoughtIds?: string[];
+  thoughtStartSteps?: Record<string, number>;
+  internalizedThoughtIds?: string[];
+  /** Completed one-shot bold aspect gambits (context:speaker keys) */
+  completedGambitIds?: string[];
+  /** Seen comically non-fatal Toronno detour & misadventure keepsake badges */
+  seenMisadventureIds?: string[];
   exploredCells?: string[];
   discoveredDistrictIds?: string[];
   mapFogRevealed?: boolean;

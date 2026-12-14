@@ -19,6 +19,7 @@ import {
   renderFinstergramCatSVG,
   type FinstergramFilterId
 } from '../data/finstergram';
+import { getDynamicWordOnTheStreet } from '../data/toronnoMindAndFate';
 import {
   DILLON_QUOTE_BARK_REPLIES,
   Y_APP_BARKS,
@@ -992,7 +993,7 @@ export function renderExtendedPhoneAppScreen(
     `;
     const tabBar = `
       <div style="display:flex;gap:5px;margin-bottom:6px">
-        <button class="phone-app-tab ${ps.finstergramTab === 'feed' ? 'active' : ''}" data-action="fg-tab" data-tab="feed">Feed (${FINSTERGRAM_POSTS.length})</button>
+        <button class="phone-app-tab ${ps.finstergramTab === 'feed' ? 'active' : ''}" data-action="fg-tab" data-tab="feed">Feed</button>
         <button class="phone-app-tab ${ps.finstergramTab === 'spotted' ? 'active' : ''}" data-action="fg-tab" data-tab="spotted">Spotted Tonight (${spotted.length})</button>
       </div>
     `;
@@ -1098,6 +1099,20 @@ export function renderExtendedPhoneAppScreen(
     const yLoopBadges = ['Trending Again', 'Algorithmic Echo', 'Boosted 3:33 AM', 'Panic Thread', 'Retransmitted'];
 
     const renderedBarksHtml: string[] = [];
+    const liveWordRumors = getDynamicWordOnTheStreet(s);
+    if (liveWordRumors.length > 0) {
+      const topRumor = liveWordRumors[(ps.yBarkOffset + liveWordRumors.length - 1) % liveWordRumors.length];
+      renderedBarksHtml.push(`
+        <div class="disbar-msg" style="border-left-color:#f0c35a;background:rgba(30,22,16,0.92);margin-bottom:0">
+          <div class="disbar-author" style="font-size:0.76rem">
+            <span><strong>Toronno Street Wire</strong> <span style="opacity:0.75">@toronno_buzz</span></span>
+            <span style="opacity:0.75">Just now</span>
+          </div>
+          <div style="font-size:0.7rem;color:#ffd878;margin:2px 0 4px">✦ Trending Word on the Street</div>
+          <div class="disbar-text" style="font-size:0.82rem;line-height:1.45">${esc(topRumor)}</div>
+        </div>
+      `);
+    }
     if (shuffledPool.length > 0) {
       for (let i = 0; i < visibleCount; i++) {
         const b = shuffledPool[i % shuffledPool.length];

@@ -970,7 +970,7 @@ export const HAIRY_MAGG_VERSES: readonly HairyMaggVerse[] = [
     cueWord: '6ixxer the Drake',
     hintTag: 'Poultry & Produce',
     bars: [
-      'Look up! The Mystical Drake is clearing his throat on spire nine,',
+      'Look up! 6ixxer the Drake is clearing his throat on spire nine,',
       'Hoarding unfeathered poultry like it’s gonna fix a corny line!',
       'Bro asks everyone their astro sign while strumming out of key,',
       'Even Glenn Ghoul in wool mittens hums a tighter melody!',

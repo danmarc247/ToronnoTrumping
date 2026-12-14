@@ -738,6 +738,9 @@ export class SoundEngine {
   private lakeWavesBuffer: AudioBuffer | null = null;
   private lakeWavesLoading: Promise<AudioBuffer | null> | null = null;
   private lastLakeWaveMs = 0;
+  private lakeGullsBuffer: AudioBuffer | null = null;
+  private lakeGullsLoading: Promise<AudioBuffer | null> | null = null;
+  private lastLakeGullMs = 0;
   private dillonSighBuffer: AudioBuffer | null = null;
   private dillonSighLoading: Promise<AudioBuffer | null> | null = null;
   private dillonSighFailed = false;
@@ -1577,6 +1580,9 @@ export class SoundEngine {
     this.lakeWavesBuffer = null;
     this.lakeWavesLoading = null;
     this.lastLakeWaveMs = 0;
+    this.lakeGullsBuffer = null;
+    this.lakeGullsLoading = null;
+    this.lastLakeGullMs = 0;
     this.npcGibberishLoading = null;
     this.dillonSighBuffer = null;
     this.dillonSighLoading = null;
@@ -3518,6 +3524,30 @@ export class SoundEngine {
     return this.lakeWavesLoading;
   }
 
+  /** Loads and caches subtle Lake Aleister shoreline gull calls (`public/audio/sfx/lake_gulls.mp3`). */
+  private async ensureLakeGullsBuffer(): Promise<AudioBuffer | null> {
+    if (this.lakeGullsBuffer) return this.lakeGullsBuffer;
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    if (this.lakeGullsLoading) return this.lakeGullsLoading;
+    const ctx = this.ctx;
+    this.lakeGullsLoading = (async () => {
+      try {
+        const res = await fetch(resolveAssetUrl('/audio/sfx/lake_gulls.mp3'));
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        this.lakeGullsBuffer = decoded;
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.lakeGullsLoading = null;
+      }
+    })();
+    return this.lakeGullsLoading;
+  }
+
   /** Deterministic voice pitch/speed profile per NPC within strict +-20% bounds (0.80..1.20). */
   private getNpcVoiceProfile(speakerId: string): { rate: number; filterHz: number } {
     let h = 2166136261;
@@ -3751,6 +3781,70 @@ export class SoundEngine {
   }
 
   /**
+   * Occasionally plays a gentle Lake Aleister shoreline gull call (`public/audio/sfx/lake_gulls.mp3`)
+   * kept quiet and airy so it enhances the waterfront without ever being loud or intrusive.
+   */
+  public playLakeShoreGulls(force = false): void {
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const nowMs = Date.now();
+    if (!force && nowMs - this.lastLakeGullMs < 16000) return;
+    this.lastLakeGullMs = nowMs;
+
+    if (!this.lakeGullsBuffer) {
+      void this.ensureLakeGullsBuffer();
+      return;
+    }
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const buf = this.lakeGullsBuffer;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    // Gentle natural pitch variation & low airy waterfront volume
+    const playbackRate = 0.9 + Math.random() * 0.2;
+    src.playbackRate.setValueAtTime(playbackRate, now);
+    const peakGain = 0.065 + Math.random() * 0.065; // soft & never harsh
+
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(2600 + Math.random() * 600, now);
+    tone.Q.value = 0.55;
+
+    const desiredDur = Math.min(buf.duration / playbackRate, 2.8 + Math.random() * 2.8);
+    const sourceSpan = Math.min(buf.duration, desiredDur * playbackRate);
+    const maxOffset = Math.max(0, buf.duration - sourceSpan - 0.1);
+    const offset = maxOffset > 0.2 ? Math.random() * maxOffset : 0;
+
+    const gain = ctx.createGain();
+    const fadeIn = Math.min(0.75, desiredDur * 0.25);
+    const fadeOut = Math.min(1.1, desiredDur * 0.35);
+    gain.gain.setValueAtTime(0.0003, now);
+    gain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
+    gain.gain.setValueAtTime(peakGain, now + Math.max(fadeIn + 0.05, desiredDur - fadeOut));
+    gain.gain.linearRampToValueAtTime(0.0001, now + desiredDur);
+
+    src.connect(tone);
+    tone.connect(gain);
+    gain.connect(this.sfxGain);
+
+    const extraNodes: AudioNode[] = [tone, gain];
+    if (this.sfxReverbSend) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.55, now);
+      gain.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      extraNodes.push(wet);
+    }
+
+    const cleanup = this.attachVoiceCleanup(src, extraNodes);
+    try {
+      src.start(now, offset, desiredDur + 0.08);
+    } catch {
+      cleanup();
+    }
+  }
+
+  /**
    * Occasionally plays a gentle Lake Aleister shoreline wave lap (`public/audio/sfx/lake_shore_waves.mp3`)
    * with randomized speed (slower & faster) and randomized volume (very low to a bit louder).
    * Enforces a natural cooldown so waves never play constantly.
@@ -3846,6 +3940,51 @@ export class SoundEngine {
         cleanup();
       }
     }
+  }
+
+  /** Playful retro cadential chime for Comically Non-Fatal Detours & Misadventures. */
+  public playMisadventureChime(isNonDeath = false): void {
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const notes = isNonDeath ? [392.0, 493.88, 587.33, 783.99] : [440.0, 415.3, 392.0, 311.13];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      const t0 = now + idx * 0.13;
+      const dur = idx === notes.length - 1 ? 0.52 : 0.16;
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0004, t0);
+      g.gain.linearRampToValueAtTime(0.085, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0004, t0 + dur);
+      osc.connect(g);
+      g.connect(this.sfxGain!);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    });
+  }
+
+  /** Crisp dice rattle + chime for bold aspect gambits (pass or comical fail-forward). */
+  public playGambitRoll(passed: boolean): void {
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const notes = passed ? [523.25, 659.25, 783.99] : [392.0, 349.23, 329.63];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = passed ? 'sine' : 'triangle';
+      const t0 = now + idx * 0.075;
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0004, t0);
+      g.gain.linearRampToValueAtTime(0.075, t0 + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.28);
+      osc.connect(g);
+      g.connect(this.sfxGain!);
+      osc.start(t0);
+      osc.stop(t0 + 0.3);
+    });
   }
 
   /**

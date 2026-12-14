@@ -43,6 +43,36 @@ import {
   RAP_FEUD_ROUNDS,
   getRapFeudStatusSummary
 } from '../data/rapFeudQuest';
+import {
+  BARRON_OBORMA_BOOK,
+  BARRON_OBORMA_BOOK_ID,
+  ESQUIRE_CARVER_COOLDOWN_MS,
+  NOBLE_IDS,
+  getNobleById,
+  isNobleId,
+  type NobleNpcId
+} from '../data/noblesNpcs';
+import {
+  MYHAT_MYCANDY_ID,
+  MYHAT_SPAWN_SPOTS,
+  pickNextMyhatSpot,
+  type MyhatSpawnSpot
+} from '../data/myhatMycandy';
+import {
+  CINEMA_DIRECTOR_BOOKS,
+  CINEMA_DIRECTOR_BY_ID
+} from '../data/cinemaDirectors';
+import {
+  BOLD_GAMBIT_BY_CONTEXT,
+  MAX_EQUIPPED_THOUGHTS,
+  OVERCOAT_THOUGHTS,
+  OVERCOAT_THOUGHT_BY_ID,
+  TORONNO_MISADVENTURE_BY_ID,
+  computeBoldGambitChance,
+  type MisadventureId,
+  type ThoughtId,
+  type VoiceContextTag
+} from '../data/toronnoMindAndFate';
 import { BUILDINGS, PLAYER_START_POS, WORLD_BOUNDS, getBuildingById, getDistrictAt } from '../data/worldMap';
 import { computeEconomyProgress, getDynamicBookPrice, getDynamicProducePrice } from '../data/economyPricing';
 import { BUILD_NUMBER } from '../buildInfo';
@@ -66,9 +96,20 @@ const SAVE_KEY = 'toronno_trumping_save_v1';
 const SAVE_BACKUP_KEY = 'toronno_trumping_save_v1_backup';
 const SAVE_SLOTS_KEY = 'toronno_trumping_slots_v1';
 const SAVE_SLOTS_BACKUP_KEY = 'toronno_trumping_slots_v1_backup';
+const PRE_DAWN_SAVE_KEY = 'toronno_trumping_pre_dawn_safety_save_v1';
 
 export const SAVE_SLOT_IDS = ['slot_1', 'slot_2', 'slot_3', 'slot_4', 'slot_5', 'slot_6'] as const;
 export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number];
+
+export interface PreDawnBackupRecord {
+  label: string;
+  savedAt: string;
+  majorCount: number;
+  totalCards: number;
+  districtName: string;
+  phase: GamePhase;
+  state: SaveState;
+}
 
 export interface SaveSlotRecord {
   slotId: SaveSlotId;
@@ -96,7 +137,7 @@ export interface SerializedSaveFile {
 }
 
 const VALID_CARD_IDS = new Set<string>([...MAJOR_ARCANA, ...MINOR_ARCANA].map((c) => c.id));
-const BOOK_BY_ID = new Map([...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS].map((b) => [b.id, b]));
+const BOOK_BY_ID = new Map([...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS].map((b) => [b.id, b]));
 const ALL_BOOK_PURCHASE_SIGHS = [...BOOK_PURCHASE_SIGHS, ...EXTRA_BOOK_PURCHASE_SIGHS];
 const PRODUCE_BY_ID = new Map([...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].map((p) => [p.id, p]));
 const TOMATO_PRODUCE_IDS = new Set(
@@ -408,6 +449,25 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
         ? p.deckCompleteScatterReady
         : collectedCardIds.length >= 78 && !resolvedEndingSeen && resolvedPhase !== 'modern_toronto',
     rapFeudStep: Math.min(RAP_FEUD_COMPLETE_STEP, clampNonNegInt(p.rapFeudStep, 0)),
+    completedNobleIds: sanitizeUniqueStrings(p.completedNobleIds, []),
+    completedDirectorIds: sanitizeUniqueStrings(p.completedDirectorIds, []),
+    cinemaVisitCount:
+      typeof p.cinemaVisitCount === 'number' && Number.isFinite(p.cinemaVisitCount)
+        ? Math.max(0, Math.floor(p.cinemaVisitCount))
+        : 0,
+    esquireCarverCooldownUntil: clampNonNegInt(p.esquireCarverCooldownUntil, 0),
+    myhatEncounterCount: clampNonNegInt(p.myhatEncounterCount, 0),
+    myhatSpotId:
+      typeof p.myhatSpotId === 'string' && MYHAT_SPAWN_SPOTS.some((sp) => sp.id === p.myhatSpotId)
+        ? p.myhatSpotId
+        : MYHAT_SPAWN_SPOTS[0].id,
+    discoveredThoughtIds: sanitizeUniqueStrings(p.discoveredThoughtIds, []),
+    equippedThoughtIds: sanitizeUniqueStrings(p.equippedThoughtIds, []).slice(0, MAX_EQUIPPED_THOUGHTS),
+    thoughtStartSteps: sanitizeNumberRecord(p.thoughtStartSteps, {}, 0),
+    internalizedThoughtIds: sanitizeUniqueStrings(p.internalizedThoughtIds, []),
+    completedGambitIds: sanitizeUniqueStrings(p.completedGambitIds, []),
+    seenMisadventureIds: sanitizeUniqueStrings(p.seenMisadventureIds, []),
+    debugCitadelUnlocked: typeof p.debugCitadelUnlocked === 'boolean' ? p.debugCitadelUnlocked : false,
     exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
     discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
     mapFogRevealed: typeof p.mapFogRevealed === 'boolean' ? p.mapFogRevealed : false,
@@ -494,6 +554,18 @@ export function createInitialSaveState(): SaveState {
     forceSpawnAllSecondaryNpcs: false,
     deckCompleteScatterReady: false,
     rapFeudStep: 0,
+    completedNobleIds: [],
+    completedDirectorIds: [],
+    cinemaVisitCount: 0,
+    esquireCarverCooldownUntil: 0,
+    myhatEncounterCount: 0,
+    myhatSpotId: MYHAT_SPAWN_SPOTS[Math.floor(Math.random() * MYHAT_SPAWN_SPOTS.length)].id,
+    discoveredThoughtIds: [],
+    equippedThoughtIds: [],
+    thoughtStartSteps: {},
+    internalizedThoughtIds: [],
+    completedGambitIds: [],
+    seenMisadventureIds: [],
     pirateRadioOn: false,
     answeredPayphoneIds: [],
     readMarginaliaIds: [],
@@ -700,6 +772,68 @@ export class GameStore {
     return true;
   }
 
+  /**
+   * Creates a dedicated automatic safety savegame right before crossing the irreversible
+   * Lake Aleister dawn threshold so the player can always return to Eternal Night Toronno.
+   */
+  public savePreDawnSafetyBackup(): PreDawnBackupRecord {
+    const clonedState = JSON.parse(JSON.stringify(this.state)) as SaveState;
+    clonedState.endingSeen = false;
+    clonedState.deckCompleteScatterReady = true;
+    clonedState.phase = this.getMajorCollectedCount() >= 22 || clonedState.treeAwakenedSeen
+      ? 'tree_awakened'
+      : 'exploring_night';
+    const districtName = 'Lake Aleister Pier (Last Midnight)';
+    const record: PreDawnBackupRecord = {
+      label: 'Before Dawn — Last Midnight at Lake Aleister',
+      savedAt: new Date().toISOString(),
+      majorCount: this.getMajorCollectedCount(),
+      totalCards: this.getTotalCollectedCount(),
+      districtName,
+      phase: clonedState.phase,
+      state: clonedState
+    };
+    try {
+      if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+        localStorage.setItem(PRE_DAWN_SAVE_KEY, JSON.stringify(record));
+      }
+    } catch {
+      // Ignore storage quota / private mode issues
+    }
+    return record;
+  }
+
+  public getPreDawnBackupSlot(): PreDawnBackupRecord | null {
+    try {
+      if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') {
+        return null;
+      }
+      const raw = localStorage.getItem(PRE_DAWN_SAVE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as PreDawnBackupRecord | null;
+      if (!parsed || typeof parsed !== 'object' || !parsed.state) return null;
+      if (!normalizeSaveState(parsed.state)) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  public loadPreDawnBackupSlot(): boolean {
+    const rec = this.getPreDawnBackupSlot();
+    if (!rec) return false;
+    const normalized = normalizeSaveState(rec.state);
+    if (!normalized) return false;
+    this.state = normalized;
+    this.state.endingSeen = false;
+    this.state.phase = this.getMajorCollectedCount() >= 22 || this.state.treeAwakenedSeen
+      ? 'tree_awakened'
+      : 'exploring_night';
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
   public exportSaveToJson(label?: string): string {
     const clonedState = JSON.parse(JSON.stringify(this.state)) as SaveState;
     clonedState.phase = this.resolveActivePhase(clonedState);
@@ -898,6 +1032,37 @@ export class GameStore {
 
   public recordWetStep(): void {
     this.state.totalStepsInBlood += 1;
+    // Advance brewing Overcoat Thoughts in Dillon's Thought Cabinet!
+    const equipped = this.state.equippedThoughtIds ?? [];
+    if (equipped.length > 0) {
+      const starts = this.state.thoughtStartSteps ?? {};
+      const internalized = new Set(this.state.internalizedThoughtIds ?? []);
+      const stillEquipped: string[] = [];
+      let completedAny = false;
+      for (const tid of equipped) {
+        const spec = OVERCOAT_THOUGHT_BY_ID.get(tid as ThoughtId);
+        if (!spec || internalized.has(tid)) continue;
+        const startStep = starts[tid] ?? this.state.totalStepsInBlood;
+        if (this.state.totalStepsInBlood - startStep >= spec.stepsRequired) {
+          internalized.add(tid);
+          completedAny = true;
+          this.emit({
+            type: 'toast',
+            title: `🧠 Thought Internalized: ${spec.title}`,
+            body: spec.effectSummary,
+            tone: 'gold'
+          });
+        } else {
+          stillEquipped.push(tid);
+        }
+      }
+      if (completedAny) {
+        this.state.equippedThoughtIds = stillEquipped;
+        this.state.internalizedThoughtIds = Array.from(internalized);
+        this.saveToStorage();
+        this.emit({ type: 'state_changed' });
+      }
+    }
     // Gently wind down organic produce nourishment as Dillon walks (zero-fail, only slows boots & increases sweatshop laments)
     if (this.state.totalStepsInBlood % 12 === 0) {
       const cur = this.state.organicNourishment ?? 68;
@@ -1003,9 +1168,11 @@ export class GameStore {
    * - Once rented: $45 CAD per unpaid Arcana rent installment due.
    */
   public getCurrentStoreRent(): number {
+    const hasAtlasDiscount = (this.state.internalizedThoughtIds ?? []).includes('thought_atlas_shrugged_resistance');
+    const discount = hasAtlasDiscount ? 10 : 0;
     if (this.state.dillonStoreRented) {
       const due = Math.max(1, Math.floor(this.state.rentDueCount ?? 0));
-      return ANDY_RYAN_RECURRING_RENT_PER_ARCANA * due;
+      return Math.max(25, ANDY_RYAN_RECURRING_RENT_PER_ARCANA * due - discount);
     }
     const cards = this.state.collectedCardIds.length;
     const wallet = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
@@ -1121,17 +1288,14 @@ export class GameStore {
 
     const totalCards = this.state.collectedCardIds.length;
 
+    // Musicians appear early so Dillon can ask them about 6ixxer the Drake perched on The Citadel!
+    if (MUSICIAN_WAVE_1_IDS.has(wandererId) || MUSICIAN_WAVE_2_IDS.has(wandererId)) {
+      return totalCards >= 0;
+    }
+
     // Secret Quest givers unlock as soon as Dillon binds his 1st Arcana
     if (SECRET_QUEST_GIVER_IDS.has(wandererId)) {
       return totalCards >= 1;
-    }
-
-    // Musicians stagger across 1–2 cards
-    if (MUSICIAN_WAVE_1_IDS.has(wandererId)) {
-      return totalCards >= 1;
-    }
-    if (MUSICIAN_WAVE_2_IDS.has(wandererId)) {
-      return totalCards >= 2;
     }
 
     // Billionaires stagger across 2–4 cards (2 per wave)
@@ -1140,6 +1304,19 @@ export class GameStore {
       if (bIdx < 2) return totalCards >= 2;
       if (bIdx < 4) return totalCards >= 3;
       return totalCards >= 4;
+    }
+
+    // Outer-edge & waterside Nobles stagger across 1–3 cards (Esquire Carver & Barron O'Borma earliest)
+    if (isNobleId(wandererId)) {
+      const nIdx = NOBLE_IDS.indexOf(wandererId);
+      if (wandererId === 'wanderer_esquire_carver' || nIdx < 2) return totalCards >= 1;
+      if (nIdx < 5) return totalCards >= 2;
+      return totalCards >= 3;
+    }
+
+    // Super-rare wandering Oracle Myhat Mycandy appears quietly once Dillon has begun his journey (1+ card)
+    if (wandererId === MYHAT_MYCANDY_ID) {
+      return totalCards >= 1;
     }
 
     // Other outer wanderers unlock progressively across 1–3 cards
@@ -1265,6 +1442,7 @@ export class GameStore {
    * on the strict XXI -> 0 ascent (i.e. all 20 lower Trumps XXI..II bound), or after awakening/daytime.
    */
   public isCitadelUnlocked(): boolean {
+    if (this.state.debugCitadelUnlocked) return true;
     if (
       this.state.phase === 'modern_toronto' ||
       this.state.phase === 'tree_awakened' ||
@@ -1276,6 +1454,12 @@ export class GameStore {
     if (this.state.collectedCardIds.includes('major_1')) return true;
     const next = this.getNextMajorArcana();
     return next === null || next.number <= 1;
+  }
+
+  public unlockCitadelDebug(): void {
+    this.state.debugCitadelUnlocked = true;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
   }
 
   /**
@@ -1382,14 +1566,16 @@ export class GameStore {
       }
     }
 
-    // Contributions from Secret Quest & Billionaire super-rare mystical books
+    // Contributions from Secret Quest, Rap Feud, Noble & Billionaire super-rare mystical books
     for (const sBookId of this.state.unlockedSecretBookIds ?? []) {
       const sq = SECRET_QUEST_BY_BOOK_ID.get(sBookId);
       const bBook = sq
         ? sq.rewardBook
         : sBookId === RAP_FEUD_BOOK_ID
           ? RAP_FEUD_BOOK
-          : (getBillionaireBookById(sBookId) ?? BILLIONAIRE_BOOK_BY_ID.get(sBookId));
+          : sBookId === BARRON_OBORMA_BOOK_ID
+            ? BARRON_OBORMA_BOOK
+            : (getBillionaireBookById(sBookId) ?? BILLIONAIRE_BOOK_BY_ID.get(sBookId));
       if (!bBook) continue;
       for (const [asp, val] of Object.entries(bBook.aspectBonus) as [OccultAspect, number][]) {
         totals[asp] += val;
@@ -1410,6 +1596,15 @@ export class GameStore {
       const b = getBuildingById(bid);
       if (b?.miracleBonus) {
         totals[b.miracleBonus] += 1;
+      }
+    }
+
+    // Permanent resonance from Internalized Overcoat Thoughts (Thought Cabinet)
+    for (const tid of this.state.internalizedThoughtIds ?? []) {
+      const th = OVERCOAT_THOUGHT_BY_ID.get(tid as ThoughtId);
+      if (!th) continue;
+      for (const [asp, val] of Object.entries(th.aspectBonus) as [OccultAspect, number][]) {
+        totals[asp] += val;
       }
     }
 
@@ -1474,7 +1669,8 @@ export class GameStore {
     if (curChicken < count) {
       return { ok: false, earned: 0, message: 'No unfeathered poultry in your shroud right now.' };
     }
-    const earned = count * 14;
+    const perPiece = (this.state.internalizedThoughtIds ?? []).includes('thought_garment_dialectic') ? 18 : 14;
+    const earned = count * perPiece;
     const curDollars = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
     this.state.chickenCount = curChicken - count;
     this.state.dollars = curDollars + earned;
@@ -2090,6 +2286,8 @@ export class GameStore {
         message: `Bind all 78 Arcana first (${this.getTotalCollectedCount()}/78 collected) before scattering the deck into Lake Aleister.`
       };
     }
+    // Automatically preserve a dedicated pre-dawn safety savegame so the player can always revisit eternal night!
+    this.savePreDawnSafetyBackup();
     this.state.endingSeen = true;
     this.state.deckCompleteScatterReady = false;
     this.state.phase = 'burning_finale';
@@ -2099,7 +2297,7 @@ export class GameStore {
     return {
       ok: true,
       message:
-        'You release all seventy-eight Arcana over the dark glass of Lake Aleister. The endless Toronno night lifts toward sunlit daybreak.'
+        'A "Before Dawn" safety savegame was archived automatically. You release all seventy-eight Arcana over Lake Aleister as the crimson night lifts toward daybreak.'
     };
   }
 
@@ -2560,7 +2758,8 @@ export class GameStore {
     }
     const prevCount = this.getBillionaireCompletions(billionaireId);
     const active = getBillionaireActiveTest(spec, prevCount);
-    const cashAwarded = active.cashReward ?? 0;
+    const thoughtBonus = (this.state.internalizedThoughtIds ?? []).includes('thought_trickle_down_ascetic') ? 12 : 0;
+    const cashAwarded = (active.cashReward ?? 0) + (active.cashReward ? thoughtBonus : 0);
     const poultryAwarded = active.poultryReward ?? 0;
     let bookAwarded: SecretQuestRewardBook | null = null;
 
@@ -2700,6 +2899,379 @@ export class GameStore {
       bookAwarded: false,
       message: summary.objective
     };
+  }
+
+  public isNobleCompleted(nobleId: string): boolean {
+    return (this.state.completedNobleIds ?? []).includes(nobleId);
+  }
+
+  public isDirectorCompleted(directorId: string): boolean {
+    return (this.state.completedDirectorIds ?? []).includes(directorId);
+  }
+
+  public incrementCinemaVisitCount(): number {
+    const next = (this.state.cinemaVisitCount ?? 0) + 1;
+    this.state.cinemaVisitCount = next;
+    this.saveToStorage();
+    return next;
+  }
+
+  public completeDirectorDialog(directorId: string): {
+    ok: boolean;
+    alreadyDone: boolean;
+    bookTitle: string | null;
+    summary: string;
+  } {
+    const dir = CINEMA_DIRECTOR_BY_ID.get(directorId);
+    if (!dir) {
+      return { ok: false, alreadyDone: false, bookTitle: null, summary: 'Unknown film director.' };
+    }
+    const done = this.state.completedDirectorIds ?? [];
+    if (done.includes(directorId)) {
+      return {
+        ok: true,
+        alreadyDone: true,
+        bookTitle: null,
+        summary: dir.postCompletionLine
+      };
+    }
+    this.state.completedDirectorIds = [...done, directorId];
+    const book = CINEMA_DIRECTOR_BOOKS.find((b) => b.id === dir.rewardBookId) ?? null;
+    if (book && !this.state.ownedBookIds.includes(book.id)) {
+      this.state.ownedBookIds = [...this.state.ownedBookIds, book.id];
+    }
+    this.saveToStorage();
+    const primaryAspect = book ? (Object.keys(book.aspects)[0] ?? 'fascination').toUpperCase() : 'FASCINATION';
+    const summary = book
+      ? `🎬 ${dir.name} gifted you a rare cinema book: "${book.title}" (+${primaryAspect})!`
+      : `🎬 Finished chatting with ${dir.name}.`;
+    this.emit({
+      type: 'toast',
+      title: `🎬 ${dir.name}`,
+      body: summary,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      alreadyDone: false,
+      bookTitle: book?.title ?? null,
+      summary
+    };
+  }
+
+  public getEsquireCarverCooldownRemainingMs(nowMs = Date.now()): number {
+    const until = this.state.esquireCarverCooldownUntil ?? 0;
+    return Math.max(0, until - nowMs);
+  }
+
+  public completeNobleQuest(
+    nobleId: NobleNpcId,
+    carverChoice?: 'cash' | 'book' | 'poultry'
+  ): {
+    ok: boolean;
+    summary: string;
+    playSigh?: boolean;
+    awardedBookTitle?: string;
+    cashAwarded?: number;
+    poultryAwarded?: number;
+  } {
+    const spec = getNobleById(nobleId);
+    if (!spec) return { ok: false, summary: 'Unknown noble.' };
+
+    const completed = this.state.completedNobleIds ?? [];
+    const alreadyCompleted = completed.includes(nobleId);
+
+    if (!spec.revisitable && alreadyCompleted) {
+      return { ok: false, summary: `${spec.name} has already concluded their audience with Dillon.` };
+    }
+
+    if (spec.revisitable && alreadyCompleted) {
+      const rem = this.getEsquireCarverCooldownRemainingMs();
+      if (rem > 0) {
+        return { ok: false, summary: `${spec.name} is resting by the boardwalk — revisit in a few minutes.` };
+      }
+    }
+
+    if (!alreadyCompleted) {
+      this.state.completedNobleIds = [...completed, nobleId];
+    }
+
+    const tofuOn = Boolean(this.state.settings.removeChickenReferences);
+    const poultryLabel = tofuOn ? 'Organic Tofu' : 'Poultry';
+
+    let summary = '';
+    let playSigh = false;
+    let awardedBookTitle: string | undefined;
+    let cashAwarded = 0;
+    let poultryAwarded = 0;
+
+    switch (spec.rewardKind) {
+      case 'book_poisoned_land': {
+        const unlocked = this.state.unlockedSecretBookIds ?? [];
+        if (!unlocked.includes(BARRON_OBORMA_BOOK_ID)) {
+          this.state.unlockedSecretBookIds = [...unlocked, BARRON_OBORMA_BOOK_ID];
+        }
+        awardedBookTitle = BARRON_OBORMA_BOOK.title;
+        playSigh = true;
+        summary = `📖 Received Legendary Book: "${BARRON_OBORMA_BOOK.title}"`;
+        break;
+      }
+      case 'cash_loan_500': {
+        cashAwarded = 500;
+        this.state.dollars = (this.state.dollars ?? 0) + 500;
+        summary = `💵 Received $500 CAD ("a tremendous loan" — never needs repayment)`;
+        break;
+      }
+      case 'poultry_62': {
+        poultryAwarded = 62;
+        this.state.chickenCount += 62;
+        summary = `${tofuOn ? '🧊' : '🍗'} Received +62 ${poultryLabel}`;
+        break;
+      }
+      case 'hint_only': {
+        summary = `🧭 Received Viscount Nixxit's evasive deflection (go ask other nobles & keepers instead)`;
+        break;
+      }
+      case 'declined_painting_sigh': {
+        playSigh = true;
+        summary = `🎨 Dillon kindly declined the two-towers painting and sighed softly.`;
+        break;
+      }
+      case 'welfare_cash': {
+        cashAwarded = 75;
+        this.state.dollars = (this.state.dollars ?? 0) + 75;
+        summary = `💵 Received $75 CAD ("welfare" money, handed over grumblingly in lieu of a house mortgage)`;
+        break;
+      }
+      case 'bbq_leftovers': {
+        poultryAwarded = 3;
+        this.state.chickenCount += 3;
+        summary = `${tofuOn ? '🧊' : '🍗'} Received +3 BBQ Leftover ${poultryLabel} Bits`;
+        break;
+      }
+      case 'carver_choice': {
+        const choice = carverChoice ?? 'cash';
+        this.state.esquireCarverCooldownUntil = Date.now() + ESQUIRE_CARVER_COOLDOWN_MS;
+        if (choice === 'cash') {
+          cashAwarded = 20;
+          this.state.dollars = (this.state.dollars ?? 0) + 20;
+          summary = `💵 Received $20 CAD from Esquire Johnny Carver`;
+        } else if (choice === 'poultry') {
+          poultryAwarded = 10;
+          this.state.chickenCount += 10;
+          summary = `${tofuOn ? '🧊' : '🍗'} Received +10 ${poultryLabel} from Esquire Johnny Carver`;
+        } else {
+          // Random unowned book that is NOT too rare (common or uncommon)
+          const ownedSet = new Set(this.state.ownedBookIds ?? []);
+          const allStoreAndLex = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS];
+          const notTooRare = allStoreAndLex.filter((b) => {
+            if (ownedSet.has(b.id)) return false;
+            const r = getBookRarity(b.id);
+            return r === 'common' || r === 'uncommon';
+          });
+          const fallbackPool = notTooRare.length > 0 ? notTooRare : allStoreAndLex.filter((b) => !ownedSet.has(b.id));
+          if (fallbackPool.length > 0) {
+            const pick = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+            this.state.ownedBookIds = [...(this.state.ownedBookIds ?? []), pick.id];
+            awardedBookTitle = pick.title;
+            summary = `📖 Received Book: "${pick.title}" from Esquire Johnny Carver`;
+          } else {
+            cashAwarded = 20;
+            this.state.dollars = (this.state.dollars ?? 0) + 20;
+            summary = `💵 Dillon already owns every shelf edition — Esquire Johnny Carver kindly gave $20 CAD instead!`;
+          }
+        }
+        break;
+      }
+    }
+
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `👑 ${spec.name}`,
+      body: summary,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      summary,
+      playSigh,
+      awardedBookTitle,
+      cashAwarded,
+      poultryAwarded
+    };
+  }
+
+  public getMyhatCurrentSpot(): MyhatSpawnSpot {
+    const id = this.state.myhatSpotId;
+    return MYHAT_SPAWN_SPOTS.find((sp) => sp.id === id) ?? MYHAT_SPAWN_SPOTS[0];
+  }
+
+  public completeMyhatDialogueAndRelocate(): {
+    encounterCount: number;
+    prevSpot: MyhatSpawnSpot;
+    nextSpot: MyhatSpawnSpot;
+  } {
+    const prevSpot = this.getMyhatCurrentSpot();
+    const nextSpot = pickNextMyhatSpot(prevSpot.id);
+    const nextCount = (this.state.myhatEncounterCount ?? 0) + 1;
+    this.state.myhatEncounterCount = nextCount;
+    this.state.myhatSpotId = nextSpot.id;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return { encounterCount: nextCount, prevSpot, nextSpot };
+  }
+
+  // ===== OVERCOAT THOUGHT CABINET, BOLD GAMBITS & NON-FATAL MISADVENTURES =====
+
+  public discoverThought(id: ThoughtId): boolean {
+    if (!OVERCOAT_THOUGHT_BY_ID.has(id)) return false;
+    const discovered = this.state.discoveredThoughtIds ?? [];
+    const internalized = this.state.internalizedThoughtIds ?? [];
+    if (discovered.includes(id) || internalized.includes(id)) return false;
+    this.state.discoveredThoughtIds = [...discovered, id];
+    const spec = OVERCOAT_THOUGHT_BY_ID.get(id)!;
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `🧠 New Overcoat Thought: ${spec.title}`,
+      body: 'Open Field Guide → Thoughts to equip & internalize while walking.',
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
+  public equipThought(id: ThoughtId): { ok: boolean; message: string } {
+    const spec = OVERCOAT_THOUGHT_BY_ID.get(id);
+    if (!spec) return { ok: false, message: 'Unknown thought.' };
+    if ((this.state.internalizedThoughtIds ?? []).includes(id)) {
+      return { ok: false, message: 'Already internalized.' };
+    }
+    const equipped = this.state.equippedThoughtIds ?? [];
+    if (equipped.includes(id)) {
+      return { ok: false, message: 'Already brewing in your Overcoat Thought Cabinet.' };
+    }
+    if (equipped.length >= MAX_EQUIPPED_THOUGHTS) {
+      return { ok: false, message: `All ${MAX_EQUIPPED_THOUGHTS} Thought Cabinet slots are full. Pause one first.` };
+    }
+    const discovered = this.state.discoveredThoughtIds ?? [];
+    if (!discovered.includes(id)) {
+      this.state.discoveredThoughtIds = [...discovered, id];
+    }
+    this.state.equippedThoughtIds = [...equipped, id];
+    this.state.thoughtStartSteps = {
+      ...(this.state.thoughtStartSteps ?? {}),
+      [id]: this.state.totalStepsInBlood
+    };
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return { ok: true, message: `Now mulling "${spec.title}" as you walk Toronno’s wet streets.` };
+  }
+
+  public unequipThought(id: ThoughtId): void {
+    const equipped = this.state.equippedThoughtIds ?? [];
+    if (!equipped.includes(id)) return;
+    this.state.equippedThoughtIds = equipped.filter((t) => t !== id);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
+  public getThoughtProgress(id: ThoughtId): {
+    status: 'locked' | 'discovered' | 'researching' | 'internalized';
+    stepsDone: number;
+    stepsRequired: number;
+  } {
+    const spec = OVERCOAT_THOUGHT_BY_ID.get(id) ?? OVERCOAT_THOUGHTS[0];
+    if ((this.state.internalizedThoughtIds ?? []).includes(id)) {
+      return { status: 'internalized', stepsDone: spec.stepsRequired, stepsRequired: spec.stepsRequired };
+    }
+    if ((this.state.equippedThoughtIds ?? []).includes(id)) {
+      const start = (this.state.thoughtStartSteps ?? {})[id] ?? this.state.totalStepsInBlood;
+      const done = Math.max(0, Math.min(spec.stepsRequired, this.state.totalStepsInBlood - start));
+      return { status: 'researching', stepsDone: done, stepsRequired: spec.stepsRequired };
+    }
+    if ((this.state.discoveredThoughtIds ?? []).includes(id)) {
+      return { status: 'discovered', stepsDone: 0, stepsRequired: spec.stepsRequired };
+    }
+    return { status: 'locked', stepsDone: 0, stepsRequired: spec.stepsRequired };
+  }
+
+  public hasCompletedBoldGambit(checkKey: string): boolean {
+    return (this.state.completedGambitIds ?? []).includes(checkKey);
+  }
+
+  public attemptBoldGambit(
+    checkKey: string,
+    context: VoiceContextTag,
+    forcedRoll?: number
+  ): {
+    ok: boolean;
+    alreadyDone?: boolean;
+    passed: boolean;
+    chance: number;
+    title: string;
+    text: string;
+    cashAwarded: number;
+    nourishmentAwarded: number;
+  } {
+    const spec = BOLD_GAMBIT_BY_CONTEXT[context];
+    const done = this.state.completedGambitIds ?? [];
+    if (done.includes(checkKey)) {
+      return {
+        ok: false,
+        alreadyDone: true,
+        passed: false,
+        chance: 0,
+        title: 'Already Attempted',
+        text: 'That moment has already passed into Toronno folklore.',
+        cashAwarded: 0,
+        nourishmentAwarded: 0
+      };
+    }
+    const aspects = this.getPlayerAspects();
+    const chance = computeBoldGambitChance(
+      aspects[spec.aspect] ?? 0,
+      spec.difficulty,
+      this.state.organicNourishment ?? 68
+    );
+    const roll = typeof forcedRoll === 'number' ? forcedRoll : Math.random() * 100;
+    const passed = roll < chance;
+    const cashAwarded = passed ? spec.successCash : spec.failCash;
+    const nourishmentAwarded = passed ? spec.successNourishment : spec.failNourishment;
+
+    this.state.completedGambitIds = [...done, checkKey];
+    if (cashAwarded > 0) {
+      this.state.dollars = (this.state.dollars ?? 0) + cashAwarded;
+    }
+    if (nourishmentAwarded > 0) {
+      this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + nourishmentAwarded);
+    }
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      passed,
+      chance,
+      title: passed ? spec.successTitle : spec.failTitle,
+      text: passed ? spec.successText : spec.failText,
+      cashAwarded,
+      nourishmentAwarded
+    };
+  }
+
+  public recordMisadventure(id: MisadventureId): boolean {
+    if (!TORONNO_MISADVENTURE_BY_ID.has(id)) return false;
+    const seen = this.state.seenMisadventureIds ?? [];
+    const isNew = !seen.includes(id);
+    if (isNew) {
+      this.state.seenMisadventureIds = [...seen, id];
+      this.saveToStorage();
+      this.emit({ type: 'state_changed' });
+    }
+    return isNew;
   }
 
   public debugForceCoalbucketMessage(): CoalbucketEntry | null {

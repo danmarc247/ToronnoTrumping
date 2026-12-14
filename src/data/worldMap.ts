@@ -1,6 +1,7 @@
 import type { BuildingId, BuildingSpec, DistrictId, DistrictSpec, StreetSpec } from '../types/game';
 import { PARLOUR_BUILDINGS } from './crowleySalonNpcs';
 import { NEIGHBOURHOOD_HOUSES } from './extraEnterableBuildings';
+import { CINEMA_BUILDINGS } from './cinemaDirectors';
 import { BOOKSTORES, PRODUCE_SHOPS } from './shopsAndEvents';
 import { EXTRA_BOOKSTORES } from './bookstoreExpanded';
 
@@ -862,6 +863,7 @@ export function getBuildingById(id: string): BuildingSpec | undefined {
     SPECIAL_BUILDINGS.find((b) => b.id === id) ??
     PARLOUR_BUILDINGS.find((b) => b.id === id) ??
     NEIGHBOURHOOD_HOUSES.find((b) => b.id === id) ??
+    CINEMA_BUILDINGS.find((b) => b.id === id) ??
     STORE_INTERIOR_BUILDINGS.find((b) => b.id === id)
   );
 }

@@ -122,7 +122,7 @@ for (const v of THELEMA_OVERTALK_VARIANTS) {
 }
 
 const ABSURD_ESCALATION_LINES: string[][] = [
-  // Tier 1: Slightly unhinged pub occultism
+  // Tier 1: Convoluted pub occultism & pedantic footnotes
   [
     'If you pay for a pint using only nickels, is that technically invoking Malkuth in Assiah?',
     'I aligned my umbrella handle with magnetic north and accidentally summoned a very polite raccoon.',
@@ -131,9 +131,18 @@ const ABSURD_ESCALATION_LINES: string[][] = [
     'Did Crowley ever specify whether a proper magus folds his fitted sheet clockwise or widdershins?',
     'My toaster beeped ninety-three times last Tuesday and then just gave me mildly warm sourdough.',
     'Wait, if Kether is in Malkuth, does that mean the pub basement is secretly the highest penthouse in Toronno?',
-    'I drew a hexagram on a coaster and the waiter thought I was ordering six baskets of fries.'
+    'I drew a hexagram on a coaster and the waiter thought I was ordering six baskets of fries.',
+    'Hold on—if you spell "Spadina" backwards in cursive while squinting, it practically spells an obscure Enochian senior of Water.',
+    'No, listen, I checked the 1909 Equinox errata slip and apparently the whole Abyss was supposed to be two blocks east of Yonge.',
+    'Strictly speaking, paying $48 for biodynamic kale is an involuntary ordeal of Chesed, though my digestion did ascend.',
+    'Wait—did Andy Ryan just threaten to resurrect Ayn Rand, or is that merely a Qliphothic allegory for commercial zoning?',
+    'Somebody told me 6ixxer the Drake sits atop The Citadel because he misread "Watchtower of the South" as "VIP Bottle Service."',
+    'Honestly, if Hairy Magg can freestyle on "Choronzon" in 87 BPM, why are we still arguing over how to pronounce Tiphareth?',
+    'I tried calculating the exact gematria of my lease renewal and accidentally proved that Tuesday does not exist.',
+    'My uncle swears Baron O’Borma answered his zoning appeal with "Yes, we can!" and then vanished into the fog.',
+    'Wait—if you ask Myhat Mycandy whether Crowley was a hypnotist, he just smiles vaguely and turns into golden lint!'
   ],
-  // Tier 2: Escalating non-sequiturs & bizarre metaphysics
+  // Tier 2: Escalating non-sequiturs & labyrinthine metaphysics
   [
     'Listen closely: the 504 streetcar is actually a slow-moving wooden merkaba powered by wet wool coats!',
     'I convinced my landlord that my security deposit now exists exclusively in the 14th Aethyr!',
@@ -142,7 +151,16 @@ const ABSURD_ESCALATION_LINES: string[][] = [
     'My uncle swears the CN Tower antenna is just a very tall wand someone forgot to put back in its case!',
     'Wait, I translated the TTC delay announcement into Hebrew and it just spelled "bring two sweaters"!',
     'Strictly speaking, an unpaid library fine from 2011 is a Grade 7=4 ordeal of Chesed!',
-    'I tried staring into a black obsidian mirror and mostly just noticed I need a haircut and some soup!'
+    'I tried staring into a black obsidian mirror and mostly just noticed I need a haircut and some soup!',
+    'No, wait—if Allen Mask renames the eastern bluffs "X," does that turn Lake Aleister into an unmanifest Malkuth hyperloop?!',
+    'Look, Lord Reginald Regent spent forty minutes explaining "trickle-down" to me and I STILL do not know what a Gorba chef cooks!',
+    'I heard Marques Will Klingon insists he never attended our lodge BBQ—he merely chewed on a skewer in proximity to the altar!',
+    'Wait: if a $110 artisanal tomato is eaten during Saturn’s hour, does the receipt count as a Grade 2=9 banishing talisman?',
+    'Count Daniel Tromped told me "everyone knows" my middle pillar is tremendous, bigly, and then tried to loan me my own scarf!',
+    'I caught Viscount Robert Nixxit taping our lodge minutes under a coaster, and he yelled "BTW: I am not a crook!" at the bartender!',
+    'If Will Gatekeeper licenses the air inside our ritual circle per seat, do we owe royalties every time we vibrate Nuit?',
+    'Wait—did Simp Oldguy just try to pipe Lake Aleister through a liquid-cooled cluster to predict the next Cake of Light recipe?!',
+    'Look at the foam on my pint: that is clearly the sigil of a three-legged streetcar crossing the Abyss at Spadina!'
   ],
   // Tier 3: Full surreal dadaist Toronno-occult pandemonium
   [
@@ -153,7 +171,16 @@ const ABSURD_ESCALATION_LINES: string[][] = [
     'HOLD EVERYTHING! MY LEFT BOOT JUST ACHIEVED SAMADHI AND WILL NO LONGER WALK EAST OF BAY STREET!',
     'I ASKED MY HOLY GUARDIAN ANGEL FOR WISDOM AND IT JUST TEXTED ME A PHOTO OF A DAMP TURNIP!',
     'FOURTEEN SQUIRRELS IN QUEEN’S PARK JUST FORMED AN UNREGISTERED LODGE AND ELECTED A THERMOS AS MASTER!',
-    'STOP THE PRESSES! SATURN JUST ENTERED MY LAUNDRY HAMPER AND TURNED ALL MY SOCKS INTO PURPLE VELVET!'
+    'STOP THE PRESSES! SATURN JUST ENTERED MY LAUNDRY HAMPER AND TURNED ALL MY SOCKS INTO PURPLE VELVET!',
+    'WAIT A MINUTE—SOMEBODY JUST DROPPED AN ELEVEN-HUNDRED-PAGE COPY OF ATLAS SHRUGGED INTO THE 10TH AETHYR ZAX!',
+    'I TRIED TO OUT-STARE MYHAT MYCANDY IN PASSIVE RESISTANCE AND ACCIDENTALLY FORGOT MY OWN MIDDLE NAME!',
+    'JACK BENZOS JUST DELIVERED A SINGLE PAPERCLIP BY HARBOURFRONT DRONE DIRECTLY INTO THE MIDDLE OF MY HEXAGRAM!',
+    'EARL HEDGE WARNED ME NOT TO MISUNDERESTIMATE MY SHOES AND NOW BOTH MY LOAFERS ARE LEVITATING!',
+    'MARIO AMADEUS PUBLISHED A 19,000-WORD FOOTNOTE PROVING THIS PUB COLLAPSES BY TUESDAY UNLESS WE RAISE $30 BILLION!',
+    'HIGH-KNIGHT CANNYDIE TOLD ME TO ASK NOT WHAT THE ABYSS CAN DO FOR ME, AND THEN HANDED ME SIXTY-TWO POULTRY WINGS!',
+    'MIKE SUGARMOUNTAIN OFFERED US VIRTUAL LODGE ROBES WITH ZERO LEGS AND HONESTLY THE POSTURE WAS AMAZING!',
+    'KRS-ZERO AND ROM DMC JUST APPEARED IN MY FOAM AND DECLARED HAIRY MAGG THE GRANDMASTER OF THE NEW AEON!',
+    'ESQUIRE CARVER GAVE UP HIS BANANA PLANTATION FOR KNIGHTHOOD AND NOW MY BANANA BREAD HUMS IN ENOCHIAN!'
   ],
   // Tier 4: Maximum unhinged repeat-visit cosmic nonsense
   [
@@ -164,7 +191,16 @@ const ABSURD_ESCALATION_LINES: string[][] = [
     'WAIT A SECOND—ARE WE EVEN INSIDE A PUB RIGHT NOW OR ARE WE ALL STANDING INSIDE DILLON’S LEFT POCKET?!',
     'I TRIED INVOKING HORUS WITH A PLASTIC SPOON AND NOW THREE STREETCARS ARE ORBITING MY BACKYARD!',
     'ATTENTION ALL INITIATES: GRAVITY HAS BEEN TEMPORARILY REPLACED BY MILD ONTARIO HUMIDITY!',
-    'NINETY-THREE! NINETY-FOUR! WAIT, WHO ADDED ONE?! SOMEONE PUT THAT EXTRA UNIT BACK INTO AIN SOPH!'
+    'NINETY-THREE! NINETY-FOUR! WAIT, WHO ADDED ONE?! SOMEONE PUT THAT EXTRA UNIT BACK INTO AIN SOPH!',
+    'MY BARSTOOL JUST PASSED THE GRADE OF MAGISTER TEMPLI AND DEMANDED A SMALLER COAT-CHECK FEE!',
+    'SOMEBODY TELL FOREMAN MALACHI THAT POINTED VELVET HATS ARE ACTUALLY ANTENNAE FOR THE 510 SPADINA ASTRAL BEAM!',
+    'I JUST READ ALL 39 LEXICON BOOKS BACKWARDS AND SUMMONED A VERY POLITE GERMAN CABINETMAKER NAMED SCHREINER!',
+    'THE MOON OVER LAKE ALEISTER BLINKED TWICE—CLEARLY IT IS TRYING TO SELL US A $74 HEIRLOOM RADISH!',
+    'HOLD MY COASTER! IF WE ALL SAY "ABRAHADABRA" AT ONCE, WILL THE 501 QUEEN ARRIVE BEFORE SUNRISE?!',
+    'BREAKING: BARNABY THE NON-FISHERMAN JUST CAUGHT AN UNMANIFEST IDEA OF A TROUT WITHOUT USING BAIT!',
+    'WAIT—IF EVERY MAN AND EVERY WOMAN IS A STAR, WHO LEFT THEIR PARKING LIGHTS ON IN BINAH?!',
+    'STOP EVERYTHING! MY PINT GLASS JUST CLAIMED IT WAS NEVER CALLED "TRICKY DICK" AND ADDED "BTW: I AM NOT A CROOK"!',
+    'THREE HUNDRED PAGES OF LIBER 777 LATER AND I STILL CANNOT FIND THE TABLE COLUMN FOR "WET SOCKS ON QUEEN WEST"!'
   ]
 ];
 
@@ -189,6 +225,7 @@ export class ThelemaGatheringSim {
   private visitCount = 0;
   private visitStartSec: number | null = null;
   private absurdCursor = 0;
+  private recentTexts: string[] = [];
   private dillonBubble: { text: string; untilSec: number } | null = null;
 
   constructor() {
@@ -248,21 +285,45 @@ export class ThelemaGatheringSim {
     return Math.min(THELEMA_WIZARDS.length, 1 + Math.floor((elapsed - 0.95) / stepSec));
   }
 
+  private rememberText(text: string): string {
+    this.recentTexts.push(text);
+    if (this.recentTexts.length > 48) {
+      this.recentTexts.shift();
+    }
+    return text;
+  }
+
   private nextLineFor(clock: WizardClock, nowSec?: number): string {
     const tier = typeof nowSec === 'number' ? this.getAbsurdityTier(nowSec) : Math.min(3, Math.max(0, this.visitCount - 1));
-    // As time or repeat visits escalate, increasingly pull from the absurd escalation tiers
-    const useAbsurdProb = tier >= 2 ? 0.82 : tier === 1 ? 0.52 : 0.28;
+    // Rich variance: draw generously from BOTH the 700+ convoluted bank AND the expanded 68-line escalating absurd tiers without repeating!
+    const useAbsurdProb = tier >= 2 ? 0.44 : tier === 1 ? 0.32 : 0.22;
     if (Math.random() < useAbsurdProb) {
       const pool = ABSURD_ESCALATION_LINES[tier] ?? ABSURD_ESCALATION_LINES[0];
-      const line = pool[this.absurdCursor % pool.length];
-      this.absurdCursor = (this.absurdCursor + 1 + Math.floor(Math.random() * 2)) % pool.length;
-      return line;
+      for (let tries = 0; tries < pool.length; tries++) {
+        const idx = (this.absurdCursor + tries) % pool.length;
+        const candidate = pool[idx];
+        if (!this.recentTexts.includes(candidate)) {
+          this.absurdCursor = (idx + 1 + Math.floor(Math.random() * 3)) % pool.length;
+          return this.rememberText(candidate);
+        }
+      }
+      const fallback = pool[this.absurdCursor % pool.length];
+      this.absurdCursor = (this.absurdCursor + 1) % pool.length;
+      return this.rememberText(fallback);
     }
     const bank = WIZARD_LINE_BANK[clock.wizard.name] ?? [];
     if (bank.length === 0) return '93.';
+    for (let tries = 0; tries < Math.min(24, bank.length); tries++) {
+      const idx = (clock.cursor + tries * 3) % bank.length;
+      const candidate = bank[idx];
+      if (!this.recentTexts.includes(candidate)) {
+        clock.cursor = (idx + 1 + Math.floor(Math.random() * 5)) % bank.length;
+        return this.rememberText(candidate);
+      }
+    }
     const text = bank[clock.cursor % bank.length];
     clock.cursor = (clock.cursor + 1 + Math.floor(Math.random() * 3)) % bank.length;
-    return text;
+    return this.rememberText(text);
   }
 
   private pushNextWizardLine(forcedIdx?: number, nowSec?: number): LiveThelemaLine {

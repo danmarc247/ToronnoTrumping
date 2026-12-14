@@ -10,6 +10,7 @@ import { batchStaticSubtreeByMaterial } from './MeshBatcher';
 export type ModelSlotId =
   | 'dillon'
   | 'crow'
+  | 'shoreline_gull'
   | 'mouse'
   | 'cat'
   | 'cat_animated'
@@ -107,6 +108,14 @@ export type ModelSlotId =
   | 'musician_glenn_ghoul'
   | 'musician_workds'
   | 'npc_hairy_magg'
+  | 'npc_noble_1'
+  | 'npc_noble_2'
+  | 'npc_noble_3'
+  | 'npc_noble_4'
+  | 'npc_myhat_mycandy'
+  | 'npc_director_1'
+  | 'npc_director_2'
+  | 'npc_director_3'
   | 'clerk_bookstore_1'
   | 'clerk_bookstore_2'
   | 'clerk_bookstore_3'
@@ -173,6 +182,7 @@ export type ModelSlotId =
 export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   dillon: '/models/dillon.glb',
   crow: '/models/crow.glb',
+  shoreline_gull: '/models/shoreline_gull.glb',
   mouse: '/models/mouse.glb',
   cat: '/models/cat.glb',
   cat_animated: '/models/cat_animated.glb',
@@ -270,6 +280,14 @@ export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   musician_glenn_ghoul: '/models/musician_glenn_ghoul.glb',
   musician_workds: '/models/musician_workds.glb',
   npc_hairy_magg: '/models/npc_hairy_magg.glb',
+  npc_noble_1: '/models/npc_noble_1.glb',
+  npc_noble_2: '/models/npc_noble_2.glb',
+  npc_noble_3: '/models/npc_noble_3.glb',
+  npc_noble_4: '/models/npc_noble_4.glb',
+  npc_myhat_mycandy: '/models/npc_myhat_mycandy.glb',
+  npc_director_1: '/models/npc_director_1.glb',
+  npc_director_2: '/models/npc_director_2.glb',
+  npc_director_3: '/models/npc_director_3.glb',
   clerk_bookstore_1: '/models/clerk_bookstore_1.glb',
   clerk_bookstore_2: '/models/clerk_bookstore_2.glb',
   clerk_bookstore_3: '/models/clerk_bookstore_3.glb',
@@ -374,6 +392,7 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   cat_2: { maxTriangles: 1800, maxTextureSize: 256 },
   mouse: { maxTriangles: 1800, maxTextureSize: 256 },
   crow: { maxTriangles: 4500, maxTextureSize: 512 },
+  shoreline_gull: { maxTriangles: 2500, maxTextureSize: 512 },
   building_gothic_1: { maxTriangles: 5500, maxTextureSize: 512, fixUntexturedWhite: true },
   building_gothic_2: { maxTriangles: 5500, maxTextureSize: 512, fixUntexturedWhite: true },
   building_haunted_house: { maxTriangles: 5500, maxTextureSize: 512, fixUntexturedWhite: true },
@@ -443,6 +462,14 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   musician_glenn_ghoul: { maxTriangles: 6500, maxTextureSize: 512 },
   musician_workds: { maxTriangles: 6500, maxTextureSize: 512 },
   npc_hairy_magg: { maxTriangles: 7000, maxTextureSize: 512 },
+  npc_noble_1: { maxTriangles: 7000, maxTextureSize: 512 },
+  npc_noble_2: { maxTriangles: 7000, maxTextureSize: 512 },
+  npc_noble_3: { maxTriangles: 7000, maxTextureSize: 512 },
+  npc_noble_4: { maxTriangles: 7000, maxTextureSize: 512 },
+  npc_myhat_mycandy: { maxTriangles: 4500, maxTextureSize: 512 },
+  npc_director_1: { maxTriangles: 4500, maxTextureSize: 512 },
+  npc_director_2: { maxTriangles: 4500, maxTextureSize: 512 },
+  npc_director_3: { maxTriangles: 4500, maxTextureSize: 512 },
   clerk_bookstore_1: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_bookstore_2: { maxTriangles: 6500, maxTextureSize: 512 },
   clerk_bookstore_3: { maxTriangles: 6500, maxTextureSize: 512 },
@@ -609,7 +636,7 @@ interface ActiveMixerEntry {
 
 const activeMixers = new Map<THREE.AnimationMixer, ActiveMixerEntry>();
 const _mixerWorldPos = new THREE.Vector3();
-const AMBIENT_MIXER_SLOTS = new Set<ModelSlotId>(['cat', 'cat_animated', 'cat_1', 'cat_2', 'mouse', 'crow']);
+const AMBIENT_MIXER_SLOTS = new Set<ModelSlotId>(['cat', 'cat_animated', 'cat_1', 'cat_2', 'mouse', 'crow', 'shoreline_gull']);
 let defaultModelTextureAnisotropy = 1;
 
 /**
@@ -1267,6 +1294,7 @@ export function optimizeLoadedModel(
     !slot!.startsWith('secret_') &&
     slot !== 'dillon' &&
     slot !== 'crow' &&
+    slot !== 'shoreline_gull' &&
     slot !== 'mouse' &&
     slot !== 'acolyte_wizard';
 
@@ -1796,6 +1824,14 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
   'musician_glenn_ghoul',
   'musician_workds',
   'npc_hairy_magg',
+  'npc_noble_1',
+  'npc_noble_2',
+  'npc_noble_3',
+  'npc_noble_4',
+  'npc_myhat_mycandy',
+  'npc_director_1',
+  'npc_director_2',
+  'npc_director_3',
   'npc_non_fisherman',
   'secret_drake',
   'secret_black_pig',

@@ -1123,5 +1123,33 @@ export const BUILDING_INTERIOR_PROFILES: Record<BuildingId, BuildingInteriorProf
     wallAccentTint: 0x362b22,
     furnitureTint: 0x5a3e28,
     decorItems: []
+  },
+  cinema_obscura: {
+    buildingId: 'cinema_obscura',
+    moodName: 'Candlelit Velvet Screening Hall (West)',
+    carpetColor: 0x3b0f1b,
+    carpetBorderColor: 0xd49b4b,
+    bannerColor: 0x260a14,
+    bannerTrimColor: 0xe8b464,
+    ambientTint: 0x2a1c28,
+    candleGlowTint: 0xffb852,
+    stainedGlassTint: 0xb04868,
+    wallAccentTint: 0x1a101c,
+    furnitureTint: 0x4a1624,
+    decorItems: []
+  },
+  cinema_poutine: {
+    buildingId: 'cinema_poutine',
+    moodName: 'Le Palace Candlelit Art-House Hall (East)',
+    carpetColor: 0x36101c,
+    carpetBorderColor: 0xe6b55a,
+    bannerColor: 0x220d16,
+    bannerTrimColor: 0xf5cb76,
+    ambientTint: 0x261a24,
+    candleGlowTint: 0xffc462,
+    stainedGlassTint: 0xd49642,
+    wallAccentTint: 0x18101a,
+    furnitureTint: 0x481a22,
+    decorItems: []
   }
 };

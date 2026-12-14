@@ -472,9 +472,9 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();
 
     const tabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-action="tutorial-tab"]'));
-    expect(tabButtons.length).toBe(4);
+    expect(tabButtons.length).toBe(5);
 
-    for (const tabName of ['basics', 'world', 'occult', 'people'] as const) {
+    for (const tabName of ['basics', 'world', 'occult', 'people', 'thoughts'] as const) {
       const tabBtn = root.querySelector<HTMLButtonElement>(`[data-action="tutorial-tab"][data-tab="${tabName}"]`);
       expect(tabBtn).not.toBeNull();
       tabBtn!.click();

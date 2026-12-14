@@ -443,9 +443,9 @@ export const BILLIONAIRE_SPECS: BillionaireNpcSpec[] = [
     relatedArcanaId: 'disks_4',
     relatedArcanaName: 'Four of Disks',
     greeting:
-      'Ah, a garment-district contributor! Careful—do not step near my burlap reserve pile without an Enterprise Runtime License. I am Will Gatekeeper. Between saving humanity via tax-deductible foundations and reading fifty books a week at my private lakehouse, I like to quiz local wage-earners on true optimization willpower.',
+      'Ah, a garment-district contributor! Careful—do not step near my burlap reserve pile without an Enterprise Runtime License. I am Will Gatekeeper. Between surviving Marques Will Klingon’s tedious nineties antitrust committees up on the Northern Crown Rim—I can scarcely stand his awful saxophone bragging, though one tolerates a noble to keep export licenses flowing—and reading fifty books a week at my lakehouse, I quiz local wage-earners on true optimization willpower.',
     willpowerLecture:
-      'People complain about Toronno’s crimson drizzle, yet nobody tries installing a proprietary operating system over the storm drains! I built a global monopoly by licensing the air between keyboard keys and jumping cleanly over office chairs. Have you got the structured endurance to pass my six-stage executive review, or are you still running open-source wool socks?',
+      'People complain about Toronno’s crimson drizzle, yet nobody tries installing a proprietary operating system over the storm drains! I built a global monopoly by licensing the air between keyboard keys and jumping cleanly over office chairs. Have you got the structured endurance to pass my executive review, or are you still running open-source wool socks?',
     dillonReluctance:
       'Every fibre of my spine wants to walk straight into Lake Aleister, yet Andy Ryan keeps moving my Spad-Aina lease goalpost and this man has literal gold bullion spilling beside his loafers...',
     cooldownLine:
@@ -704,9 +704,9 @@ export const BILLIONAIRE_SPECS: BillionaireNpcSpec[] = [
     relatedArcanaId: 'major_16',
     relatedArcanaName: 'The Tower',
     greeting:
-      'Whoa, hold up—is that a medieval velvet cape? Based. Actually, wait—why are you walking at 3 miles per hour like a legacy NPC? I am Allen Mask. I just posted forty-seven X-memes at 3:33 AM while sleeping on a concrete rocket-factory floor. Let us test whether you have hardcore first-principles endurance.',
+      'Whoa, hold up—is that a medieval velvet cape? Based. Actually, wait—why are you walking at 3 miles per hour like a legacy NPC? I am Allen Mask. I just spent an hour tolerating Count Daniel Tromped rambling about "tremendous" deals out on the North-East Guild Promenade—honestly don’t even like the guy half the time, way too meandering, total ego clash, but you put up with a loud noble when you want rocket clearances. Let us test whether you have hardcore first-principles endurance.',
     willpowerLecture:
-      'Everything in Toronno is horribly inefficient from first principles! Streetcars? Lame! Replace Queen Street with a one-lane RGB neon vacuum hyperloop tube that carries four sedans at a time! Also I am renaming this entire eastern bluff "X" by dawn. Think you have the 100-hour-week willpower to survive my six-stage Mars screening?',
+      'Everything in Toronno is horribly inefficient from first principles! Streetcars? Lame! Replace Queen Street with a one-lane RGB neon vacuum hyperloop tube that carries four sedans at a time! Also I am renaming this entire eastern bluff "X" by dawn. Think you have the 100-hour-week willpower to survive my Mars screening?',
     dillonReluctance:
       'He is bouncing on the balls of his black boots making rocket-thruster noises beside a mountain of bullion. If I just flatter his hyperloop for thirty seconds, I can pay Andy Ryan and leave...',
     cooldownLine:
@@ -965,9 +965,9 @@ export const BILLIONAIRE_SPECS: BillionaireNpcSpec[] = [
     relatedArcanaId: 'major_1',
     relatedArcanaName: 'The Magus',
     greeting:
-      'Hey—super-cool coat, honestly super-exciting aesthetic. I am Simp Oldguy. Look, I know Toronno feels kinda compute-constrained right now, but scaling laws are basically about to make every tailor, poet, and bookstore obsolete by next quarter—in a really warm, deeply empowering way.',
+      'Hey—super-cool coat, honestly super-exciting aesthetic. I am Simp Oldguy. I literally just walked out of a policy fireside with Barron O’Borma out on the North-West High Ridge Terrace—super-earnest guy, keeps saying "Yes, we can!" to everything, honestly kind of exhausting and not really my vibe, though you tolerate the eloquent nobles to keep the regulatory runway smooth. Look, scaling laws are basically about to make every tailor and bookstore obsolete—in a really warm, deeply empowering way.',
     willpowerLecture:
-      'People keep asking me how to cultivate exponential willpower. It is honestly super-simple: stop thinking linearly, embrace the intelligence age, and help me raise seven trillion dollars to turn Lake Aleister into liquid cooling for my next cluster! Ready for a six-stage exponential-endurance alignment check?',
+      'People keep asking me how to cultivate exponential willpower. It is honestly super-simple: stop thinking linearly, embrace the intelligence age, and help me raise seven trillion dollars to turn Lake Aleister into liquid cooling for my next cluster! Ready for an exponential-endurance alignment check?',
     dillonReluctance:
       'His vocal fry is vibrating at the exact frequency of a dying fluorescent tube, yet that burlap money sack beside his sneakers is practically begging to pay my Spad-Aina rent...',
     cooldownLine:
@@ -1226,9 +1226,9 @@ export const BILLIONAIRE_SPECS: BillionaireNpcSpec[] = [
     relatedArcanaId: 'swords_9',
     relatedArcanaName: 'Nine of Swords',
     greeting:
-      'Please—lower your voice, tailor, the existential stakes are simply too grave for casual banter. I am Mario Amadeus. My internal charts indicate a 99% chance of civilizational collapse by next Tuesday at 4:15 PM—which is precisely why we MUST raise another $30 billion by Friday to build an even bigger frontier cluster responsibly.',
+      'Please—lower your voice, tailor, the existential stakes are simply too grave for casual banter. I am Mario Amadeus. Just this evening I had to tolerate High-Knight Jack F. Cannydie lecturing from the West Humber Quay with his reckless Cold-War brinkmanship—frankly I find those dramatic nobles insufferable, nearly as paranoid as Viscount Robert Nixxit’s secret tapes, yet one tolerates them when drafting civilizational red lines. My charts show a 99% chance of collapse by Tuesday—which is why we MUST raise $30 billion by Friday.',
     willpowerLecture:
-      'Do you have any idea what kind of solemn moral endurance it takes to publish a 19,000-word essay warning humanity of imminent apocalypse BEFORE lunch, and then pitch sovereign wealth funds on exponential enterprise growth AFTER lunch?! Let me test whether your willpower can survive all six stages of this dual burden of dread and fundraising.',
+      'Do you have any idea what kind of solemn moral endurance it takes to publish a 19,000-word essay warning humanity of imminent apocalypse BEFORE lunch, and then pitch sovereign wealth funds on exponential enterprise growth AFTER lunch?! Let me test whether your willpower can survive this dual burden of dread and fundraising.',
     dillonReluctance:
       'He looks like he is about to weep over the fate of mankind while aggressively polishing a solid-gold bullion bar. If I nod solemnly at his apocalypse-fundraising paradox, I can cover Andy Ryan’s lease...',
     cooldownLine:
@@ -1487,9 +1487,9 @@ export const BILLIONAIRE_SPECS: BillionaireNpcSpec[] = [
     relatedArcanaId: 'disks_6',
     relatedArcanaName: 'Six of Disks',
     greeting:
-      'BWAHAHAHA!! Look at this eastern brick corridor, tailor—prime two-day drone real estate wasted on "scenic fog"! I am Jack Benzos! Tip my Stetson, strap on a fulfillment scanner, and tell me: are you living with Day 1 customer-obsessed endurance, or are you already rotting in Day 2 complacency?!',
+      'BWAHAHAHA!! Look at this eastern brick corridor, tailor—prime two-day drone real estate wasted on "scenic fog"! I am Jack Benzos! I just strolled past Lord Reginald Regent droning on about trickle-down economics and some "Gorba chef" on the East Lake Aleister Breakwater—far too slow for my taste, can’t stand his somber speeches, though I tolerate the old noble because his eighties deregulation cleared my shipping lanes! Tip my Stetson and show me Day 1 endurance!',
     willpowerLecture:
-      'I started by shipping paperbacks off a plywood door, and now I shoot myself into the stratosphere wearing a cowboy hat while measuring warehouse footsteps to the millisecond! Every quiet bookstore in Toronno is just an inefficient fulfillment node waiting to be crushed by relentless willpower! Think you can survive my six-stage silent memo audit?',
+      'I started by shipping paperbacks off a plywood door, and now I shoot myself into the stratosphere wearing a cowboy hat while measuring warehouse footsteps to the millisecond! Every quiet bookstore in Toronno is just an inefficient fulfillment node waiting to be crushed by relentless willpower! Think you can survive my silent memo audit?',
     dillonReluctance:
       'His booming laugh just rattled three brick chimneys in Lesser-Veil. He is literally the mortal enemy of every independent bookshop I have ever dreamed of owning—yet I still need rent money...',
     cooldownLine:
@@ -1748,9 +1748,9 @@ export const BILLIONAIRE_SPECS: BillionaireNpcSpec[] = [
     relatedArcanaId: 'cups_7',
     relatedArcanaName: 'Seven of Cups',
     greeting:
-      'Hello, fellow human citizen. I am currently standing on this western promenade enjoying normal outdoor oxygen and smoking meats. I am Mike Sugarmountain. Before I return to jiu-jitsu and building authentic virtual rooms where nobody has legs, let us evaluate your engagement-graph willpower.',
+      'Hello, fellow human citizen. I am currently standing on this western promenade enjoying normal outdoor oxygen and smoking meats. I am Mike Sugarmountain. Back when I launched my campus directory during Earl George Double-You Hedge’s era—he still lingers by the High Park Gate dodging imaginary shoes, and honestly I dislike his folksy chaos, though one tolerates a cheerful noble who leaves digital platforms blissfully unregulated—I learned to value pure engagement-graph willpower.',
     willpowerLecture:
-      'Humans often think connection happens organically in cozy Spad-Aina bookshops. Incorrect! True connection requires strapping a two-pound glossy headset onto your face for fourteen hours while my algorithm maximizes high-arousal emotional engagement! Do you have the calm, unblinking endurance to survive all six rounds of my social-graph calibration?',
+      'Humans often think connection happens organically in cozy Spad-Aina bookshops. Incorrect! True connection requires strapping a two-pound glossy headset onto your face for fourteen hours while my algorithm maximizes high-arousal emotional engagement! Do you have the calm, unblinking endurance to survive my social-graph calibration?',
     dillonReluctance:
       'He has not blinked once since I walked up, and there is a faintly glowing bottle of barbecue sauce tucked beside his gold bullion pile. Still, rent money is rent money...',
     cooldownLine:

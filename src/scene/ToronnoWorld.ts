@@ -25,6 +25,7 @@ import {
 } from '../data/toronnoFeatures';
 import { PARLOUR_BUILDINGS } from '../data/crowleySalonNpcs';
 import { NEIGHBOURHOOD_HOUSES } from '../data/extraEnterableBuildings';
+import { CINEMA_BUILDINGS } from '../data/cinemaDirectors';
 import {
   SECRET_WORLD_ENTITIES,
   type SecretWorldEntitySpec
@@ -32,6 +33,7 @@ import {
 import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
 import { COLLECTIBLES } from '../data/collectibles';
 import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { MYHAT_SPAWN_SPOTS } from '../data/myhatMycandy';
 import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
 import { THELEMA_MEETUP_BUILDINGS } from '../data/thelemaQuarrelLines';
 import {
@@ -2924,6 +2926,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const se = SECRET_WORLD_ENTITIES[i];
       if (blocksActor(se.pos.x, se.pos.z)) return true;
     }
+    for (let i = 0; i < MYHAT_SPAWN_SPOTS.length; i++) {
+      const ms = MYHAT_SPAWN_SPOTS[i];
+      if (blocksActor(ms.x, ms.z)) return true;
+    }
     if (blocksActor(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z)) return true;
     return false;
   };
@@ -3005,6 +3011,18 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       dz = z - wNpc.pos.z;
       if (dx * dx + dz * dz < 64) return false;
     }
+    for (let i = 0; i < SECRET_WORLD_ENTITIES.length; i++) {
+      const se = SECRET_WORLD_ENTITIES[i];
+      dx = x - se.pos.x;
+      dz = z - se.pos.z;
+      if (dx * dx + dz * dz < 72.25) return false;
+    }
+    for (let i = 0; i < MYHAT_SPAWN_SPOTS.length; i++) {
+      const ms = MYHAT_SPAWN_SPOTS[i];
+      dx = x - ms.x;
+      dz = z - ms.z;
+      if (dx * dx + dz * dz < 72.25) return false;
+    }
     for (let i = 0; i < THELEMA_GATHERING_SPOTS.length; i++) {
       const sp = THELEMA_GATHERING_SPOTS[i];
       dx = x - sp.x;
@@ -3027,12 +3045,30 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       dx = x - pb.x;
       dz = z - pb.z;
       if (dx * dx + dz * dz < 144) return false;
+      const pDoor = getVisibleEntryPortalPos(pb, 1.4);
+      dx = x - pDoor.x;
+      dz = z - pDoor.z;
+      if (dx * dx + dz * dz < 72.25) return false;
     }
     for (let i = 0; i < NEIGHBOURHOOD_HOUSES.length; i++) {
       const nh = NEIGHBOURHOOD_HOUSES[i];
       dx = x - nh.x;
       dz = z - nh.z;
       if (dx * dx + dz * dz < 144) return false;
+      const hDoor = getVisibleEntryPortalPos(nh, 1.4);
+      dx = x - hDoor.x;
+      dz = z - hDoor.z;
+      if (dx * dx + dz * dz < 72.25) return false;
+    }
+    for (let i = 0; i < CINEMA_BUILDINGS.length; i++) {
+      const cb = CINEMA_BUILDINGS[i];
+      dx = x - cb.x;
+      dz = z - cb.z;
+      if (dx * dx + dz * dz < 225) return false;
+      const cDoor = getVisibleEntryPortalPos(cb, 1.5);
+      dx = x - cDoor.x;
+      dz = z - cDoor.z;
+      if (dx * dx + dz * dz < 81) return false;
     }
     for (let i = 0; i < streetCollectibleCoords.length; i++) {
       dx = x - streetCollectibleCoords[i][0];
@@ -5335,6 +5371,78 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       maxExtent: Math.max(nh.width, nh.depth) * 1.04,
       loaded: false
     });
+  });
+
+  // 6a3d. TWO OUTER ART-HOUSE CINEMAS (Glowing Marquee, Candlelit Interior, Looping archive.org Cartoons & French/Franco-Canadian Directors!)
+  const cinemaSlots: ModelSlotId[] = ['building_gothic_1', 'building_gothic_2'];
+  CINEMA_BUILDINGS.forEach((cb, cIdx) => {
+    const cGroup = new THREE.Group();
+    cGroup.position.set(cb.x, 0, cb.z);
+    cGroup.userData = { interactType: 'building', buildingId: cb.id, noBatch: true };
+
+    // Art-house burgundy-obsidian cinema body with illuminated golden marquee canopy on south face
+    const cinemaWallMat = new THREE.MeshStandardMaterial({ color: 0x261522, roughness: 0.78, metalness: 0.12 });
+    const cinemaTrimMat = new THREE.MeshStandardMaterial({ color: 0xd9a24c, roughness: 0.35, metalness: 0.65 });
+    const marqueeGlowMat = new THREE.MeshBasicMaterial({ color: cIdx === 0 ? 0xffc878 : 0xffdf8e });
+    const cinemaBody = new THREE.Mesh(new THREE.BoxGeometry(cb.width * 0.94, cb.height * 0.88, cb.depth * 0.9), cinemaWallMat);
+    cinemaBody.position.y = cb.height * 0.44;
+    cinemaBody.userData = { interactType: 'building', buildingId: cb.id };
+
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(cb.width, 0.55, cb.depth * 0.96), cinemaTrimMat);
+    cornice.position.y = cb.height * 0.89;
+
+    // Projecting illuminated art-house marquee canopy above the south entrance
+    const marqueeCanopy = new THREE.Mesh(new THREE.BoxGeometry(cb.width * 0.72, 1.15, 2.2), cinemaTrimMat);
+    marqueeCanopy.position.set(0, 3.65, cb.depth * 0.45 + 0.85);
+    marqueeCanopy.userData = { interactType: 'building', buildingId: cb.id };
+    const marqueeSign = new THREE.Mesh(new THREE.BoxGeometry(cb.width * 0.66, 0.78, 0.16), marqueeGlowMat);
+    marqueeSign.position.set(0, 3.65, cb.depth * 0.45 + 1.98);
+    marqueeSign.userData = { interactType: 'building', buildingId: cb.id };
+
+    // Twin warm glowing film-poster vitrines flanking the double crimson doors
+    const posterMat = new THREE.MeshBasicMaterial({ color: cIdx === 0 ? 0xf59ab0 : 0xf5c878 });
+    const posterL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 0.14), posterMat);
+    posterL.position.set(-2.5, 1.85, cb.depth * 0.45 + 0.08);
+    const posterR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 0.14), posterMat);
+    posterR.position.set(2.5, 1.85, cb.depth * 0.45 + 0.08);
+    const doorRecess = new THREE.Mesh(
+      new THREE.BoxGeometry(2.3, 2.7, 0.25),
+      new THREE.MeshBasicMaterial({ color: 0x8f2438 })
+    );
+    doorRecess.position.set(0, 1.35, cb.depth * 0.45 + 0.05);
+    doorRecess.userData = { interactType: 'building', buildingId: cb.id };
+
+    const cShell = new THREE.Group();
+    cShell.userData.noBatch = true;
+    cShell.add(cinemaBody, cornice);
+    void tryAttachGlbModel(cinemaSlots[cIdx % cinemaSlots.length], cShell, {
+      targetHeight: cb.height * 0.94,
+      maxExtent: Math.max(cb.width, cb.depth) * 1.0,
+      hideFallbackChildren: false
+    });
+    cGroup.add(cShell, marqueeCanopy, marqueeSign, posterL, posterR, doorRecess);
+    group.add(cGroup);
+    occluderMeshes.push(cGroup);
+
+    addCollider({
+      minX: cb.x - cb.width * 0.48,
+      maxX: cb.x + cb.width * 0.48,
+      minZ: cb.z - cb.depth * 0.48,
+      maxZ: cb.z + cb.depth * 0.48,
+      buildingId: cb.id
+    });
+
+    const cDoor = getVisibleEntryPortalPos(cb, 1.5);
+    const cPortal = new THREE.Group();
+    cPortal.position.set(cDoor.x, 0.16, cDoor.z);
+    const cCircle = createAnimatedEntryCircle('parlour', 3.45, cIdx * 1.1);
+    const cGlow = new THREE.Sprite(getPortalGlowMat(cb.accentColor, 0.42));
+    cGlow.position.y = 1.65;
+    cGlow.scale.set(2.9, 3.2, 1);
+    cPortal.add(cCircle, cGlow);
+    cPortal.userData = { interactType: 'building', buildingId: cb.id };
+    group.add(cPortal);
+    doorPortals.push({ building: cb, mesh: cPortal, doorX: cDoor.x, doorZ: cDoor.z });
   });
 
   // 6a4. SIX RINGING NOCTURNAL PAYPHONES (1 InstancedMesh + 6 lightweight click targets!)

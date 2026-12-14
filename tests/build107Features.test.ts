@@ -425,7 +425,7 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       root.querySelector<HTMLButtonElement>('[data-action="debug-add-all-books"]')?.click();
 
       expect(store.state.ownedBookIds.length).toBeGreaterThanOrEqual(EDGY_BOOKS.length + EXTRA_EDGY_BOOKS.length);
-      expect(store.state.unlockedSecretBookIds?.length).toBe(SECRET_QUESTS.length + BILLIONAIRE_RARE_BOOKS.length + 1);
+      expect(store.state.unlockedSecretBookIds?.length).toBe(SECRET_QUESTS.length + BILLIONAIRE_RARE_BOOKS.length + 2);
     });
 
     it('runs the full 7-round 6ixxer the Drake vs. Hairy Magg rap feud and awards "The History of Arcane Rap Battles"', () => {

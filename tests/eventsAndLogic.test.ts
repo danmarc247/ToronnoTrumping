@@ -507,7 +507,7 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       expect(new Set(EXTRA_WANDERERS.map((w) => w.parodyOf)).size).toBe(EXTRA_WANDERERS.length);
 
       const disciplines = new Set(EXTRA_WANDERERS.map((w) => w.discipline));
-      expect(disciplines).toEqual(new Set(['psychologist', 'philosopher', 'hypnotist', 'musician']));
+      expect(disciplines).toEqual(new Set(['psychologist', 'philosopher', 'hypnotist', 'musician', 'noble']));
 
       const store = new GameStore(createInitialSaveState());
       let outerEdgeCount = 0;

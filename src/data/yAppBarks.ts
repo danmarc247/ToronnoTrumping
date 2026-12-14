@@ -26,6 +26,19 @@ export type YAppBark = YBark;
 
 export const Y_APP_BARKS: readonly YBark[] = [
   {
+    id: 'bark_cinema_01',
+    displayName: 'CelluloidNocturne',
+    handle: '@toronno_rep_kino',
+    badge: '🎬 16mm Insider',
+    postedAgo: '1m',
+    category: 'market_occult',
+    text: 'Both outer art-house cinemas—Cinéma Obscura & Buttered Abyss out west and Le Palace du Projectionniste Mouillé out east—are open by candlelight tonight! Vintage cartoons looping on the silver screen and French directors muttering about truffles, seven elements, and sand in their lenses.',
+    horoscopeTag: '🎬 Venus in Pisces • Candlelit Matinee',
+    mysticalHint: 'Step inside either outer cinema to meet a French or Franco-Canadian director for a rare film monograph.',
+    rebarks: 312,
+    likes: 1204
+  },
+  {
     id: 'bark_01',
     displayName: 'MacroAstroDoom',
     handle: '@yieldcurve_pluto',

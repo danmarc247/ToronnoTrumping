@@ -506,6 +506,16 @@ const EXPLICIT_MALE_IDS = new Set<string>([
   'salon_sullivan',
   'salon_pessoa',
   'salon_powys',
+  // Aristocratic Noble NPCs (standing idle pose only)
+  'wanderer_barron_oborma',
+  'wanderer_count_tromped',
+  'wanderer_knight_cannydie',
+  'wanderer_viscount_nixxit',
+  'wanderer_earl_hedge',
+  'wanderer_lord_regent',
+  'wanderer_marques_klingon',
+  'wanderer_esquire_carver',
+  'wanderer_myhat_mycandy',
 ]);
 
 const FEMALE_NAME_PATTERN =
@@ -809,6 +819,16 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     wanderer_oscar_wild_card: 'npc_gothic_3', // Outdoor roaming runner (pauses & turns on talk, resumes roaming after dialog!)
     wanderer_non_fisherman: 'npc_non_fisherman',
     wanderer_andy_ryan: 'npc_variant_17',
+    // Toronno Noble NPCs (4 distinct CC0 standing aristocratic GLBs; strictly static standing posture!)
+    wanderer_barron_oborma: 'npc_noble_1',   // Formal Aristocrat / Baron / Orator
+    wanderer_count_tromped: 'npc_noble_2',   // Gilded Count / Lord / Suit Noble
+    wanderer_knight_cannydie: 'npc_noble_3', // High-Knight / Armored Royal Sovereign
+    wanderer_viscount_nixxit: 'npc_noble_2', // Gilded Count / Lord / Suit Noble
+    wanderer_earl_hedge: 'npc_noble_4',      // Country Esquire / Gentle Statesman
+    wanderer_lord_regent: 'npc_noble_1',     // Formal Aristocrat / Baron / Orator
+    wanderer_marques_klingon: 'npc_noble_3', // High-Knight / Armored Royal Sovereign
+    wanderer_esquire_carver: 'npc_noble_4',  // Country Esquire / Gentle Statesman
+    wanderer_myhat_mycandy: 'npc_myhat_mycandy', // Super-Rare Wandering Oracle of Stillness (standing ascetic)
     // Female wanderers (strictly feminine GLBs: 9, 10, 15)
     wanderer_melanie_cline_line: 'npc_variant_15', // Gothic Lady / Psychoanalyst
     wanderer_hypatia_high_path: 'npc_variant_10', // Female Sorceress / Philosopher
@@ -899,6 +919,12 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
       'musician_workds',
       'npc_hairy_magg',
     ],
+    noble: [
+      'npc_noble_1',
+      'npc_noble_2',
+      'npc_noble_3',
+      'npc_noble_4',
+    ],
   };
 
   const gender = inferCharacterGender(spec.id, spec.name, spec.title);
@@ -916,7 +942,8 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
     slot === 'npc_variant_4' ||
     slot === 'npc_variant_9' ||
     slot === 'npc_variant_12' ||
-    slot === 'npc_variant_18';
+    slot === 'npc_variant_18' ||
+    slot === 'npc_noble_4';
   void tryAttachGlbModel(slot, bodyVisual, {
     targetHeight: hasTallHeadgear ? 2.1 : 1.96,
     hideFallbackChildren: true,
@@ -1666,4 +1693,100 @@ export function updateAmbientCrows(crows: AmbientCrow[], time: number): void {
       c.rightWing.rotation.z = -0.45 + hop * 0.55;
     }
   }
+}
+
+const gullWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.58, metalness: 0.04 });
+const gullMantleMat = new THREE.MeshStandardMaterial({ color: 0xcbd2dc, roughness: 0.62, metalness: 0.04 });
+const gullBeakMat = new THREE.MeshStandardMaterial({ color: 0xe8b53a, roughness: 0.48, metalness: 0.08 });
+
+/**
+ * Spawns animated white Ring-billed Gulls gliding along the Lake Aleister shoreline,
+ * boardwalk, and wooden pier (`public/models/shoreline_gull.glb` with `Fly` skeletal clip).
+ */
+export function createShorelineGulls(count = 7): AmbientCrow[] {
+  const gulls: AmbientCrow[] = [];
+  const shorelineAnchors: [number, number, number, number][] = [
+    [14, 128, 17.5, 6.4],   // Lake Aleister Pier & Barnaby's fishing line
+    [-26, 124, 19.0, 7.6],  // Central Harbourfront Quay
+    [62, 126, 20.5, 7.1],   // Eastern Promenade & Esplanade
+    [-86, 122, 18.5, 8.2],  // Western Waterfront & Esquire Carver's boardwalk
+    [132, 128, 21.0, 8.8],  // Eastern Portlands & Bluffs rim
+    [-156, 124, 19.5, 7.9], // Humber Bay Western Pier
+    [198, 126, 18.0, 8.4],  // Scarborough Bluffs Shoreline
+    [-212, 122, 17.5, 7.4]  // Far West Breakwater
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const [cx, cz, radius, altitude] = shorelineAnchors[i % shorelineAnchors.length];
+    const group = new THREE.Group();
+    const visualRoot = new THREE.Group();
+
+    // Crisp white low-poly gull fallback (hidden as soon as shoreline_gull.glb attaches)
+    const body = new THREE.Mesh(sharedCrowBodyGeo, gullWhiteMat);
+    body.scale.set(0.82, 0.72, 1.72);
+    const head = new THREE.Mesh(sharedCrowHeadGeo, gullWhiteMat);
+    head.position.set(0, 0.14, 0.36);
+    const beak = new THREE.Mesh(sharedCrowBeakGeo, gullBeakMat);
+    beak.rotation.x = Math.PI / 2;
+    beak.position.set(0, 0.12, 0.56);
+    const tail = new THREE.Mesh(sharedCrowTailGeo, gullWhiteMat);
+    tail.position.set(0, 0.02, -0.48);
+    const leftWing = new THREE.Mesh(sharedCrowWingGeo, gullMantleMat);
+    leftWing.position.set(-0.48, 0.08, 0.02);
+    leftWing.scale.set(1.25, 1, 1.08);
+    leftWing.userData.dynamic = true;
+    const rightWing = new THREE.Mesh(sharedCrowWingGeo, gullMantleMat);
+    rightWing.position.set(0.48, 0.08, 0.02);
+    rightWing.scale.set(1.25, 1, 1.08);
+    rightWing.userData.dynamic = true;
+
+    const fallbackParts = new THREE.Group();
+    fallbackParts.add(body, head, beak, tail, leftWing, rightWing);
+    visualRoot.add(fallbackParts);
+    group.add(visualRoot);
+
+    const phase = i * 1.37 + 0.4;
+    group.position.set(cx + Math.cos(phase) * radius, altitude, cz + Math.sin(phase) * radius * 0.52);
+
+    const gull: AmbientCrow = {
+      group,
+      visualRoot,
+      leftWing,
+      rightWing,
+      flying: true,
+      centerX: cx,
+      centerZ: cz,
+      radius,
+      altitude,
+      speed: 0.22 + (i % 4) * 0.045,
+      phase,
+      orbitDir: i % 2 === 0 ? 1 : -1,
+      orbitEccentricity: 0.44 + (i % 3) * 0.08, // Wider east-west sweeps right along the shoreline
+      orbitWobble: 0.09 + (i % 3) * 0.025,
+      glideCyclePeriod: 6.4 + (i % 4) * 1.15,
+      glidePhase: i * 1.9,
+      baseWingSpeed: 0.88 + (i % 3) * 0.11,
+      glideBlend: 0
+    };
+    gulls.push(gull);
+
+    void tryAttachGlbModel('shoreline_gull', visualRoot, {
+      targetHeight: 0.42,
+      maxExtent: 1.95,
+      hideFallbackChildren: true
+    }).then((attached) => {
+      if (!attached || attached.actions.length === 0) return;
+      const flyClip =
+        attached.actions.find((a) => /fly|flap|wing/i.test(a.getClip().name)) ?? attached.actions[0];
+      gull.flyAction = flyClip;
+      const dur = flyClip.getClip().duration;
+      flyClip.reset();
+      if (dur > 0) flyClip.time = ((i * 0.37) % 1) * dur;
+      flyClip.setEffectiveTimeScale(gull.baseWingSpeed ?? 0.92);
+      flyClip.setEffectiveWeight(1);
+      flyClip.play();
+    });
+  }
+
+  return gulls;
 }

@@ -8,11 +8,13 @@ import { createAmbientCGMaterial, createFastAmbientCGLambert, type AmbientCGAsse
 import { createCollectibleMesh, createNpcMesh, type NpcMeshEntry, type WorldCollectibleMesh } from './Characters';
 import { batchStaticSubtreeByMaterial, freezeStaticMatrices } from './MeshBatcher';
 import { tryAttachGlbModel, unregisterModelMixersInSubtree, type ModelSlotId } from './ModelRegistry';
+import { resolveAssetUrl } from '../utils/assetUrl';
 import { BUILDING_INTERIOR_PROFILES } from '../data/interiorProfiles';
 import { getIndoorResidentsForBuilding } from '../data/indoorResidents';
 import { getSalonNpcsForBuilding } from '../data/crowleySalonNpcs';
 import { PRODUCE_SHOPS, THELEMA_ACOLYTES } from '../data/shopsAndEvents';
 import { BOOKSTORE_CHARACTERS } from '../data/bookstoreExpanded';
+import type { CinemaCartoonReel, CinemaDirectorSpec } from '../data/cinemaDirectors';
 import type { BuildingSpec, CollectibleItem, NpcSpec } from '../types/game';
 
 export interface InteriorThelemaWizard {
@@ -38,6 +40,14 @@ export interface InteriorShopStation {
   group: THREE.Group;
 }
 
+export interface InteriorCinemaDirector {
+  director: CinemaDirectorSpec;
+  reel: CinemaCartoonReel;
+  group: THREE.Group;
+  x: number;
+  z: number;
+}
+
 export interface InteriorHandle {
   group: THREE.Group;
   building: BuildingSpec;
@@ -45,6 +55,7 @@ export interface InteriorHandle {
   npcs: NpcMeshEntry[];
   thelemaWizards?: InteriorThelemaWizard[];
   shopStations?: InteriorShopStation[];
+  cinemaDirector?: InteriorCinemaDirector;
   collectibles: WorldCollectibleMesh[];
   altarMesh: THREE.Group;
   exitPortal: THREE.Group;
@@ -296,6 +307,18 @@ const THEME_PALETTES: Record<InteriorTheme, ThemePalette> = {
     wainscotTint: 0x263022,
     trimTint: 0x4b5c42,
     sigilKind: 'hexagram'
+  },
+  cinema: {
+    floorAsset: 'WoodFloor040',
+    floorTint: 0x2b1118,
+    floorRoughness: 0.86,
+    wallAsset: 'Bricks059',
+    wallTint: 0x16101c,
+    daisAsset: 'WoodFloor040',
+    daisTint: 0x241016,
+    wainscotTint: 0x140a10,
+    trimTint: 0x3d1a26,
+    sigilKind: 'hexagram'
   }
 };
 
@@ -467,6 +490,7 @@ const THEME_PROP_ANCHORS: Record<InteriorTheme, InteriorPropAnchor[]> = {
   ],
   bookstore_shop: [],
   produce_shop: [],
+  cinema: [],
 };
 
 function hashBuildingSeed(input: string): number {
@@ -839,7 +863,8 @@ export function createInteriorScene(
   building: BuildingSpec,
   roomNpcs: NpcSpec[],
   roomCollectibles: { item: CollectibleItem; spawnKey: string; index: number }[],
-  glowTex: THREE.Texture
+  glowTex: THREE.Texture,
+  cinemaOpts?: { director: CinemaDirectorSpec; reel: CinemaCartoonReel }
 ): InteriorHandle {
   const group = new THREE.Group();
   const roomW = 24;
@@ -2987,7 +3012,7 @@ export function createInteriorScene(
   const altarMesh = new THREE.Group();
   altarMesh.position.set(0, 0, -5.8);
 
-  if (theme === 'parlour' || theme === 'dillon_shop') {
+  if (theme === 'parlour' || theme === 'dillon_shop' || theme === 'cinema') {
     altarMesh.visible = false;
     group.add(altarMesh);
   } else {
@@ -3080,7 +3105,8 @@ export function createInteriorScene(
       dillon_shop: [{ slot: 'prop_lantern', targetHeight: 0.96, maxExtent: 1.0 }],
       parlour: [{ slot: 'prop_brass_urn', targetHeight: 0.98, maxExtent: 1.0 }],
       bookstore_shop: [{ slot: 'prop_lantern', targetHeight: 0.96, maxExtent: 1.0 }],
-      produce_shop: [{ slot: 'prop_lantern', targetHeight: 0.96, maxExtent: 1.0 }]
+      produce_shop: [{ slot: 'prop_lantern', targetHeight: 0.96, maxExtent: 1.0 }],
+      cinema: [{ slot: 'candelabra_gothic', targetHeight: 1.08, maxExtent: 1.05 }]
     };
     const centerpiecePool = altarCenterpieceByTheme[theme];
     const chosenCenterpiece =
@@ -3863,6 +3889,256 @@ export function createInteriorScene(
     }
   }
 
+  // =========================================================================
+  // 9. CANDLELIT ART-HOUSE CINEMA INTERIOR (DARKENED HALL, SEATS, CANDLES,
+  //    BIG SILVER SCREEN WITH LOOPING ARCHIVE.ORG CARTOON & 1 AUTEUR DIRECTOR!)
+  // =========================================================================
+  let cinemaDirectorHandle: InteriorCinemaDirector | undefined;
+  let cinemaVideoEl: HTMLVideoElement | null = null;
+  let cinemaScreenLight: THREE.PointLight | null = null;
+  let cinemaBeamMat: THREE.MeshBasicMaterial | null = null;
+  if (theme === 'cinema') {
+    altarMesh.visible = false;
+    // Dim general room lighting so the darkened cinema glows strictly by candlelight & the big silver screen!
+    group.traverse((obj) => {
+      if (obj instanceof THREE.AmbientLight) {
+        obj.intensity = Math.min(obj.intensity, 0.24);
+      } else if (obj instanceof THREE.HemisphereLight) {
+        obj.intensity = Math.min(obj.intensity, 0.22);
+      } else if (obj instanceof THREE.DirectionalLight) {
+        obj.intensity = Math.min(obj.intensity, 0.16);
+      } else if (obj instanceof THREE.PointLight) {
+        obj.intensity *= 0.35;
+      }
+    });
+
+    const cinemaGroup = new THREE.Group();
+    cinemaGroup.userData.noBatch = true;
+
+    // Central crimson carpet aisle runner leading down to the silver screen
+    const carpetMat = new THREE.MeshStandardMaterial({ color: 0x5c1122, roughness: 0.92, metalness: 0.02 });
+    const carpet = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.04, 15.5), carpetMat);
+    carpet.position.set(0, 0.02, -0.5);
+    cinemaGroup.add(carpet);
+
+    // Stage / proscenium platform beneath the big silver screen
+    const stageMat = new THREE.MeshStandardMaterial({ color: 0x1e1017, roughness: 0.85, metalness: 0.05 });
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.42, 3.0), stageMat);
+    stage.position.set(0, 0.21, -8.1);
+    cinemaGroup.add(stage);
+
+    // Big Silver Screen with looping public-domain archive.org cartoon video texture!
+    const screenW = 11.4;
+    const screenH = 6.2;
+    const screenMat = new THREE.MeshBasicMaterial({ color: 0xf4efe0 });
+    const reel = cinemaOpts?.reel;
+    if (reel && typeof document !== 'undefined') {
+      try {
+        const video = document.createElement('video');
+        video.src = resolveAssetUrl(reel.videoPath);
+        video.muted = true;
+        video.defaultMuted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.autoplay = true;
+        video.crossOrigin = 'anonymous';
+        video.preload = 'auto';
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            // Autoplay fallback handled silently; will start on next user gesture
+          });
+        }
+        const vidTex = new THREE.VideoTexture(video);
+        vidTex.colorSpace = THREE.SRGBColorSpace;
+        vidTex.minFilter = THREE.LinearFilter;
+        vidTex.magFilter = THREE.LinearFilter;
+        localTextures.push(vidTex);
+        screenMat.map = vidTex;
+        screenMat.needsUpdate = true;
+        cinemaVideoEl = video;
+      } catch {
+        // Headless/jsdom environment: keeps luminous silver screen fallback cleanly
+      }
+    }
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), screenMat);
+    screenMesh.position.set(0, 4.15, -8.85);
+    screenMesh.userData.noBatch = true;
+    cinemaGroup.add(screenMesh);
+
+    // Velvet crimson proscenium frame & curtains flanking the silver screen
+    const curtainMat = new THREE.MeshStandardMaterial({ color: 0x6b1224, roughness: 0.88, metalness: 0.06 });
+    const goldFrameMat = new THREE.MeshStandardMaterial({ color: 0xc99a44, roughness: 0.36, metalness: 0.72 });
+    const leftCurtain = new THREE.Mesh(new THREE.BoxGeometry(1.75, 7.2, 0.55), curtainMat);
+    leftCurtain.position.set(-screenW / 2 - 0.78, 4.1, -8.7);
+    const rightCurtain = new THREE.Mesh(new THREE.BoxGeometry(1.75, 7.2, 0.55), curtainMat);
+    rightCurtain.position.set(screenW / 2 + 0.78, 4.1, -8.7);
+    const topValance = new THREE.Mesh(new THREE.BoxGeometry(screenW + 3.6, 0.95, 0.72), curtainMat);
+    topValance.position.set(0, 7.65, -8.62);
+    const screenBorder = new THREE.Mesh(new THREE.BoxGeometry(screenW + 0.36, screenH + 0.36, 0.14), goldFrameMat);
+    screenBorder.position.set(0, 4.15, -8.94);
+    cinemaGroup.add(leftCurtain, rightCurtain, topValance, screenBorder);
+
+    // Subtle vintage silver-screen light glow + soft projector beam cone
+    cinemaScreenLight = new THREE.PointLight(0xeef0ff, 2.2, 16, 1.5);
+    cinemaScreenLight.position.set(0, 4.1, -6.2);
+    cinemaGroup.add(cinemaScreenLight);
+
+    cinemaBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xf6eed6,
+      transparent: true,
+      opacity: 0.055,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide
+    });
+    localSpriteMats.push(cinemaBeamMat);
+    const beamCone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 14.5, 16, 1, true), cinemaBeamMat);
+    beamCone.position.set(0, 5.1, -1.6);
+    beamCone.rotation.x = -Math.PI * 0.45;
+    cinemaGroup.add(beamCone);
+
+    // Rows of plush crimson-velvet cinema seats on left & right of the central candlelit aisle
+    const seatVelvetMat = new THREE.MeshStandardMaterial({ color: 0x74162b, roughness: 0.86, metalness: 0.04 });
+    const seatWoodMat = new THREE.MeshStandardMaterial({ color: 0x261614, roughness: 0.78, metalness: 0.1 });
+    const seatRowsZ = [-1.4, 1.1, 3.6];
+    const seatColsX = [-7.8, -5.8, -3.8, 3.8, 5.8, 7.8];
+    const seatBaseGeo = new THREE.BoxGeometry(1.42, 0.48, 1.02);
+    const seatBackGeo = new THREE.BoxGeometry(1.42, 1.05, 0.24);
+    const armGeo = new THREE.BoxGeometry(0.16, 0.64, 1.04);
+    for (const rz of seatRowsZ) {
+      for (const sx of seatColsX) {
+        const seat = new THREE.Group();
+        seat.position.set(sx, 0, rz);
+        const cushion = new THREE.Mesh(seatBaseGeo, seatVelvetMat);
+        cushion.position.set(0, 0.42, 0);
+        const backrest = new THREE.Mesh(seatBackGeo, seatVelvetMat);
+        backrest.position.set(0, 0.96, 0.42);
+        const armL = new THREE.Mesh(armGeo, seatWoodMat);
+        armL.position.set(-0.76, 0.56, 0.04);
+        const armR = new THREE.Mesh(armGeo, seatWoodMat);
+        armR.position.set(0.76, 0.56, 0.04);
+        seat.add(cushion, backrest, armL, armR);
+        cinemaGroup.add(seat);
+      }
+    }
+
+    // Warm flickering tall beeswax candles lining the aisle & proscenium stage
+    const waxMat = new THREE.MeshStandardMaterial({ color: 0xf4e7c6, roughness: 0.65, metalness: 0.02 });
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd268 });
+    const candleGeo = new THREE.CylinderGeometry(0.08, 0.11, 0.62, 8);
+    const flameGeo = new THREE.ConeGeometry(0.065, 0.22, 6);
+    const candleSpots: [number, number, number][] = [
+      [-2.1, 0, -5.8], [2.1, 0, -5.8],
+      [-5.6, 0.42, -6.9], [0, 0.42, -6.9], [5.6, 0.42, -6.9],
+      [-2.1, 0, -2.5], [2.1, 0, -2.5],
+      [-2.1, 0, 0.2], [2.1, 0, 0.2],
+      [-2.1, 0, 2.8], [2.1, 0, 2.8],
+      [-2.1, 0, 5.4], [2.1, 0, 5.4],
+      [-9.2, 0, -3.4], [9.2, 0, -3.4]
+    ];
+    for (let ci = 0; ci < candleSpots.length; ci++) {
+      const [cx, cy, cz] = candleSpots[ci];
+      const wax = new THREE.Mesh(candleGeo, waxMat);
+      wax.position.set(cx, cy + 0.31, cz);
+      const flame = new THREE.Mesh(flameGeo, flameMat);
+      flame.position.set(cx, cy + 0.72, cz);
+      candleFlames.push(flame);
+      const haloMat = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffb84d,
+        transparent: true,
+        opacity: 0.36,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      localSpriteMats.push(haloMat);
+      const halo = new THREE.Sprite(haloMat);
+      halo.position.set(cx, cy + 0.76, cz);
+      halo.scale.set(0.95, 0.95, 1);
+      cinemaGroup.add(wax, flame, halo);
+    }
+
+    // Two cozy candlelit warm amber pools illuminating the central aisle & director
+    const aisleLightA = new THREE.PointLight(0xffaa4c, 2.0, 12, 1.7);
+    aisleLightA.position.set(0, 1.9, -4.2);
+    const aisleLightB = new THREE.PointLight(0xff9c3c, 1.5, 11, 1.7);
+    aisleLightB.position.set(0, 1.8, 2.5);
+    cinemaGroup.add(aisleLightA, aisleLightB);
+
+    // ONE French / Franco-Canadian Auteur Director standing near the candlelit front-right aisle
+    if (cinemaOpts?.director && cinemaOpts?.reel) {
+      const dir = cinemaOpts.director;
+      const dirGroup = new THREE.Group();
+      const dirX = 3.2;
+      const dirZ = -4.3;
+      dirGroup.position.set(dirX, 0, dirZ);
+      dirGroup.rotation.y = -0.55;
+      const dirUd = {
+        interactType: 'cinema_director',
+        directorId: dir.id,
+        cinemaId: building.id,
+        reelId: cinemaOpts.reel.id
+      };
+      dirGroup.userData = { ...dirUd, noBatch: true };
+
+      // Stylized artist fallback silhouette (replaced smoothly when npc_director_1..3.glb loads)
+      const fallback = new THREE.Group();
+      const coatMat = new THREE.MeshStandardMaterial({ color: 0x221d2b, roughness: 0.78 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: dir.accentHex, roughness: 0.65 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xe6c7ae, roughness: 0.7 });
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 1.24, 10), coatMat);
+      torso.position.y = 0.64;
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 8, 16), scarfMat);
+      scarf.rotation.x = Math.PI / 2;
+      scarf.position.y = 1.24;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), headMat);
+      head.position.y = 1.46;
+      const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.09, 12), coatMat);
+      beret.position.set(0.04, 1.63, 0);
+      beret.rotation.z = -0.22;
+      fallback.add(torso, scarf, head, beret);
+      dirGroup.add(fallback);
+
+      void tryAttachGlbModel(dir.meshSlot, dirGroup, {
+        targetHeight: 1.78,
+        maxExtent: 1.15,
+        hideFallbackChildren: true
+      });
+
+      const ringGeo = new THREE.RingGeometry(0.62, 0.78, 24);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: dir.accentHex,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      });
+      const footRing = new THREE.Mesh(ringGeo, ringMat);
+      footRing.position.y = 0.04;
+      dirGroup.add(footRing);
+
+      const hitBox = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 0.95, 2.15, 8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = 1.05;
+      hitBox.userData = { ...dirUd };
+      dirGroup.add(hitBox);
+
+      cinemaGroup.add(dirGroup);
+      cinemaDirectorHandle = {
+        director: dir,
+        reel: cinemaOpts.reel,
+        group: dirGroup,
+        x: dirX,
+        z: dirZ
+      };
+    }
+
+    group.add(cinemaGroup);
+  }
+
   // Batch static architectural interior meshes by material (slashes ~200+ interior draw calls down to ~15-25!)
   const interiorDynamic = new Set<THREE.Object3D>([
     floorMesh,
@@ -3873,6 +4149,7 @@ export function createInteriorScene(
     ...npcs.map((n) => n.group),
     ...thelemaWizards.map((w) => w.group),
     ...shopStations.map((s) => s.group),
+    ...(cinemaDirectorHandle ? [cinemaDirectorHandle.group] : []),
     ...collectibles.map((c) => c.mesh)
   ]);
   batchStaticSubtreeByMaterial(group, {
@@ -3888,6 +4165,7 @@ export function createInteriorScene(
     ...npcs.map((n) => n.footRing).filter((r): r is THREE.Mesh => Boolean(r)),
     ...thelemaWizards.map((w) => w.group),
     ...shopStations.map((s) => s.group),
+    ...(cinemaDirectorHandle ? [cinemaDirectorHandle.group] : []),
     ...collectibles.map((c) => c.mesh)
   ]);
   freezeStaticMatrices(group, (obj) => interiorDynamicTransforms.has(obj));
@@ -3899,6 +4177,7 @@ export function createInteriorScene(
     npcs,
     thelemaWizards: thelemaWizards.length > 0 ? thelemaWizards : undefined,
     shopStations: shopStations.length > 0 ? shopStations : undefined,
+    cinemaDirector: cinemaDirectorHandle,
     collectibles,
     altarMesh,
     exitPortal,
@@ -3913,6 +4192,13 @@ export function createInteriorScene(
       const exitScale = 1 + Math.sin(time * 1.9) * 0.055;
       exitPortal.scale.set(exitScale, 1, exitScale);
       exitPortal.rotation.y = time * 0.22;
+      if (cinemaScreenLight) {
+        // Subtle 16mm vintage projector flicker over the darkened velvet seats
+        cinemaScreenLight.intensity = 2.0 + Math.sin(time * 19.3) * 0.16 + Math.cos(time * 7.7) * 0.12;
+      }
+      if (cinemaBeamMat) {
+        cinemaBeamMat.opacity = 0.048 + Math.sin(time * 14.2) * 0.011;
+      }
       if (glowingTomatoMat) {
         glowingTomatoMat.emissiveIntensity = 1.6 + Math.sin(time * 3.1) * 0.55;
       }
@@ -3972,12 +4258,23 @@ export function createInteriorScene(
       }
     },
     dispose() {
+      if (cinemaVideoEl) {
+        try {
+          cinemaVideoEl.pause();
+          cinemaVideoEl.removeAttribute('src');
+          cinemaVideoEl.load();
+        } catch {
+          // Ignore headless video cleanup
+        }
+        cinemaVideoEl = null;
+      }
       unregisterModelMixersInSubtree(group);
       const geos = new Set<THREE.BufferGeometry>();
       const mats = new Set<THREE.Material>();
       const protectedSharedRoots = new Set<THREE.Object3D>([
         ...npcs.map((n) => n.group),
         ...thelemaWizards.map((w) => w.group),
+        ...(cinemaDirectorHandle ? [cinemaDirectorHandle.group] : []),
         ...collectibles.map((c) => c.mesh)
       ]);
 

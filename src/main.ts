@@ -62,6 +62,9 @@ function bootstrap(): void {
       onInteractWanderer(wandererId) {
         ui?.openWanderer(wandererId);
       },
+      onInteractCinemaDirector(directorId, cinemaId, reelId) {
+        ui?.openCinemaDirector(directorId, cinemaId, reelId);
+      },
       onInteractImmaculateLady() {
         ui?.openImmaculateLadyBench();
       },
