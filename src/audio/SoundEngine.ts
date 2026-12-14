@@ -731,6 +731,13 @@ export class SoundEngine {
   private dillonGibberishLoading: Promise<AudioBuffer | null> | null = null;
   private hairyBeatboxBuffer: AudioBuffer | null = null;
   private hairyBeatboxLoading: Promise<AudioBuffer | null> | null = null;
+  private sixxerVoiceBuffer: AudioBuffer | null = null;
+  private sixxerVoiceLoading: Promise<AudioBuffer | null> | null = null;
+  private tycoonChimeBuffer: AudioBuffer | null = null;
+  private tycoonChimeLoading: Promise<AudioBuffer | null> | null = null;
+  private lakeWavesBuffer: AudioBuffer | null = null;
+  private lakeWavesLoading: Promise<AudioBuffer | null> | null = null;
+  private lastLakeWaveMs = 0;
   private dillonSighBuffer: AudioBuffer | null = null;
   private dillonSighLoading: Promise<AudioBuffer | null> | null = null;
   private dillonSighFailed = false;
@@ -1002,10 +1009,13 @@ export class SoundEngine {
     this.gothicSfxBus.Q.value = 0.55;
     this.gothicSfxBus.connect(this.sfxGain);
 
-    // Preload real NPC gibberish, Dillon's distinct speech sample, & Hairy Magg's 87 BPM beatbox loop
+    // Preload real NPC gibberish, Dillon's speech sample, Hairy Magg's beatbox, 6ixxer's subtle voice, tycoon chime & lake shore waves
     void this.ensureNpcGibberishBuffer();
     void this.ensureDillonGibberishBuffer();
     void this.ensureHairyBeatboxBuffer();
+    void this.ensureSixxerVoiceBuffer();
+    void this.ensureTycoonChimeBuffer();
+    void this.ensureLakeWavesBuffer();
 
     this.sfxGain.connect(this.masterGain);
     this.masterGain.connect(this.ctx.destination);
@@ -1560,6 +1570,13 @@ export class SoundEngine {
     this.npcGibberishBuffer = null;
     this.dillonGibberishBuffer = null;
     this.hairyBeatboxBuffer = null;
+    this.sixxerVoiceBuffer = null;
+    this.sixxerVoiceLoading = null;
+    this.tycoonChimeBuffer = null;
+    this.tycoonChimeLoading = null;
+    this.lakeWavesBuffer = null;
+    this.lakeWavesLoading = null;
+    this.lastLakeWaveMs = 0;
     this.npcGibberishLoading = null;
     this.dillonSighBuffer = null;
     this.dillonSighLoading = null;
@@ -3429,6 +3446,78 @@ export class SoundEngine {
     return this.hairyBeatboxLoading;
   }
 
+  /** Loads and caches 6ixxer the Drake's lowered, subtle gibberish (`public/audio/sfx/sixxer_drake_voice.mp3`). */
+  private async ensureSixxerVoiceBuffer(): Promise<AudioBuffer | null> {
+    if (this.sixxerVoiceBuffer) return this.sixxerVoiceBuffer;
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    if (this.sixxerVoiceLoading) return this.sixxerVoiceLoading;
+    const ctx = this.ctx;
+    this.sixxerVoiceLoading = (async () => {
+      try {
+        const res = await fetch(resolveAssetUrl('/audio/sfx/sixxer_drake_voice.mp3'));
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        this.sixxerVoiceBuffer = decoded;
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.sixxerVoiceLoading = null;
+      }
+    })();
+    return this.sixxerVoiceLoading;
+  }
+
+  /** Loads and caches Billionaire & Landlord dialogue chime (`public/audio/sfx/tycoon_dialogue_chime.mp3`). */
+  private async ensureTycoonChimeBuffer(): Promise<AudioBuffer | null> {
+    if (this.tycoonChimeBuffer) return this.tycoonChimeBuffer;
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    if (this.tycoonChimeLoading) return this.tycoonChimeLoading;
+    const ctx = this.ctx;
+    this.tycoonChimeLoading = (async () => {
+      try {
+        const res = await fetch(resolveAssetUrl('/audio/sfx/tycoon_dialogue_chime.mp3'));
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        this.tycoonChimeBuffer = decoded;
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.tycoonChimeLoading = null;
+      }
+    })();
+    return this.tycoonChimeLoading;
+  }
+
+  /** Loads and caches Lake Aleister shore waves (`public/audio/sfx/lake_shore_waves.mp3`). */
+  private async ensureLakeWavesBuffer(): Promise<AudioBuffer | null> {
+    if (this.lakeWavesBuffer) return this.lakeWavesBuffer;
+    if (!this.ctx || typeof fetch !== 'function') return null;
+    if (this.lakeWavesLoading) return this.lakeWavesLoading;
+    const ctx = this.ctx;
+    this.lakeWavesLoading = (async () => {
+      try {
+        const res = await fetch(resolveAssetUrl('/audio/sfx/lake_shore_waves.mp3'));
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        if (!this.ctx || this.ctx !== ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        this.lakeWavesBuffer = decoded;
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.lakeWavesLoading = null;
+      }
+    })();
+    return this.lakeWavesLoading;
+  }
+
   /** Deterministic voice pitch/speed profile per NPC within strict +-20% bounds (0.80..1.20). */
   private getNpcVoiceProfile(speakerId: string): { rate: number; filterHz: number } {
     let h = 2166136261;
@@ -3450,6 +3539,10 @@ export class SoundEngine {
   public playNpcGibberish(speakerId: string, durationSec = 1.8): void {
     if (speakerId === 'wanderer_hairy_magg') {
       this.playRapGibberish(durationSec);
+      return;
+    }
+    if (speakerId === 'secret_drake' || speakerId === 'sixxer_drake') {
+      this.playSixxerDrakeGibberish(durationSec);
       return;
     }
     this.stopNpcGibberish();
@@ -3515,6 +3608,243 @@ export class SoundEngine {
       src.start(now, offset, dur + 0.09);
     } catch {
       cleanup();
+    }
+  }
+
+  /**
+   * Plays 6ixxer the Drake's lowered, very subtle gibberish (`public/audio/sfx/sixxer_drake_voice.mp3`)
+   * with pitched-down timbre, gentle low-pass warmth, and soft stone-tower reverb.
+   */
+  public playSixxerDrakeGibberish(durationSec = 1.8): void {
+    this.stopNpcGibberish();
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const dur = Math.max(0.32, Math.min(6.5, durationSec));
+    if (!this.sixxerVoiceBuffer) {
+      void this.ensureSixxerVoiceBuffer();
+    }
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const buf = this.sixxerVoiceBuffer ?? this.npcGibberishBuffer;
+    if (!buf) {
+      this.playProfessorGibberish();
+      return;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    // Lowered pitch (0.75..0.84) for 6ixxer's husky, moody Citadel-rim swagger
+    const playbackRate = 0.75 + Math.random() * 0.09;
+    src.playbackRate.setValueAtTime(playbackRate, now);
+
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(1850, now);
+    tone.Q.value = 0.65;
+
+    const gain = ctx.createGain();
+    const fadeIn = Math.min(0.08, dur * 0.2);
+    const fadeOut = Math.min(0.28, Math.max(0.15, dur * 0.35));
+    const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
+    // Very subtle volume so it sits gently under 6ixxer's dialogue
+    const peakGain = 0.092;
+    gain.gain.setValueAtTime(0.0004, now);
+    gain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
+    if (fadeOutStart > now + fadeIn + 0.005) {
+      gain.gain.setValueAtTime(peakGain, fadeOutStart);
+    }
+    gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+
+    src.connect(tone);
+    tone.connect(gain);
+    gain.connect(this.sfxGain);
+
+    const extraNodes: AudioNode[] = [tone, gain];
+    if (this.sfxReverbSend) {
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.52, now);
+      gain.connect(wet);
+      wet.connect(this.sfxReverbSend);
+      extraNodes.push(wet);
+    }
+
+    const cleanup = this.attachVoiceCleanup(src, extraNodes, () => {
+      if (this.activeNpcVoice?.src === src) {
+        this.activeNpcVoice = null;
+      }
+    });
+    this.activeNpcVoice = { src, gain, cleanup };
+
+    const maxOffset = Math.max(0, buf.duration - 0.35);
+    const offset = maxOffset > 0.1 ? Math.random() * maxOffset : 0;
+    try {
+      src.start(now, offset, dur + 0.1);
+    } catch {
+      cleanup();
+    }
+  }
+
+  /**
+   * Plays the crisp register/matrícula chime (`public/audio/sfx/tycoon_dialogue_chime.mp3`)
+   * whenever opening or leaving dialogue with a Billionaire or Landlord Andy Ryan.
+   */
+  public playTycoonDialogueSound(phase: 'open' | 'close' = 'open'): void {
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    if (!this.tycoonChimeBuffer) {
+      void this.ensureTycoonChimeBuffer();
+    }
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    if (this.tycoonChimeBuffer) {
+      const buf = this.tycoonChimeBuffer;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      // Slightly brighter when greeting a tycoon/landlord, slightly lower when leaving
+      src.playbackRate.setValueAtTime(phase === 'open' ? 1.03 : 0.93, now);
+
+      const gain = ctx.createGain();
+      const dur = Math.min(2.4, Math.max(0.35, buf.duration / (phase === 'open' ? 1.03 : 0.93)));
+      const peak = phase === 'open' ? 0.15 : 0.125;
+      gain.gain.setValueAtTime(0.0005, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.025);
+      gain.gain.setValueAtTime(peak, now + Math.max(0.06, dur - 0.18));
+      gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(gain);
+      gain.connect(this.sfxGain);
+
+      const extraNodes: AudioNode[] = [gain];
+      if (this.sfxReverbSend) {
+        const wet = ctx.createGain();
+        wet.gain.setValueAtTime(0.34, now);
+        gain.connect(wet);
+        wet.connect(this.sfxReverbSend);
+        extraNodes.push(wet);
+      }
+
+      const cleanup = this.attachVoiceCleanup(src, extraNodes);
+      try {
+        src.start(now);
+      } catch {
+        cleanup();
+      }
+      return;
+    }
+
+    // Crisp brass bell fallback if sample hasn't finished decoding yet
+    const freqs = phase === 'open' ? [1318.5, 1975.5] : [1174.7, 880.0];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      const t0 = now + idx * 0.075;
+      osc.frequency.setValueAtTime(f, t0);
+      g.gain.setValueAtTime(0.0004, t0);
+      g.gain.linearRampToValueAtTime(0.07, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.36);
+      osc.connect(g);
+      g.connect(this.sfxGain!);
+      osc.start(t0);
+      osc.stop(t0 + 0.38);
+    });
+  }
+
+  /**
+   * Occasionally plays a gentle Lake Aleister shoreline wave lap (`public/audio/sfx/lake_shore_waves.mp3`)
+   * with randomized speed (slower & faster) and randomized volume (very low to a bit louder).
+   * Enforces a natural cooldown so waves never play constantly.
+   */
+  public playLakeShoreWaves(force = false): void {
+    if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
+    const nowMs = Date.now();
+    if (!force && nowMs - this.lastLakeWaveMs < 11000) return;
+    this.lastLakeWaveMs = nowMs;
+
+    if (!this.lakeWavesBuffer) {
+      void this.ensureLakeWavesBuffer();
+    }
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Randomized playback speed: slower (0.72x) to faster (1.26x)
+    const playbackRate = 0.72 + Math.random() * 0.54;
+    // Randomized volume: very low (0.085) to a bit louder (0.26)
+    const peakGain = 0.085 + Math.random() * 0.175;
+
+    if (this.lakeWavesBuffer) {
+      const buf = this.lakeWavesBuffer;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.setValueAtTime(playbackRate, now);
+
+      const tone = ctx.createBiquadFilter();
+      tone.type = 'lowpass';
+      tone.frequency.setValueAtTime(1600 + Math.random() * 1400, now);
+      tone.Q.value = 0.6;
+
+      // Play a natural 4.5..9.0s slice from a random position in the 16s lake-shore recording
+      const desiredDur = 4.5 + Math.random() * 4.5;
+      const maxPlayableDur = Math.max(1.2, buf.duration / playbackRate);
+      const effectiveDur = Math.min(desiredDur, maxPlayableDur);
+      const sourceSpan = Math.min(buf.duration, effectiveDur * playbackRate);
+      const maxOffset = Math.max(0, buf.duration - sourceSpan - 0.1);
+      const offset = maxOffset > 0.25 ? Math.random() * maxOffset : 0;
+
+      const gain = ctx.createGain();
+      const fadeIn = Math.min(1.4, effectiveDur * 0.28);
+      const fadeOut = Math.min(1.8, effectiveDur * 0.34);
+      gain.gain.setValueAtTime(0.0004, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
+      gain.gain.setValueAtTime(peakGain, now + Math.max(fadeIn + 0.05, effectiveDur - fadeOut));
+      gain.gain.linearRampToValueAtTime(0.0001, now + effectiveDur);
+
+      src.connect(tone);
+      tone.connect(gain);
+      gain.connect(this.sfxGain);
+
+      const extraNodes: AudioNode[] = [tone, gain];
+      if (this.sfxReverbSend) {
+        const wet = ctx.createGain();
+        wet.gain.setValueAtTime(0.45, now);
+        gain.connect(wet);
+        wet.connect(this.sfxReverbSend);
+        extraNodes.push(wet);
+      }
+
+      const cleanup = this.attachVoiceCleanup(src, extraNodes);
+      try {
+        src.start(now, offset, effectiveDur + 0.08);
+      } catch {
+        cleanup();
+      }
+      return;
+    }
+
+    // Soft filtered pink-noise wave wash fallback if sample hasn't decoded yet
+    if (this.noiseBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      src.playbackRate.setValueAtTime(playbackRate, now);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(320, now);
+      lp.frequency.linearRampToValueAtTime(920, now + 1.4);
+      lp.frequency.linearRampToValueAtTime(280, now + 3.4);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0004, now);
+      g.gain.linearRampToValueAtTime(peakGain * 0.55, now + 1.3);
+      g.gain.linearRampToValueAtTime(0.0001, now + 3.6);
+      src.connect(lp);
+      lp.connect(g);
+      g.connect(this.sfxGain);
+      const cleanup = this.attachVoiceCleanup(src, [lp, g]);
+      try {
+        src.start(now, 0, 3.65);
+      } catch {
+        cleanup();
+      }
     }
   }
 

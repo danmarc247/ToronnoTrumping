@@ -3,8 +3,17 @@ import { MINOR_ARCANA } from '../data/minorArcana';
 import { COLLECTIBLES } from '../data/collectibles';
 import { NPCS } from '../data/npcs';
 import { COALBUCKET_ENTRIES } from '../data/coalbucket';
-import { BOOK_PURCHASE_SIGHS, EDGY_BOOKS, ORGANIC_PRODUCE, POULTRY_SIDE_MISSIONS, SWEATSHOP_LAMENTS } from '../data/shopsAndEvents';
+import {
+  BOOK_PURCHASE_SIGHS,
+  BOOK_RARITY_META,
+  EDGY_BOOKS,
+  ORGANIC_PRODUCE,
+  POULTRY_SIDE_MISSIONS,
+  SWEATSHOP_LAMENTS,
+  getBookRarity
+} from '../data/shopsAndEvents';
 import { EXTRA_BOOK_PURCHASE_SIGHS, EXTRA_EDGY_BOOKS } from '../data/bookstoreExpanded';
+import { LEXICON_BOOKS, LEXICON_BOOK_BY_ID, type LexiconBook } from '../data/lexiconBooks';
 import { EXTRA_ORGANIC_PRODUCE } from '../data/streetVignettesExpanded';
 import { EXTRA_POULTRY_MISSIONS } from '../data/toronnoDetails';
 import { IMMACULATE_LADY_DEVOTIONS } from '../data/immaculateLady';
@@ -27,6 +36,13 @@ import {
   type SecretQuestRewardBook,
   type SecretWorldEntityId
 } from '../data/secretQuests';
+import {
+  RAP_FEUD_BOOK,
+  RAP_FEUD_BOOK_ID,
+  RAP_FEUD_COMPLETE_STEP,
+  RAP_FEUD_ROUNDS,
+  getRapFeudStatusSummary
+} from '../data/rapFeudQuest';
 import { BUILDINGS, PLAYER_START_POS, WORLD_BOUNDS, getBuildingById, getDistrictAt } from '../data/worldMap';
 import { computeEconomyProgress, getDynamicBookPrice, getDynamicProducePrice } from '../data/economyPricing';
 import { BUILD_NUMBER } from '../buildInfo';
@@ -80,7 +96,7 @@ export interface SerializedSaveFile {
 }
 
 const VALID_CARD_IDS = new Set<string>([...MAJOR_ARCANA, ...MINOR_ARCANA].map((c) => c.id));
-const BOOK_BY_ID = new Map([...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS].map((b) => [b.id, b]));
+const BOOK_BY_ID = new Map([...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS].map((b) => [b.id, b]));
 const ALL_BOOK_PURCHASE_SIGHS = [...BOOK_PURCHASE_SIGHS, ...EXTRA_BOOK_PURCHASE_SIGHS];
 const PRODUCE_BY_ID = new Map([...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE].map((p) => [p.id, p]));
 const TOMATO_PRODUCE_IDS = new Set(
@@ -391,6 +407,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
       typeof p.deckCompleteScatterReady === 'boolean'
         ? p.deckCompleteScatterReady
         : collectedCardIds.length >= 78 && !resolvedEndingSeen && resolvedPhase !== 'modern_toronto',
+    rapFeudStep: Math.min(RAP_FEUD_COMPLETE_STEP, clampNonNegInt(p.rapFeudStep, 0)),
     exploredCells: sanitizeUniqueStrings(p.exploredCells, defaults.exploredCells ?? []),
     discoveredDistrictIds: sanitizeUniqueStrings(p.discoveredDistrictIds, defaults.discoveredDistrictIds ?? []),
     mapFogRevealed: typeof p.mapFogRevealed === 'boolean' ? p.mapFogRevealed : false,
@@ -476,6 +493,7 @@ export function createInitialSaveState(): SaveState {
     lastRentThreatText: null,
     forceSpawnAllSecondaryNpcs: false,
     deckCompleteScatterReady: false,
+    rapFeudStep: 0,
     pirateRadioOn: false,
     answeredPayphoneIds: [],
     readMarginaliaIds: [],
@@ -1097,6 +1115,7 @@ export class GameStore {
   public isSecondaryWandererUnlocked(wandererId: string): boolean {
     if (this.state.forceSpawnAllSecondaryNpcs) return true;
     if (wandererId === 'wanderer_andy_ryan' || wandererId === 'wanderer_non_fisherman') return true;
+    if (wandererId === 'wanderer_hairy_magg' && (this.state.rapFeudStep ?? 0) > 0) return true;
     if ((this.state.spokenNpcIds ?? []).includes(wandererId)) return true;
     if (this.state.phase === 'modern_toronto') return true;
 
@@ -1366,7 +1385,11 @@ export class GameStore {
     // Contributions from Secret Quest & Billionaire super-rare mystical books
     for (const sBookId of this.state.unlockedSecretBookIds ?? []) {
       const sq = SECRET_QUEST_BY_BOOK_ID.get(sBookId);
-      const bBook = sq ? sq.rewardBook : (getBillionaireBookById(sBookId) ?? BILLIONAIRE_BOOK_BY_ID.get(sBookId));
+      const bBook = sq
+        ? sq.rewardBook
+        : sBookId === RAP_FEUD_BOOK_ID
+          ? RAP_FEUD_BOOK
+          : (getBillionaireBookById(sBookId) ?? BILLIONAIRE_BOOK_BY_ID.get(sBookId));
       if (!bBook) continue;
       for (const [asp, val] of Object.entries(bBook.aspectBonus) as [OccultAspect, number][]) {
         totals[asp] += val;
@@ -1510,6 +1533,39 @@ export class GameStore {
     this.emit({ type: 'toast', title: `Book Acquired: ${book.title}`, body: sigh, tone: 'gold' });
     this.emit({ type: 'state_changed' });
     return { ok: true, message: `${book.dillonComment} — ${sigh}`, sigh };
+  }
+
+  public acquireLexiconBook(
+    bookId: string
+  ): { ok: boolean; alreadyOwned?: boolean; message: string; book?: LexiconBook } {
+    const book = LEXICON_BOOK_BY_ID.get(bookId);
+    if (!book) {
+      return { ok: false, message: 'That lexicon volume has vanished into the mist.' };
+    }
+    if (this.state.ownedBookIds.includes(bookId)) {
+      return {
+        ok: false,
+        alreadyOwned: true,
+        message: `“${book.title}” is already tucked inside Dillon’s Book Stash.`,
+        book
+      };
+    }
+    this.state.ownedBookIds.push(bookId);
+    const rarity = getBookRarity(book.id);
+    const rMeta = BOOK_RARITY_META[rarity];
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `${rMeta.label} Lexicon Book: ${book.title}`,
+      body: book.dillonComment,
+      tone: rMeta.isSuperRare ? 'gold' : 'info'
+    });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      message: `Added “${book.title}” (${rMeta.label}) to Dillon’s Book Stash. ${book.dillonComment}`,
+      book
+    };
   }
 
   public completePoultryMission(missionId: string, choiceIdx: number): { ok: boolean; reward: number; message: string } {
@@ -2579,6 +2635,71 @@ export class GameStore {
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
     return next;
+  }
+
+  public getRapFeudStep(): number {
+    return Math.max(0, Math.min(RAP_FEUD_COMPLETE_STEP, this.state.rapFeudStep ?? 0));
+  }
+
+  public advanceRapFeud(): {
+    ok: boolean;
+    step: number;
+    round: number;
+    bookAwarded: boolean;
+    message: string;
+  } {
+    const cur = this.getRapFeudStep();
+    if (cur >= RAP_FEUD_COMPLETE_STEP) {
+      return {
+        ok: false,
+        step: cur,
+        round: RAP_FEUD_ROUNDS.length,
+        bookAwarded: false,
+        message: '6ixxer the Drake has already conceded and gifted "The History of Arcane Rap Battles".'
+      };
+    }
+    const next = cur + 1;
+    this.state.rapFeudStep = next;
+    let bookAwarded = false;
+    if (next >= RAP_FEUD_COMPLETE_STEP) {
+      const unlocked = this.state.unlockedSecretBookIds ?? [];
+      if (!unlocked.includes(RAP_FEUD_BOOK_ID)) {
+        this.state.unlockedSecretBookIds = [...unlocked, RAP_FEUD_BOOK_ID];
+        bookAwarded = true;
+      }
+      this.saveToStorage();
+      this.emit({
+        type: 'toast',
+        title: '📖 Legendary Book Gifted by 6ixxer the Drake!',
+        body: `"${RAP_FEUD_BOOK.title}" added to Dillon's Book Stash!`,
+        tone: 'gold'
+      });
+      this.emit({ type: 'state_changed' });
+      return {
+        ok: true,
+        step: next,
+        round: RAP_FEUD_ROUNDS.length,
+        bookAwarded,
+        message: `6ixxer the Drake conceded after 7 rounds and gifted "${RAP_FEUD_BOOK.title}"!`
+      };
+    }
+
+    const summary = getRapFeudStatusSummary(next);
+    this.saveToStorage();
+    this.emit({
+      type: 'toast',
+      title: `🎤 Arcane Rap Feud`,
+      body: summary.objective,
+      tone: 'gold'
+    });
+    this.emit({ type: 'state_changed' });
+    return {
+      ok: true,
+      step: next,
+      round: summary.roundNumber,
+      bookAwarded: false,
+      message: summary.objective
+    };
   }
 
   public debugForceCoalbucketMessage(): CoalbucketEntry | null {

@@ -277,6 +277,25 @@ describe('Gothic Environment SFX, Tactile UI Clicks, Word Reveal Ticks & Reverbe
     expect(mock.createdSources.length).toBeGreaterThan(beatboxBefore);
     sound.stopNpcGibberish();
 
+    // 6ixxer the Drake plays lowered subtle voice (sixxer_drake_voice.mp3)
+    const drakeBefore = mock.createdSources.length;
+    sound.playNpcGibberish('secret_drake', 1.2);
+    expect(mock.createdSources.length).toBeGreaterThan(drakeBefore);
+    const drakeSrc = mock.createdSources[mock.createdSources.length - 1];
+    expect(drakeSrc.playbackRate).toBeLessThan(0.9);
+    sound.stopNpcGibberish();
+
+    // Billionaire & Landlord dialogue chime (open & close)
+    const tycoonBefore = mock.createdSources.length + mock.createdOscillators.length;
+    sound.playTycoonDialogueSound('open');
+    sound.playTycoonDialogueSound('close');
+    expect(mock.createdSources.length + mock.createdOscillators.length).toBeGreaterThan(tycoonBefore);
+
+    // Lake Aleister occasional shoreline waves (randomized speed & volume)
+    const waveBefore = mock.createdSources.length;
+    sound.playLakeShoreWaves(true);
+    expect(mock.createdSources.length).toBeGreaterThan(waveBefore);
+
     // Thelema chorus spawns overlapping voices and fades out cleanly
     const chorusBefore = mock.createdSources.length;
     sound.setThelemaChorusIntensity(4);

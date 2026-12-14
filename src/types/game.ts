@@ -397,6 +397,8 @@ export interface SaveState {
   forceSpawnAllSecondaryNpcs?: boolean;
   /** True once all 78 Arcana are bound and Dillon is ready to scatter them into Lake Aleister */
   deckCompleteScatterReady?: boolean;
+  /** 7-round back-and-forth secret rap feud step between 6ixxer the Drake and Hairy Magg (0..15) */
+  rapFeudStep?: number;
   exploredCells?: string[];
   discoveredDistrictIds?: string[];
   mapFogRevealed?: boolean;

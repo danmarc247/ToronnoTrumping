@@ -57,6 +57,13 @@ import { getDowntownDetailsForPlace } from '../data/downtownToronnoDetails';
 import { applyTofuHtml, applyTofuText } from '../utils/tofuFilter';
 import { BUILD_LABEL } from '../buildInfo';
 import { BOOKSTORE_CHARACTERS, EXTRA_BOOKSTORES, EXTRA_EDGY_BOOKS } from '../data/bookstoreExpanded';
+import {
+  LEXICON_BOOKS,
+  getBookstoreLexiconBooks,
+  getLexiconBooksForBookstore,
+  getLexiconBooksForCharacter,
+  getLexiconBooksForPlace
+} from '../data/lexiconBooks';
 import { EXTRA_DISBAR_POSTS } from '../data/disbarExpanded';
 import { EXTRA_ORGANIC_PRODUCE, STREET_CORNER_VIGNETTES } from '../data/streetVignettesExpanded';
 import { CROWLEY_CORRESPONDENCE_COMPENDIUM, EXTRA_NPC_DIALOGUES_A } from '../data/crowleyLoreExpandedA';
@@ -105,6 +112,14 @@ import {
   pickDrakeDissVerse,
   type HairyMaggVerse
 } from '../data/hairyMaggRapper';
+import {
+  RAP_FEUD_BOOK,
+  RAP_FEUD_BOOK_ID,
+  RAP_FEUD_COMPLETE_STEP,
+  RAP_FEUD_OPENING_LINE,
+  RAP_FEUD_ROUNDS,
+  getRapFeudStatusSummary
+} from '../data/rapFeudQuest';
 import { THELEMA_OVERTALK_VARIANTS } from '../data/thelemaVariants';
 import {
   IMMACULATE_LADY_BENCH_POS,
@@ -259,6 +274,7 @@ type ActiveModal =
       entityId: SecretWorldEntityId;
       step: 0 | 1;
       feedback: string | null;
+      rapFeudReaction?: string | null;
     }
   | {
       kind: 'immaculate_lady';
@@ -950,6 +966,9 @@ export class GameUI {
   }
 
   private closeCurrentModal(): void {
+    const closingTycoonOrLandlord =
+      this.modal?.kind === 'wanderer' &&
+      (isBillionaireId(this.modal.wandererId) || this.modal.wandererId === ANDY_RYAN_WANDERER_ID);
     const isReplacingWithMilestone =
       (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') &&
       this.pendingMilestones.length > 0;
@@ -962,6 +981,9 @@ export class GameUI {
     this.dialogZoomOn = false;
     this.scene.setDialogZoom?.(false);
     this.sound.playUiClose?.();
+    if (closingTycoonOrLandlord) {
+      this.sound.playTycoonDialogueSound?.('close');
+    }
     if (isReplacingWithMilestone) {
       const next = this.pendingMilestones.shift()!;
       if (next === 'tree_milestone' && !this.isHeadlessTestEnv() && typeof this.scene.playTreeAwakeningTour === 'function') {
@@ -2086,7 +2108,11 @@ export class GameUI {
     this.dialogZoomOn = true;
     this.scene.setDialogZoom?.(true);
     this.sound.playUiOpen?.('dialog');
-    this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.62 });
+    if (isBillionaireId(wandererId) || wandererId === ANDY_RYAN_WANDERER_ID) {
+      this.sound.playTycoonDialogueSound?.('open');
+    } else {
+      this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.62 });
+    }
     this.modal = {
       kind: 'wanderer',
       wandererId,
@@ -3952,8 +3978,10 @@ export class GameUI {
       const unlockedSecretIds = new Set(this.store.state.unlockedSecretBookIds ?? []);
       const unlockedSecretBooks = [
         ...SECRET_QUESTS.filter((sq) => unlockedSecretIds.has(sq.rewardBook.id)).map((sq) => sq.rewardBook),
+        ...(unlockedSecretIds.has(RAP_FEUD_BOOK_ID) ? [RAP_FEUD_BOOK] : []),
         ...BILLIONAIRE_RARE_BOOKS.filter((bk) => unlockedSecretIds.has(bk.id))
       ];
+      const ownedLexiconBooks = LEXICON_BOOKS.filter((lb) => this.store.state.ownedBookIds.includes(lb.id));
       const totalCarriedBooks = ownedBooksCount + unlockedSecretBooks.length;
       const carryStatusHtml = !this.store.state.dillonStoreRented && totalCarriedBooks > 0
         ? `<div class="dialogue-bubble" style="border-left-color:#c87cff;margin:6px 0 10px;font-size:0.86rem">🎒 <strong>Overcoat Archive:</strong> Dillon is symbolically carrying all <strong>${totalCarriedBooks}</strong> volume${totalCarriedBooks === 1 ? '' : 's'} stuffed into his deep velvet pockets until he leases his Spad-Aina bookshop.</div>`
@@ -3968,8 +3996,8 @@ export class GameUI {
               ? ` | Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
               : ''
           } |
-          Passages unlocked: <strong style="color:var(--gold)">${unlockedQuoteCount}/${DILLON_BOOK_STASH_QUOTATIONS.length}</strong> |
-          Footnotes: <strong style="color:var(--gold)">${unlockedFootnoteCount}/${CROWLEY_SCHOLARLY_FOOTNOTES.length}</strong>.
+          Passages unlocked: <strong style="color:var(--gold)">${unlockedQuoteCount}</strong> |
+          Footnotes: <strong style="color:var(--gold)">${unlockedFootnoteCount}</strong>.
         </p>
         ${carryStatusHtml}
         ${
@@ -4008,8 +4036,38 @@ export class GameUI {
         `
             : ''
         }
+        ${
+          ownedLexiconBooks.length > 0
+            ? `
+          <div style="font-size:0.94rem;color:var(--gold);margin:8px 0 6px;font-weight:600">📖 Collected Lexicon Books (${ownedLexiconBooks.length})</div>
+          <div class="item-grid" style="margin-bottom:14px">
+            ${ownedLexiconBooks
+              .map((lb) => {
+                const rarity = getBookRarity(lb.id);
+                const rMeta = BOOK_RARITY_META[rarity];
+                return `
+              <div class="item-card" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
+                  <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(rMeta.color)};font-weight:700">${esc(lb.title)}</div>
+                  <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">${esc(lb.author)} | ${esc(lb.topic)}</div>
+                <div style="font-size:0.9rem;line-height:1.5;margin-bottom:8px">${esc(lb.introText)}</div>
+                <div class="quote-block" style="font-size:0.86rem;margin:0 0 6px">
+                  “${esc(lb.quote.text)}”
+                  <span class="quote-attr">— ${esc(lb.quote.author)}, <em>${esc(lb.quote.source)}</em></span>
+                </div>
+                <div style="font-size:0.88rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(lb.dillonComment)}</div>
+              </div>
+            `;
+              })
+              .join('')}
+          </div>
+        `
+            : ''
+        }
         <details class="lore-disclosure" style="margin-bottom:10px">
-          <summary>🏛️ 9 Authoritative Primary Source Archives</summary>
+          <summary>🏛️ Authoritative Primary Source Archives</summary>
           <div class="item-grid" style="margin-top:8px">
             ${CROWLEY_PRIMARY_ARCHIVES.map(
               (a) => `
@@ -4021,7 +4079,7 @@ export class GameUI {
             ).join('')}
           </div>
         </details>
-        <div style="font-size:0.82rem;color:var(--gold);margin:10px 0 6px;font-weight:600">📖 Dillon's Book Stash Quotations (${unlockedQuoteCount}/${DILLON_BOOK_STASH_QUOTATIONS.length})</div>
+        <div style="font-size:0.82rem;color:var(--gold);margin:10px 0 6px;font-weight:600">📖 Dillon's Book Stash Quotations (${unlockedQuoteCount})</div>
         <div class="item-grid" style="margin-bottom:14px">
           ${DILLON_BOOK_STASH_QUOTATIONS.slice(0, unlockedQuoteCount)
             .map((q) => {
@@ -4043,7 +4101,7 @@ export class GameUI {
             .join('')}
         </div>
         <details class="lore-disclosure">
-          <summary>📑 Scholarly Footnotes &amp; Cross-References (${unlockedFootnoteCount}/${CROWLEY_SCHOLARLY_FOOTNOTES.length} unlocked)</summary>
+          <summary>📑 Scholarly Footnotes &amp; Cross-References (${unlockedFootnoteCount} unlocked)</summary>
           <div class="item-grid" style="margin-top:8px">
             ${CROWLEY_SCHOLARLY_FOOTNOTES.slice(0, unlockedFootnoteCount)
               .map(
@@ -4062,14 +4120,14 @@ export class GameUI {
           </div>
           ${
             unlockedFootnoteCount < CROWLEY_SCHOLARLY_FOOTNOTES.length
-              ? `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:8px;font-style:italic">Buy books, read chalk marginalia, and bind Arcana to uncover the remaining ${CROWLEY_SCHOLARLY_FOOTNOTES.length - unlockedFootnoteCount} footnotes one by one.</div>`
+              ? `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:8px;font-style:italic">Buy books, read chalk marginalia, and bind Arcana to uncover more footnotes as you explore.</div>`
               : ''
           }
         </details>
       `;
     } else {
       // Relics, Books, Overpriced Produce & Quotations inventory
-      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+      const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS];
       const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
       const owned = COLLECTIBLES.filter((i) => (this.store.state.inventory[i.id] ?? 0) > 0);
       const ownedBooks = allBooks.filter((b) => this.store.state.ownedBookIds.includes(b.id));
@@ -4123,16 +4181,22 @@ export class GameUI {
                 </div>
               `
                   ),
-                  ...ownedBooks.map(
-                    (b) => `
-                <div class="item-card" style="border-color:#ffbe6b88">
-                  <strong style="color:#ffbe6b;font-family:var(--font-serif)">📚 ${esc(b.title)}</strong>
+                  ...ownedBooks.map((b) => {
+                    const rarity = getBookRarity(b.id, parseBaseDollar(b.dollarDisplay));
+                    const rMeta = BOOK_RARITY_META[rarity];
+                    return `
+                <div class="item-card" style="border-color:${esc(rMeta.color)}88;border-left:3px solid ${esc(rMeta.color)}">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
+                    <strong style="color:${esc(rMeta.color)};font-family:var(--font-serif)">📚 ${esc(b.title)}</strong>
+                    <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
+                  </div>
                   <div style="font-size:0.74rem;color:var(--text-muted)">${esc(b.author)} | ${esc(b.topic)}</div>
-                  <div style="font-size:0.78rem;margin:5px 0">${esc(b.dillonComment)}</div>
+                  <div style="font-size:0.78rem;margin:5px 0">${esc(b.synopsis)}</div>
+                  <div style="font-size:0.76rem;color:#f2e4c8;font-style:italic;margin:4px 0">${esc(b.dillonComment)}</div>
                   <div class="quote-block" style="font-size:0.76rem;margin:6px 0 0">“${esc(b.quote.text)}”<span class="quote-attr">— ${esc(b.quote.author)}</span></div>
                 </div>
-              `
-                  ),
+              `;
+                  }),
                   ...ownedProduce.map(
                     (p) => `
                 <div class="item-card" style="border-color:#7be39688">
@@ -4270,6 +4334,15 @@ export class GameUI {
       );
     }
     const cards = this.store.getCardsForNpc(npc.id);
+    const unownedNpcLexicon = getLexiconBooksForCharacter(npc.id).filter(
+      (lb) => !this.store.state.ownedBookIds.includes(lb.id)
+    );
+    const npcLexiconButtonsHtml = unownedNpcLexicon
+      .map((lb) => {
+        const rMeta = BOOK_RARITY_META[getBookRarity(lb.id)];
+        return `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:${esc(rMeta.color)}99;color:${esc(rMeta.color)}" data-action="claim-lexicon-book" data-book="${esc(lb.id)}">📖 Claim “${esc(lb.title)}” (${esc(rMeta.label)})</button>`;
+      })
+      .join('');
     const collected = this.store.getCollectedSet();
     const selectedCard = m.selectedQuestCardId ? this.store.cardMap.get(m.selectedQuestCardId) ?? null : null;
     const whisper = getOccasionalCrowleyWhisper(npc.id, this.crowleyWhisperEncounters);
@@ -4366,6 +4439,7 @@ export class GameUI {
           ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
           <button class="${hasMoreGreeting ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="talk">💬 Talk</button>
           ${cards.length > 0 ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="npc-stage" data-stage="cards">🃏 Ask about the Arcana</button>` : ''}
+          ${npcLexiconButtonsHtml}
           ${!hasMoreGreeting && whisper ? `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="npc-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>` : ''}
           <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="close-modal">Leave</button>
         </div>
@@ -4450,6 +4524,7 @@ export class GameUI {
                 ? `<button class="btn-secondary" style="border-color:#f0a24b" data-action="npc-interrupt">💡 Share an Insight</button>`
                 : ''
             }
+            ${npcLexiconButtonsHtml}
           </div>
         `;
       }
@@ -4619,6 +4694,25 @@ export class GameUI {
     const b = getBuildingById(m.buildingId);
     if (!b) return '';
     const doneMiracle = this.store.state.miraclesPerformed.includes(b.id);
+    const unownedPlaceLexicon = getLexiconBooksForPlace(b.id).filter(
+      (lb) => !this.store.state.ownedBookIds.includes(lb.id)
+    );
+    const placeLexiconHtml = unownedPlaceLexicon
+      .map((lb) => {
+        const rMeta = BOOK_RARITY_META[getBookRarity(lb.id)];
+        return `
+          <div class="item-card" style="border-left:4px solid ${esc(rMeta.color)};margin:12px 0">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+              <strong style="color:${esc(rMeta.color)};font-family:var(--font-serif)">📚 Shelved Volume Found: “${esc(lb.title)}”</strong>
+              <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">${esc(lb.author)} · ${esc(lb.topic)}</div>
+            <div style="font-size:0.86rem;line-height:1.5;margin-bottom:8px">${esc(lb.introText)}</div>
+            <button class="btn-primary" style="font-size:0.84rem;padding:7px 14px;border-color:${esc(rMeta.color)}" data-action="claim-lexicon-book" data-book="${esc(lb.id)}">📖 Take Volume into Book Stash</button>
+          </div>
+        `;
+      })
+      .join('');
     const ownedInv = new Set(Object.keys(this.store.state.inventory).filter((k) => (this.store.state.inventory[k] ?? 0) > 0));
     const shopStock = b.isShop ? this.pickProgressiveStock(this.store.getShopItems(), `altar_${b.id}`, ownedInv) : null;
     const plaque = BUILDING_PLAQUES[b.id];
@@ -4680,6 +4774,7 @@ export class GameUI {
             </div>
 
             ${m.feedback ? `<div class="disbar-msg coalbucket"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
+            ${placeLexiconHtml}
 
             ${
               shopStock
@@ -4735,9 +4830,25 @@ export class GameUI {
     const allStores = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
     const bs = allStores.find((b) => b.id === m.bookstoreId) ?? allStores[0];
     const charMeta = BOOKSTORE_CHARACTERS[bs.id];
-    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...getBookstoreLexiconBooks()];
     const owned = new Set(this.store.state.ownedBookIds);
-    const { shown, totalCount, unownedCount } = this.pickProgressiveStock(allBooks, bs.id, owned, true);
+    const storeLexiconUnowned = getLexiconBooksForBookstore(bs.id).filter((b) => !owned.has(b.id));
+    const storeLexiconIds = new Set(storeLexiconUnowned.map((b) => b.id));
+    const regularPool = allBooks.filter((b) => !storeLexiconIds.has(b.id));
+    const basePick = this.pickProgressiveStock(regularPool, bs.id, owned, true);
+    const fullPick = this.pickProgressiveStock(allBooks, bs.id, owned, true);
+    const targetLimit = fullPick.shown.length;
+    const lexSlots =
+      storeLexiconUnowned.length > 0 && targetLimit > 0
+        ? Math.min(storeLexiconUnowned.length, Math.max(1, targetLimit - 1))
+        : 0;
+    const regSlots = Math.max(0, targetLimit - lexSlots);
+    const shown = [
+      ...basePick.shown.slice(0, regSlots),
+      ...storeLexiconUnowned.slice(0, lexSlots)
+    ];
+    const totalCount = allBooks.length;
+    const unownedCount = fullPick.unownedCount;
     const econProgress = this.getEconomyProgress();
     const econTier = getEconomyTier(econProgress);
     const econTierLabel = getEconomyTierLabel(econProgress);
@@ -4754,7 +4865,7 @@ export class GameUI {
       tabBody = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px">
           <span style="font-size:0.88rem;color:var(--gold)">
-            Unbought Shelves · <strong>${shown.length}</strong> shown (${unownedCount} left of ${totalCount})
+            Unbought Editions on Tonight’s Table
           </span>
           <span class="hud-pill" style="border-color:${esc(econTier.accentColor)};color:${esc(econTier.accentColor)}" title="${esc(econTier.description)}">
             🏷️ ${esc(econTierLabel)} (${multiplierTag})
@@ -4860,7 +4971,7 @@ export class GameUI {
       tabBody = book
         ? `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <span style="font-size:0.84rem;color:var(--text-muted)">Edition ${loreIdx + 1} of ${lorePool.length}</span>
+            <span style="font-size:0.84rem;color:var(--text-muted)">Curated Volume</span>
             <span style="font-size:0.84rem;color:var(--gold-soft)">${esc(book.topic)}</span>
           </div>
           <div class="item-card" style="padding:14px 16px">
@@ -5016,12 +5127,12 @@ export class GameUI {
           </div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <span style="font-size:0.84rem;color:#8ee8a6">Step 1: Pick healthy organic items for your basket (${shown.length} fresh crates out of ${totalCount})</span>
+          <span style="font-size:0.84rem;color:#8ee8a6">Step 1: Pick healthy organic items for your basket</span>
           <span style="font-size:0.8rem;color:${esc(econTier.accentColor)}">🏷️ ${esc(econTierLabel)} (${multiplierTag})</span>
         </div>
         ${
           shown.length === 0
-            ? `<div class="item-card" style="padding:12px;margin-bottom:10px;color:#d6f5df;font-size:0.88rem">✓ Dillon has tasted all ${totalCount} specialty crates across Toronno! You can always grab fresh Staple Greens below.</div>`
+            ? `<div class="item-card" style="padding:12px;margin-bottom:10px;color:#d6f5df;font-size:0.88rem">✓ Dillon has tasted every specialty crate across Toronno! You can always grab fresh Staple Greens below.</div>`
             : `<div class="item-grid">
                 ${shown
                   .map((p) => {
@@ -5489,6 +5600,60 @@ export class GameUI {
       this.store.state.phase === 'modern_toronto' ? 'Toronto Local' : entity.subtitle;
     const accent = `#${entity.accentHex.toString(16).padStart(6, '0')}`;
     const alreadyMet = (this.store.state.metSecretEntityIds ?? []).includes(entity.id);
+    const isSixxer = entity.id === 'secret_drake';
+    const feudStep = isSixxer ? this.store.getRapFeudStep() : 0;
+    const feudSummary = isSixxer ? getRapFeudStatusSummary(feudStep) : null;
+    let rapFeudHtml = '';
+    if (isSixxer && this.store.state.phase !== 'modern_toronto') {
+      if (feudStep === 0) {
+        rapFeudHtml = `
+          <div class="rpg-dialog-card" style="border-left-color:#f5b841;margin-top:10px;background:rgba(36,24,18,0.62)">
+            <div class="rpg-speaker-name" style="color:#ffd878"><span>🐉 6ixxer the Drake (Side-Eyeing Runes-Valles)</span><span>Arcane Rap Feud</span></div>
+            <div class="rpg-dialog-line">“${esc(RAP_FEUD_OPENING_LINE)}”</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn-primary" style="border-color:#f5b841" data-action="rap-feud-advance">🎤 Carry 6ixxer’s Diss to Hairy Magg</button>
+          </div>
+        `;
+      } else if (feudStep >= RAP_FEUD_COMPLETE_STEP) {
+        rapFeudHtml = `
+          <div class="dialogue-bubble" style="margin-top:10px;border-left-color:#ffae42;background:rgba(46,32,14,0.58);color:#ffe9b5">
+            <strong>🏆 Truce Declared &amp; Legendary Folio Gifted:</strong> 6ixxer has officially conceded the battle and placed <em>“${esc(RAP_FEUD_BOOK.title)}”</em> (featuring KRS-Zero, Rom DMC, and LL Liber J) into Dillon’s Book Stash.
+          </div>
+        `;
+      } else if (feudSummary?.activeRound && feudStep % 2 === 1) {
+        const rd = feudSummary.activeRound;
+        rapFeudHtml = `
+          ${
+            m.rapFeudReaction
+              ? `<div class="rpg-dialog-card" style="border-left-color:#e86b6b;margin-top:10px;background:rgba(42,18,22,0.62)">
+                   <div class="rpg-speaker-name" style="color:#ffb3b3"><span>🐉 6ixxer the Drake (Flustered)</span><span>Reaction</span></div>
+                   <div class="rpg-dialog-line">“${esc(m.rapFeudReaction)}”</div>
+                 </div>`
+              : ''
+          }
+          <div class="rpg-dialog-card" style="border-left-color:#f5b841;margin-top:10px;background:rgba(36,24,18,0.62)">
+            <div class="rpg-speaker-name" style="color:#ffd878"><span>🐉 6ixxer’s Weak Diss for Hairy Magg</span><span>Carry West</span></div>
+            <div class="rpg-dialog-line">“${esc(rd.drakeWeakDiss)}”</div>
+          </div>
+          <div style="font-size:0.84rem;color:#ffd88c;margin-top:6px">
+            🧭 Deliver this remarkably underwhelming diss to <strong>Hairy Magg</strong> in Runes-Valles West.
+          </div>
+        `;
+      } else if (feudSummary?.activeRound && feudStep % 2 === 0) {
+        const isFinalDelivery = feudStep === RAP_FEUD_COMPLETE_STEP - 1;
+        rapFeudHtml = `
+          <div class="dialogue-bubble" style="margin-top:10px;border-left-color:#f5b841;color:#ffe6a8">
+            🎤 Dillon has Hairy Magg’s fresh rhyming clapback memorized word for word.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn-primary" style="border-color:#ffae42" data-action="rap-feud-advance">
+              ${isFinalDelivery ? '🏆 Recite Hairy Magg’s Final Clapback to 6ixxer' : '🔥 Recite Hairy Magg’s Clapback to 6ixxer'}
+            </button>
+          </div>
+        `;
+      }
+    }
     return `
       <div class="dialog-bottom-backdrop pointer-auto">
         <div class="dialog-bottom-box" style="border-color:${accent}">
@@ -5507,6 +5672,7 @@ export class GameUI {
                 <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(displayName)}</span><span>1 / 2</span></div>
                 <div class="rpg-dialog-line">“${esc(entity.greeting)}”</div>
               </div>
+              ${rapFeudHtml}
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                 <button class="btn-primary" data-action="secret-entity-next">Listen Closer →</button>
                 <button class="btn-secondary" data-action="close-modal">Step Back</button>
@@ -5522,6 +5688,7 @@ export class GameUI {
                 <div class="rpg-dialog-line quiet">“${esc(entity.dillonReaction)}”</div>
               </div>
               ${m.feedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:${accent}">${esc(m.feedback)}</div>` : ''}
+              ${rapFeudHtml}
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                 ${
                   alreadyMet
@@ -5562,6 +5729,8 @@ export class GameUI {
       const cuesToShow = activeCues.length === 3 ? activeCues : pickRandomHairyMaggCues([], 3);
       const verse = m.hairyMaggVerse ?? null;
       const barsDropped = m.hairyMaggBarsDropped ?? 0;
+      const feudStep = this.store.getRapFeudStep();
+      const feudSummary = getRapFeudStatusSummary(feudStep);
       const modestActive = this.store.getSecretQuestStatus(MODEST_MOUSE_QUEST_ID) === 'active';
       const activeBarsText = m.musicianRumorReply
         ? m.musicianRumorReply
@@ -5572,8 +5741,10 @@ export class GameUI {
         ? '🐭 Modest Mouse Freestyle'
         : verse
           ? verse.cueId === 'drake_diss'
-            ? '🔥 Sixes the Drake Diss'
-            : `🎤 Cue Word: “${verse.cueWord}”`
+            ? '🔥 6ixxer the Drake Diss'
+            : verse.cueId === 'rap_feud_clapback'
+              ? '🎤 Clapback for 6ixxer the Drake'
+              : `🎤 Cue Word: “${verse.cueWord}”`
           : '🎙️ Live Curbside Cipher';
       const dillonReactionText = m.musicianRumorReply
         ? (MUSICIAN_MODEST_MOUSE_HINTS[w.id]?.dillonNote ??
@@ -5586,6 +5757,25 @@ export class GameUI {
           (barsDropped + (verse?.id.length ?? 0)) % HAIRY_MAGG_DILLON_REACTIONS.length
         ] ?? 'genuinely impressed';
 
+      const rapFeudBannerHtml =
+        feudStep > 0 && feudStep < RAP_FEUD_COMPLETE_STEP && feudSummary.activeRound
+          ? feudStep % 2 === 1
+            ? `
+              <div class="dialogue-bubble" style="border-left-color:#ffae42;background:rgba(44,24,18,0.68);margin-bottom:10px;color:#ffe6b0">
+                <div style="font-size:0.82rem;color:#ffd275;font-weight:700;margin-bottom:4px">🐉 Incoming Message from 6ixxer the Drake:</div>
+                <div style="font-style:italic;margin-bottom:8px">“${esc(feudSummary.activeRound.drakeWeakDiss)}”</div>
+                <button type="button" class="btn-primary" style="font-size:0.82rem;padding:7px 14px;border-color:#ffae42" data-action="rap-feud-advance">🔥 Tell Hairy What 6ixxer Said — Hear His Clapback!</button>
+              </div>
+            `
+            : `
+              <div class="dialogue-bubble" style="border-left-color:#7be396;background:rgba(18,38,24,0.62);margin-bottom:10px;color:#d8ffe4;font-size:0.86rem">
+                🧭 Carry Hairy Magg’s clapback right back to <strong>6ixxer the Drake</strong> beside The Citadel!
+              </div>
+            `
+          : feudStep >= RAP_FEUD_COMPLETE_STEP
+            ? `<div class="dialogue-bubble" style="border-left-color:#ffae42;margin-bottom:10px;font-size:0.84rem;color:#ffe9b5">🏆 6ixxer the Drake conceded the rap feud and gifted Dillon <em>“${esc(RAP_FEUD_BOOK.title)}”</em>.</div>`
+            : '';
+
       return `
         <div class="dialog-bottom-backdrop pointer-auto">
           <div class="dialog-bottom-box hairy-magg-dialog-box">
@@ -5594,7 +5784,7 @@ export class GameUI {
                 <div class="modal-title" style="color:#ffe299">🎤 ${esc(w.name)}</div>
                 <div class="hairy-magg-badge-row">
                   <span style="font-size:0.84rem;color:#f0dec2">${esc(w.title)}</span>
-                  <span class="hairy-magg-counter-pill">🔥 ${barsDropped === 0 ? 'Open Mic Ready' : `${barsDropped} Verse${barsDropped === 1 ? '' : 's'} Dropped`}</span>
+                  <span class="hairy-magg-counter-pill">🔥 ${barsDropped === 0 ? 'Open Mic Ready' : 'Live Cipher Flowing'}</span>
                 </div>
               </div>
               <button class="modal-close" data-action="close-modal">✕</button>
@@ -5612,6 +5802,7 @@ export class GameUI {
                     : ''
                 }
               </div>
+              ${rapFeudBannerHtml}
               ${
                 dillonReactionText
                   ? `<div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);background:rgba(30,18,32,0.72);min-height:0;padding:11px 15px;margin-bottom:10px">
@@ -5621,7 +5812,7 @@ export class GameUI {
                   : ''
               }
               <div class="hairy-magg-cue-section">
-                <div class="hairy-magg-cue-heading">✨ Inspiration for Hairy — Pick a Cue Word (${HAIRY_MAGG_WORD_CUES.length} in Dillon’s vocabulary):</div>
+                <div class="hairy-magg-cue-heading">✨ Inspiration for Hairy — Pick a Cue Word:</div>
                 <div class="hairy-magg-cue-grid">
                   ${cuesToShow
                     .map(
@@ -5635,8 +5826,8 @@ export class GameUI {
                     .join('')}
                 </div>
                 <div class="hairy-magg-action-bar">
-                  <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:7px 12px" data-action="hairy-magg-shuffle">🎲 3 New Cue Words</button>
-                  <button type="button" class="btn-primary hairy-magg-diss-btn" style="font-size:0.8rem;padding:7px 14px" data-action="hairy-magg-diss-drake">🔥 Diss Sixes the Drake</button>
+                  <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:7px 12px" data-action="hairy-magg-shuffle">🎲 Fresh Cue Words</button>
+                  <button type="button" class="btn-primary hairy-magg-diss-btn" style="font-size:0.8rem;padding:7px 14px" data-action="hairy-magg-diss-drake">🔥 Diss 6ixxer the Drake</button>
                   ${
                     modestActive
                       ? `<button type="button" class="btn-primary" style="font-size:0.8rem;padding:7px 13px;border-color:#ff7c5c;background:linear-gradient(135deg,rgba(255,124,92,0.38),rgba(255,124,92,0.16))" data-action="wanderer-modest-hint">🐭 Ask about the "Modest Mouse"</button>`
@@ -5659,7 +5850,7 @@ export class GameUI {
         const stage = m.billionaireStage ?? 'intro';
         const challengeLabel = activeTest.isRepeatBonus
           ? 'Bonus Challenge'
-          : `Challenge ${activeTest.round.roundNumber} of ${spec.rounds.length}`;
+          : `Pitch #${activeTest.round.roundNumber}`;
 
         let bodyHtml = '';
         if (cooldownMs > 0 && stage !== 'won') {
@@ -5701,7 +5892,7 @@ export class GameUI {
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>💼 ${esc(spec.name)}</span><span>${esc(activeTest.round.topicLabel)}</span></div>
               <div class="rpg-dialog-line">“${esc(activeTest.round.prompt)}”</div>
             </div>
-            <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 6px">Give the answer his ego wants to hear (3 choices):</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 6px">Give the answer his ego wants to hear:</div>
             <div style="display:flex;flex-direction:column;gap:7px">
               ${activeTest.round.choices
                 .map(
@@ -5788,7 +5979,7 @@ export class GameUI {
         const chosen = chosenIdx !== null ? negRound.choices[chosenIdx] : null;
         andyBody = `
           <div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:10px 14px;min-height:0">
-            <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (Negotiation Attempt #${negRound.roundNumber}/${ANDY_RYAN_NEGOTIATION_ROUNDS.length})</span><span>${esc(negRound.title)}</span></div>
+            <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (Negotiating Rent)</span><span>${esc(negRound.title)}</span></div>
             <div class="rpg-dialog-line quiet">“${esc(negRound.dillonOpeningPitch)}”</div>
           </div>
           <div class="rpg-dialog-card" style="border-left-color:${accent};margin-top:8px">
@@ -5864,7 +6055,7 @@ export class GameUI {
       } else if (step === 1) {
         andyBody = `
           <div class="rpg-dialog-card" style="border-left-color:${accent}">
-            <div class="rpg-speaker-name" style="color:${accent}"><span>💼 Andy Ryan (Lecturing #${exIdx + 1}/${ANDY_RYAN_EXCHANGES.length})</span><span>1 / 2</span></div>
+            <div class="rpg-speaker-name" style="color:${accent}"><span>💼 Andy Ryan (Lecturing)</span><span>1 / 2</span></div>
             <div class="rpg-dialog-line">“${esc(ex.andyLecture)}”</div>
           </div>
           <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);margin-top:8px">
@@ -5965,6 +6156,15 @@ export class GameUI {
     }
     const secretQuest = getSecretQuestByGiverNpcId(w.id);
     const secretStatus = secretQuest ? this.store.getSecretQuestStatus(secretQuest.id) : null;
+    const unownedWandererLexicon = getLexiconBooksForCharacter(w.id).filter(
+      (lb) => !this.store.state.ownedBookIds.includes(lb.id)
+    );
+    const wandererLexiconButtonsHtml = unownedWandererLexicon
+      .map((lb) => {
+        const rMeta = BOOK_RARITY_META[getBookRarity(lb.id)];
+        return `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:${esc(rMeta.color)}99;color:${esc(rMeta.color)}" data-action="claim-lexicon-book" data-book="${esc(lb.id)}">📖 Claim “${esc(lb.title)}” (${esc(rMeta.label)})</button>`;
+      })
+      .join('');
     const whisper = getOccasionalCrowleyWhisper(w.id, this.crowleyWhisperEncounters);
     const discLabel =
       w.discipline === 'musician'
@@ -6124,6 +6324,7 @@ export class GameUI {
             <button class="btn-primary" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
             <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="wanderer-stage" data-stage="theory" data-mode="theory">🗣️ Ask about their theory</button>
             <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge them with Crowley</button>
+            ${wandererLexiconButtonsHtml}
             ${whisper ? `<button class="btn-secondary" style="font-size:0.85rem;padding:9px 14px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="wanderer-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>` : ''}
             <button class="btn-secondary" data-action="close-modal">Leave</button>
           </div>
@@ -6458,10 +6659,10 @@ export class GameUI {
               <div class="modal-title">🗺️ Toronno Cartography</div>
               <div style="font-size:0.86rem;color:var(--text-muted)">
                 Fog of Unknowing: <strong style="color:var(--gold)">${exploredPct}% charted</strong>
-                · Wards <strong>${discoveredWardsCount}/${DISTRICTS.length}</strong>
-                · Houses <strong>${discoveredHouses.length}/${allEnterableHouses.length}</strong>
-                · Chalk <strong>${(s.readMarginaliaIds ?? []).length}/${ALLEY_MARGINALIA.length}</strong>
-                · Payphones <strong>${(s.answeredPayphoneIds ?? []).length}/${PAYPHONE_SPOTS.length}</strong>
+                · Wards <strong>${discoveredWardsCount}</strong>
+                · Houses <strong>${discoveredHouses.length}</strong>
+                · Chalk <strong>${(s.readMarginaliaIds ?? []).length}</strong>
+                · Payphones <strong>${(s.answeredPayphoneIds ?? []).length}</strong>
                 · Cats <strong>${(s.spottedCats ?? []).length}</strong>
               </div>
             </div>
@@ -7143,11 +7344,34 @@ export class GameUI {
       const discovered = SECRET_QUESTS.filter(
         (sq) => this.store.getSecretQuestStatus(sq.id) !== 'not_started' || abandonedSecretSet.has(sq.id)
       );
+      const rapFeudStep = this.store.getRapFeudStep();
+      const rapFeudInfo = getRapFeudStatusSummary(rapFeudStep);
+      const rapFeudCardHtml =
+        rapFeudStep > 0
+          ? `
+            <div class="item-card" style="border-left:4px solid #ffae42;border-color:#ffae4277">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="color:#ffcf70;font-family:var(--font-serif);font-size:1rem">
+                  ${rapFeudStep >= RAP_FEUD_COMPLETE_STEP ? '✓' : '🎤'} Arcane Rap Feud: 6ixxer the Drake vs. Hairy Magg
+                </strong>
+                ${
+                  rapFeudStep >= RAP_FEUD_COMPLETE_STEP
+                    ? `<span style="color:#7be396;font-size:0.82rem">📖 ${esc(RAP_FEUD_BOOK.title)}</span>`
+                    : `<span style="color:#ffd88c;font-size:0.82rem">In Progress</span>`
+                }
+              </div>
+              <div style="font-size:0.86rem;color:#ffe6a8;margin-top:5px">
+                ${rapFeudStep >= RAP_FEUD_COMPLETE_STEP ? '✓' : '▸'} ${esc(rapFeudInfo.objective)}
+              </div>
+            </div>
+          `
+          : '';
       tabBody =
-        discovered.length === 0
+        discovered.length === 0 && rapFeudStep === 0
           ? `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">Nothing recorded yet. Some things in Toronno are only found by listening.</div>`
           : `
         <div style="display:flex;flex-direction:column;gap:8px;padding-right:4px">
+          ${rapFeudCardHtml}
           ${discovered
             .map((sq) => {
               const st = this.store.getSecretQuestStatus(sq.id);
@@ -7323,16 +7547,16 @@ export class GameUI {
             <button class="btn-primary" style="font-size:0.86rem;padding:7px 14px" data-action="open-poultry-mission">🍗 Start a Midnight Poultry Errand</button>
           </div>
           <div class="item-card">
-            <strong style="color:#ffd88c;font-family:var(--font-serif);font-size:1.02rem">🕯️ Sanctuary Alignments (${s.miraclesPerformed.length}/${BUILDINGS.length})</strong>
+            <strong style="color:#ffd88c;font-family:var(--font-serif);font-size:1.02rem">🕯️ Sanctuary Alignments (${s.miraclesPerformed.length} aligned)</strong>
             <div style="font-size:0.88rem;color:var(--text-muted);margin-top:4px">
               Enter buildings and click the glowing altar inside to gain Occult Aspect bonuses and relics.
               ${
                 remainingMiracles.length > 0
-                  ? `<div style="margin-top:6px;color:var(--text-main)">Next sanctuaries: ${remainingMiracles
+                  ? `<div style="margin-top:6px;color:var(--text-main)">Nearby unaligned sanctuaries: ${remainingMiracles
                       .slice(0, 4)
                       .map((b) => `<strong>${esc(b.name)}</strong>`)
-                      .join(', ')}${remainingMiracles.length > 4 ? ` (+${remainingMiracles.length - 4} more)` : ''}</div>`
-                  : `<div style="margin-top:6px;color:#7ce6a4">✓ All 14 sanctuaries aligned.</div>`
+                      .join(', ')}</div>`
+                  : `<div style="margin-top:6px;color:#7ce6a4">✓ Every sanctuary in Toronno is aligned.</div>`
               }
             </div>
           </div>
@@ -7356,8 +7580,7 @@ export class GameUI {
             <div>
               <div class="modal-title">📋 Quest Log &amp; Objective Tracker</div>
               <div style="font-size:0.84rem;color:var(--text-muted)">
-                Main (${audit.majorDone}/${audit.majorTotal}) · Side (${audit.minorDone}/${audit.minorTotal}) · Secrets (${audit.secretDone}/${audit.secretTotal})
-                · <strong style="color:${audit.allComplete ? '#7ce6a4' : 'var(--gold)'}">${audit.totalDone}/${audit.totalQuests} Verified${audit.allComplete ? ' ✓ ALL COMPLETE' : ''}</strong>
+                Main (${audit.majorDone}/22) · Side (${audit.minorDone}/56)${audit.secretDone > 0 ? ` · Secrets (${audit.secretDone} solved)` : ''}
               </div>
             </div>
             <button class="modal-close" data-action="close-modal">✕</button>
@@ -8923,7 +9146,7 @@ export class GameUI {
       } else if (this.modal.wandererId === HAIRY_MAGG_ID) {
         this.modal.musicianRumorReply =
           'Yo, that tiny "Modest" Mouse? Zero modesty inside his squeak!\n' +
-          'Walked right past my cipher braggin’ louder than Sixes’ wildest streak!\n' +
+          'Walked right past my cipher braggin’ louder than 6ixxer’s wildest streak!\n' +
           'Chat up the named street mice scurrying along the rain-slick brick —\n' +
           'They’ll point you to his ego and his ledger mighty quick!';
         this.lastSpokenSignature = '';
@@ -10251,6 +10474,21 @@ export class GameUI {
       }
       this.modal.feedback = res.message;
       this.render();
+    } else if (action === 'claim-lexicon-book') {
+      const bid = el.dataset.book!;
+      const res = this.store.acquireLexiconBook(bid);
+      if (res.ok) {
+        this.sound.playGothicCue?.('page_turn', { volumeScale: 0.78 });
+        const rarity = getBookRarity(bid);
+        if (rarity === 'rare' || rarity === 'epic' || rarity === 'legendary') {
+          this.sound.playDillonSigh?.();
+        }
+        this.scene.syncProgressVisuals();
+        if (this.modal && 'feedback' in this.modal) {
+          (this.modal as { feedback?: string | null }).feedback = res.message;
+        }
+        this.render();
+      }
     } else if (action === 'produce-tab' && this.modal?.kind === 'produce') {
       const nextTab = (el.dataset.tab as 'browse' | 'basket' | 'trade') ?? 'browse';
       this.modal.tab = nextTab;
@@ -10715,6 +10953,42 @@ export class GameUI {
         this.modal.secretFeedback = res.message;
       }
       this.render();
+    } else if (action === 'rap-feud-advance') {
+      const prevStep = this.store.getRapFeudStep();
+      const res = this.store.advanceRapFeud();
+      this.scene.syncProgressVisuals();
+      if (res.ok) {
+        if (this.modal?.kind === 'secret_entity' && this.modal.entityId === 'secret_drake') {
+          if (res.step >= RAP_FEUD_COMPLETE_STEP) {
+            const finalRd = RAP_FEUD_ROUNDS[RAP_FEUD_ROUNDS.length - 1];
+            this.modal.rapFeudReaction = finalRd.drakeFlusteredReaction;
+            this.modal.feedback = res.message;
+            this.sound.playTarotUnlocked?.(false);
+            this.sound.playDillonSigh?.();
+          } else {
+            const prevRoundIdx = prevStep > 0 ? Math.min(RAP_FEUD_ROUNDS.length - 1, Math.floor((prevStep - 1) / 2)) : -1;
+            this.modal.rapFeudReaction = prevRoundIdx >= 0 ? RAP_FEUD_ROUNDS[prevRoundIdx].drakeFlusteredReaction : null;
+            this.modal.feedback = null;
+            this.sound.playNpcGibberish?.('secret_drake', 1.6);
+          }
+          this.lastSpokenSignature = '';
+        } else if (this.modal?.kind === 'wanderer' && this.modal.wandererId === HAIRY_MAGG_ID) {
+          const rdIdx = Math.max(0, Math.min(RAP_FEUD_ROUNDS.length - 1, Math.floor((prevStep - 1) / 2)));
+          const rd = RAP_FEUD_ROUNDS[rdIdx];
+          this.modal.musicianRumorReply = null;
+          this.modal.hairyMaggVerse = {
+            id: `rap_feud_clapback_${rd.round}`,
+            cueId: 'rap_feud_clapback',
+            cueWord: '6ixxer the Drake',
+            bars: [...rd.hairyClapbackBars],
+            dillonReaction: rd.hairyDillonNote
+          };
+          this.modal.hairyMaggBarsDropped = (this.modal.hairyMaggBarsDropped ?? 0) + 1;
+          this.sound.playNpcGibberish?.(HAIRY_MAGG_ID, 2.2);
+          this.lastSpokenSignature = '';
+        }
+      }
+      this.render();
     } else if (action === 'secret-entity-next' && this.modal?.kind === 'secret_entity') {
       this.modal.step = 1;
       this.render();
@@ -10903,27 +11177,29 @@ export class GameUI {
       this.scene.teleportExterior(-154, -187);
       this.render();
     } else if (action === 'debug-add-all-books') {
-      const storeBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS];
+      const storeBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS];
       for (const b of storeBooks) {
         if (!this.store.state.ownedBookIds.includes(b.id)) this.store.state.ownedBookIds.push(b.id);
       }
       const unlockedFolios = new Set(this.store.state.unlockedSecretBookIds ?? []);
       for (const sq of SECRET_QUESTS) unlockedFolios.add(sq.rewardBook.id);
+      unlockedFolios.add(RAP_FEUD_BOOK_ID);
       for (const bb of BILLIONAIRE_RARE_BOOKS) unlockedFolios.add(bb.id);
       this.store.state.unlockedSecretBookIds = Array.from(unlockedFolios);
       this.store.saveToStorage();
       this.scene.syncProgressVisuals();
       this.sound.playTarotUnlocked?.(false);
       if (this.modal?.kind === 'debug') {
-        this.modal.feedback = `Added ALL ${storeBooks.length} bookstore books + ${this.store.state.unlockedSecretBookIds.length} rare/legendary folios (${storeBooks.length + this.store.state.unlockedSecretBookIds.length} total) to Dillon's collection!`;
+        this.modal.feedback = `Added ALL ${storeBooks.length} bookstore & lexicon books + ${this.store.state.unlockedSecretBookIds.length} rare/legendary folios (${storeBooks.length + this.store.state.unlockedSecretBookIds.length} total) to Dillon's collection!`;
       }
       this.render();
     } else if (action === 'debug-unlock-all-books') {
-      for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS]) {
+      for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS]) {
         if (!this.store.state.ownedBookIds.includes(b.id)) this.store.state.ownedBookIds.push(b.id);
       }
       const unlockedFolios = new Set(this.store.state.unlockedSecretBookIds ?? []);
       for (const sq of SECRET_QUESTS) unlockedFolios.add(sq.rewardBook.id);
+      unlockedFolios.add(RAP_FEUD_BOOK_ID);
       for (const bb of BILLIONAIRE_RARE_BOOKS) unlockedFolios.add(bb.id);
       this.store.state.unlockedSecretBookIds = Array.from(unlockedFolios);
       for (const p of [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE]) {
@@ -10943,7 +11219,7 @@ export class GameUI {
       }
       this.scene.syncProgressVisuals();
       if (this.modal?.kind === 'debug') {
-        this.modal.feedback = '✨ Started all 5 Secret Quests and spawned The Mystical Drake, Ice Prince, and Lost Black Pig!';
+        this.modal.feedback = '✨ Started all 5 Secret Quests and spawned 6ixxer the Drake, Ice Prince, and Lost Black Pig!';
       }
       this.render();
     } else if (action === 'debug-complete-all-secrets') {

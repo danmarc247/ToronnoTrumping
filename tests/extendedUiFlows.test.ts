@@ -530,7 +530,7 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(DILLON_BOOK_STASH_QUOTATIONS.length).toBeGreaterThanOrEqual(65);
     root.querySelector<HTMLButtonElement>('[data-action="open-grimoire"]')!.click();
     root.querySelector<HTMLButtonElement>('[data-action="grimoire-tab"][data-tab="stash"]')!.click();
-    expect(root.textContent).toContain('9 Authoritative Primary Source Archives');
+    expect(root.textContent).toContain('Authoritative Primary Source Archives');
     expect(root.textContent).toContain("Dillon's Book Stash Quotations");
   });
 });

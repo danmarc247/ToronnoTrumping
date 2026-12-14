@@ -175,20 +175,20 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
     id: 'secret_the_six',
     title: 'The Six: The Sixxer on the Spire',
     shortTitle: 'The Six',
-    tagline: 'Track down the Mystical Drake boasting from the ledge of The Citadel.',
+    tagline: 'Track down 6ixxer the Drake boasting from the ledge of The Citadel.',
     giverNpcId: 'wanderer_rene_day_carts',
     giverNpcName: 'René Day-Carts',
     giverDistrict: 'Eastern Ferry Esplanade',
     giverPos: { x: 12, z: 120 },
     accentColor: '#e87a48',
     accentHex: 0xe87a48,
-    dialogButtonLabel: 'Ask about the "Sixxer" perched on The Citadel',
+    dialogButtonLabel: 'Ask about "6ixxer the Drake" perched on The Citadel',
     introPitch:
-      'Wait, tailor! Either my pineal gland has sprung a leak or a theatrical winged creature keeps perching right on the rim of The Citadel! Everyone along the quay calls him the Sixxer because six is Vau, Tiphareth, the Six! Walk up to the Citadel plaza on Front Street, see if this Mystical Drake is really there, and bring me back his confession so I can stop doubting my own spectacles.',
+      'Wait, tailor! Either my pineal gland has sprung a leak or a theatrical winged creature keeps perching right on the rim of The Citadel! Everyone along the quay calls him 6ixxer the Drake because six is Vau, Tiphareth, the Six! Walk up to the Citadel plaza on Front Street, see if 6ixxer the Drake is really there, and bring me back his confession so I can stop doubting my own spectacles.',
     dillonAcceptLine:
-      'A mystical drake sitting on the edge of The Citadel and calling himself the Sixxer? Sure, let me walk over to Front Street and hear him out.',
+      'A mystical drake sitting on the edge of The Citadel and calling himself 6ixxer the Drake? Sure, let me walk over to Front Street and hear him out.',
     inProgressReminder:
-      'Have you spoken with the Mystical Drake at the base of The Citadel yet? Look for him on the open Front Street plaza just northeast of the Citadel door, around (-25, 73).',
+      'Have you spoken with 6ixxer the Drake at the base of The Citadel yet? Look for him on the open Front Street plaza just northeast of the Citadel door, around (-25, 73).',
     errand: {
       poultryCost: 1,
       requiresWorldEntity: 'secret_drake'
@@ -196,8 +196,8 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
     worldEntity: {
       id: 'secret_drake',
       questId: 'secret_the_six',
-      name: 'The Mystical Drake',
-      subtitle: 'Self-Proclaimed Sixxer of The Citadel Ledge',
+      name: '6ixxer the Drake',
+      subtitle: 'Self-Proclaimed Ruler of The Citadel Ledge',
       locationLabel: 'The Citadel Plaza (Front & University)',
       pos: { x: -25, z: 73 },
       accentHex: 0xe87a48,
@@ -210,27 +210,27 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
         'Look, six is the Hexagram, six is the Sun, six is the city where my moody hooks begun. I sit up on the ledge in the midnight glow, dropping melancholy verses on the patios below. Forty minutes of acoustic feels, asking for their sign, till their friends grab their coats for the 504 line. But lean in real close, keep your voice way down low: there is a Southern Wizard, Kendrix, who can wreck my whole flow. One triple-entendre spell and my whole aura sinks, every bard from Queens Quay starts to clown how I think. When a bassline rolls north across the lake in the night, I tuck behind the spire and turn off every light. So toss me 1 poultry for my trembling throat, and carry back my bars to that Frenchman by the boat.',
       dillonReaction:
         'He just confessed in couplets to both swooping off the Citadel for unrequested acoustic ballads AND hiding behind the spire antenna whenever a Southern Wizard named Kendrix clears his throat.',
-      offerButtonLabel: 'Toss 1 poultry & take the Sixxer confession',
+      offerButtonLabel: 'Toss 1 poultry & take 6ixxer the Drake’s confession',
       completedReply:
         'Grade-A poultry, respect, now my chorus feels blessed! Tell René Day-Carts I am real, I was not left on read on King West. Keep my spire off the map, do not leak my GPS; if Kendrix drops a verse tonight I am filing for distress!',
       poultryCost: 1
     },
-    completionButtonLabel: 'Report the Mystical Drake confession',
+    completionButtonLabel: 'Report 6ixxer the Drake’s confession',
     completionRevelation:
-      'Mon Dieu! So the Mystical Drake really is perched on The Citadel edge, boasting of the Six, troubling twilight patios with acoustic ballads, and quaking in his scales at the mere verbal craftsmanship of a Southern Wizard called Kendrix! Doubt vanishes before sheer theatrical panic. Here, take this bound monograph on Number Six before the Sixxer flies down here asking if I have heard any new dispatches from the south.',
+      'Mon Dieu! So 6ixxer the Drake really is perched on The Citadel edge, boasting of the Six, troubling twilight patios with acoustic ballads, and quaking in his scales at the mere verbal craftsmanship of a Southern Wizard called Kendrix! Doubt vanishes before sheer theatrical panic. Here, take this bound monograph on Number Six before 6ixxer the Drake flies down here asking if I have heard any new dispatches from the south.',
     dillonCompletionLine:
       'I think, therefore I am never getting into a rhyming duel with a Southern Wizard named Kendrix.',
     steps: [
       {
         stepNumber: 1,
-        title: 'Hear the Sixxer Rumour',
+        title: 'Hear the 6ixxer the Drake Rumour',
         objective: 'Start the secret quest with René Day-Carts on Eastern Ferry Esplanade.',
         hint: 'Find René Day-Carts down by the southern ferry slip at (12, 120).'
       },
       {
         stepNumber: 2,
-        title: 'Confront the Mystical Drake',
-        objective: 'Meet the Mystical Drake at The Citadel plaza (-25, 73) with 1 poultry.',
+        title: 'Confront 6ixxer the Drake',
+        objective: 'Meet 6ixxer the Drake at The Citadel plaza (-25, 73) with 1 poultry.',
         hint: 'Walk to Front & University just northeast of The Citadel door and offer 1 poultry.'
       },
       {

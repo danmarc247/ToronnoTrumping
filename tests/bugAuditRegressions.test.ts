@@ -36,6 +36,7 @@ import { SECRET_QUESTS, SECRET_WORLD_ENTITIES, getSecretQuestById } from '../src
 import { ALLEY_MARGINALIA, MARGINALIA_VARIANT_TEXTS, PAYPHONE_SPOTS } from '../src/data/toronnoFeatures';
 import { BOOKSTORES, EDGY_BOOKS, ORGANIC_PRODUCE, PRODUCE_SHOPS, THELEMA_GATHERING_SPOTS } from '../src/data/shopsAndEvents';
 import { EXTRA_BOOKSTORES, EXTRA_EDGY_BOOKS } from '../src/data/bookstoreExpanded';
+import { getBookstoreLexiconBooks } from '../src/data/lexiconBooks';
 import { EXTRA_ORGANIC_PRODUCE } from '../src/data/streetVignettesExpanded';
 import { CROWLEY_SALON_NPCS, PARLOUR_BUILDINGS } from '../src/data/crowleySalonNpcs';
 import { NEIGHBOURHOOD_HOUSES } from '../src/data/extraEnterableBuildings';
@@ -935,7 +936,7 @@ describe('Bug Audit Regressions & Runtime Invariants', () => {
     expect(root.querySelector(`[data-action="buy-book"][data-book="${boughtId}"]`)).toBeNull();
 
     // Mark every book owned -> shelf empties into the "every volume" notice
-    for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS]) {
+    for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...getBookstoreLexiconBooks()]) {
       if (!store.state.ownedBookIds.includes(b.id)) {
         store.state.ownedBookIds.push(b.id);
       }

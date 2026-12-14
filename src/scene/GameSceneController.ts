@@ -614,7 +614,7 @@ export class GameSceneController {
   private drakeProjBuf = new THREE.Vector3();
   private readonly perchedDrakeHoverLabel: FloatingWorldLabel = {
     id: 'perched_sixxer_drake',
-    text: '🐉 Sixxer the Drake',
+    text: '🐉 6ixxer the Drake',
     sub: 'Perched on The Citadel Rim',
     accent: '#f0c35a',
     kind: 'secret_entity',
@@ -645,6 +645,7 @@ export class GameSceneController {
   private ambientThoughtTimer = 22;
   private ambientSoundTimer = 16;
   private zoneAmbientTimer = 21;
+  private lakeWaveTimer = 8;
   private tramSoundCooldown = 0;
   private tramBumpCooldown = 0;
   private critterSoundCooldown = 0;
@@ -1441,8 +1442,11 @@ export class GameSceneController {
     const completedSecret = new Set(this.store.state.completedSecretQuestIds ?? []);
     const visibleSecretEntityIds = new Set<string>();
     for (const se of SECRET_WORLD_ENTITIES) {
-      if (startedSecret.has(se.questId) && !completedSecret.has(se.questId)) {
-        // Keep Sixxer perched high atop The Citadel rim during the opening sweep of his quest intro zoom!
+      const isDrakePersistingForFeud =
+        se.id === 'secret_drake' &&
+        (startedSecret.has(se.questId) || completedSecret.has(se.questId) || this.store.getRapFeudStep() > 0);
+      if ((startedSecret.has(se.questId) && !completedSecret.has(se.questId)) || isDrakePersistingForFeud) {
+        // Keep 6ixxer perched high atop The Citadel rim during the opening sweep of his quest intro zoom!
         if (
           se.id === 'secret_drake' &&
           this.sixxerCinematicActive &&
@@ -4269,6 +4273,18 @@ export class GameSceneController {
         }
       }
 
+      // Occasional Lake Aleister shoreline wave laps when near the waterfront (randomized speed & volume, never constant!)
+      if (!this.currentInterior && !this.cinematicTourMode && pz >= 92) {
+        this.lakeWaveTimer -= dt;
+        if (this.lakeWaveTimer <= 0) {
+          this.lakeWaveTimer = 14 + Math.random() * 20;
+          this.sound.playLakeShoreWaves?.();
+        }
+      } else if (this.lakeWaveTimer < 5) {
+        // Wait a natural beat after returning to the lake before the next wave lap
+        this.lakeWaveTimer = 5 + Math.random() * 8;
+      }
+
       // Live proximity sounds for passing trams, alley cats, and scurrying mice (squared-distance checks!)
       if (!this.currentInterior) {
         this.tramSoundCooldown = Math.max(0, this.tramSoundCooldown - dt);
@@ -4700,8 +4716,8 @@ export class GameSceneController {
           ) {
             this.perchedDrakeHoverLabel.text =
               curPhase === 'modern_toronto'
-                ? `🐉 ${getDisplayNameForPhase(node.spec.id, 'Sixxer the Drake', curPhase)}`
-                : '🐉 Sixxer the Drake';
+                ? `🐉 ${getDisplayNameForPhase(node.spec.id, '6ixxer the Drake', curPhase)}`
+                : '🐉 6ixxer the Drake';
             this.pushLabelIfOnScreen(
               node.mesh.position.x,
               node.mesh.position.y + 3.2,

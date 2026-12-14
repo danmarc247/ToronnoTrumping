@@ -1,4 +1,5 @@
 import type { DistrictId, OccultAspect, Quote } from '../types/game';
+import { LEXICON_BOOK_RARITY_MAP } from './lexiconBooks';
 
 export interface BookstoreSpec {
   id: string;
@@ -1677,6 +1678,7 @@ function hashBookId(id: string): number {
  *   by base dollar price (or deterministic ID lookup/hash).
  */
 export function getBookRarity(bookId: string, priceOrIndex?: number): BookRarity {
+  if (bookId in LEXICON_BOOK_RARITY_MAP) return LEXICON_BOOK_RARITY_MAP[bookId];
   if (bookId.startsWith('secret_book_')) return 'legendary';
   if (bookId.startsWith('billionaire_book_')) return 'legendary';
   if (bookId.startsWith('billionaire_mid_book_')) return 'epic';

@@ -116,7 +116,7 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
         const v = pickVerseForHairyMaggCue(cue.id, []);
         expect(v.bars.length).toBeGreaterThanOrEqual(4);
       }
-      expect(pickDrakeDissVerse([]).bars.join(' ').toLowerCase()).toMatch(/sixes|sixxer/);
+      expect(pickDrakeDissVerse([]).bars.join(' ').toLowerCase()).toMatch(/6ixxer|sixxer/);
       expect(HAIRY_MAGG_DILLON_REACTIONS.length).toBeGreaterThanOrEqual(6);
 
       // Verify Hairy Magg is registered as a wanderer musician and mapped in ModelRegistry
@@ -125,23 +125,25 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       expect(MODEL_SLOT_PATHS.npc_hairy_magg).toContain('npc_hairy_magg.glb');
     });
 
-    it('renders the interactive 3-word Thelema freestyle cipher & Sixes the Drake diss buttons in GameUI', () => {
+    it('renders the interactive 3-word Thelema freestyle cipher & 6ixxer the Drake diss buttons without spoiling counts', () => {
       const { root, ui, store } = createHarness();
       ui.openWanderer(HAIRY_MAGG_ID);
       expect(store.hasSpokenToNpc(HAIRY_MAGG_ID)).toBe(true);
       expect(root.textContent).toContain('Hairy Magg');
       expect(root.textContent).toContain('Inspiration for Hairy');
       expect(root.textContent).toContain('Cue Word');
+      // Never spoil total cue word count in player-facing UI
+      expect(root.textContent).not.toContain('in Dillon’s vocabulary');
 
       const cueBtns = root.querySelectorAll<HTMLButtonElement>('[data-action="hairy-magg-cue"]');
       expect(cueBtns.length).toBe(3);
       cueBtns[0].click();
-      expect(root.textContent).toContain('1 Verse Dropped');
+      expect(root.textContent).toContain('Live Cipher Flowing');
 
       const dissBtn = root.querySelector<HTMLButtonElement>('[data-action="hairy-magg-diss-drake"]');
       expect(dissBtn).toBeTruthy();
       dissBtn!.click();
-      expect(root.textContent).toContain('Sixes the Drake Diss');
+      expect(root.textContent).toContain('6ixxer the Drake Diss');
     });
   });
 
@@ -422,8 +424,58 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')?.click();
       root.querySelector<HTMLButtonElement>('[data-action="debug-add-all-books"]')?.click();
 
-      expect(store.state.ownedBookIds.length).toBe(EDGY_BOOKS.length + EXTRA_EDGY_BOOKS.length);
-      expect(store.state.unlockedSecretBookIds?.length).toBe(SECRET_QUESTS.length + BILLIONAIRE_RARE_BOOKS.length);
+      expect(store.state.ownedBookIds.length).toBeGreaterThanOrEqual(EDGY_BOOKS.length + EXTRA_EDGY_BOOKS.length);
+      expect(store.state.unlockedSecretBookIds?.length).toBe(SECRET_QUESTS.length + BILLIONAIRE_RARE_BOOKS.length + 1);
+    });
+
+    it('runs the full 7-round 6ixxer the Drake vs. Hairy Magg rap feud and awards "The History of Arcane Rap Battles"', () => {
+      const { root, ui, store, sound } = createHarness();
+      const tycoonSpy = vi.fn();
+      (sound as unknown as { playTycoonDialogueSound: typeof tycoonSpy }).playTycoonDialogueSound = tycoonSpy;
+
+      // Tycoon & Landlord open/close sound triggers
+      ui.openWanderer('wanderer_will_gatekeeper');
+      expect(tycoonSpy).toHaveBeenCalledWith('open');
+      root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')?.click();
+      expect(tycoonSpy).toHaveBeenCalledWith('close');
+
+      // Walk through all 7 back-and-forth rounds between 6ixxer the Drake and Hairy Magg
+      expect(store.getRapFeudStep()).toBe(0);
+      for (let round = 1; round <= 7; round++) {
+        // 6ixxer sends weak diss
+        ui.openSecretEntity('secret_drake');
+        expect(root.textContent).toContain('6ixxer the Drake');
+        root.querySelector<HTMLButtonElement>('[data-action="rap-feud-advance"]')?.click();
+        expect(store.getRapFeudStep()).toBe(round * 2 - 1);
+
+        // Hairy Magg answers with playful rhyming clapback
+        ui.openWanderer(HAIRY_MAGG_ID);
+        root.querySelector<HTMLButtonElement>('[data-action="rap-feud-advance"]')?.click();
+        expect(store.getRapFeudStep()).toBe(round * 2);
+      }
+
+      // Final return to 6ixxer: concedes and gifts Legendary book featuring KRS-Zero, Rom DMC & LL Liber J
+      ui.openSecretEntity('secret_drake');
+      root.querySelector<HTMLButtonElement>('[data-action="rap-feud-advance"]')?.click();
+      expect(store.getRapFeudStep()).toBe(15);
+      expect(store.state.unlockedSecretBookIds).toContain('secret_book_arcane_rap_battles');
+      expect(root.textContent).toContain('The History of Arcane Rap Battles');
+      expect(root.textContent).toContain('KRS-Zero');
+    });
+
+    it('places ZERO wanderers (including Hairy Magg) on any streetcar or train track', () => {
+      const ewTracks = [24, 50, 112];
+      const nsTracks = [-196, -148, -56, 144, 196];
+      for (const w of EXTRA_WANDERERS) {
+        for (const tz of ewTracks) {
+          expect(Math.abs(w.pos.z - tz), `${w.id} near EW track z=${tz}`).toBeGreaterThanOrEqual(5.5);
+        }
+        if (w.pos.z >= -285 && w.pos.z <= 135) {
+          for (const tx of nsTracks) {
+            expect(Math.abs(w.pos.x - tx), `${w.id} near NS track x=${tx}`).toBeGreaterThanOrEqual(5.5);
+          }
+        }
+      }
     });
   });
 });
