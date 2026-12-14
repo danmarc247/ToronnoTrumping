@@ -3965,43 +3965,23 @@ export class GameUI {
     return '';
   }
 
-  private renderOccultVoiceHtml(context: VoiceContextTag, speakerKey: string): string {
-    // Gently introduce inner Occult Voices only after Dillon has settled into Toronno (2+ people met or 1+ Arcana)
-    const metCount = (this.store.state.spokenNpcIds ?? []).length;
-    const cardCount = this.store.state.collectedCardIds.length;
-    if (metCount < 2 && cardCount < 1) return '';
+  private renderMindOutcomesHtml(context: VoiceContextTag, speakerKey: string): string {
     if (this.store.state.phase === 'modern_toronto') return '';
-
-    const hit = pickOccultVoiceInterjection(context, speakerKey, this.store.getPlayerAspects());
-    const outcomeTag = `${hit.difficultyLabel}: ${hit.passed ? 'Success' : 'Failure'}`;
+    const parts: string[] = [];
     const voiceKey = `${context}:${speakerKey}`;
-    if (this.revealedVoiceKey !== voiceKey) {
-      return `
-        <div style="margin-top:8px">
-          <button type="button" class="btn-secondary" style="font-size:0.88rem;padding:7px 13px;border-color:${esc(hit.voice.color)}88;color:${esc(hit.voice.color)}" data-action="reveal-inner-voice" data-voice-key="${esc(voiceKey)}">
-            ✦ Inner Thought: ${esc(hit.voice.label)} [${esc(outcomeTag)}]
-          </button>
+    if (this.revealedVoiceKey === voiceKey) {
+      const hit = pickOccultVoiceInterjection(context, speakerKey, this.store.getPlayerAspects());
+      const outcomeTag = `${hit.difficultyLabel}: ${hit.passed ? 'Success' : 'Failure'}`;
+      parts.push(`
+        <div class="rpg-dialog-card dillon-followup-thought" data-speak-priority="1" style="border-left-color:${esc(hit.voice.color)};background:rgba(16,12,26,0.78);margin-top:10px;min-height:0;padding:10px 14px">
+          <div class="rpg-speaker-name" style="color:${esc(hit.voice.color)};letter-spacing:0.06em">
+            <span>✦ ${esc(hit.voice.label)} [${esc(outcomeTag)}]</span>
+            <span style="opacity:0.78">${esc(hit.voice.tagline)}</span>
+          </div>
+          <div class="rpg-dialog-line quiet" style="color:#ebe3d4">${esc(hit.text)}</div>
         </div>
-      `;
+      `);
     }
-    return `
-      <div class="rpg-dialog-card dillon-followup-thought" data-speak-priority="1" style="border-left-color:${esc(hit.voice.color)};background:rgba(16,12,26,0.78);margin-top:8px;min-height:0;padding:10px 14px">
-        <div class="rpg-speaker-name" style="color:${esc(hit.voice.color)};letter-spacing:0.06em">
-          <span>✦ ${esc(hit.voice.label)} [${esc(outcomeTag)}]</span>
-          <span style="opacity:0.78">${esc(hit.voice.tagline)}</span>
-        </div>
-        <div class="rpg-dialog-line quiet" style="color:#ebe3d4">${esc(hit.text)}</div>
-      </div>
-    `;
-  }
-
-  private renderBoldGambitHtml(context: VoiceContextTag, speakerKey: string): string {
-    // Gently introduce Bold Gambits after Dillon has met 3+ people or bound 1+ Arcana
-    const metCount = (this.store.state.spokenNpcIds ?? []).length;
-    const cardCount = this.store.state.collectedCardIds.length;
-    if (metCount < 3 && cardCount < 1) return '';
-    if (this.store.state.phase === 'modern_toronto') return '';
-
     const checkKey = `${context}:${speakerKey}`;
     if (this.lastGambitResult && this.lastGambitResult.key === checkKey) {
       const r = this.lastGambitResult;
@@ -4009,28 +3989,78 @@ export class GameUI {
       const bonusParts: string[] = [];
       if (r.cashAwarded > 0) bonusParts.push(`+$${r.cashAwarded} CAD`);
       if (r.nourishmentAwarded > 0) bonusParts.push(`+${r.nourishmentAwarded} Nourishment`);
-      return `
-        <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${col};background:rgba(24,18,34,0.76);margin-top:8px;min-height:0;padding:10px 14px;color:#f5ebd6">
+      parts.push(`
+        <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${col};background:rgba(24,18,34,0.76);margin-top:10px;min-height:0;padding:10px 14px;color:#f5ebd6">
           <div class="rpg-speaker-name" style="color:${col}"><span>🎲 ${esc(r.title)}</span>${bonusParts.length > 0 ? `<span>${esc(bonusParts.join(' · '))}</span>` : ''}</div>
           <div class="rpg-dialog-line" style="font-size:0.9rem;line-height:1.48">${esc(r.text)}</div>
         </div>
-      `;
+      `);
     }
-    if (this.store.hasCompletedBoldGambit(checkKey)) return '';
-    const spec = BOLD_GAMBIT_BY_CONTEXT[context];
-    const voice = OCCULT_VOICE_META[spec.aspect];
-    const aspects = this.store.getPlayerAspects();
-    const chance = computeBoldGambitChance(
-      aspects[spec.aspect] ?? 0,
-      spec.difficulty,
-      this.store.state.organicNourishment ?? 68
-    );
+    return parts.join('');
+  }
+
+  private getMindTriggerButtons(context: VoiceContextTag, speakerKey: string): { html: string; count: number } {
+    if (this.store.state.phase === 'modern_toronto') return { html: '', count: 0 };
+    const metCount = (this.store.state.spokenNpcIds ?? []).length;
+    const cardCount = this.store.state.collectedCardIds.length;
+    const btns: string[] = [];
+
+    // Gently introduce Inner Thoughts after 2+ Arcana bound or 6+ locals met (never cluttering the opening hour!)
+    const voiceKey = `${context}:${speakerKey}`;
+    if ((cardCount >= 2 || metCount >= 6) && this.revealedVoiceKey !== voiceKey) {
+      const hit = pickOccultVoiceInterjection(context, speakerKey, this.store.getPlayerAspects());
+      const outcomeTag = `${hit.difficultyLabel}: ${hit.passed ? 'Success' : 'Failure'}`;
+      btns.push(
+        `<button type="button" class="btn-secondary" style="font-size:0.84rem;padding:7px 12px;border-color:${esc(hit.voice.color)}88;color:${esc(hit.voice.color)}" data-action="reveal-inner-voice" data-voice-key="${esc(voiceKey)}">✦ Inner Thought: ${esc(hit.voice.label)} [${esc(outcomeTag)}]</button>`
+      );
+    }
+
+    // Gently introduce Bold Gambits even later (4+ Arcana bound or 10+ locals met)
+    const checkKey = `${context}:${speakerKey}`;
+    if (
+      (cardCount >= 4 || metCount >= 10) &&
+      !(this.lastGambitResult && this.lastGambitResult.key === checkKey) &&
+      !this.store.hasCompletedBoldGambit(checkKey)
+    ) {
+      const spec = BOLD_GAMBIT_BY_CONTEXT[context];
+      const voice = OCCULT_VOICE_META[spec.aspect];
+      const aspects = this.store.getPlayerAspects();
+      const chance = computeBoldGambitChance(
+        aspects[spec.aspect] ?? 0,
+        spec.difficulty,
+        this.store.state.organicNourishment ?? 68
+      );
+      btns.push(
+        `<button type="button" class="btn-secondary" style="font-size:0.82rem;padding:7px 12px;border-color:${esc(voice.color)}99;color:${esc(voice.color)}" data-action="attempt-bold-gambit" data-context="${esc(context)}" data-key="${esc(checkKey)}">🎲 [${esc(voice.label)} · ${chance}%] ${esc(spec.buttonLabel)}</button>`
+      );
+    }
+
+    return { html: btns.join(''), count: btns.length };
+  }
+
+  private renderDialogSubmenuHtml(
+    sections: Array<{ label: string; buttonsHtml: string; count: number }>,
+    summaryLabel = 'More Options'
+  ): string {
+    const active = sections.filter((sec) => sec.count > 0 && sec.buttonsHtml.trim().length > 0);
+    const total = active.reduce((sum, sec) => sum + sec.count, 0);
+    if (total === 0) return '';
     return `
-      <div style="margin-top:8px">
-        <button type="button" class="btn-secondary" style="font-size:0.82rem;padding:7px 13px;border-color:${esc(voice.color)}99;color:${esc(voice.color)}" data-action="attempt-bold-gambit" data-context="${esc(context)}" data-key="${esc(checkKey)}">
-          🎲 [${esc(voice.label)} · ${chance}%] ${esc(spec.buttonLabel)}
-        </button>
-      </div>
+      <details class="dialog-submenu">
+        <summary class="dialog-submenu-summary"><span>⋯ ${esc(summaryLabel)} (${total})</span></summary>
+        <div class="dialog-submenu-body">
+          ${active
+            .map(
+              (sec) => `
+            <div class="dialog-submenu-section">
+              <div class="dialog-submenu-section-title">${esc(sec.label)}</div>
+              <div class="dialog-submenu-btns">${sec.buttonsHtml}</div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </details>
     `;
   }
 
@@ -4859,7 +4889,10 @@ export class GameUI {
       .join('');
     const collected = this.store.getCollectedSet();
     const selectedCard = m.selectedQuestCardId ? this.store.cardMap.get(m.selectedQuestCardId) ?? null : null;
-    const whisper = getOccasionalCrowleyWhisper(npc.id, this.crowleyWhisperEncounters);
+    const whisper =
+      collected.size >= 2 || this.crowleyWhisperEncounters >= 6
+        ? getOccasionalCrowleyWhisper(npc.id, this.crowleyWhisperEncounters)
+        : null;
     const nextMajorDest = this.store.getCurrentMajorStepDestination();
     const lockedMajorCard = cards.find(
       (c) => c.kind === 'major' && !collected.has(c.id) && !this.store.isMajorUnlockedForQuest(c)
@@ -4943,19 +4976,31 @@ export class GameUI {
           : esc(npc.name);
       const borderCol = curBeat.isWhisper ? 'rgba(232,189,104,0.85)' : curBeat.isAside ? 'rgba(124,230,164,0.72)' : esc(npc.accentColor);
       const speakerCol = curBeat.isWhisper ? '#ffd882' : curBeat.isAside ? '#8cebb0' : esc(npc.accentColor);
+      const npcExtraBtns: string[] = [];
+      if (npcLexiconButtonsHtml) npcExtraBtns.push(npcLexiconButtonsHtml);
+      if (!hasMoreGreeting && whisper) {
+        npcExtraBtns.push(
+          `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="npc-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>`
+        );
+      }
+      const npcSubmenuHtml = this.renderDialogSubmenuHtml(
+        [{ label: 'Asides & Volumes', buttonsHtml: npcExtraBtns.join(''), count: npcExtraBtns.length }],
+        'More Options'
+      );
       stageHtml = `
         <div class="${cardCls}" style="border-left-color:${borderCol}">
           <div class="rpg-speaker-name" style="color:${speakerCol}"><span>${speakerPrefix}</span>${greetingBeats.length > 1 ? `<span style="font-size:0.78rem;opacity:0.75">${beatIdx + 1} / ${greetingBeats.length}</span>` : ''}</div>
           <div class="rpg-dialog-line">“${esc(curBeat.text)}”</div>
           ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(npc.greeting)}”</span>` : ''}
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-          ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
-          <button class="${hasMoreGreeting ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="talk">💬 Talk</button>
-          ${cards.length > 0 ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="npc-stage" data-stage="cards">🃏 Ask about the Arcana</button>` : ''}
-          ${npcLexiconButtonsHtml}
-          ${!hasMoreGreeting && whisper ? `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="npc-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>` : ''}
-          <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="close-modal">Leave</button>
+        <div class="dialog-action-deck">
+          <div class="dialog-actions-primary">
+            ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
+            ${cards.length > 0 ? `<button class="${hasMoreGreeting ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="cards">🃏 Ask about the Arcana</button>` : ''}
+            <button class="${!hasMoreGreeting && cards.length === 0 ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="talk">💬 Talk</button>
+            <button class="btn-secondary dialog-leave-btn" style="font-size:0.88rem;padding:9px 16px" data-action="close-modal">Leave</button>
+          </div>
+          ${npcSubmenuHtml}
         </div>
       `;
     } else if (m.stage === 'talk') {
@@ -5026,19 +5071,28 @@ export class GameUI {
                   : ''
             }
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
-            ${npc.dialogueTopics
-              .map(
-                (t) =>
-                  `<button class="btn-secondary" data-action="npc-topic" data-topic="${esc(t.id)}">💬 ${esc(t.label)}</button>`
-              )
-              .join('')}
-            ${
-              dillonLine
-                ? `<button class="btn-secondary" style="border-color:#f0a24b" data-action="npc-interrupt">💡 Share an Insight</button>`
-                : ''
-            }
-            ${npcLexiconButtonsHtml}
+          <div class="dialog-action-deck">
+            <div class="dialog-action-row">
+              ${npc.dialogueTopics
+                .map(
+                  (t) =>
+                    `<button class="btn-secondary" data-action="npc-topic" data-topic="${esc(t.id)}">💬 ${esc(t.label)}</button>`
+                )
+                .join('')}
+            </div>
+            ${(() => {
+              const talkExtras: string[] = [];
+              if (dillonLine) {
+                talkExtras.push(
+                  `<button class="btn-secondary" style="border-color:#f0a24b" data-action="npc-interrupt">💡 Share an Insight</button>`
+                );
+              }
+              if (npcLexiconButtonsHtml) talkExtras.push(npcLexiconButtonsHtml);
+              return this.renderDialogSubmenuHtml(
+                [{ label: 'Insights & Volumes', buttonsHtml: talkExtras.join(''), count: talkExtras.length }],
+                'More Actions'
+              );
+            })()}
           </div>
         `;
       }
@@ -6440,18 +6494,26 @@ export class GameUI {
                 </div>
               `
               }
-              ${this.renderOccultVoiceHtml('myhat', MYHAT_MYCANDY_ID)}
-              ${this.renderBoldGambitHtml('myhat', MYHAT_MYCANDY_ID)}
-              <div style="font-size:0.82rem;color:var(--gold-soft);margin:10px 0 6px">Ask the Oracle about any tribe in Toronno:</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${this.renderMindOutcomesHtml('myhat', MYHAT_MYCANDY_ID)}
+              <div style="font-size:0.82rem;color:var(--gold-soft);margin:12px 0 7px">Ask the Oracle about any tribe in Toronno:</div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap">
                 ${MYHAT_TRIBE_ORACLES.map(
                   (tr) => `
                   <button type="button" class="btn-secondary ${m.myhatSelectedTribe === tr.id ? 'active' : ''}" style="font-size:0.8rem;padding:6px 11px;border-color:${m.myhatSelectedTribe === tr.id ? '#f2d194' : 'rgba(242,209,148,0.42)'}" data-action="myhat-ask-tribe" data-tribe="${esc(tr.id)}">${esc(tr.icon)} ${esc(tr.label)}</button>
                 `
                 ).join('')}
               </div>
-              <div style="display:flex;justify-content:flex-end;margin-top:12px">
-                <button type="button" class="btn-primary" style="border-color:#f2d194" data-action="close-modal">🕊️ Bow &amp; Leave Him to the Mist</button>
+              <div class="dialog-action-deck">
+                ${(() => {
+                  const mind = this.getMindTriggerButtons('myhat', MYHAT_MYCANDY_ID);
+                  return this.renderDialogSubmenuHtml(
+                    [{ label: 'Dillon’s Mind', buttonsHtml: mind.html, count: mind.count }],
+                    'Dillon’s Mind'
+                  );
+                })()}
+                <div class="dialog-actions-primary">
+                  <button type="button" class="btn-primary dialog-leave-btn" style="border-color:#f2d194" data-action="close-modal">🕊️ Bow &amp; Leave Him to the Mist</button>
+                </div>
               </div>
             </div>
           </div>
@@ -6524,16 +6586,19 @@ export class GameUI {
             </div>
           `;
         } else if (stageIdx < 0) {
+          const nobleMind = this.getMindTriggerButtons('noble', spec.id);
           bodyHtml = `
             <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>${esc(spec.district)}</span></div>
               <div class="rpg-dialog-line">“${esc(applyTofuText(spec.greeting, tofuOn))}”</div>
             </div>
-            ${this.renderOccultVoiceHtml('noble', spec.id)}
-            ${this.renderBoldGambitHtml('noble', spec.id)}
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              <button class="btn-primary" data-action="noble-next-stage">💬 Speak With ${esc(spec.name)} →</button>
-              <button class="btn-secondary" data-action="close-modal">Step Back</button>
+            ${this.renderMindOutcomesHtml('noble', spec.id)}
+            <div class="dialog-action-deck">
+              <div class="dialog-actions-primary">
+                <button class="btn-primary" data-action="noble-next-stage">💬 Speak With ${esc(spec.name)} →</button>
+                <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Step Back</button>
+              </div>
+              ${this.renderDialogSubmenuHtml([{ label: 'Dillon’s Mind', buttonsHtml: nobleMind.html, count: nobleMind.count }], 'Dillon’s Mind')}
             </div>
           `;
         } else if (stageIdx < spec.stages.length) {
@@ -6653,6 +6718,7 @@ export class GameUI {
             </div>
           `;
         } else if (stage === 'intro') {
+          const billMind = this.getMindTriggerButtons('billionaire', spec.id);
           bodyHtml = `
             <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>💼 ${esc(spec.name)}</span><span>${esc(challengeLabel)}</span></div>
@@ -6662,11 +6728,13 @@ export class GameUI {
               <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (grimacing)</span></div>
               <div class="rpg-dialog-line quiet">${esc(spec.dillonReluctance)}</div>
             </div>
-            ${this.renderOccultVoiceHtml('billionaire', spec.id)}
-            ${this.renderBoldGambitHtml('billionaire', spec.id)}
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              <button class="btn-primary" data-action="billionaire-start-test">💼 Endure His Test — ${esc(activeTest.round.topicLabel)}</button>
-              <button class="btn-secondary" data-action="close-modal">Walk Away Quietly</button>
+            ${this.renderMindOutcomesHtml('billionaire', spec.id)}
+            <div class="dialog-action-deck">
+              <div class="dialog-actions-primary">
+                <button class="btn-primary" data-action="billionaire-start-test">💼 Endure His Test — ${esc(activeTest.round.topicLabel)}</button>
+                <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Walk Away Quietly</button>
+              </div>
+              ${this.renderDialogSubmenuHtml([{ label: 'Dillon’s Mind', buttonsHtml: billMind.html, count: billMind.count }], 'Dillon’s Mind')}
             </div>
           `;
         } else if (stage === 'test') {
@@ -6826,20 +6894,31 @@ export class GameUI {
               : ''
           }
           ${m.andyFeedback ? `<div class="dialogue-bubble" style="border-left-color:${accent};margin-top:8px">${esc(m.andyFeedback)}</div>` : ''}
-          ${this.renderOccultVoiceHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
-          ${this.renderBoldGambitHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-            ${
-              !isRented
-                ? `<button class="${canPay ? 'btn-primary' : 'btn-secondary'}" style="border-color:${canPay ? '#7be396' : 'rgba(232,189,104,0.45)'}" data-action="pay-dillon-rent">🔑 Pay Initial Rent ($${currentRent} CAD · You have $${cash})</button>
-                   <button class="btn-primary" style="background:linear-gradient(135deg,rgba(232,189,104,0.28),rgba(232,189,104,0.12))" data-action="andy-negotiate-start">💼 Negotiate the Rent${negAttempts > 0 ? ` (Attempt #${negAttempts + 1})` : ''}</button>`
-                : hasRecurringDue
-                  ? `<button class="${canPay ? 'btn-primary' : 'btn-secondary'}" style="border-color:${canPay ? '#7be396' : '#ff8a8a'}" data-action="pay-dillon-rent">🔑 Pay Next Rent ($${currentRent} CAD · Cash: $${cash})</button>
-                     <button class="btn-secondary" data-action="enter-dillon-store-now">🚪 Duck Into Your Bookshop</button>`
-                  : `<button class="btn-primary" data-action="enter-dillon-store-now">🚪 Step Into Your Leased Bookshop</button>`
-            }
-            <button class="btn-secondary" data-action="andy-next-lecture">💬 ${esc(ex.topicLabel)}</button>
-            <button class="btn-secondary" data-action="close-modal">Try to Edge Away</button>
+          ${this.renderMindOutcomesHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
+          <div class="dialog-action-deck">
+            <div class="dialog-actions-primary">
+              ${
+                !isRented
+                  ? `<button class="${canPay ? 'btn-primary' : 'btn-secondary'}" style="border-color:${canPay ? '#7be396' : 'rgba(232,189,104,0.45)'}" data-action="pay-dillon-rent">🔑 Pay Initial Rent ($${currentRent} CAD · You have $${cash})</button>
+                     <button class="btn-primary" style="background:linear-gradient(135deg,rgba(232,189,104,0.28),rgba(232,189,104,0.12))" data-action="andy-negotiate-start">💼 Negotiate the Rent${negAttempts > 0 ? ` (Attempt #${negAttempts + 1})` : ''}</button>`
+                  : hasRecurringDue
+                    ? `<button class="${canPay ? 'btn-primary' : 'btn-secondary'}" style="border-color:${canPay ? '#7be396' : '#ff8a8a'}" data-action="pay-dillon-rent">🔑 Pay Next Rent ($${currentRent} CAD · Cash: $${cash})</button>
+                       <button class="btn-secondary" data-action="enter-dillon-store-now">🚪 Duck Into Your Bookshop</button>`
+                    : `<button class="btn-primary" data-action="enter-dillon-store-now">🚪 Step Into Your Leased Bookshop</button>`
+              }
+              <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Try to Edge Away</button>
+            </div>
+            ${(() => {
+              const andyMind = this.getMindTriggerButtons('andy_ryan', ANDY_RYAN_WANDERER_ID);
+              const lectureBtn = `<button class="btn-secondary" data-action="andy-next-lecture">💬 ${esc(ex.topicLabel)}</button>`;
+              return this.renderDialogSubmenuHtml(
+                [
+                  { label: 'Landlord Banter', buttonsHtml: lectureBtn, count: 1 },
+                  { label: 'Dillon’s Mind', buttonsHtml: andyMind.html, count: andyMind.count }
+                ],
+                'More Options'
+              );
+            })()}
           </div>
         `;
       } else if (step === 1) {
@@ -6869,17 +6948,25 @@ export class GameUI {
             <div class="rpg-dialog-line quiet">${esc(ex.dillonOverwhelmedAside)}</div>
           </div>
           ${m.andyFeedback ? `<div class="dialogue-bubble" style="border-left-color:${accent};margin-top:8px">${esc(m.andyFeedback)}</div>` : ''}
-          ${this.renderOccultVoiceHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
-          ${this.renderBoldGambitHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-            ${
-              !isRented || hasRecurringDue
-                ? `<button class="${canPay ? 'btn-primary' : 'btn-secondary'}" data-action="pay-dillon-rent">🔑 Pay $${currentRent} Rent Just to End This (Cash: $${cash})</button>
-                   ${!isRented ? `<button class="btn-secondary" data-action="andy-negotiate-start">💼 Negotiate Rent Again</button>` : ''}`
-                : ''
-            }
-            <button class="btn-secondary" data-action="andy-next-lecture">💬 ${esc(nextEx.topicLabel)} →</button>
-            <button class="btn-secondary" data-action="close-modal">Finally Escape</button>
+          ${this.renderMindOutcomesHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
+          <div class="dialog-action-deck">
+            <div class="dialog-actions-primary">
+              ${
+                !isRented || hasRecurringDue
+                  ? `<button class="${canPay ? 'btn-primary' : 'btn-secondary'}" data-action="pay-dillon-rent">🔑 Pay $${currentRent} Rent Just to End This (Cash: $${cash})</button>
+                     ${!isRented ? `<button class="btn-secondary" data-action="andy-negotiate-start">💼 Negotiate Rent Again</button>` : ''}`
+                  : ''
+              }
+              <button class="btn-secondary" data-action="andy-next-lecture">💬 ${esc(nextEx.topicLabel)} →</button>
+              <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Finally Escape</button>
+            </div>
+            ${(() => {
+              const andyMind = this.getMindTriggerButtons('andy_ryan', ANDY_RYAN_WANDERER_ID);
+              return this.renderDialogSubmenuHtml(
+                [{ label: 'Dillon’s Mind', buttonsHtml: andyMind.html, count: andyMind.count }],
+                'Dillon’s Mind'
+              );
+            })()}
           </div>
         `;
       }
@@ -6957,7 +7044,10 @@ export class GameUI {
         return `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:${esc(rMeta.color)}99;color:${esc(rMeta.color)}" data-action="claim-lexicon-book" data-book="${esc(lb.id)}">📖 Claim “${esc(lb.title)}” (${esc(rMeta.label)})</button>`;
       })
       .join('');
-    const whisper = getOccasionalCrowleyWhisper(w.id, this.crowleyWhisperEncounters);
+    const whisper =
+      this.store.state.collectedCardIds.length >= 2 || this.crowleyWhisperEncounters >= 6
+        ? getOccasionalCrowleyWhisper(w.id, this.crowleyWhisperEncounters)
+        : null;
     const discLabel =
       w.discipline === 'musician'
         ? 'Nocturnal Toronno Musician'
@@ -7123,61 +7213,105 @@ export class GameUI {
         }
         ${
           !hasMore
-            ? `${this.renderOccultVoiceHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)}${this.renderBoldGambitHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)}`
+            ? this.renderMindOutcomesHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)
             : ''
         }
         ${
           hasMore
             ? `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <button class="btn-secondary" data-action="close-modal">Leave</button>
-            <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="wanderer-beat-next">Continue →</button>
+          <div class="dialog-action-deck">
+            <div class="dialog-actions-primary">
+              <button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="wanderer-beat-next">Continue →</button>
+              <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button>
+            </div>
           </div>
         `
-            : `
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${
-              secretQuest
-                ? `<button class="btn-primary secret-quest-option-btn" style="font-size:0.9rem;padding:9px 16px;border-color:${esc(secretQuest.accentColor)};background:linear-gradient(135deg,${esc(secretQuest.accentColor)}55,${esc(secretQuest.accentColor)}22);color:#fff8e6" data-action="wanderer-stage" data-stage="secret">
-                     ✦ ${secretStatus === 'completed' ? `Revisit ${esc(secretQuest.shortTitle)} Book` : secretStatus === 'active' ? `Secret Quest: ${esc(secretQuest.shortTitle)}` : esc(secretQuest.dialogButtonLabel)}
-                   </button>`
-                : ''
-            }
-            ${
-              MUSICIAN_MODEST_MOUSE_HINTS[w.id] &&
-              this.store.getSecretQuestStatus(MODEST_MOUSE_QUEST_ID) === 'active'
-                ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 16px;border-color:#ff7c5c;background:linear-gradient(135deg,rgba(255,124,92,0.34),rgba(255,124,92,0.14))" data-action="wanderer-modest-hint">🐭 ${esc(MUSICIAN_MODEST_MOUSE_HINTS[w.id].buttonLabel)}</button>`
-                : ''
-            }
-            ${
-              w.discipline === 'musician'
-                ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 15px;border-color:#f0c35a99;color:#ffe4a8" data-action="ask-musician-citadel">🗼 Who is sitting on the Citadel?</button>`
-                : ''
-            }
-            ${
-              w.id === 'wanderer_the_workds'
-                ? `<button class="btn-secondary" style="font-size:0.88rem;padding:9px 15px;border-color:#d9385a99;color:#ffb4c4" data-action="workds-copium-habit">💉 Ask About Copium &amp; Herojuice</button>`
-                : ''
-            }
-            ${
-              !m.said93Reply &&
-              this.store.state.phase !== 'modern_toronto' &&
-              (() => {
-                let h = 0;
-                for (let i = 0; i < w.id.length; i++) h = (h * 31 + w.id.charCodeAt(i)) >>> 0;
-                return h % 5 === 1;
+            : (() => {
+                const voiceCtx: VoiceContextTag = w.discipline === 'musician' ? 'musician' : 'wanderer';
+                const mindBtns = this.getMindTriggerButtons(voiceCtx, w.id);
+                const metCount = (this.store.state.spokenNpcIds ?? []).length;
+                const cardCount = this.store.state.collectedCardIds.length;
+
+                // 1) Quest & Leads group (only rendered when this character actually carries a quest / clue / rare volume!)
+                const questBtns: string[] = [];
+                if (secretQuest) {
+                  questBtns.push(
+                    `<button class="btn-primary secret-quest-option-btn" style="font-size:0.9rem;padding:9px 16px;border-color:${esc(secretQuest.accentColor)};background:linear-gradient(135deg,${esc(secretQuest.accentColor)}55,${esc(secretQuest.accentColor)}22);color:#fff8e6" data-action="wanderer-stage" data-stage="secret">✦ ${secretStatus === 'completed' ? `Revisit ${esc(secretQuest.shortTitle)} Book` : secretStatus === 'active' ? `Secret Quest: ${esc(secretQuest.shortTitle)}` : esc(secretQuest.dialogButtonLabel)}</button>`
+                  );
+                }
+                if (
+                  MUSICIAN_MODEST_MOUSE_HINTS[w.id] &&
+                  this.store.getSecretQuestStatus(MODEST_MOUSE_QUEST_ID) === 'active'
+                ) {
+                  questBtns.push(
+                    `<button class="btn-primary" style="font-size:0.9rem;padding:9px 16px;border-color:#ff7c5c;background:linear-gradient(135deg,rgba(255,124,92,0.34),rgba(255,124,92,0.14))" data-action="wanderer-modest-hint">🐭 ${esc(MUSICIAN_MODEST_MOUSE_HINTS[w.id].buttonLabel)}</button>`
+                  );
+                }
+                if (w.discipline === 'musician') {
+                  questBtns.push(
+                    `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px;border-color:#f0c35a99;color:#ffe4a8" data-action="ask-musician-citadel">🗼 Who is sitting on the Citadel?</button>`
+                  );
+                }
+                if (wandererLexiconButtonsHtml) {
+                  questBtns.push(wandererLexiconButtonsHtml);
+                }
+
+                // 2) Secondary Conversation & Banter (tucked cleanly into the collapsible submenu!)
+                const convoBtns: string[] = [
+                  `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px" data-action="wanderer-stage" data-stage="theory" data-mode="theory">🗣️ Ask about their theory</button>`,
+                  `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge them with Crowley</button>`
+                ];
+                if (w.id === 'wanderer_the_workds') {
+                  convoBtns.push(
+                    `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:#d9385a99;color:#ffb4c4" data-action="workds-copium-habit">💉 Ask About Copium &amp; Herojuice</button>`
+                  );
+                }
+                if (
+                  !m.said93Reply &&
+                  this.store.state.phase !== 'modern_toronto' &&
+                  (cardCount >= 2 || metCount >= 6) &&
+                  (() => {
+                    let h = 0;
+                    for (let i = 0; i < w.id.length; i++) h = (h * 31 + w.id.charCodeAt(i)) >>> 0;
+                    return h % 5 === 1;
+                  })()
+                ) {
+                  convoBtns.push(
+                    `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:rgba(232,189,104,0.52);color:#ffe4a8" data-action="say-93-greeting">✦ Say “93!”</button>`
+                  );
+                }
+                if (whisper) {
+                  convoBtns.push(
+                    `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="wanderer-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>`
+                  );
+                }
+
+                const submenuHtml = this.renderDialogSubmenuHtml(
+                  [
+                    { label: 'Conversation & Asides', buttonsHtml: convoBtns.join(''), count: convoBtns.length },
+                    { label: 'Dillon’s Mind', buttonsHtml: mindBtns.html, count: mindBtns.count }
+                  ],
+                  mindBtns.count > 0 ? 'More Topics & Inner Mind' : 'More Topics'
+                );
+
+                return `
+                  <div class="dialog-action-deck">
+                    ${
+                      questBtns.length > 0
+                        ? `<div class="dialog-action-group">
+                             <div class="dialog-action-group-label">✦ Quest &amp; Leads</div>
+                             <div class="dialog-action-row">${questBtns.join('')}</div>
+                           </div>`
+                        : ''
+                    }
+                    <div class="dialog-actions-primary">
+                      <button class="${questBtns.length > 0 ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
+                      <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button>
+                    </div>
+                    ${submenuHtml}
+                  </div>
+                `;
               })()
-                ? `<button class="btn-secondary" style="font-size:0.86rem;padding:9px 14px;border-color:rgba(232,189,104,0.52);color:#ffe4a8" data-action="say-93-greeting">✦ Say “93!”</button>`
-                : ''
-            }
-            <button class="btn-primary" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
-            <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="wanderer-stage" data-stage="theory" data-mode="theory">🗣️ Ask about their theory</button>
-            <button class="btn-secondary" style="font-size:0.88rem;padding:9px 16px" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge them with Crowley</button>
-            ${wandererLexiconButtonsHtml}
-            ${whisper ? `<button class="btn-secondary" style="font-size:0.85rem;padding:9px 14px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="wanderer-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>` : ''}
-            <button class="btn-secondary" data-action="close-modal">Leave</button>
-          </div>
-        `
         }
       `;
     } else if (m.stage === 'theory') {

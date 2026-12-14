@@ -160,14 +160,15 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
     const root = document.getElementById('ui-root')!;
     const ui = new GameUI(root, store, createMockScene() as never, createMockSound() as never);
 
-    // Fresh start (< 2 people met and 0 cards): inner voice is NOT shown yet so the player is not overwhelmed
+    // Early game (< 6 people met and < 2 cards): inner voice stays hidden so dialogs aren't crammed early
+    store.recordSpokenNpc('npc_foreman');
+    store.recordSpokenNpc('npc_librarian');
     ui.openWanderer(ANDY_RYAN_WANDERER_ID);
     expect(root.innerHTML).not.toContain('FASCINATION [');
     expect(root.innerHTML).not.toContain('MATTER [');
 
-    // Once Dillon has met at least 2 Toronno locals, the inner voice gently awakens
-    store.recordSpokenNpc('npc_foreman');
-    store.recordSpokenNpc('npc_librarian');
+    // Once Dillon has bound 2+ Arcana (or met 6+ locals), the inner voice awakens cleanly inside the submenu
+    store.state.collectedCardIds = ['major_21', 'major_20'];
     ui.openWanderer(ANDY_RYAN_WANDERER_ID);
     expect(root.innerHTML).toMatch(/(WILL|FLUID|FASCINATION|MATTER|SILENCE)\s+\[/);
 
@@ -256,14 +257,15 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
     const root = document.getElementById('ui-root')!;
     const ui = new GameUI(root, store, createMockScene() as never, createMockSound() as never);
 
-    // Hidden with < 3 people met and 0 cards
+    // Hidden early on (< 10 people met and < 4 cards) so opening dialogs stay clean
     store.recordSpokenNpc('npc_foreman');
+    store.recordSpokenNpc('npc_librarian');
+    store.recordSpokenNpc('npc_cafe');
     ui.openWanderer(ANDY_RYAN_WANDERER_ID);
     expect(root.querySelector('[data-action="attempt-bold-gambit"]')).toBeNull();
 
-    // Unlocks after meeting 3 locals
-    store.recordSpokenNpc('npc_librarian');
-    store.recordSpokenNpc('npc_cafe');
+    // Unlocks gently once Dillon has bound 4+ Arcana (or met 10+ locals)
+    store.state.collectedCardIds = ['major_21', 'major_20', 'major_19', 'major_18'];
     ui.openWanderer(ANDY_RYAN_WANDERER_ID);
     expect(root.querySelector('[data-action="attempt-bold-gambit"]')).toBeTruthy();
 
