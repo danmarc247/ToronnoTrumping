@@ -507,6 +507,7 @@ export class GameUI {
   private preloadTotal = 64;
   private preloadDone = false;
   private preloadTrackingActive = false;
+  private titleAudioUnlockAttached = false;
   private typewriterTimer: number | null = null;
   private lastSpokenSignature = '';
   private lastRenderedPhoneKey = '';
@@ -3464,9 +3465,15 @@ export class GameUI {
       this.introZoomActive = false;
       this.root.classList.remove('intro-zoom-hidden');
       document.body.classList.toggle('modal-overlay-open', Boolean(this.modal));
-      this.root.innerHTML = this.renderTitleScreen() + (this.modal?.kind === 'saves' ? this.renderSavesModal() : '');
+      const titleModalHtml =
+        this.modal?.kind === 'saves'
+          ? this.renderSavesModal()
+          : this.modal?.kind === 'new_game_confirm'
+            ? this.renderNewGameConfirmModal()
+            : '';
+      this.root.innerHTML = this.renderTitleScreen() + titleModalHtml;
       this.bindTitleEvents();
-      if (this.modal?.kind === 'saves') {
+      if (titleModalHtml) {
         this.bindInteractiveEvents();
       }
       return;
@@ -3888,22 +3895,44 @@ export class GameUI {
   }
 
   private bindTitleEvents(): void {
-    // Start lush slowed guitar music directly when the home screen is seen (with instant first-gesture fallback if autoplay is suspended)
-    const titleEl = this.root.querySelector<HTMLElement>('.title-overlay');
-    const startTitleMusic = () => {
-      if (this.store.state.phase === 'title') {
+    // Start lush slowed guitar music directly when the home screen is seen.
+    // On Firefox (where autoplay suspends AudioContext until a trusted click/tap/keypress),
+    // keep lightweight gesture listeners alive until AudioContext actually reaches 'running' —
+    // never burning a one-shot listener on untrusted pointermove!
+    const tryStartTitleMusic = () => {
+      if (this.store.state.phase !== 'title') {
+        detachTitleAudioUnlock();
+        return;
+      }
+      try {
         this.sound.unlock();
         this.sound.setMode('streets');
+      } catch {
+        // Autoplay will resume on next trusted gesture
+      }
+      if (this.sound.isAudioRunning?.()) {
+        detachTitleAudioUnlock();
+        const hint = this.root.querySelector<HTMLElement>('#title-audio-hint');
+        if (hint) hint.remove();
       }
     };
-    try {
-      startTitleMusic();
-    } catch {
-      // Autoplay will resume on first user interaction
+    const detachTitleAudioUnlock = () => {
+      if (!this.titleAudioUnlockAttached) return;
+      this.titleAudioUnlockAttached = false;
+      window.removeEventListener('pointerdown', tryStartTitleMusic, true);
+      window.removeEventListener('click', tryStartTitleMusic, true);
+      window.removeEventListener('touchstart', tryStartTitleMusic, true);
+      window.removeEventListener('keydown', tryStartTitleMusic, true);
+    };
+
+    tryStartTitleMusic();
+    if (!this.sound.isAudioRunning?.() && !this.titleAudioUnlockAttached) {
+      this.titleAudioUnlockAttached = true;
+      window.addEventListener('pointerdown', tryStartTitleMusic, true);
+      window.addEventListener('click', tryStartTitleMusic, true);
+      window.addEventListener('touchstart', tryStartTitleMusic, true);
+      window.addEventListener('keydown', tryStartTitleMusic, true);
     }
-    titleEl?.addEventListener('pointerdown', startTitleMusic, { once: true });
-    titleEl?.addEventListener('pointermove', startTitleMusic, { once: true });
-    window.addEventListener('keydown', startTitleMusic, { once: true });
 
     this.root.querySelector('#btn-start-game')?.addEventListener('click', () => {
       const titleSnapshotHtml = this.root.querySelector<HTMLElement>('.title-overlay')?.innerHTML ?? '';

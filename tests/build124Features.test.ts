@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { GameStore } from '../src/engine/gameState';
+import { GameStore, SAVE_SLOT_IDS } from '../src/engine/gameState';
 import { GameUI } from '../src/ui/GameUI';
 import { DILLON_SELF_BOOKS, DILLON_SELF_BOOK_BY_ID } from '../src/data/dillonSelfBooks';
 import {
@@ -283,6 +283,64 @@ describe('Build 124 features & fixes', () => {
     expect(taxiOps.length).toBeGreaterThanOrEqual(2);
     for (const op of taxiOps) {
       expect(op.opinion).toMatch(/^\*.*\*.*Hmph/i);
+    }
+  });
+
+  it('6. Title Screen Start button renders All Save Slots Full confirmation when all slots are occupied & unlocks suspended title audio on trusted gesture', () => {
+    const memStorage = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => memStorage.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        memStorage.set(k, v);
+      },
+      removeItem: (k: string) => {
+        memStorage.delete(k);
+      },
+      clear: () => memStorage.clear()
+    };
+    const prevLs = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { value: fakeStorage, configurable: true });
+    try {
+      const store = new GameStore();
+      // Fill every save slot (the exact state that blocked Start on Chrome!)
+      for (const slotId of SAVE_SLOT_IDS) {
+        store.saveToSlot(slotId, `Saved ${slotId}`);
+      }
+      store.setPhase('title');
+
+      let audioRunning = false;
+      const sound = {
+        ...createMockSound(),
+        isAudioRunning: vi.fn(() => audioRunning),
+        unlock: vi.fn(() => {
+          // Simulates Firefox: suspended on initial page load, transitions to running on click/keydown
+        })
+      } as unknown as ConstructorParameters<typeof GameUI>[3];
+
+      const root = document.createElement('div');
+      const scene = createMockScene();
+      new GameUI(root, store, scene, sound);
+
+      // Before trusted gesture, Firefox title screen retries audio unlock on click/keydown
+      const unlockCallsInitial = (sound.unlock as ReturnType<typeof vi.fn>).mock.calls.length;
+      audioRunning = true;
+      window.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect((sound.unlock as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(unlockCallsInitial);
+      expect(sound.setMode).toHaveBeenCalledWith('streets');
+
+      // Clicking Start when all 6 save slots are full MUST display the confirmation modal right over the Title Screen!
+      const startBtn = root.querySelector<HTMLButtonElement>('#btn-start-game');
+      expect(startBtn).not.toBeNull();
+      startBtn!.click();
+      expect(root.textContent).toContain('All Save Slots Are Full');
+
+      // Clicking Overwrite & Start New Game cleanly enters the game!
+      const confirmBtn = root.querySelector<HTMLButtonElement>('[data-action="confirm-new-game-slot"]');
+      expect(confirmBtn).not.toBeNull();
+      confirmBtn!.click();
+      expect(store.state.phase).toBe('exploring_night');
+    } finally {
+      if (prevLs) Object.defineProperty(globalThis, 'localStorage', prevLs);
     }
   });
 });

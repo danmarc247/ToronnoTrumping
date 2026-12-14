@@ -912,10 +912,28 @@ export class SoundEngine {
     }
   }
 
+  public isAudioRunning(): boolean {
+    return Boolean(this.ctx && this.ctx.state === 'running');
+  }
+
   public unlock(): void {
     if (this.started && this.ctx) {
       if (this.ctx.state === 'suspended') {
-        void this.ctx.resume().catch(() => {});
+        void this.ctx
+          .resume()
+          .then(() => {
+            if (
+              this.ctx &&
+              this.ctx.state === 'running' &&
+              this.musicGain &&
+              this.mode !== 'silent' &&
+              this.usesSampleDeckForMode(this.mode) &&
+              !this.guitarDeck.isRunning()
+            ) {
+              this.guitarDeck.start(this.ctx, this.musicGain);
+            }
+          })
+          .catch(() => {});
       }
       return;
     }
@@ -923,6 +941,9 @@ export class SoundEngine {
     if (!AudioCtx) return;
 
     this.ctx = new AudioCtx();
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
     this.masterGain = this.ctx.createGain();
     this.musicGain = this.ctx.createGain();
     this.modeFadeGain = this.ctx.createGain();

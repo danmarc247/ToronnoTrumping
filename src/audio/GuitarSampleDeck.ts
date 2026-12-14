@@ -540,6 +540,7 @@ export class GuitarSampleDeck {
   private history: number[] = [];
   private autoAdvanceTimer: number | null = null;
   private breakTimer: number | null = null;
+  private pendingResumeCleanup: (() => void) | null = null;
   private phrasesPlayedInRun = 0;
   private onPhraseBreak: ((phrasesPlayed: number) => boolean) | null = null;
 
@@ -766,6 +767,42 @@ export class GuitarSampleDeck {
       return;
     }
 
+    // Firefox / strict autoplay browsers create AudioContext in 'suspended' state until a trusted user gesture.
+    // Wait until AudioContext actually transitions to 'running' before starting the buffer source & wall-clock fade timer,
+    // so the decoded guitar track swells in cleanly from 0:00 on the first click/keypress instead of silently expiring!
+    if (this.ctx.state === 'suspended') {
+      const ctxRef = this.ctx;
+      await new Promise<void>((resolve) => {
+        if (ctxRef.state !== 'suspended' || !this.running || token !== this.transitionToken) {
+          resolve();
+          return;
+        }
+        const finish = () => {
+          ctxRef.removeEventListener('statechange', onStateChange);
+          if (this.pendingResumeCleanup === finish) {
+            this.pendingResumeCleanup = null;
+          }
+          resolve();
+        };
+        const onStateChange = () => {
+          if (ctxRef.state !== 'suspended' || !this.running || token !== this.transitionToken) {
+            finish();
+          }
+        };
+        this.pendingResumeCleanup = finish;
+        ctxRef.addEventListener('statechange', onStateChange);
+      });
+      if (
+        !this.running ||
+        token !== this.transitionToken ||
+        !this.ctx ||
+        !this.decks ||
+        (this.ctx.state as AudioContextState) !== 'running'
+      ) {
+        return;
+      }
+    }
+
     if (recordHistory && this.currentIndex >= 0 && this.currentIndex !== targetIndex) {
       this.history.push(this.currentIndex);
       if (this.history.length > 32) {
@@ -946,6 +983,10 @@ export class GuitarSampleDeck {
     if (this.breakTimer !== null) {
       window.clearTimeout(this.breakTimer);
       this.breakTimer = null;
+    }
+    if (this.pendingResumeCleanup) {
+      this.pendingResumeCleanup();
+      this.pendingResumeCleanup = null;
     }
   }
 
