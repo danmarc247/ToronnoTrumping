@@ -2653,10 +2653,17 @@ export class SoundEngine {
   }
 
   /** Delicate, clearly audible micro-tick played per word when non-spoken inscriptions/chalk/notes animate onto screen. */
+  private lastTextTickMs = 0;
+  private lastTextTickStyle = '';
+
   public playTextRevealTick(
     style: 'chalk' | 'parchment' | 'brass' | 'candle' | 'stone' = 'parchment'
   ): void {
     if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const nowMs = performance.now();
+    if (style === this.lastTextTickStyle && nowMs - this.lastTextTickMs < 75) return;
+    this.lastTextTickMs = nowMs;
+    this.lastTextTickStyle = style;
     const jitter = 0.92 + Math.random() * 0.16;
     if (style === 'chalk') {
       // Crisp dry chalk-on-brick tap

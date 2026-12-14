@@ -2545,64 +2545,90 @@ export function createInteriorScene(
 
     // Cedar bookcases progressively filling with colorful arcane spines as Dillon collects more books!
     const spineMats = [
-      new THREE.MeshLambertMaterial({ color: 0x8f2d38 }),
-      new THREE.MeshLambertMaterial({ color: 0x2d5e48 }),
-      new THREE.MeshLambertMaterial({ color: 0x2b4570 }),
-      new THREE.MeshLambertMaterial({ color: 0xb58632 }),
-      new THREE.MeshLambertMaterial({ color: 0x623b6e }),
-      new THREE.MeshLambertMaterial({ color: 0x9c5530 })
+      new THREE.MeshLambertMaterial({ color: 0x9e3240 }),
+      new THREE.MeshLambertMaterial({ color: 0x2f6c52 }),
+      new THREE.MeshLambertMaterial({ color: 0x325285 }),
+      new THREE.MeshLambertMaterial({ color: 0xc99638 }),
+      new THREE.MeshLambertMaterial({ color: 0x734482 }),
+      new THREE.MeshLambertMaterial({ color: 0xb26236 }),
+      new THREE.MeshLambertMaterial({ color: 0x3b7a78 })
     ];
-    const bookGeo = new THREE.BoxGeometry(0.16, 0.42, 0.28);
-    // Start modest (~14 spines) and steadily pack all 224 wall slots as Dillon gathers volumes (0 -> 55+ books)
+    const bookGeo = new THREE.BoxGeometry(0.18, 0.48, 0.34);
+    // Start modest (~16 spines) and steadily pack all 224 wall slots as Dillon gathers volumes (0 -> 55+ books)
     const maxShelfBooks = 224;
-    const targetShelfBooks = Math.min(maxShelfBooks, 14 + Math.max(0, ownedBookCount) * 4);
+    const targetShelfBooks = Math.min(maxShelfBooks, 16 + Math.max(0, ownedBookCount) * 4);
     let placedShelfBooks = 0;
     for (let shelf = 0; shelf < 4; shelf++) {
       const sy = 0.9 + shelf * 1.05;
       for (const side of [-1, 1]) {
         const bx = side * (roomW / 2 - 0.85);
         if (shelf === 0) {
-          const caseBack = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.8, 9.2), darkWoodMat);
-          caseBack.position.set(bx, 2.4, -0.4);
+          // Thin backboard flush against the wall so shelf books stand cleanly IN FRONT and never hide inside wood!
+          const caseBack = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.9, 9.2), darkWoodMat);
+          caseBack.position.set(bx + side * 0.34, 2.45, -0.4);
           group.add(caseBack);
         }
-        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 9.0), planksMat);
-        plank.position.set(bx - side * 0.08, sy, -0.4);
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.08, 9.0), planksMat);
+        plank.position.set(bx - side * 0.06, sy, -0.4);
         group.add(plank);
         for (let b = 0; b < 28; b++) {
           if (placedShelfBooks >= targetShelfBooks) continue;
           placedShelfBooks++;
           const book = new THREE.Mesh(bookGeo, spineMats[(b + shelf * 3) % spineMats.length]);
-          const hScale = 0.86 + ((b * 7 + shelf * 5) % 5) * 0.07;
+          const hScale = 0.86 + ((b * 7 + shelf * 5) % 5) * 0.08;
           book.scale.set(1, hScale, 1);
-          book.position.set(bx - side * 0.22, sy + 0.04 + 0.21 * hScale, -4.6 + b * 0.31);
+          book.position.set(bx - side * 0.16, sy + 0.04 + 0.24 * hScale, -4.6 + b * 0.31);
           book.rotation.y = Math.PI / 2;
           group.add(book);
         }
       }
     }
 
-    // Progressive floor & counter folio stacks appearing as Dillon's personal collection grows (every 4+ books!)
+    // Central oak display table & double-sided browsing racks right in view — fills dramatically as books accumulate!
+    if (ownedBookCount >= 6) {
+      const islandW = 4.6;
+      const islandBase = new THREE.Mesh(new THREE.BoxGeometry(islandW, 0.96, 1.35), darkWoodMat);
+      islandBase.position.set(0, 0.48, 2.2);
+      const islandTop = new THREE.Mesh(new THREE.BoxGeometry(islandW + 0.18, 0.09, 1.48), planksMat);
+      islandTop.position.set(0, 0.98, 2.2);
+      const islandDivider = new THREE.Mesh(new THREE.BoxGeometry(islandW - 0.1, 0.56, 0.12), darkWoodMat);
+      islandDivider.position.set(0, 1.3, 2.2);
+      group.add(islandBase, islandTop, islandDivider);
+      const islandCount = Math.min(44, Math.floor((ownedBookCount - 4) * 1.1));
+      for (let i = 0; i < islandCount; i++) {
+        const rowSide = i % 2 === 0 ? -1 : 1;
+        const colIdx = Math.floor(i / 2);
+        const bk = new THREE.Mesh(bookGeo, spineMats[(i * 5 + 1) % spineMats.length]);
+        const hs = 0.88 + (i % 4) * 0.08;
+        bk.scale.set(1, hs, 1);
+        bk.position.set(-islandW * 0.45 + colIdx * 0.195, 1.03 + 0.24 * hs, 2.2 + rowSide * 0.32);
+        group.add(bk);
+      }
+    }
+
+    // Progressive floor, window-table & counter folio stacks appearing as Dillon's personal collection grows!
     const stackSpots: Array<{ x: number; z: number; baseY: number; minBooks: number; count: number }> = [
-      { x: -0.75, z: -5.15, baseY: 1.16, minBooks: 2, count: 4 },
-      { x: 0.72, z: -5.25, baseY: 1.16, minBooks: 5, count: 5 },
-      { x: -4.2, z: -3.2, baseY: 0, minBooks: 8, count: 6 },
-      { x: 4.3, z: -1.1, baseY: 0, minBooks: 12, count: 7 },
-      { x: -5.6, z: 0.5, baseY: 0, minBooks: 18, count: 8 },
-      { x: 5.2, z: -3.8, baseY: 0, minBooks: 24, count: 8 },
-      { x: -2.4, z: 2.2, baseY: 0, minBooks: 32, count: 9 },
-      { x: 2.6, z: 2.4, baseY: 0, minBooks: 40, count: 9 },
-      { x: -7.1, z: -3.0, baseY: 0, minBooks: 50, count: 10 },
-      { x: 7.1, z: -3.0, baseY: 0, minBooks: 60, count: 10 }
+      { x: -0.75, z: -5.15, baseY: 1.16, minBooks: 2, count: 5 },
+      { x: 0.72, z: -5.25, baseY: 1.16, minBooks: 4, count: 6 },
+      { x: -4.2, z: -3.2, baseY: 0, minBooks: 6, count: 7 },
+      { x: 4.3, z: -1.1, baseY: 0, minBooks: 10, count: 8 },
+      { x: -5.6, z: 0.5, baseY: 0, minBooks: 15, count: 9 },
+      { x: 5.2, z: -3.8, baseY: 0, minBooks: 20, count: 9 },
+      { x: -2.4, z: 2.2, baseY: 0, minBooks: 26, count: 10 },
+      { x: 2.6, z: 2.4, baseY: 0, minBooks: 32, count: 10 },
+      { x: -7.1, z: -3.0, baseY: 0, minBooks: 40, count: 11 },
+      { x: 7.1, z: -3.0, baseY: 0, minBooks: 48, count: 11 },
+      { x: -3.8, z: 4.1, baseY: 0, minBooks: 58, count: 12 },
+      { x: 3.8, z: 4.1, baseY: 0, minBooks: 68, count: 12 }
     ];
-    const flatBookGeo = new THREE.BoxGeometry(0.46, 0.11, 0.34);
+    const flatBookGeo = new THREE.BoxGeometry(0.52, 0.12, 0.38);
     for (let sIdx = 0; sIdx < stackSpots.length; sIdx++) {
       const sp = stackSpots[sIdx];
       if (ownedBookCount < sp.minBooks) continue;
-      const visibleInStack = Math.min(sp.count, 2 + Math.floor((ownedBookCount - sp.minBooks) / 2));
+      const visibleInStack = Math.min(sp.count, 3 + Math.floor((ownedBookCount - sp.minBooks) / 2));
       for (let k = 0; k < visibleInStack; k++) {
         const fb = new THREE.Mesh(flatBookGeo, spineMats[(sIdx * 3 + k) % spineMats.length]);
-        fb.position.set(sp.x, sp.baseY + 0.055 + k * 0.112, sp.z);
+        fb.position.set(sp.x, sp.baseY + 0.06 + k * 0.122, sp.z);
         fb.rotation.y = ((sIdx * 17 + k * 11) % 7 - 3) * 0.12;
         group.add(fb);
       }

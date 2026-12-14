@@ -1351,6 +1351,14 @@ export class GameStore {
     }
   }
 
+  public collectDillonSelfBook(bookId: string): boolean {
+    if (this.state.ownedBookIds.includes(bookId)) return false;
+    this.state.ownedBookIds.push(bookId);
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
   public recordMusing(text: string, district: string, cosmeticTime?: string): void {
     const clean = text.trim();
     if (!clean) return;

@@ -57,6 +57,14 @@ export const NPC_RELATIONSHIP_OPINIONS: Record<string, NpcRelationshipOpinion[]>
   ],
   wanderer_allen_mask: [
     {
+      targetId: 'wanderer_count_tromped',
+      targetName: 'Count Daniel Tromped',
+      stance: 'rival',
+      opinion:
+        'Count Daniel Tromped! Look, I ran his whole CATZ initiative—the Commission for Arbitrary Trimming & Zealotry—showed up with a shiny ceremonial chainsaw, cut half the parchment clerks before lunch, and the second I questioned his giant gold-plated spending bill he started shouting at me online! Unbelievable lack of engineering discipline.',
+      dillonReply: 'A chainsaw budget committee called CATZ ending in a midnight posting feud feels painfully inevitable.'
+    },
+    {
       targetId: 'wanderer_simp_oldguy',
       targetName: 'Simp Oldguy',
       stance: 'rival',
@@ -473,6 +481,14 @@ export const NPC_RELATIONSHIP_OPINIONS: Record<string, NpcRelationshipOpinion[]>
   ],
   wanderer_count_tromped: [
     {
+      targetId: 'wanderer_allen_mask',
+      targetName: 'Allen Mask',
+      stance: 'rival',
+      opinion:
+        'Allen Mask—look, great guy at first, very enthusiastic with CATZ, the Commission for Arbitrary Trimming & Zealotry, everyone knows CATZ was my idea! Nobody could know how many spreadsheets he deleted! Then he got very touchy about his little electric carriages and started posting bigly rude things—sad!',
+      dillonReply: 'You two went from matching chainsaws to bitter exes in record time.'
+    },
+    {
       targetId: 'wanderer_barron_oborma',
       targetName: 'Barron O’Borma',
       stance: 'rival',
@@ -699,6 +715,228 @@ export const NPC_RELATIONSHIP_OPINIONS: Record<string, NpcRelationshipOpinion[]>
       opinion:
         'Ludwig was the purest example of genius I ever encountered—pacing my rooms at midnight threatening to jump off bridges over logic! Exhausting companion, infuriatingly mystic at the end, utterly unforgettable.',
       dillonReply: 'Pacing rooms at midnight over logic sounds oddly familiar.'
+    },
+    {
+      targetId: 'wanderer_albert_ein_sign',
+      targetName: 'Albert Ein-Sign',
+      stance: 'warm',
+      opinion:
+        'Albert Ein-Sign was one of the noblest souls I ever signed a manifesto beside. When the world lost its mind over weapons, his quiet stubborn decency stood like bedrock.',
+      dillonReply: 'Two great minds agreeing that blowing up the planet is generally a poor plan.'
+    }
+  ],
+  wanderer_salvador_dal_key: [
+    {
+      targetId: 'wanderer_sigmund_frayed',
+      targetName: 'Sigmund Frayed',
+      stance: 'warm',
+      opinion:
+        'Ah! I travelled all the way to London to meet Sigmund Frayed and sketched his magnificent cranium as a morphologic snail! He stared at my painting and muttered that in classic art he looked for the unconscious, whereas in mine he looked for the conscious! Pure surrealist ecstasy!',
+      dillonReply: 'Sketching a founder of psychoanalysis as a snail takes real nerve.'
+    },
+    {
+      targetId: 'wanderer_frida_kah_lo',
+      targetName: 'Frida Kah-Lo',
+      stance: 'mixed',
+      opinion:
+        'Frida Kah-Lo is volcanic, magnificent, fierce—even when she calls my Parisian café friends pompous intellectuals! A true surrealist who refuses to wear the velvet badge.',
+      dillonReply: 'Refusing to wear the velvet badge might be the most authentic move in Toronno.'
+    }
+  ],
+  wanderer_frida_kah_lo: [
+    {
+      targetId: 'wanderer_salvador_dal_key',
+      targetName: 'Salvador Dal-Key',
+      stance: 'rival',
+      opinion:
+        'Salvador Dal-Key and those European café surrealists sit around all day inventing shiny melting clocks for rich patrons! I never painted dreams—I painted my own bruised, living reality.',
+      dillonReply: 'Real bruised life always outlasts gilded clocks.'
+    }
+  ],
+  wanderer_alan_tur_ring: [
+    {
+      targetId: 'wanderer_ludwig_wit_end_stein',
+      targetName: 'Ludwig Wit-End-Stein',
+      stance: 'mixed',
+      opinion:
+        'I actually attended Ludwig Wit-End-Stein’s Cambridge lectures on the foundations of mathematics! He insisted a contradiction in a formal system wouldn’t make a bridge collapse—I told him it jolly well would! Fascinating mind, terrifyingly stubborn.',
+      dillonReply: 'The two sharpest minds in Cambridge arguing over whether bad logic knocks down bridges.'
+    }
+  ],
+  wanderer_isaac_new_tone: [
+    {
+      targetId: 'wanderer_gottfried_live_knits',
+      targetName: 'Gottfried Live-Knits',
+      stance: 'rival',
+      opinion:
+        'Live-Knits?! A shameless continental plagiarist! I invented fluxions years before he scribbled a single squiggly integral sign—and I even chaired the Royal Society committee that impartially confirmed I was right!',
+      dillonReply: 'Chairing your own impartial committee is certainly one way to settle an argument.'
+    },
+    {
+      targetId: 'wanderer_john_lock_smith',
+      targetName: 'John Lock-Smith',
+      stance: 'warm',
+      opinion:
+        'Dear John Lock-Smith—one of the very few men I trusted with my secret prophetic notebooks and alchemical correspondence. Even when my sleepless nerves snapped and I accused him of strange plots, he forgave me with angelic grace.',
+      dillonReply: 'Everyone needs a friend who forgives their 3 AM letters.'
+    }
+  ],
+  wanderer_gottfried_live_knits: [
+    {
+      targetId: 'wanderer_isaac_new_tone',
+      targetName: 'Isaac New-Tone',
+      stance: 'rival',
+      opinion:
+        'New-Tone is a formidable mathematician, ja, yet his petty secrecy over calculus poisoned half of Europe! My notation is ten times cleaner—everyone still uses my d’s and integrals, not his ugly little dots!',
+      dillonReply: 'History really did vote for your notation, Gottfried.'
+    }
+  ],
+  wanderer_galileo_gali_lay: [
+    {
+      targetId: 'resident_cistern_kepler',
+      targetName: 'Johannes Kep-Lure',
+      stance: 'warm',
+      opinion:
+        'My dear friend Johannes Kep-Lure! When half the professors refused to even look through my telescope at Jupiter’s moons, Kep-Lure cheered from Prague and wrote back in pure joy! Pity he insisted on elliptical orbits instead of noble circles, though.',
+      dillonReply: 'Sometimes your biggest supporter also quietly improves your geometry.'
+    }
+  ],
+  wanderer_john_dee_tour: [
+    {
+      targetId: 'wanderer_giordano_brew_no',
+      targetName: 'Giordano Brew-No',
+      stance: 'warm',
+      opinion:
+        'Giordano Brew-No passed through London and Prague with his pockets bursting with memory wheels and infinite worlds! Fiery Italian—far too loud in front of nervous bishops, bless his fearless heart.',
+      dillonReply: 'Memory wheels and infinite worlds would fit right in on Spad-Aina.'
+    }
+  ],
+  wanderer_niccolo_machi_velvet: [
+    {
+      targetId: 'resident_citadel_da_vinkey',
+      targetName: 'Leonardo da Vin-Key',
+      stance: 'warm',
+      opinion:
+        'Leonardo da Vin-Key and I actually teamed up in Florence to divert the entire Arno River around Pisa! Brilliant polymath—though he got distracted sketching water eddies and flying contraptions halfway through the trench.',
+      dillonReply: 'Diverting a river with a Renaissance painter sounds wonderfully doomed.'
+    }
+  ],
+  wanderer_edgar_allan_crow: [
+    {
+      targetId: 'resident_sweatshop_dick_hems',
+      targetName: 'Charles Dick-Hems',
+      stance: 'mixed',
+      opinion:
+        'I met Charles Dick-Hems in Philadelphia and even guessed the ending of his raven novel halfway through serialization! He kindly promised to help place my tales in London—and then sailed home without a publisher in sight. Charming man, nevertheless!',
+      dillonReply: 'Even literary legends struggle to get a decent publishing deal.'
+    }
+  ],
+  wanderer_oscar_wild_card: [
+    {
+      targetId: 'wanderer_walt_wit_man',
+      targetName: 'Walt Wit-Man',
+      stance: 'warm',
+      opinion:
+        'Visiting dear Walt Wit-Man in Camden was pure elderberry wine and thunderous poetry! I still carry the kiss of Walt Wit-Man on my lips—one of the grandest, warmest souls America ever grew.',
+      dillonReply: 'Elderberry wine and thunderous poetry—what an afternoon.'
+    }
+  ],
+  wanderer_william_jams: [
+    {
+      targetId: 'wanderer_sigmund_frayed',
+      targetName: 'Sigmund Frayed',
+      stance: 'mixed',
+      opinion:
+        'I walked with Sigmund Frayed at Clark University—he struck me as a man obsessed with fixed ideas, yet I told him the future of psychology belonged to his work! Genius often wears stubborn spectacles.',
+      dillonReply: 'Generous prediction from a man who loved open-ended curiosity.'
+    },
+    {
+      targetId: 'wanderer_wilhelm_wundt_wait',
+      targetName: 'Wilhelm Wundt-Wait',
+      stance: 'rival',
+      opinion:
+        'Wundt-Wait’s brass-instrument laboratory in Leipzig is admirable endurance, truly—yet chopping living consciousness into tiny metronome clicks is like studying a river by measuring buckets of damp sand!',
+      dillonReply: 'Consciousness as a stream rather than a stopwatch.'
+    }
+  ],
+  wanderer_viktor_frankl_stein: [
+    {
+      targetId: 'wanderer_sigmund_frayed',
+      targetName: 'Sigmund Frayed',
+      stance: 'warm',
+      opinion:
+        'As a teenager I wrote letters directly to Sigmund Frayed, and he actually got my first paper published! Even after I focused on the Will to Meaning rather than pleasure alone, I never forgot standing on his shoulders.',
+      dillonReply: 'A dwarf on a giant’s shoulders sees a little farther down the avenue.'
+    }
+  ],
+  wanderer_bf_skinned_knee: [
+    {
+      targetId: 'wanderer_ivan_pav_loaf',
+      targetName: 'Ivan Pav-Loaf',
+      stance: 'warm',
+      opinion:
+        'Ivan Pav-Loaf was my true scientific hero—a man who watched real salivating dogs instead of inventing invisible Greek homunculi inside the skull! I merely moved from ringing bells to pressing levers.',
+      dillonReply: 'Between bells and levers, half of Toronno’s smartphone apps still use your playbook.'
+    }
+  ],
+  wanderer_thomas_hob_goblin: [
+    {
+      targetId: 'wanderer_rene_day_carts',
+      targetName: 'René Day-Carts',
+      stance: 'rival',
+      opinion:
+        'René Day-Carts! I wrote a whole set of objections to his Meditations—calling an immaterial mind "a thinking thing" is like saying "I am walking, therefore I am a walk!" He was furious, naturally.',
+      dillonReply: 'Honestly, "therefore I am a walk" is a devastating comeback.'
+    }
+  ],
+  wanderer_voltaire_volt_air: [
+    {
+      targetId: 'wanderer_jean_jacques_rou_socks',
+      targetName: 'Jean-Jacques Rou-Socks',
+      stance: 'rival',
+      opinion:
+        'When Rou-Socks sent me his noble-savage essay, I wrote back that never had so much wit been spent trying to make us stupid—reading it made one long to crawl on all fours! He never forgave the joke.',
+      dillonReply: 'Eighteenth-century literary feuds had unbeatable punctuation.'
+    }
+  ],
+  wanderer_charles_dar_win: [
+    {
+      targetId: 'wanderer_karl_marx_down',
+      targetName: 'Karl Marx-Down',
+      stance: 'mixed',
+      opinion:
+        'Herr Marx-Down sent me a very grand inscribed copy of his economic tome! I wrote him a polite thank-you note, though I confess I left most of the pages uncut on my Down House shelf—barnacles already take all my mornings.',
+      dillonReply: 'Uncut pages on a shelf—my own apartment suddenly feels much more scholarly.'
+    }
+  ],
+  wanderer_ada_love_lattice: [
+    {
+      targetId: 'wanderer_mary_shell_key',
+      targetName: 'Mary Shell-Key',
+      stance: 'warm',
+      opinion:
+        'Mary Shell-Key spent that stormy lakeside summer with my rather theatrical father—and out of lightning and poetry she imagined an artificial creature before I even drafted my notes on the Analytical Engine! Kindred spirits across gears and sparks.',
+      dillonReply: 'Lightning, poetry, and engines—all the best ideas start in bad weather.'
+    }
+  ],
+  wanderer_virginia_woof: [
+    {
+      targetId: 'salon_huxley',
+      targetName: 'Aldous Hux-Leaf',
+      stance: 'mixed',
+      opinion:
+        'Aldous Hux-Leaf talks like an encyclopaedia strolling across the lawn at Garsington—dazzlingly clever, slightly aloof, forever peering through thick lenses at the future while forgetting the ordinary teacups right in front of him.',
+      dillonReply: 'Clever company, slightly hazardous around teacups.'
+    }
+  ],
+  wanderer_glenn_ghoul: [
+    {
+      targetId: 'resident_nave_bach',
+      targetName: 'Johannes Bach-Ward',
+      stance: 'warm',
+      opinion:
+        'Johannes Bach-Ward is the sole reason I endure a drafty studio in gloves and scarf! Pure contrapuntal architecture—no theatrical Romantic swooning, just crystalline voices answering each other across eternity.',
+      dillonReply: 'I swear I can hear you humming along even while standing on this street corner.'
     }
   ]
 };

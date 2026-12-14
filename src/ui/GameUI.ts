@@ -71,6 +71,10 @@ import {
   getLexiconBooksForCharacter,
   getLexiconBooksForPlace
 } from '../data/lexiconBooks';
+import {
+  DILLON_SELF_BOOKS,
+  DILLON_SELF_BOOK_BY_ID
+} from '../data/dillonSelfBooks';
 import { EXTRA_DISBAR_POSTS } from '../data/disbarExpanded';
 import { EXTRA_ORGANIC_PRODUCE, STREET_CORNER_VIGNETTES } from '../data/streetVignettesExpanded';
 import { CROWLEY_CORRESPONDENCE_COMPENDIUM, EXTRA_NPC_DIALOGUES_A } from '../data/crowleyLoreExpandedA';
@@ -594,6 +598,8 @@ export class GameUI {
   private cinematicTourHost: HTMLDivElement;
   private gameStartPerfMs = performance.now();
   private cinematicTourMode: 'tree' | 'daylight' | null = null;
+  private cinematicBeatSubTimer: number | null = null;
+  private suppressStateRender = false;
   private lastVoicemailSig = '';
   private voicemailTimers: number[] = [];
   private thoughtFadeTimer: number | null = null;
@@ -709,9 +715,13 @@ export class GameUI {
           this.pushToast(ev.title, ev.body, ev.tone ?? 'gold');
         }
       } else if (ev.type === 'state_changed') {
-        this.scene.syncProgressVisuals();
+        if (!this.suppressStateRender) {
+          this.scene.syncProgressVisuals();
+        }
       }
-      this.render();
+      if (!this.suppressStateRender) {
+        this.render();
+      }
     });
 
     window.addEventListener('keydown', (e) => {
@@ -983,11 +993,19 @@ export class GameUI {
   }
 
   private clearCinematicTourOverlay(): void {
+    if (this.cinematicBeatSubTimer !== null) {
+      window.clearTimeout(this.cinematicBeatSubTimer);
+      this.cinematicBeatSubTimer = null;
+    }
     this.cinematicTourHost.innerHTML = '';
   }
 
   private showCinematicTourBeat(mode: 'tree' | 'daylight', beatIdx: number): void {
-    const treeBeats: { kicker: string; line: string }[] = [
+    if (this.cinematicBeatSubTimer !== null) {
+      window.clearTimeout(this.cinematicBeatSubTimer);
+      this.cinematicBeatSubTimer = null;
+    }
+    const treeBeats: { kicker: string; line: string; sub?: string }[] = [
       {
         kicker: 'Atu XXI → Atu 0 Complete',
         line: 'The crimson flagstones of Queen’s Pentacle Park part beneath a sudden vertical hush.'
@@ -1005,22 +1023,26 @@ export class GameUI {
         line: 'Surely this is not the end, and perhaps only the start. Because it is all about the start and the end.'
       }
     ];
-    const daylightBeats: { kicker: string; line: string }[] = [
+    const daylightBeats: { kicker: string; line: string; sub?: string }[] = [
       {
-        kicker: 'Lake Aleister Pier',
-        line: 'Seventy-eight cards lift from Dillon’s coat and scatter like embers over the dark water.'
+        kicker: 'I · Lake Aleister Pier',
+        line: 'Seventy-eight cards lift from Dillon’s velvet coat and drift out across the dark water, turning softly into pale sparks before they touch the surface.',
+        sub: 'For the first time all night, his pockets feel light — and nothing behind the horizon demands another correspondence.'
       },
       {
-        kicker: 'The Crimson Night Dissolves',
-        line: 'The red tide retreats from the avenues. Cold morning sun breaks cleanly over The Citadel.'
+        kicker: 'II · The Red Fog Lifts',
+        line: 'Slowly, without violence or fanfare, the crimson tide withdraws from the brick avenues. Ordinary silver-blue daylight washes down The Citadel and across the wet roofs.',
+        sub: 'No hidden tribunal waits behind the clouds. Just cold lake air, gulls turning over the pier, and morning light hitting plain glass.'
       },
       {
-        kicker: 'An Ordinary Morning',
-        line: 'The streetcars clatter on schedule. Wizards, tycoons, and mystics return to ordinary Toronto names.'
+        kicker: 'III · Reality, Plainly Seen',
+        line: 'Streetcars clatter past on time. The philosophers, tycoons, and half-remembered wizards settle back into ordinary Toronno faces buying coffee and catching the 501.',
+        sub: 'Seeing reality just as it is — unvarnished, slightly damp, stubbornly itself — turns out to be quieter, kinder, and not nearly as bad as Dillon feared.'
       },
       {
-        kicker: 'Welcome Back to Daylight',
-        line: 'The Tree glows neon in Queen’s Park — and the whole sunlit city is yours to wander.'
+        kicker: 'IV · A Gentle Morning',
+        line: 'The Tree of Life still hums in bright neon above Queen’s Park, a souvenir of everything sought and let go. Your bookshop awaits down on Spad-Aina, dry and warm in the sun.',
+        sub: 'No secret door left to pry open — only a real city, a coat full of hard-won pages, and a long sunlit day to walk through at your own pace.'
       }
     ];
     const list = mode === 'tree' ? treeBeats : daylightBeats;
@@ -1029,11 +1051,18 @@ export class GameUI {
       <div class="cinematic-tour-overlay ${mode === 'daylight' ? 'is-daylight' : ''}">
         <div class="cinematic-tour-kicker">${esc(beat.kicker)}</div>
         <div class="cinematic-tour-line">${esc(beat.line)}</div>
+        ${beat.sub ? `<div class="cinematic-tour-sub">${esc(beat.sub)}</div>` : ''}
       </div>
     `;
     const overlay = this.cinematicTourHost.querySelector<HTMLElement>('.cinematic-tour-overlay');
     if (overlay) {
-      window.setTimeout(() => overlay.classList.add('is-visible'), 36);
+      window.setTimeout(() => overlay.classList.add('is-visible'), 42);
+      const subEl = overlay.querySelector<HTMLElement>('.cinematic-tour-sub');
+      if (subEl) {
+        this.cinematicBeatSubTimer = window.setTimeout(() => {
+          subEl.classList.add('is-sub-visible');
+        }, 2100);
+      }
     }
   }
 
@@ -1069,7 +1098,7 @@ export class GameUI {
     this.modal = null;
     this.openBookReaderId = null;
     this.phoneOpen = false;
-    this.sound.playDaylightEndingChoir?.(17.5);
+    this.sound.playDaylightEndingChoir?.(30.0);
     this.render();
     if (typeof this.scene.playDaylightEndingTour === 'function') {
       this.scene.playDaylightEndingTour(
@@ -1082,8 +1111,8 @@ export class GameUI {
           this.store.saveToStorage();
           this.scene.syncProgressVisuals();
           this.pushToast(
-            '☀️ Daylight Over Toronto',
-            'The seventy-eight Arcana rest beneath Lake Aleister. Enjoy sunlit Toronto at your own pace.',
+            '☀️ Daylight Over Toronno',
+            'The seventy-eight Arcana rest beneath Lake Aleister. Seeing reality plainly as it is turns out not to be too bad at all.',
             'gold'
           );
           this.render();
@@ -1794,8 +1823,9 @@ export class GameUI {
       const targetEl = lineEl;
       this.lockElementHeightForTyping(targetEl);
       let idx = 0;
-      const stepChars = fullText.length > 140 ? 4 : fullText.length > 80 ? 3 : 2;
-      const tickMs = Math.max(10, Math.round((durSec * 1000) / Math.max(1, fullText.length / stepChars)));
+      // Cap typewriter DOM cadence at >= 36ms (~28Hz) so speech feels crisp without stalling WebGL over Firefox/Chrome
+      const tickMs = 36;
+      const stepChars = Math.max(2, Math.ceil((fullText.length * tickMs) / Math.max(360, durSec * 1000)));
       targetEl.textContent = '';
       targetEl.classList.add('is-typing');
       this.stageSequentialFollowups(followups);
@@ -1952,8 +1982,8 @@ export class GameUI {
       { once: true }
     );
 
-    // Reveal word-by-word with subtle tactile sound + short breath at sentence/line breaks
-    const stepMs = Math.max(26, Math.min(46, Math.round(1450 / Math.max(8, words.length))));
+    // Reveal word-by-word with subtle tactile sound + short breath at sentence/line breaks (capped >= 40ms to keep 3D buttery smooth)
+    const stepMs = Math.max(40, Math.min(56, Math.round(1450 / Math.max(8, words.length))));
     this.typewriterTimer = window.setInterval(() => {
       if (!targetEl.isConnected) {
         this.stopNpcTypewriter();
@@ -2306,7 +2336,12 @@ export class GameUI {
   public openCinemaDirector(directorId: string, cinemaId: string, reelId: string): void {
     const dir = CINEMA_DIRECTOR_BY_ID.get(directorId);
     if (!dir) return;
-    this.store.recordSpokenNpc(dir.id);
+    this.suppressStateRender = true;
+    try {
+      this.store.recordSpokenNpc(dir.id);
+    } finally {
+      this.suppressStateRender = false;
+    }
     this.stopThelemaLiveTimer();
     this.dialogZoomOn = true;
     this.scene.setDialogZoom?.(true);
@@ -2325,9 +2360,14 @@ export class GameUI {
   }
 
   public openNpc(npcId: string): void {
-    this.store.recordSpokenNpc(npcId);
-    if (npcId === 'npc_foreman') {
-      this.store.discoverThought('thought_garment_dialectic');
+    this.suppressStateRender = true;
+    try {
+      this.store.recordSpokenNpc(npcId);
+      if (npcId === 'npc_foreman') {
+        this.store.discoverThought('thought_garment_dialectic');
+      }
+    } finally {
+      this.suppressStateRender = false;
     }
     this.tutorialSpokeToNpc = true;
     this.crowleyWhisperEncounters += 1;
@@ -2498,15 +2538,20 @@ export class GameUI {
   public openWanderer(wandererId: string): void {
     const w = EXTRA_WANDERERS.find((x) => x.id === wandererId);
     if (!w) return;
-    this.store.recordSpokenNpc(wandererId);
-    if (wandererId === ANDY_RYAN_WANDERER_ID) {
-      this.store.discoverThought('thought_atlas_shrugged_resistance');
-    } else if (isBillionaireId(wandererId) || wandererId === 'wanderer_lord_regent') {
-      this.store.discoverThought('thought_trickle_down_ascetic');
-    } else if (w.discipline === 'musician') {
-      this.store.discoverThought('thought_sixxer_skeptic');
-    } else if (wandererId === NON_FISHERMAN_WANDERER_ID || wandererId === 'wanderer_esquire_carver') {
-      this.store.discoverThought('thought_ghosts_lake_aleister');
+    this.suppressStateRender = true;
+    try {
+      this.store.recordSpokenNpc(wandererId);
+      if (wandererId === ANDY_RYAN_WANDERER_ID) {
+        this.store.discoverThought('thought_atlas_shrugged_resistance');
+      } else if (isBillionaireId(wandererId) || wandererId === 'wanderer_lord_regent') {
+        this.store.discoverThought('thought_trickle_down_ascetic');
+      } else if (w.discipline === 'musician') {
+        this.store.discoverThought('thought_sixxer_skeptic');
+      } else if (wandererId === NON_FISHERMAN_WANDERER_ID || wandererId === 'wanderer_esquire_carver') {
+        this.store.discoverThought('thought_ghosts_lake_aleister');
+      }
+    } finally {
+      this.suppressStateRender = false;
     }
     this.crowleyWhisperEncounters += 1;
     this.stopThelemaLiveTimer();
@@ -2601,17 +2646,44 @@ export class GameUI {
   public openPayphone(spotId: string): void {
     const idx = this.payphoneCallSeq % PAYPHONE_CALLS.length;
     this.payphoneCallSeq += 1;
-    this.store.markPayphoneAnswered(spotId);
+    this.suppressStateRender = true;
+    try {
+      this.store.markPayphoneAnswered(spotId);
+    } finally {
+      this.suppressStateRender = false;
+    }
     this.sound.playUiOpen?.('dialog');
     this.modal = { kind: 'payphone', spotId, callIdx: idx, step: 0 };
     this.render();
   }
 
   public openMarginalia(marginaliaId: string): void {
-    this.store.markMarginaliaRead(marginaliaId);
+    this.suppressStateRender = true;
+    try {
+      this.store.markMarginaliaRead(marginaliaId);
+    } finally {
+      this.suppressStateRender = false;
+    }
     this.sound.playUiOpen?.('dialog');
     this.modal = { kind: 'marginalia', marginaliaId, step: 0 };
     this.render();
+  }
+
+  public collectAndCelebrateSelfBook(bookId: string): void {
+    const spec = DILLON_SELF_BOOK_BY_ID.get(bookId);
+    if (!spec) return;
+    const isNew = this.store.collectDillonSelfBook(bookId);
+    if (isNew) {
+      this.sound.playTarotUnlocked?.(false);
+      this.pushPickupNotice(
+        `✒️ Recovered Your Own Book: ${spec.title}`,
+        `${spec.subtitle} — safely tucked back into Dillon’s Book Collection (double-click in Relics → Book Collection to read).`,
+        'relic'
+      );
+      this.showInnerThought(`📖 Dillon grins warmly: “${spec.pickupJoyLine}”`, true);
+    } else {
+      this.showInnerThought(`📖 Already safely tucked in your collection: “${spec.title}”.`, true);
+    }
   }
 
   public openDillonBookstoreWindow(): void {
@@ -2621,7 +2693,12 @@ export class GameUI {
   }
 
   public openSecretEntity(entityId: SecretWorldEntityId): void {
-    this.store.recordSpokenNpc(entityId);
+    this.suppressStateRender = true;
+    try {
+      this.store.recordSpokenNpc(entityId);
+    } finally {
+      this.suppressStateRender = false;
+    }
     this.stopThelemaLiveTimer();
     this.sound.playUiOpen?.('dialog');
     this.modal = { kind: 'secret_entity', entityId, step: 0, feedback: null };
@@ -3147,11 +3224,12 @@ export class GameUI {
       ...BILLIONAIRE_RARE_BOOKS.filter((bk) => unlockedSecretIds.has(bk.id)).map((bk) => bk.id)
     ];
     const ownedSet = new Set(this.store.state.ownedBookIds);
+    const selfIds = DILLON_SELF_BOOKS.filter((sb) => ownedSet.has(sb.id)).map((sb) => sb.id);
     const lexIds = LEXICON_BOOKS.filter((lb) => ownedSet.has(lb.id)).map((lb) => lb.id);
     const stdIds = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...CINEMA_DIRECTOR_BOOKS]
       .filter((b) => ownedSet.has(b.id))
       .map((b) => b.id);
-    return Array.from(new Set([...secretIds, ...lexIds, ...stdIds]));
+    return Array.from(new Set([...secretIds, ...selfIds, ...lexIds, ...stdIds]));
   }
 
   private stepOpenBookReader(dir: -1 | 1): void {
@@ -3360,6 +3438,7 @@ export class GameUI {
       s.totalStepsInBlood >= 14 ||
       Object.keys(s.inventory).length >= 2 ||
       s.collectedCardIds.length > 0 ||
+      s.ownedBookIds.length > 0 ||
       s.currentBuildingId !== null;
     // Smart progressive reveal: keep the Tarot Deck & Tree of Qabalah hidden until Dillon binds his 1st card!
     const hasGrimoire = this.store.isGrimoireRevealed();
@@ -4914,6 +4993,27 @@ export class GameUI {
       };
     }
 
+    const selfHit = DILLON_SELF_BOOK_BY_ID.get(bookId);
+    if (selfHit) {
+      const rarity = getBookRarity(selfHit.id);
+      const rMeta = BOOK_RARITY_META[rarity];
+      return {
+        id: selfHit.id,
+        title: selfHit.title,
+        subtitle: selfHit.subtitle,
+        author: selfHit.author,
+        topic: selfHit.topic,
+        rarityLabel: rMeta.label,
+        rarityColor: rMeta.color,
+        rarityBg: rMeta.bg,
+        mainText: selfHit.introText,
+        extraNotes: selfHit.synopsis,
+        quotes: [selfHit.quote],
+        marginNote: selfHit.dillonComment,
+        provenance: `Author’s Own Manuscript · Found at ${selfHit.locationLabel}`
+      };
+    }
+
     const lexHit = LEXICON_BOOKS.find((lb) => lb.id === bookId);
     if (lexHit) {
       const rarity = getBookRarity(lexHit.id, parseBaseDollar(lexHit.dollarDisplay));
@@ -5041,7 +5141,7 @@ export class GameUI {
 
   private renderRelicsModal(): string {
     const m = this.modal as Extract<ActiveModal, { kind: 'relics' }>;
-    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
+    const allBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS, ...DILLON_SELF_BOOKS];
     const allProduce = [...ORGANIC_PRODUCE, ...EXTRA_ORGANIC_PRODUCE];
     const owned = COLLECTIBLES.filter((i) => (this.store.state.inventory[i.id] ?? 0) > 0);
     const ownedBooks = allBooks.filter((b) => this.store.state.ownedBookIds.includes(b.id));
@@ -5120,6 +5220,7 @@ export class GameUI {
         </div>
       `;
     } else if (m.tab === 'books') {
+      const ownedSelfBooks = DILLON_SELF_BOOKS.filter((sb) => this.store.state.ownedBookIds.includes(sb.id));
       const ownedLexiconBooks = LEXICON_BOOKS.filter((lb) => this.store.state.ownedBookIds.includes(lb.id));
       const ownedRegularBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...CINEMA_DIRECTOR_BOOKS].filter((b) =>
         this.store.state.ownedBookIds.includes(b.id)
@@ -5128,6 +5229,10 @@ export class GameUI {
         <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;line-height:1.5">
           ${this.store.state.dillonStoreRented ? 'On your Spad-Aina bookshop shelves' : 'Tucked in Dillon’s overcoat pockets'}:
           <strong style="color:var(--gold)">${totalBooksOwned}</strong> volume${totalBooksOwned === 1 ? '' : 's'}${
+            ownedSelfBooks.length > 0
+              ? ` · Dillon’s Manuscripts: <strong style="color:#f5cc72">${ownedSelfBooks.length}</strong>`
+              : ''
+          }${
             unlockedSecretBooks.length > 0
               ? ` · Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
               : ''
@@ -5135,7 +5240,37 @@ export class GameUI {
         </p>
         ${
           totalBooksOwned === 0
-            ? `<div class="item-card" style="padding:18px;text-align:center;color:var(--text-muted);font-style:italic">No volumes acquired yet. Browse Toronno’s late-night bookstores, outwit billionaires, or speak with art-house cinema directors to build your library.</div>`
+            ? `<div class="item-card" style="padding:18px;text-align:center;color:var(--text-muted);font-style:italic">No volumes acquired yet. Browse Toronno’s late-night bookstores, recover your own misplaced manuscripts in the streets, outwit billionaires, or speak with art-house cinema directors to build your library.</div>`
+            : ''
+        }
+        ${
+          ownedSelfBooks.length > 0
+            ? `
+          <div style="font-size:0.94rem;color:#f5cc72;margin:8px 0 6px;font-weight:600">✒️ Dillon’s Self-Written Manuscripts (${ownedSelfBooks.length})</div>
+          <div class="item-grid" style="margin-bottom:14px">
+            ${ownedSelfBooks
+              .map((sb) => {
+                const rarity = getBookRarity(sb.id);
+                const rMeta = BOOK_RARITY_META[rarity];
+                return `
+              <div class="item-card book-card-interactive" data-open-book="${esc(sb.id)}" title="Double-click to open ${esc(sb.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
+                  <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(rMeta.color)};font-weight:700">${esc(sb.title)}</div>
+                  <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">${esc(sb.subtitle)} | ${esc(sb.topic)}</div>
+                <div style="font-size:0.88rem;line-height:1.5;margin-bottom:8px">${esc(sb.introText)}</div>
+                <div style="font-size:0.86rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(sb.dillonComment)}</div>
+                <div class="book-card-open-hint">
+                  <span>Double-click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(sb.id)}">📖 Open</button>
+                </div>
+              </div>
+            `;
+              })
+              .join('')}
+          </div>
+        `
             : ''
         }
         ${
@@ -10391,8 +10526,14 @@ export class GameUI {
         CINEMA_DIRECTORS.length +
         SECRET_WORLD_ENTITIES.length;
 
-      // Exact live book census by rarity across all bookstore, lexicon, director, billionaire & secret collections
-      const allShopBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
+      // Exact live book census by rarity across all bookstore, lexicon, director, Dillon self-written, billionaire & secret collections
+      const allShopBooks = [
+        ...EDGY_BOOKS,
+        ...EXTRA_EDGY_BOOKS,
+        ...LEXICON_BOOKS,
+        ...CINEMA_DIRECTOR_BOOKS,
+        ...DILLON_SELF_BOOKS
+      ];
       const rarityCounts: Record<BookRarity, number> = {
         common: 0,
         uncommon: 0,
@@ -13624,7 +13765,13 @@ export class GameUI {
       this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'debug-add-all-books') {
-      const storeBooks = [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS];
+      const storeBooks = [
+        ...EDGY_BOOKS,
+        ...EXTRA_EDGY_BOOKS,
+        ...LEXICON_BOOKS,
+        ...CINEMA_DIRECTOR_BOOKS,
+        ...DILLON_SELF_BOOKS
+      ];
       for (const b of storeBooks) {
         if (!this.store.state.ownedBookIds.includes(b.id)) this.store.state.ownedBookIds.push(b.id);
       }
@@ -13638,11 +13785,17 @@ export class GameUI {
       this.scene.syncProgressVisuals();
       this.sound.playTarotUnlocked?.(false);
       if (this.modal?.kind === 'debug') {
-        this.modal.feedback = `Added ALL ${storeBooks.length} bookstore & lexicon books + ${this.store.state.unlockedSecretBookIds.length} rare/legendary folios (${storeBooks.length + this.store.state.unlockedSecretBookIds.length} total) to Dillon's collection!`;
+        this.modal.feedback = `Added ALL ${storeBooks.length} bookstore, lexicon & self-written books + ${this.store.state.unlockedSecretBookIds.length} rare/legendary folios (${storeBooks.length + this.store.state.unlockedSecretBookIds.length} total) to Dillon's collection!`;
       }
       this.render();
     } else if (action === 'debug-unlock-all-books') {
-      for (const b of [...EDGY_BOOKS, ...EXTRA_EDGY_BOOKS, ...LEXICON_BOOKS, ...CINEMA_DIRECTOR_BOOKS]) {
+      for (const b of [
+        ...EDGY_BOOKS,
+        ...EXTRA_EDGY_BOOKS,
+        ...LEXICON_BOOKS,
+        ...CINEMA_DIRECTOR_BOOKS,
+        ...DILLON_SELF_BOOKS
+      ]) {
         if (!this.store.state.ownedBookIds.includes(b.id)) this.store.state.ownedBookIds.push(b.id);
       }
       const unlockedFolios = new Set(this.store.state.unlockedSecretBookIds ?? []);

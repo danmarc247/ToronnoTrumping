@@ -2804,7 +2804,7 @@ summary:focus-visible {
 .tree-orbit-banner {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 84px;
   transform: translateX(-50%);
   z-index: 64;
   display: inline-flex;
@@ -3204,8 +3204,11 @@ summary:focus-visible {
 }
 
 .cinematic-tour-overlay.is-daylight {
-  background: linear-gradient(180deg, rgba(22, 26, 38, 0.78), rgba(18, 22, 34, 0.86));
+  width: min(840px, 90vw);
+  padding: 24px 34px;
+  background: linear-gradient(180deg, rgba(20, 25, 38, 0.8), rgba(16, 20, 32, 0.88));
   border-color: rgba(255, 224, 150, 0.58);
+  transition: opacity 1.35s ease, transform 1.35s ease;
 }
 
 .cinematic-tour-kicker {
@@ -3214,15 +3217,30 @@ summary:focus-visible {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #f4d282;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .cinematic-tour-line {
   font-family: var(--font-serif);
-  font-size: clamp(1.16rem, 2.2vw, 1.54rem);
-  line-height: 1.54;
+  font-size: clamp(1.12rem, 2.05vw, 1.44rem);
+  line-height: 1.62;
   color: #fff5e2;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+.cinematic-tour-sub {
+  font-family: var(--font-serif);
+  font-size: clamp(0.96rem, 1.6vw, 1.14rem);
+  line-height: 1.62;
+  color: #e7decb;
+  font-style: italic;
+  margin-top: 10px;
+  opacity: 0;
+  transition: opacity 1.3s ease;
+}
+
+.cinematic-tour-overlay.is-visible .cinematic-tour-sub.is-sub-visible {
+  opacity: 0.96;
 }
 
 .book-rarity-badge {

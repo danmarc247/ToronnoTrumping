@@ -28,6 +28,7 @@ import {
   PAYPHONE_SPOTS,
   STREETCAR_OVERHEARD_LINES
 } from '../data/toronnoFeatures';
+import { DILLON_SELF_BOOKS } from '../data/dillonSelfBooks';
 import {
   SECRET_WORLD_ENTITIES,
   type SecretWorldEntityId
@@ -235,6 +236,7 @@ export interface FloatingWorldLabel {
     | 'immaculate_lady'
     | 'payphone'
     | 'marginalia'
+    | 'dillon_self_book'
     | 'dillon_bookstore'
     | 'secret_entity'
     | 'quest_mouse'
@@ -261,6 +263,7 @@ export interface SceneCallbacks {
   onInteractThelema?: () => void;
   onInteractPayphone?: (spotId: string) => void;
   onInteractMarginalia?: (marginaliaId: string) => void;
+  onInteractSelfBook?: (bookId: string) => void;
   onInteractDillonBookstore?: () => void;
   onInteractLakeScatter?: () => void;
   onStreetcarRideChange?: (routeLabel: string | null) => void;
@@ -356,6 +359,17 @@ export class GameSceneController {
     kind: 'marginalia',
     targetId: item.id
   }));
+  private selfBookLabels: FloatingWorldLabel[] = DILLON_SELF_BOOKS.map((book) => ({
+    id: `lbl_sb_${book.id}`,
+    text: `📖 ${book.title.length > 36 ? `${book.title.slice(0, 34)}…` : book.title}`,
+    sub: "DILLON'S LOST MANUSCRIPT",
+    screenX: 0,
+    screenY: 0,
+    accent: '#f5cc72',
+    kind: 'dillon_self_book',
+    targetId: book.id
+  }));
+  private dillonShopRenderedBookCount = -1;
   private secretEntityLabels: FloatingWorldLabel[] = SECRET_WORLD_ENTITIES.map((se) => ({
     id: `lbl_se_${se.id}`,
     text: `✦ ${se.name}`,
@@ -1603,7 +1617,30 @@ export class GameSceneController {
       }
     }
     this.world.setVisibleSecretEntities(visibleSecretEntityIds);
+    this.world.setCollectedSelfBooks(new Set(this.store.state.ownedBookIds));
     this.syncStreetCollectibles();
+
+    // If Dillon is currently standing inside his own Spad-Aina bookshop and his book count changed (e.g. Debug Add All Books),
+    // rebuild the interior shelves live in place so books immediately pack every cedar wall & display table!
+    if (this.currentInterior?.building.id === 'dillon_bookstore') {
+      const totalOwnedBooks =
+        this.store.state.ownedBookIds.length + (this.store.state.unlockedSecretBookIds?.length ?? 0);
+      if (totalOwnedBooks !== this.dillonShopRenderedBookCount) {
+        const b = this.currentInterior.building;
+        this.scene.remove(this.currentInterior.group);
+        this.currentInterior.dispose();
+        this.currentInterior = createInteriorScene(
+          b,
+          [],
+          [],
+          this.world.glowTexture,
+          undefined,
+          totalOwnedBooks
+        );
+        this.scene.add(this.currentInterior.group);
+        this.dillonShopRenderedBookCount = totalOwnedBooks;
+      }
+    }
 
     // Update golden vertical quest beacon over active quest destination (or Lake Aleister Pier when ready to scatter all 78 Arcana!)
     const activeId = this.store.state.activeQuestCardId;
@@ -1992,11 +2029,11 @@ export class GameSceneController {
           );
         }
       } else {
-        // 'daylight' Ending Tour (17.5s):
-        // Beat 0 (0..3.5s): Swoop low over Lake Aleister as golden sparks scatter across the water
-        // Beat 1 (3.5..8.0s): Rise dramatically above Harbourfront & The Citadel as crimson fog burns to sunlit blue sky
-        // Beat 2 (8.0..13.0s): Glide peacefully across sunlit downtown Toronto (King, Queen, Spad-Aina, Queen's Park, Lake Ontario)
-        // Beat 3 (13.0..17.5s): Descend gently to Dillon on the sunlit street (-20, 12)
+        // 'daylight' Ending Tour (30.0s — unhurried, contemplative 4-stage reveal):
+        // Beat 0 (0..7.5s): Swoop low over Lake Aleister as golden sparks scatter across the water
+        // Beat 1 (7.5..15.0s): Rise dramatically above Harbourfront & The Citadel as crimson fog clears to morning sun
+        // Beat 2 (15.0..22.5s): Glide peacefully across sunlit downtown Toronno (King, Queen, Spad-Aina, Queen's Park)
+        // Beat 3 (22.5..30.0s): Descend gently to Dillon on the sunlit street (-20, 12)
         const b0EndCamX = -14;
         const b0EndCamY = 14;
         const b0EndCamZ = 166;
@@ -2025,8 +2062,8 @@ export class GameSceneController {
         const b2EndLookY = 6;
         const b2EndLookZ = 12;
 
-        if (t < 3.5) {
-          const e = s5(t / 3.5);
+        if (t < 7.5) {
+          const e = s5(t / 7.5);
           camOut.set(
             THREE.MathUtils.lerp(this.cinematicTourStartCamPos.x, b0EndCamX, e),
             THREE.MathUtils.lerp(this.cinematicTourStartCamPos.y, b0EndCamY, e),
@@ -2037,8 +2074,8 @@ export class GameSceneController {
             THREE.MathUtils.lerp(this.cinematicTourStartLookAt.y, b0EndLookY, e),
             THREE.MathUtils.lerp(this.cinematicTourStartLookAt.z, b0EndLookZ, e)
           );
-        } else if (t < 8.0) {
-          const e = s5((t - 3.5) / 4.5);
+        } else if (t < 15.0) {
+          const e = s5((t - 7.5) / 7.5);
           camOut.set(
             THREE.MathUtils.lerp(b0EndCamX, b1EndCamX, e),
             THREE.MathUtils.lerp(b0EndCamY, b1EndCamY, e) + Math.sin(e * Math.PI) * 7,
@@ -2049,8 +2086,8 @@ export class GameSceneController {
             THREE.MathUtils.lerp(b0EndLookY, b1EndLookY, e),
             THREE.MathUtils.lerp(b0EndLookZ, b1EndLookZ, e)
           );
-        } else if (t < 10.5) {
-          const e = s5((t - 8.0) / 2.5);
+        } else if (t < 18.75) {
+          const e = s5((t - 15.0) / 3.75);
           camOut.set(
             THREE.MathUtils.lerp(b1EndCamX, b2MidCamX, e),
             THREE.MathUtils.lerp(b1EndCamY, b2MidCamY, e),
@@ -2061,8 +2098,8 @@ export class GameSceneController {
             THREE.MathUtils.lerp(b1EndLookY, b2MidLookY, e),
             THREE.MathUtils.lerp(b1EndLookZ, b2MidLookZ, e)
           );
-        } else if (t < 13.0) {
-          const e = s5((t - 10.5) / 2.5);
+        } else if (t < 22.5) {
+          const e = s5((t - 18.75) / 3.75);
           camOut.set(
             THREE.MathUtils.lerp(b2MidCamX, b2EndCamX, e),
             THREE.MathUtils.lerp(b2MidCamY, b2EndCamY, e),
@@ -2074,7 +2111,7 @@ export class GameSceneController {
             THREE.MathUtils.lerp(b2MidLookZ, b2EndLookZ, e)
           );
         } else {
-          const e = s5((t - 13.0) / 4.5);
+          const e = s5((t - 22.5) / 7.5);
           const landZoom = this.computeDesiredZoom(-20, 12);
           const landCamX = -20 + this.camSinYaw * landZoom * 0.94;
           const landCamY = landZoom * 0.84;
@@ -2468,11 +2505,11 @@ export class GameSceneController {
     this.applyEnvironmentState(0, 0);
     this.sound.setMode('burning');
     this.sound.playFireBurst();
-    this.sound.playDaylightEndingChoir?.(17.5);
+    this.sound.playDaylightEndingChoir?.(30.0);
 
     this.cinematicTourMode = 'daylight';
     this.cinematicTourElapsed = 0;
-    this.cinematicTourDuration = 17.5;
+    this.cinematicTourDuration = 30.0;
     this.cinematicTourLastBeat = 0;
     this.cinematicTourOnBeat = onBeat ?? null;
     this.cinematicTourOnComplete = onComplete ?? null;
@@ -2912,6 +2949,7 @@ export class GameSceneController {
 
       const ownedBookCount =
         this.store.state.ownedBookIds.length + (this.store.state.unlockedSecretBookIds?.length ?? 0);
+      this.dillonShopRenderedBookCount = buildingId === 'dillon_bookstore' ? ownedBookCount : -1;
       this.currentInterior = createInteriorScene(
         building,
         roomNpcs,
@@ -3006,6 +3044,7 @@ export class GameSceneController {
       this.scene.remove(this.currentInterior.group);
       this.currentInterior.dispose();
       this.currentInterior = null;
+      this.dillonShopRenderedBookCount = -1;
       this.interiorNpcLabels = [];
       this.interiorAltarLabel = null;
 
@@ -3145,10 +3184,10 @@ export class GameSceneController {
       }
       interactTargets.push(this.currentInterior.exitPortal);
     } else {
-      // Distance-gate exterior raycast targets to <= 68m of Dillon so hover & click raycasts never traverse distant GLBs!
+      // Tighter distance-gate for hover (38m) vs click (54m) so raycasts never traverse distant GLB meshes!
       const px = this.player.group.position.x;
       const pz = this.player.group.position.z;
-      const pickRadiusSq = 68 * 68;
+      const pickRadiusSq = includeSecretCritters ? 54 * 54 : 38 * 38;
       const near = (x: number, z: number): boolean => {
         const dx = x - px;
         const dz = z - pz;
@@ -3189,6 +3228,12 @@ export class GameSceneController {
       for (let i = 0; i < this.world.marginaliaNodes.length; i++) {
         const mg = this.world.marginaliaNodes[i];
         if (near(mg.item.x, mg.item.z)) interactTargets.push(mg.mesh);
+      }
+      for (let i = 0; i < this.world.selfBookNodes.length; i++) {
+        const sb = this.world.selfBookNodes[i];
+        if (sb.mesh.visible && near(sb.mesh.position.x, sb.mesh.position.z)) {
+          interactTargets.push(sb.mesh);
+        }
       }
       for (let i = 0; i < this.world.secretEntityNodes.length; i++) {
         const se = this.world.secretEntityNodes[i];
@@ -3515,6 +3560,9 @@ export class GameSceneController {
     } else if (type === 'marginalia') {
       const mId = obj.userData.marginaliaId as string;
       this.walkToAndDo(worldPos.x, worldPos.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mId));
+    } else if (type === 'dillon_self_book') {
+      const bookId = obj.userData.selfBookId as string;
+      this.walkToAndDo(worldPos.x, worldPos.z + 1.3, 3.8, () => this.callbacks.onInteractSelfBook?.(bookId));
     } else if (type === 'streetcar') {
       const tramIdx = (obj.userData.tramIndex as number) ?? 0;
       const routeLabel = (obj.userData.routeLabel as string) ?? '501 Queen Streetcar';
@@ -4283,21 +4331,21 @@ export class GameSceneController {
           cb?.();
         }
       } else if (this.cinematicTourMode === 'daylight') {
-        const beat = t < 3.5 ? 0 : t < 8.0 ? 1 : t < 13.0 ? 2 : 3;
+        const beat = t < 7.5 ? 0 : t < 15.0 ? 1 : t < 22.5 ? 2 : 3;
         if (beat !== this.cinematicTourLastBeat) {
           this.cinematicTourLastBeat = beat;
           this.cinematicTourOnBeat?.(beat);
         }
 
-        // Smooth burn -> sunlit daylight sky transformation synced across Beats 0 & 1
-        if (t < 3.5) {
-          const u = THREE.MathUtils.clamp(t / 3.5, 0, 1);
+        // Smooth burn -> sunlit daylight sky transformation synced unhurriedly across Beats 0 & 1
+        if (t < 6.0) {
+          const u = THREE.MathUtils.clamp(t / 6.0, 0, 1);
           this.burnProgress = u * u * (3 - 2 * u);
-          this.daylightProgress = u * 0.18;
-        } else if (t < 8.0) {
-          const u = THREE.MathUtils.clamp((t - 3.5) / 4.5, 0, 1);
+          this.daylightProgress = u * 0.2;
+        } else if (t < 13.5) {
+          const u = THREE.MathUtils.clamp((t - 6.0) / 7.5, 0, 1);
           const e = u * u * (3 - 2 * u);
-          this.daylightProgress = 0.18 + e * 0.82;
+          this.daylightProgress = 0.2 + e * 0.8;
           this.burnProgress = Math.max(0, 1 - e * 1.25);
         } else {
           this.burnProgress = 0;
@@ -4309,7 +4357,7 @@ export class GameSceneController {
           this.cinematicTourDayMusicSwitched = true;
           this.sound.setMode('daytime_toronto');
         }
-        if (!this.cinematicTourDillonRelocated && t >= 8.2) {
+        if (!this.cinematicTourDillonRelocated && t >= 14.5) {
           this.cinematicTourDillonRelocated = true;
           this.player.group.position.set(-20, this.getWalkSurfaceY(-20, 12), 12);
           this.player.group.rotation.y = 0;
@@ -4569,16 +4617,18 @@ export class GameSceneController {
       this.occluderCheckAccum += dt;
       const occInterval = this.lowPerfMode ? 0.12 : 0.06;
       if (this.occluderCheckAccum >= occInterval) {
+        const uiBlocking = Boolean(this.callbacks.isUiBlockingWorld?.());
         const dpX = px - this.lastOccPlayerX;
         const dpZ = pz - this.lastOccPlayerZ;
         const dcX = this.camera.position.x - this.lastOccCamX;
         const dcZ = this.camera.position.z - this.lastOccCamZ;
         if (
-          Number.isNaN(this.lastOccPlayerX) ||
-          Number.isNaN(this.lastOccCamX) ||
-          this.fadedMaterials.size > 0 ||
-          dpX * dpX + dpZ * dpZ > 0.005 ||
-          dcX * dcX + dcZ * dcZ > 0.005
+          !uiBlocking &&
+          (Number.isNaN(this.lastOccPlayerX) ||
+            Number.isNaN(this.lastOccCamX) ||
+            this.fadedMaterials.size > 0 ||
+            dpX * dpX + dpZ * dpZ > 0.005 ||
+            dcX * dcX + dcZ * dcZ > 0.005)
         ) {
           this.occluderCheckAccum = 0;
           this.updateBuildingOccluders(px, pz);
@@ -5068,6 +5118,22 @@ export class GameSceneController {
         const dz = pz - mg.z;
         this.pushLabelIfOnScreen(mg.x, 1.8, mg.z, dx * dx + dz * dz, 20, 400, this.marginaliaLabels[i]);
       }
+      // Nearby Uncollected Self-Written Manuscripts by Dillon (15 scattered books)
+      for (let i = 0; i < this.world.selfBookNodes.length; i++) {
+        const sb = this.world.selfBookNodes[i];
+        if (!sb.mesh.visible) continue;
+        const dx = px - sb.mesh.position.x;
+        const dz = pz - sb.mesh.position.z;
+        this.pushLabelIfOnScreen(
+          sb.mesh.position.x,
+          1.95,
+          sb.mesh.position.z,
+          dx * dx + dz * dz,
+          24,
+          576,
+          this.selfBookLabels[i]
+        );
+      }
       // Active Secret Quest World Entities (Mystical Drake, Skating Ice Prince, Lost Black Pig)
       for (let i = 0; i < this.world.secretEntityNodes.length; i++) {
         const node = this.world.secretEntityNodes[i];
@@ -5494,6 +5560,15 @@ export class GameSceneController {
     if (kind === 'marginalia') {
       const mg = ALLEY_MARGINALIA.find((m) => m.id === targetId);
       if (mg) this.walkToAndDo(mg.x, mg.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mg.id));
+      return;
+    }
+    if (kind === 'dillon_self_book') {
+      const sb = this.world.selfBookNodes.find((n) => n.spec.id === targetId);
+      if (sb && sb.mesh.visible) {
+        this.walkToAndDo(sb.mesh.position.x, sb.mesh.position.z + 1.3, 3.8, () =>
+          this.callbacks.onInteractSelfBook?.(targetId)
+        );
+      }
       return;
     }
     if (kind === 'quest_mouse') {

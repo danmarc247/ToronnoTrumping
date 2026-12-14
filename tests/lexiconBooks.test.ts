@@ -11,6 +11,7 @@ import {
 import { BOOKSTORES, BOOK_RARITY_META, EDGY_BOOKS, getBookRarity, type BookRarity } from '../src/data/shopsAndEvents';
 import { EXTRA_BOOKSTORES, EXTRA_EDGY_BOOKS } from '../src/data/bookstoreExpanded';
 import { CINEMA_DIRECTOR_BOOKS } from '../src/data/cinemaDirectors';
+import { DILLON_SELF_BOOKS } from '../src/data/dillonSelfBooks';
 import { NPCS } from '../src/data/npcs';
 import { EXTRA_WANDERERS } from '../src/data/extraWanderers';
 import { BUILDINGS } from '../src/data/worldMap';
@@ -1166,7 +1167,11 @@ describe('Lexicon Books collection & game integration', () => {
     root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')?.click();
     root.querySelector<HTMLButtonElement>('[data-action="debug-add-all-books"]')?.click();
     expect(store.state.ownedBookIds.length).toBe(
-      EDGY_BOOKS.length + EXTRA_EDGY_BOOKS.length + LEXICON_BOOKS.length + CINEMA_DIRECTOR_BOOKS.length
+      EDGY_BOOKS.length +
+        EXTRA_EDGY_BOOKS.length +
+        LEXICON_BOOKS.length +
+        CINEMA_DIRECTOR_BOOKS.length +
+        DILLON_SELF_BOOKS.length
     );
   });
 });

@@ -1,5 +1,6 @@
 import type { DistrictId, OccultAspect, Quote } from '../types/game';
 import { LEXICON_BOOK_RARITY_MAP } from './lexiconBooks';
+import { DILLON_SELF_BOOK_BY_ID } from './dillonSelfBooks';
 
 export interface BookstoreSpec {
   id: string;
@@ -1808,6 +1809,8 @@ function hashBookId(id: string): number {
  */
 export function getBookRarity(bookId: string, priceOrIndex?: number): BookRarity {
   if (bookId in LEXICON_BOOK_RARITY_MAP) return LEXICON_BOOK_RARITY_MAP[bookId];
+  const selfBk = DILLON_SELF_BOOK_BY_ID.get(bookId);
+  if (selfBk) return selfBk.rarity;
   if (bookId.startsWith('secret_book_')) return 'legendary';
   if (bookId.startsWith('book_cinema_')) return 'epic';
   if (bookId.startsWith('billionaire_book_')) return 'legendary';

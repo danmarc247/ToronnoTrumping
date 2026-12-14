@@ -104,6 +104,9 @@ function bootstrap(): void {
       onInteractMarginalia(marginaliaId) {
         ui?.openMarginalia(marginaliaId);
       },
+      onInteractSelfBook(bookId) {
+        ui?.collectAndCelebrateSelfBook(bookId);
+      },
       onInteractDillonBookstore() {
         ui?.openDillonBookstoreWindow();
       },

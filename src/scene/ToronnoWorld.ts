@@ -23,6 +23,10 @@ import {
   type AlleyMarginalia,
   type PayphoneSpot
 } from '../data/toronnoFeatures';
+import {
+  DILLON_SELF_BOOKS,
+  type DillonSelfBookSpec
+} from '../data/dillonSelfBooks';
 import { PARLOUR_BUILDINGS } from '../data/crowleySalonNpcs';
 import { NEIGHBOURHOOD_HOUSES } from '../data/extraEnterableBuildings';
 import { CINEMA_BUILDINGS } from '../data/cinemaDirectors';
@@ -102,6 +106,7 @@ export interface ToronnoWorldHandle {
   signpostNodes: { label: string; x: number; z: number; mesh: THREE.Group }[];
   payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[];
   marginaliaNodes: { item: AlleyMarginalia; mesh: THREE.Object3D }[];
+  selfBookNodes: { spec: DillonSelfBookSpec; mesh: THREE.Object3D }[];
   secretEntityNodes: { spec: SecretWorldEntitySpec; mesh: THREE.Group }[];
   streetcarMeshes: THREE.Group[];
   dillonBookstoreGroup: THREE.Group;
@@ -119,6 +124,7 @@ export interface ToronnoWorldHandle {
   setTreeRadiantBoost: (boost01: number) => void;
   setActiveQuestBeacon: (x: number, z: number, visible: boolean, buildingId?: string | null) => void;
   setVisibleSecretEntities: (visibleIds: Set<string>) => void;
+  setCollectedSelfBooks: (ownedIds: Set<string>) => void;
   setThelemaGathering: (x: number, z: number, visible: boolean, doorSide?: BuildingSpec['doorSide']) => void;
   setBurnAndDaylight: (burn01: number, daylight01: number) => void;
   setLowPerformanceMode: (enabled: boolean) => void;
@@ -5105,6 +5111,61 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     entryCircle?: THREE.Object3D;
     loaded: boolean;
   }[] = [];
+  // Cached original GLB material state so nocturnal GLB houses brighten crisply in daytime and restore cleanly at night (zero per-frame cost)
+  const glbDayNightOrig = new WeakMap<
+    THREE.Material,
+    { colorHex: number; emissiveHex: number; emissiveIntensity: number; hasEmissive: boolean }
+  >();
+  const glbDaylightColorTmp = new THREE.Color();
+  const glbDaylightTargetCol = new THREE.Color(0xf3ebdc);
+  const applyGlbDaylightTint = (root: THREE.Object3D, isDay: boolean): void => {
+    root.traverse((obj) => {
+      if (!(obj as THREE.Mesh).isMesh) return;
+      const mesh = obj as THREE.Mesh;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (let i = 0; i < mats.length; i++) {
+        const raw = mats[i];
+        if (!raw) continue;
+        const m = raw as THREE.MeshStandardMaterial;
+        if (!m.color || m.userData?.__skipDaylightTint) continue;
+        if (gothicMaterials.some((gm) => gm.mat === (raw as unknown as THREE.MeshLambertMaterial))) continue;
+        let orig = glbDayNightOrig.get(raw);
+        if (!orig) {
+          const hasEmissive = Boolean(m.emissive && typeof m.emissive.getHex === 'function');
+          orig = {
+            colorHex: m.color.getHex(),
+            emissiveHex: hasEmissive ? m.emissive.getHex() : 0,
+            emissiveIntensity: hasEmissive ? (m.emissiveIntensity ?? 0) : 0,
+            hasEmissive
+          };
+          glbDayNightOrig.set(raw, orig);
+        }
+        if (isDay) {
+          glbDaylightColorTmp.setHex(orig.colorHex);
+          const lum =
+            0.299 * glbDaylightColorTmp.r +
+            0.587 * glbDaylightColorTmp.g +
+            0.114 * glbDaylightColorTmp.b;
+          if (lum < 0.78) {
+            glbDaylightColorTmp.lerp(glbDaylightTargetCol, 0.52);
+          }
+          m.color.copy(glbDaylightColorTmp);
+          if (orig.hasEmissive && m.emissive) {
+            m.emissive.setHex(0xe5dcc8);
+            m.emissiveIntensity = Math.max(0.24, Math.min(0.32, orig.emissiveIntensity * 0.4 + 0.24));
+          }
+        } else {
+          m.color.setHex(orig.colorHex);
+          if (orig.hasEmissive && m.emissive) {
+            m.emissive.setHex(orig.emissiveHex);
+            m.emissiveIntensity = orig.emissiveIntensity;
+          }
+        }
+      }
+    });
+  };
+  let isDaylightRegimeActive = false;
+
   const attachShopGlb = (
     root: THREE.Group,
     visual: THREE.Group,
@@ -5134,6 +5195,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       root.updateMatrixWorld(true);
       const glbChild = visual.children.find((c) => c.userData.__isGlbModel);
       if (!glbChild) return;
+      if (isDaylightRegimeActive) {
+        applyGlbDaylightTint(glbChild, true);
+      }
       const realBox = new THREE.Box3().setFromObject(glbChild);
       if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
       const cx = (realBox.min.x + realBox.max.x) * 0.5;
@@ -5708,9 +5772,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // 6a3d. TWO OUTER ART-HOUSE CINEMAS (Glowing Marquee, Candlelit Interior, Looping archive.org Cartoons & French/Franco-Canadian Directors!)
   const cinemaSlots: ModelSlotId[] = ['building_gothic_1', 'building_gothic_2'];
   const cinemaWallMats: THREE.MeshStandardMaterial[] = [];
+  const cinemaGroups: THREE.Group[] = [];
   CINEMA_BUILDINGS.forEach((cb, cIdx) => {
     const cGroup = new THREE.Group();
     cGroup.position.set(cb.x, 0, cb.z);
+    cinemaGroups.push(cGroup);
     cGroup.userData = { interactType: 'building', buildingId: cb.id, noBatch: true };
 
     // Art-house burgundy-obsidian cinema body with illuminated golden marquee canopy on south face
@@ -5779,7 +5845,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     doorPortals.push({ building: cb, mesh: cPortal, doorX: cDoor.x, doorZ: cDoor.z });
   });
 
-  // 6a4. SIX RINGING NOCTURNAL PAYPHONES (1 InstancedMesh + 6 lightweight click targets!)
+  // Non-rendered raycast-only hit-mesh container (0 GPU draw calls while remaining 100% raycastable!)
+  const raycastHitGroup = new THREE.Group();
+
+  // 6a4. SIX RINGING NOCTURNAL PAYPHONES (1 InstancedMesh + 6 zero-draw-call raycast click targets!)
   const payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[] = [];
   const payphoneBodyGeo = new THREE.BoxGeometry(0.95, 2.35, 0.95);
   const payphoneBodyMat = new THREE.MeshLambertMaterial({ color: 0x1b2432 });
@@ -5796,7 +5865,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const hit = new THREE.Mesh(payphoneHitGeo, signHitMat);
     hit.position.set(spot.x, 1.25, spot.z);
     hit.userData = { interactType: 'payphone', payphoneId: spot.id };
-    group.add(hit);
+    raycastHitGroup.add(hit);
+    hit.updateMatrixWorld(true);
     payphoneNodes.push({ spot, mesh: hit });
   });
   payphoneInst.instanceMatrix.needsUpdate = true;
@@ -5891,11 +5961,65 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const hit = new THREE.Mesh(chalkHitGeo, signHitMat);
     hit.position.set(mx, 0.32, mz);
     hit.userData = { interactType: 'marginalia', marginaliaId: item.id };
-    group.add(hit);
+    raycastHitGroup.add(hit);
+    hit.updateMatrixWorld(true);
     marginaliaNodes.push({ item, mesh: hit });
   });
   chalkInst.instanceMatrix.needsUpdate = true;
   group.add(chalkInst);
+
+  // 6a5a. DILLON'S 15 SELF-WRITTEN MANUSCRIPTS SCATTERED ACROSS TORONNO (2 InstancedMeshes = 2 GPU draw calls total!)
+  const selfBookNodes: { spec: DillonSelfBookSpec; mesh: THREE.Object3D; bx: number; bz: number; idx: number }[] = [];
+  const selfBookCoverGeo = new THREE.BoxGeometry(0.68, 0.16, 0.94);
+  const selfBookRingGeo = new THREE.RingGeometry(0.76, 0.96, 20);
+  const selfBookHitGeo = new THREE.CylinderGeometry(1.15, 1.15, 1.4, 8);
+  const selfBookCoverMat = new THREE.MeshLambertMaterial({
+    color: 0xd49638,
+    emissive: 0x7c4a12,
+    emissiveIntensity: 0.55
+  });
+  const selfBookRingMat = getPortalRingMat('#f0c869', 0.68);
+  const selfBookInst = new THREE.InstancedMesh(selfBookCoverGeo, selfBookCoverMat, DILLON_SELF_BOOKS.length);
+  const selfBookRingInst = new THREE.InstancedMesh(selfBookRingGeo, selfBookRingMat, DILLON_SELF_BOOKS.length);
+  const selfBookDummy = new THREE.Object3D();
+
+  DILLON_SELF_BOOKS.forEach((spec, idx) => {
+    let bx = spec.pos.x;
+    let bz = spec.pos.z;
+    if (overlapsAnyCollider(bx, bz, 0.35)) {
+      const nudges: [number, number][] = [
+        [0, -2.8], [0, 2.8], [-2.8, 0], [2.8, 0], [-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]
+      ];
+      for (const [nx, nz] of nudges) {
+        if (!overlapsAnyCollider(spec.pos.x + nx, spec.pos.z + nz, 0.45)) {
+          bx = spec.pos.x + nx;
+          bz = spec.pos.z + nz;
+          break;
+        }
+      }
+    }
+    selfBookDummy.position.set(bx, 0.65, bz);
+    selfBookDummy.rotation.set(0.28, idx * 0.7, 0.14);
+    selfBookDummy.scale.set(1, 1, 1);
+    selfBookDummy.updateMatrix();
+    selfBookInst.setMatrixAt(idx, selfBookDummy.matrix);
+
+    selfBookDummy.position.set(bx, 0.15, bz);
+    selfBookDummy.rotation.set(-Math.PI / 2, 0, 0);
+    selfBookDummy.scale.set(1, 1, 1);
+    selfBookDummy.updateMatrix();
+    selfBookRingInst.setMatrixAt(idx, selfBookDummy.matrix);
+
+    const hit = new THREE.Mesh(selfBookHitGeo, signHitMat);
+    hit.position.set(bx, 0.7, bz);
+    hit.userData = { interactType: 'dillon_self_book', selfBookId: spec.id };
+    raycastHitGroup.add(hit);
+    hit.updateMatrixWorld(true);
+    selfBookNodes.push({ spec, mesh: hit, bx, bz, idx });
+  });
+  selfBookInst.instanceMatrix.needsUpdate = true;
+  selfBookRingInst.instanceMatrix.needsUpdate = true;
+  group.add(selfBookInst, selfBookRingInst);
 
   // 6a5b. THREE SECRET QUEST WORLD ENCOUNTERS (Mystical Drake, Skating Ice Prince, Lost Black Pig!)
   const secretEntityNodes: { spec: SecretWorldEntitySpec; mesh: THREE.Group }[] = [];
@@ -6930,6 +7054,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ...bookstoreNodes.map((b) => b.mesh),
     ...produceNodes.map((p) => p.mesh),
     ...signpostNodes.map((s) => s.mesh),
+    selfBookInst,
+    selfBookRingInst,
     ...ghostPool.map((g) => g.mesh)
   ]);
   if (citadelSpireMesh) protectedDynamicObjects.add(citadelSpireMesh);
@@ -6981,6 +7107,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ...thelemaTorchFlames,
     ladyFlameInst,
     ...bargeGroups,
+    selfBookInst,
+    selfBookRingInst,
     ...doorPortals.map((d) => d.mesh)
   ]);
   if (citadelHexagram) dynamicMatrixObjects.add(citadelHexagram);
@@ -7054,6 +7182,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     signpostNodes,
     payphoneNodes,
     marginaliaNodes,
+    selfBookNodes,
     secretEntityNodes,
     streetcarMeshes: [streetcar, streetcar504, streetcar510],
     dillonBookstoreGroup,
@@ -7173,6 +7302,41 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           node.mesh.visible = visibleIds.has(node.spec.id);
           if (ring) ring.visible = node.mesh.visible;
         }
+      }
+    },
+    setCollectedSelfBooks(ownedIds: Set<string>) {
+      let changed = false;
+      for (let i = 0; i < selfBookNodes.length; i++) {
+        const node = selfBookNodes[i];
+        const visible = !ownedIds.has(node.spec.id);
+        if (node.mesh.visible !== visible) {
+          node.mesh.visible = visible;
+          changed = true;
+        }
+        if (!visible) {
+          selfBookDummy.position.set(node.bx, -20, node.bz);
+          selfBookDummy.rotation.set(0, 0, 0);
+          selfBookDummy.scale.set(0, 0, 0);
+          selfBookDummy.updateMatrix();
+          selfBookInst.setMatrixAt(node.idx, selfBookDummy.matrix);
+          selfBookRingInst.setMatrixAt(node.idx, selfBookDummy.matrix);
+        } else if (changed) {
+          selfBookDummy.position.set(node.bx, 0.65, node.bz);
+          selfBookDummy.rotation.set(0.28, node.idx * 0.7, 0.14);
+          selfBookDummy.scale.set(1, 1, 1);
+          selfBookDummy.updateMatrix();
+          selfBookInst.setMatrixAt(node.idx, selfBookDummy.matrix);
+
+          selfBookDummy.position.set(node.bx, 0.15, node.bz);
+          selfBookDummy.rotation.set(-Math.PI / 2, 0, 0);
+          selfBookDummy.scale.set(1, 1, 1);
+          selfBookDummy.updateMatrix();
+          selfBookRingInst.setMatrixAt(node.idx, selfBookDummy.matrix);
+        }
+      }
+      if (changed) {
+        selfBookInst.instanceMatrix.needsUpdate = true;
+        selfBookRingInst.instanceMatrix.needsUpdate = true;
       }
     },
     setThelemaGathering(x: number, z: number, visible: boolean, doorSide: BuildingSpec['doorSide'] = 'south') {
@@ -7381,6 +7545,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         if (citadelIlluminationGroup) {
           citadelIlluminationGroup.visible = !isDay;
         }
+        // Brighten dark nocturnal GLB houses, shops, cinemas & landmarks into crisp sunlit morning tones (and restore on night)
+        isDaylightRegimeActive = isDay;
+        for (let i = 0; i < heroBuildingNodes.length; i++) applyGlbDaylightTint(heroBuildingNodes[i].group, isDay);
+        for (let i = 0; i < extraHouseNodes.length; i++) applyGlbDaylightTint(extraHouseNodes[i].shell, isDay);
+        for (let i = 0; i < bookstoreNodes.length; i++) applyGlbDaylightTint(bookstoreNodes[i].mesh, isDay);
+        for (let i = 0; i < produceNodes.length; i++) applyGlbDaylightTint(produceNodes[i].mesh, isDay);
+        for (let i = 0; i < outerDistrictGlbNodes.length; i++) applyGlbDaylightTint(outerDistrictGlbNodes[i].group, isDay);
+        for (let i = 0; i < cinemaGroups.length; i++) applyGlbDaylightTint(cinemaGroups[i], isDay);
+        applyGlbDaylightTint(dillonBookstoreGroup, isDay);
+        applyGlbDaylightTint(thelemaGroup, isDay);
       }
     },
     setLowPerformanceMode(enabled: boolean) {
@@ -7587,6 +7761,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
               node.shell.add(fallback);
             } else {
               snapExtraHousePortal(node);
+              if (isDaylightRegimeActive) applyGlbDaylightTint(node.shell, true);
             }
             node.group.updateMatrixWorld(true);
           });
@@ -7628,6 +7803,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             hideFallbackChildren: true
           }).then((attached) => {
             if (!attached) return;
+            if (isDaylightRegimeActive) applyGlbDaylightTint(node.group, true);
             node.group.updateMatrixWorld(true);
             const glbChild = node.group.children.find((c) => c.userData.__isGlbModel);
             if (!glbChild) return;
@@ -7760,6 +7936,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
                   node.shell.add(fallback);
                 } else {
                   snapExtraHousePortal(node);
+                  if (isDaylightRegimeActive) applyGlbDaylightTint(node.shell, true);
                 }
                 node.group.updateMatrixWorld(true);
               });
@@ -7832,6 +8009,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
                 hideFallbackChildren: true
               }).then((attached) => {
                 if (!attached) return;
+                if (isDaylightRegimeActive) applyGlbDaylightTint(node.group, true);
                 node.group.updateMatrixWorld(true);
                 const glbChild = node.group.children.find((c) => c.userData.__isGlbModel);
                 if (!glbChild) return;
@@ -8148,10 +8326,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           p.mesh.scale.set(s, 1, s);
           p.mesh.rotation.y = time * 0.22 + i * 0.6;
         }
-        // Subtle breathing on Dillon's Spadina window threshold halo & chalk sigils
+        // Subtle breathing on Dillon's Spadina window threshold halo, chalk sigils & uncollected self-written manuscripts
         const ds = 1 + Math.sin(time * 1.7) * 0.06;
         dillonPortalRing.scale.set(ds, ds, 1);
         chalkDecalMat.opacity = 0.78 + Math.sin(time * 1.5) * 0.14;
+        let updatedAnySelfBook = false;
+        for (let i = 0; i < selfBookNodes.length; i++) {
+          const sb = selfBookNodes[i];
+          if (!sb.mesh.visible) continue;
+          const dx = sb.bx - playerX;
+          const dz = sb.bz - playerZ;
+          if (dx * dx + dz * dz > 5600) continue;
+          selfBookDummy.position.set(sb.bx, 0.65 + Math.sin(time * 2.2 + i * 0.85) * 0.11, sb.bz);
+          selfBookDummy.rotation.set(0.28, time * 0.75 + i * 0.7, 0.14);
+          selfBookDummy.scale.set(1, 1, 1);
+          selfBookDummy.updateMatrix();
+          selfBookInst.setMatrixAt(sb.idx, selfBookDummy.matrix);
+          updatedAnySelfBook = true;
+        }
+        if (updatedAnySelfBook) {
+          selfBookInst.instanceMatrix.needsUpdate = true;
+        }
       }
 
       // Rising fire embers during conflagration finale (GPU shader driven!)
