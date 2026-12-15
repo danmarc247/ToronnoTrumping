@@ -17,10 +17,11 @@ function setup(...collectedCardIds: string[]) {
   delete state.spokenNpcIds;
   const store = new GameStore(state);
   const cueSpeech = vi.fn();
+  const pointWayTo = vi.fn();
   const ui = new GameUI(
     root,
     store,
-    { getActiveThelemaSpot: () => null, syncProgressVisuals: vi.fn(), cueSpeech } as unknown as GameSceneController,
+    { pointWayTo, getActiveThelemaSpot: () => null, syncProgressVisuals: vi.fn(), cueSpeech } as unknown as GameSceneController,
     { unlock: vi.fn(), setMode: vi.fn(), playDisbarPing: vi.fn() } as unknown as SoundEngine
   );
   const click = (selector: string) => {
@@ -28,7 +29,7 @@ function setup(...collectedCardIds: string[]) {
     expect(control, selector).not.toBeNull();
     control!.click();
   };
-  return { root, store, ui, click, cueSpeech };
+  return { root, store, ui, click, cueSpeech, pointWayTo };
 }
 
 beforeEach(() => {
@@ -135,4 +136,30 @@ describe('conversation archives', () => {
     expect(store.state).toEqual(before);
     expect(save).not.toHaveBeenCalled();
   });
+});
+
+it.each([
+  ['plato_play_dough', 'Obscura', true], ['glenn_ghoul', 'Palace', true],
+  ['albert_cam_moose', 'Obscura', true], ['mesmer_eyes', 'Palace', true],
+  ['sigmund_frayed', 'Obscura', false], ['ivan_pav_loaf', 'Palace', false]
+] as const)('offers optional cinema advice from %s without changing progress', (speaker, cinema, directions) => {
+  const {root, store, ui, click, pointWayTo} = setup();
+  ui.openWanderer('wanderer_' + speaker);
+  for (let i=0; i<12 && root.querySelector('[data-action="wanderer-beat-next"]'); i++) {
+    click('[data-action="wanderer-beat-next"]');
+  }
+  const before = JSON.stringify(store.state);
+  vi.mocked(localStorage.setItem).mockClear();
+  click('[data-action="wanderer-cinema"]');
+  expect(root.textContent).toContain(cinema);
+  click('[data-action="wanderer-cinema-back"]');
+  expect(pointWayTo).not.toHaveBeenCalled();
+  click('[data-action="wanderer-cinema"]');
+  const way = '[data-action="wanderer-cinema-way"]';
+  if (directions) {
+    click(way);
+    expect(pointWayTo).toHaveBeenCalledWith(cinema === 'Palace' ? 172 : -172, expect.any(Number), expect.stringContaining(cinema));
+  } else expect(root.querySelector(way)).toBeNull();
+  expect(JSON.stringify(store.state)).toBe(before);
+  expect(localStorage.setItem).not.toHaveBeenCalled();
 });

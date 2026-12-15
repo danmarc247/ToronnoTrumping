@@ -1162,7 +1162,7 @@ export class GameSceneController {
     }
   }
 
-  private getLiveBuildingDoorPosition(buildingId: BuildingId): { x: number; z: number } | null {
+  public getLiveBuildingDoorPosition(buildingId: BuildingId): { x: number; z: number } | null {
     const dp = this.world.doorPortals.find((p) => p.building.id === buildingId);
     if (dp) return { x: dp.doorX, z: dp.doorZ };
     const b = getBuildingById(buildingId);

@@ -291,6 +291,7 @@ type ActiveModal =
   | {
       kind: 'wanderer';
       wandererId: string;
+      cinemaTip?: boolean;
       stage: 'greeting' | 'theory' | 'interrupted' | 'secret';
       hintStep?: number;
       dialogStep?: number;
@@ -492,6 +493,34 @@ function hashStreetLabel(label: string): number {
   }
   return h >>> 0;
 }
+
+const cinemaQuestion = 'Where do you go for a picture show?';
+const cinemaTips: Partial<Record<string, { id: string; line: string; directions: boolean }>> = {
+  wanderer_plato_play_dough: {
+    id: 'cinema_obscura', directions: true,
+    line: 'They’ve opened a cave in Queen West, Dillon. Rows of chairs, shadows on the wall. I tried to lead the audience outside and they threw popcorn at me. You’ll love it.'
+  },
+  wanderer_glenn_ghoul: {
+    id: 'cinema_poutine', directions: true,
+    line: 'Go east. Sit under the projection booth. The machine plays a perfect B-flat and once, for six glorious bars, the cartoon duck sang harmony.'
+  },
+  wanderer_sigmund_frayed: {
+    id: 'cinema_obscura', directions: false,
+    line: 'Try the little arthouse in Queen West. A man told me his nightmares had stopped. Turns out they’d moved to the late show.'
+  },
+  wanderer_ivan_pav_loaf: {
+    id: 'cinema_poutine', directions: false,
+    line: 'The east-end picture palace, every Thursday. Now whenever I smell butter I take off my hat and sit down. Terribly awkward in bakeries.'
+  },
+  wanderer_albert_cam_moose: {
+    id: 'cinema_obscura', directions: true,
+    line: 'Out west a little fellow pushes a piano uphill. The reel loops. I went back on Tuesday to see if he’d made it. Will you go and look for me?'
+  },
+  wanderer_mesmer_eyes: {
+    id: 'cinema_poutine', directions: true,
+    line: 'Take the east-end velvet seat with the loose spring. Watch the flicker. When you wake, check your pockets. Last time I found a ticket for tomorrow.'
+  }
+};
 
 export class GameUI {
   private root: HTMLElement;
@@ -1455,6 +1484,14 @@ export class GameUI {
     this.sound.stopNpcGibberish?.();
   }
 
+  // Clues guide this play session only. Loading a save replaces the state object.
+  private mouseClueSession = new WeakSet<GameStore['state']>();
+
+  private displaySecretStep(id: SecretQuestId) {
+    const step = this.store.getActiveSecretQuestStep(id);
+    return id === MODEST_MOUSE_QUEST_ID && step === 2 && this.mouseClueSession.has(this.store.state) ? 3 : step;
+  }
+
   private formatCompassBearing(fromX: number, fromZ: number, toX: number, toZ: number): string {
     const dx = toX - fromX;
     const dz = toZ - fromZ;
@@ -2167,6 +2204,16 @@ export class GameUI {
       }
     }
     if (this.store.state.phase === 'title') return;
+
+    if (this.store.state.activeSecretQuestId === MODEST_MOUSE_QUEST_ID &&
+        this.store.state.trackedQuestKind === 'secret' && !this.store.state.currentBuildingId) {
+      const label = this.root.querySelector('#hud-secret-bearing');
+      const mouse = label && this.scene.getQuestMouseWorldPos?.(MODEST_MOUSE_RAT_IDX);
+      if (label && mouse) {
+        const bearing = this.formatCompassBearing(playerX, playerZ, mouse.x, mouse.z);
+        if (label.textContent !== bearing) label.textContent = bearing;
+      }
+    }
 
     if (!this.cachedLabelsSlot || !this.cachedLabelsSlot.isConnected) {
       this.cachedLabelsSlot = this.root.querySelector<HTMLElement>('#world-labels-slot');
@@ -3719,12 +3766,14 @@ export class GameUI {
           let questCardHtml = '';
           // 1. Secret Quest Tracked on HUD (exclusively 1 card at a time!)
           if (showSecretBanner && activeSecret) {
-            const stepNum = this.store.getActiveSecretQuestStep(activeSecret.id);
+            const stepNum = this.displaySecretStep(activeSecret.id);
             const stepSpec = activeSecret.steps[stepNum - 1];
             const needsEntity =
               Boolean(activeSecret.worldEntity) &&
               !(s.metSecretEntityIds ?? []).includes(activeSecret.worldEntity!.id);
-            const targetPos = needsEntity && activeSecret.worldEntity ? activeSecret.worldEntity.pos : activeSecret.giverPos;
+            const liveMouse = activeSecret.id === MODEST_MOUSE_QUEST_ID
+              ? this.scene.getQuestMouseWorldPos?.(MODEST_MOUSE_RAT_IDX) : null;
+            const targetPos = liveMouse ?? (needsEntity && activeSecret.worldEntity ? activeSecret.worldEntity.pos : activeSecret.giverPos);
             const sDist = !s.currentBuildingId
               ? this.formatCompassBearing(s.playerX, s.playerZ, targetPos.x, targetPos.z)
               : '';
@@ -3733,7 +3782,7 @@ export class GameUI {
                 <div class="quest-banner-title" style="font-size:0.84rem">
                   <span style="color:${esc(activeSecret.accentColor)}">✦ ${esc(activeSecret.shortTitle)} (${stepNum}/3)</span>
                   <div style="display:flex;align-items:center;gap:6px">
-                    ${sDist ? `<span style="font-size:0.76rem;color:var(--gold-soft);white-space:nowrap">${esc(sDist)}</span>` : ''}
+                    ${sDist ? `<span id="hud-secret-bearing" style="font-size:0.76rem;color:var(--gold-soft);white-space:nowrap">${esc(sDist)}</span>` : ''}
                     <button type="button" class="hud-collapse-icon-btn" data-action="toggle-hud-quests-collapse" title="Collapse Quest &amp; Pointer HUD" aria-label="Collapse Quest HUD">▾</button>
                   </div>
                 </div>
@@ -4665,6 +4714,8 @@ export class GameUI {
     const turn = (line: string) => this.renderReplayTurn(entity.name, line, entityId);
     const dillon = (line: string) => this.renderReplayTurn('Dillon', line, 'dillon');
     const topics = [this.renderReplayTopic('Greeting', turn(entity.greeting))];
+    const tip = cinemaTips[entityId];
+    if (tip) topics.push(this.renderReplayTopic('Arthouse cinema', dillon(cinemaQuestion) + turn(tip.line)));
 
     if (this.store.state.phase === 'modern_toronto') {
       const daytime = getDaytimeConversationForNpc(entityId, modal.daytimeCycle ?? 0);
@@ -4744,8 +4795,10 @@ export class GameUI {
 
     const secret = getSecretQuestByGiverNpcId(entityId);
     if (secret && this.store.getSecretQuestStatus(secret.id) === 'completed') {
+      const oath = secret.oathChoices?.find(choice => choice.isSolemnOath);
       topics.push(this.renderReplayTopic(secret.title,
         turn(secret.introPitch) + dillon(secret.dillonAcceptLine) + turn(secret.inProgressReminder) +
+        (oath ? dillon(oath.label) + turn(oath.npcReply) : '') +
         turn(secret.completionRevelation) + dillon(secret.dillonCompletionLine)));
     }
 
@@ -8245,7 +8298,21 @@ export class GameUI {
     const dStep = m.dialogStep ?? 0;
 
     let bodyHtml = '';
-    if (m.whisperStep === 1 && whisper) {
+    const tip = cinemaTips[w.id];
+    const cinema = tip && getCinemaBuildingById(tip.id);
+    if (m.cinemaTip && tip && cinema) {
+      bodyHtml = `
+        <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${accent}">
+          <div class="rpg-speaker-name"><span>${esc(w.name)}</span></div>
+          <div class="rpg-dialog-line">“${esc(tip.line)}”</div>
+        </div>
+        <p>${esc(cinema.name)}</p>
+        <div class="dialog-actions-primary">
+          ${tip.directions ? '<button class="btn-primary" data-action="wanderer-cinema-way">Show me the way</button>' : ''}
+          <button class="btn-secondary" data-action="wanderer-cinema-back">← Back</button>
+          <button class="btn-secondary" data-action="close-modal">Leave</button>
+        </div>`;
+    } else if (m.whisperStep === 1 && whisper) {
       bodyHtml = `
         <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
           <div class="rpg-speaker-name"><span>Dillon</span></div>
@@ -8286,7 +8353,7 @@ export class GameUI {
         const needsOath = Boolean(secretQuest.errand.requiresOathChoice && !m.oathPassed && readyCheck.ready);
         bodyHtml = `
           <div class="rpg-dialog-card" style="border-left-color:${esc(secretQuest.accentColor)}">
-            <div class="rpg-speaker-name" style="color:${esc(secretQuest.accentColor)}"><span>✦ Secret Quest: ${esc(secretQuest.title)}</span><span>Step ${this.store.getActiveSecretQuestStep(secretQuest.id)} / 3</span></div>
+            <div class="rpg-speaker-name" style="color:${esc(secretQuest.accentColor)}"><span>✦ Secret Quest: ${esc(secretQuest.title)}</span><span>Step ${this.displaySecretStep(secretQuest.id)} / 3</span></div>
             <div class="rpg-dialog-line">“${esc(secretQuest.inProgressReminder)}”</div>
           </div>
           ${m.oathFeedback ? `<div class="dialogue-bubble" style="margin-top:8px;border-left-color:${esc(secretQuest.accentColor)}">${esc(m.oathFeedback)}</div>` : ''}
@@ -8322,6 +8389,7 @@ export class GameUI {
         bodyHtml = `
           <div class="rpg-dialog-card" style="border-left-color:${esc(secretQuest.accentColor)}">
             <div class="rpg-speaker-name" style="color:${esc(secretQuest.accentColor)}"><span>✓ Secret Quest Complete: ${esc(secretQuest.title)}</span></div>
+            ${m.oathPassed && m.oathFeedback ? `<div class="dialogue-bubble">${esc(m.oathFeedback)}</div>` : ''}
             <div class="rpg-dialog-line">“${esc(secretQuest.completionRevelation)}”</div>
           </div>
           <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
@@ -8447,6 +8515,9 @@ export class GameUI {
                   `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px" data-action="wanderer-stage" data-stage="theory" data-mode="theory">🗣️ Ask about their theory</button>`,
                   `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge them with Crowley</button>`
                 ];
+                if (tip && cinema) convoBtns.push(
+                  `<button class="btn-secondary" data-action="wanderer-cinema">${esc(cinemaQuestion)}</button>`
+                );
                 if (w.id === 'wanderer_the_workds') {
                   convoBtns.push(
                     `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:#d9385a99;color:#ffb4c4" data-action="workds-copium-habit">💉 Ask About Copium &amp; Herojuice</button>`
@@ -9576,7 +9647,7 @@ export class GameUI {
             .map((sq) => {
               const st = this.store.getSecretQuestStatus(sq.id);
               const isAbandoned = st === 'not_started' && abandonedSecretSet.has(sq.id);
-              const stepNum = this.store.getActiveSecretQuestStep(sq.id);
+              const stepNum = this.displaySecretStep(sq.id);
               const isTracked = s.activeSecretQuestId === sq.id && (s.trackedQuestKind ?? 'card') === 'secret';
               const visibleSteps =
                 st === 'completed'
@@ -10723,7 +10794,7 @@ export class GameUI {
               <div class="item-card" style="padding:9px 11px;border-left:4px solid ${esc(sq.accentColor)}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <strong style="color:${esc(sq.accentColor)}">${esc(sq.title)}</strong>
-                  <span class="hud-pill" style="font-size:0.72rem">${st === 'completed' ? '✓ Completed' : st === 'active' ? `Active (Step ${this.store.getActiveSecretQuestStep(sq.id)}/3)` : 'Not Started'}</span>
+                  <span class="hud-pill" style="font-size:0.72rem">${st === 'completed' ? '✓ Completed' : st === 'active' ? `Active (Step ${this.displaySecretStep(sq.id)}/3)` : 'Not Started'}</span>
                 </div>
                 <div style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 6px">
                   NPC Giver: <strong style="color:#f5ebd8">${esc(sq.giverNpcName)}</strong> (${esc(sq.giverDistrict)}, ${sq.giverPos.x}, ${sq.giverPos.z})
@@ -11832,6 +11903,7 @@ export class GameUI {
       }
     } else if (action === 'wanderer-modest-hint' && this.modal?.kind === 'wanderer') {
       const hint = MUSICIAN_MODEST_MOUSE_HINTS[this.modal.wandererId];
+      if (hint || this.modal.wandererId === HAIRY_MAGG_ID) this.mouseClueSession.add(this.store.state);
       if (hint) {
         this.modal.musicianRumorReply = hint.reply;
         this.lastSpokenSignature = '';
@@ -11846,6 +11918,7 @@ export class GameUI {
         this.render();
       }
     } else if (action === 'quest-mouse-next' && this.modal?.kind === 'quest_mouse') {
+      this.mouseClueSession.add(this.store.state);
       this.modal.step = Math.min(2, this.modal.step + 1) as 0 | 1 | 2;
       this.sound.playMouseSqueak(1.05);
       this.render();
@@ -13736,6 +13809,7 @@ export class GameUI {
     } else if (action === 'abandon-secret-quest') {
       const sqId = el.dataset.secret as SecretQuestId | undefined;
       if (sqId && this.store.abandonSecretQuest(sqId)) {
+        if (sqId === MODEST_MOUSE_QUEST_ID) this.mouseClueSession.delete(this.store.state);
         this.pushToast('🔮 Secret Quest Abandoned', 'Abandoned cleanly — you can always pick it up again anytime.', 'info');
         this.render();
       }
@@ -13818,6 +13892,18 @@ export class GameUI {
       this.render();
     } else if (action === 'npc-whisper-clear' && this.modal?.kind === 'npc') {
       this.modal.whisperStep = 0;
+      this.render();
+    } else if (action === 'wanderer-cinema-way' && this.modal?.kind === 'wanderer' && this.modal.cinemaTip) {
+      const tip = cinemaTips[this.modal.wandererId];
+      const cinema = tip?.directions && getCinemaBuildingById(tip.id);
+      if (cinema) {
+        const door = this.scene.getLiveBuildingDoorPosition?.(cinema.id) ?? getBuildingDoorPosition(cinema);
+        this.stopThelemaTracking();
+        this.scene.pointWayTo?.(door.x, door.z, cinema.name);
+        this.closeCurrentModal();
+      }
+    } else if ((action === 'wanderer-cinema' || action === 'wanderer-cinema-back') && this.modal?.kind === 'wanderer') {
+      this.modal.cinemaTip = action === 'wanderer-cinema';
       this.render();
     } else if (action === 'wanderer-whisper-probe' && this.modal?.kind === 'wanderer') {
       this.modal.whisperStep = this.modal.whisperStep === 1 ? 2 : 1;
