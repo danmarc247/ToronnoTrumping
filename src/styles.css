@@ -1087,17 +1087,17 @@ summary:focus-visible {
 }
 
 .modal-body > p:first-child,
-.tab-panel-animated > :first-child,
-.item-card > :first-child,
-.settings-card > :first-child {
+.tab-panel-animated > p:first-child,
+.item-card > p:first-child,
+.settings-card > p:first-child {
   margin-top: 0;
 }
 
 .modal-body > p:last-child,
-.tab-panel-animated > :last-child,
-.item-card > :last-child,
-.settings-card > :last-child,
-.phone-screen > :last-child {
+.tab-panel-animated > p:last-child,
+.item-card > p:last-child,
+.settings-card > p:last-child,
+.phone-screen > .disbar-msg:last-child {
   margin-bottom: 0;
 }
 

@@ -75,3 +75,22 @@ describe('Thelema gathering tracking', () => {
     expect(localStorage.setItem).not.toHaveBeenCalled();
   });
 });
+
+it('points the world beacon at each gathering entrance and restores the previous waypoint', async () => {
+  const { GameSceneController } = await import('../src/scene/GameSceneController');
+  const setActiveQuestBeacon = vi.fn();
+  const scene = Object.create(GameSceneController.prototype);
+  Object.assign(scene, {
+    world: { setActiveQuestBeacon },
+    wayfinderTarget: { x: 7, z: 12 }
+  });
+  for (const [doorSide, x, z] of [
+    ['north', 0, -5.4], ['east', 5.4, 0], ['south', 0, 5.4], ['west', -5.4, 0]
+  ]) {
+    scene.activeThelemaSpot = { x: 0, z: 0, doorSide };
+    scene.setThelemaTracking(true);
+    expect(setActiveQuestBeacon).toHaveBeenLastCalledWith(x, z, true, 'thelema_lodge');
+    scene.setThelemaTracking(false);
+    expect(setActiveQuestBeacon).toHaveBeenLastCalledWith(7, 12, true);
+  }
+});
