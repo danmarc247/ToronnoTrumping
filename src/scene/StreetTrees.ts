@@ -41,10 +41,11 @@ export function buildStreetTree(slot:string):THREE.BufferGeometry {
     return seed/4294967296;
   }
 
-  const positions:number[]=[], colors:number[]=[], indices:number[]=[];
+  const positions:number[]=[], colors:number[]=[], indices:number[]=[], uvs:number[]=[];
   function vertex(x:number,y:number,z:number,color:THREE.Color) {
     positions.push(x,y,z);
     colors.push(color.r,color.g,color.b);
+    uvs.push(.25,.5);
     return positions.length/3-1;
   }
   function connect(previous:number,current:number,count:number) {
@@ -68,7 +69,9 @@ export function buildStreetTree(slot:string):THREE.BufferGeometry {
         const radial=point.clone().addScaledVector(right,Math.sin(angle)*radius).addScaledVector(front,Math.cos(angle)*radius);
         const stripe=banded && side!==3 && (row+side*2)%5===0;
         const color=stripe ? bark[0] : bark[side%3].clone().multiplyScalar(.79+.32*random());
-        vertex(radial.x,radial.y,radial.z,color);
+        const v=vertex(radial.x,radial.y,radial.z,color);
+        uvs[2*v]=.025+.45*side/sides;
+        uvs[2*v+1]=.02+.96*row/(points.length-1);
       }
       if(previous>=0) connect(previous,current,sides);
       previous=current;
@@ -108,6 +111,15 @@ export function buildStreetTree(slot:string):THREE.BufferGeometry {
     for(let side=0;side<count;side++) {
       const next=(side+1)%count;
       indices.push(ridge,upper+side,upper+next,underside,lower+next,lower+side);
+    }
+    // A radial UV fan keeps each spray intact on sloping or hanging boughs.
+    for(let i=start;i<positions.length/3;i++) {
+      const dx=(positions[3*i]-origin.x)/width;
+      const dz=(positions[3*i+2]-origin.z)/(width*depthScale);
+      const scale=.46/Math.max(1.18,Math.hypot(dx,dz));
+      uvs[i*2]=.75+dx*scale*.5;
+      uvs[i*2+1]=.5+dz*scale;
+      for(let j=0;j<3;j++) colors[i*3+j]*=1.55;
     }
   }
 
@@ -177,10 +189,89 @@ export function buildStreetTree(slot:string):THREE.BufferGeometry {
 
   const geometry=new THREE.BufferGeometry();
   geometry.setIndex(indices);
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+// One atlas for the entire grove. The left tile is opaque, furrowed bark.
+// On the right, overlapping leaves become sparse at the edge of each spray.
+export function treeAtlas() {
+  const panel=document.createElement('canvas');
+  panel.width=512;
+  panel.height=256;
+  const c=panel.getContext('2d');
+  if(c) {
+    let seed=873;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    c.fillStyle='#dedede';
+    c.fillRect(0,0,256,256);
+    for(let i=0;i<430;i++) {
+      const x=4+random()*247, y=random()*286-30;
+      c.beginPath();
+      c.moveTo(x,y);
+      c.quadraticCurveTo(x-3,y+12,x+1,y+15+random()*55);
+      c.lineWidth=.6+random()*3;
+      c.strokeStyle=i%3?'#2a192546':'#fff3df99';
+      c.stroke();
+    }
+    c.save();
+    c.beginPath(); c.rect(256,0,256,256); c.clip();
+    for(let i=0;i<490;i++) {
+      const angle=i*2.39996, r=Math.sqrt(random())*119;
+      const x=384+Math.sin(angle)*r,y=128+Math.cos(angle)*r;
+      const length=8+random()*12;
+      c.fillStyle=['#a0a4af','#c9cdd4','#e7e5d7','#ffffff'][i%4];
+      c.beginPath();
+      c.ellipse(x,y,length,length*.39,1.57-angle+random()-.5,0,TAU);
+      c.fill();
+      c.strokeStyle='#20243666';c.lineWidth=1.5;c.stroke();
+    }
+    c.restore();
+  }
+  const map=new THREE.CanvasTexture(panel);
+  map.name='Fissured bark and moonlit leaves';
+  map.colorSpace=THREE.SRGBColorSpace;
+  map.anisotropy=2;
+  return map;
+}
+
+// One low-detail mesh for both distant shorelines. Offset split boughs keep
+// the outline open against the sky even at the widest camera setting.
+export function buildShorePine() {
+  const positions:number[]=[],colors:number[]=[],indices:number[]=[];
+  function point(x:number,y:number,z:number,hex:number) {
+    const color=new THREE.Color(hex);
+    positions.push(x,y,z);
+    colors.push(color.r,color.g,color.b);
+    return positions.length/3-1;
+  }
+  for(let i=0;i<5;i++){
+    const a=TAU*i/5;
+    point(.26*Math.sin(a),0,.26*Math.cos(a),i%2?0x77514c:0x493844);
+  }
+  const tip=point(0,.96,0,0x41343d);
+  for(let i=0;i<5;i++) indices.push(i,(i+1)%5,tip);
+  for(let tier=0;tier<5;tier++){
+    const y=.18+.138*tier, reach=2.1-.305*tier;
+    const peak=point(.09*tier,y+.268,0,tier>2?0x82a391:0x628474);
+    for(let i=0;i<12;i++){
+      const angle=TAU*i/12+tier*1.03;
+      const r=reach*(i%2?.54:1+.08*Math.sin(i+tier));
+      point(.06*tier+Math.sin(angle)*r,y+(i%2?.077:.018*Math.sin(i)),Math.cos(angle)*r,
+        i%2?0x233d40:i%3===0?0x527767:0x355954);
+    }
+    for(let i=0;i<12;i++) indices.push(peak,peak+1+i,peak+1+(i+1)%12);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setIndex(indices);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  return geo;
 }

@@ -4,7 +4,7 @@ import { makePricket, waxFlame, flameStrength } from './Candlelight';
 import { addCityGardens, clearOfGardenSidewalks, GARDEN_HEIGHT } from './CityGardens';
 import { EW_TRAM_CENTERS, NS_TRAM_CENTERS, railOffsets, TRAM_HEIGHT } from './TramRails';
 import {createDrakeAnimation} from './DrakeAnimation';
-import {buildStreetTree} from './StreetTrees';
+import {buildStreetTree, buildShorePine, treeAtlas} from './StreetTrees';
 import { createArchitecture } from './GothicArchitecture';
 import { BuildingFade, type BuildingPart } from './BuildingFade';
 import * as THREE from 'three';
@@ -631,9 +631,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     normalScale: 0.75
   });
 
-  // Shared fast Lambert foliage & bark materials (used by parks, High Park border, Davenport pines, Don Ravine, and Islands)
-  const pineFoliageMat = createFastAmbientCGLambert('Rock030', 0x15251f, 2, 2);
-  const darkBarkMat = createFastAmbientCGLambert('WoodFloor040', 0x261e1a, 1, 3);
+  const shorePine=buildShorePine();
+  const pineFoliageMat=new THREE.MeshLambertMaterial({
+    vertexColors:true,side:THREE.DoubleSide,emissive:0x142125,emissiveIntensity:.7
+  });
 
   // Shared micro-geometries for hero architectural ornamentation
   const sconceSphereGeo = new THREE.SphereGeometry(0.18, 6, 6);
@@ -1936,7 +1937,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     { x: 322, z: 184, rx: 30, rz: 10, h: 3.2 }
   ];
   const islandLandMat = createFastAmbientCGLambert('Rock030', 0x1b2822, 4, 2);
-  const islandPinePositions: [number, number, number][] = [];
+  const islandPinePositions: [number, number, number, number][] = [];
   for (const isl of islandSpecs) {
     const mound = new THREE.Mesh(new THREE.CylinderGeometry(isl.rx * 0.78, isl.rx, isl.h, 12), islandLandMat);
     mound.scale.set(1, 1, isl.rz / isl.rx);
@@ -1946,12 +1947,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const tx = isl.x + t * (isl.rx * 0.22);
       const tz = isl.z + ((Math.abs(t) % 2) * 2.5 - 1.2);
       const th = 5.5 + (Math.abs(t * 7) % 5);
-      islandPinePositions.push([tx, th, tz]);
+      islandPinePositions.push([tx, th, tz, isl.h*.92]);
     }
   }
-  const islandPineInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.1, 1, 6), pineFoliageMat, islandPinePositions.length);
-  islandPinePositions.forEach(([ix, ih, iz], idx) => {
-    southDummy.position.set(ix, ih * 0.5 + 1.6, iz);
+  const islandPineInst = new THREE.InstancedMesh(shorePine, pineFoliageMat, islandPinePositions.length);
+  islandPineInst.name='Island pines';
+  islandPinePositions.forEach(([ix, ih, iz, base], idx) => {
+    southDummy.position.set(ix, base, iz);
     southDummy.scale.set(1, ih, 1);
     southDummy.rotation.set(0, idx * 0.7, 0);
     southDummy.updateMatrix();
@@ -2140,6 +2142,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   const candleBodyMaterial=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   const treeMaterial=new THREE.MeshLambertMaterial({
+    map:treeAtlas(),alphaTest:.42,
     vertexColors:true, side:THREE.DoubleSide, emissive:0x142125, emissiveIntensity:.7
   });
   async function decorTemplate(slot:ModelSlotId):Promise<StaticGlbInstancingTemplate|null> {
@@ -6125,7 +6128,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   );
   borderBeaconsGroup.add(watchtowerFlameInst, watchtowerHaloPoints);
 
-  // Instanced dark pine silhouettes crowning Northern Escarpment + Scarborough Bluffs (2 draw calls!)
+  // Instanced dark pine silhouettes crowning Northern Escarpment + Scarborough Bluffs (one instanced draw)
   const borderPineSpecs: { x: number; y: number; z: number; h: number }[] = [];
   for (let px = -368; px <= 368; px += 5.8) {
     if (rand() < 0.22) continue;
@@ -6136,24 +6139,17 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   for (let rz = -296; rz <= 132; rz += 7.4) {
     borderPineSpecs.push({ x: 364 + rand() * 14, y: 7 + rand() * 8, z: rz + (rand() - 0.5) * 2.5, h: 7 + rand() * 6 });
   }
-  const pineTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.34, 1, 5), darkBarkMat, borderPineSpecs.length);
-  const pineCrownInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.1, 1, 6), pineFoliageMat, borderPineSpecs.length);
+  const pines=new THREE.InstancedMesh(shorePine,pineFoliageMat,borderPineSpecs.length);
+  pines.name='Escarpment pines';
   borderPineSpecs.forEach((p, idx) => {
-    borderDummy.position.set(p.x, p.y + p.h * 0.25, p.z);
-    borderDummy.rotation.set(0, 0, 0);
-    borderDummy.scale.set(1, p.h * 0.5, 1);
+    borderDummy.position.set(p.x,p.y,p.z);
+    borderDummy.rotation.set(0,idx*.6,0);
+    const breadth=.85+(idx%3)*.16;
+    borderDummy.scale.set(breadth,p.h*1.17,breadth);
     borderDummy.updateMatrix();
-    pineTrunkInst.setMatrixAt(idx, borderDummy.matrix);
-
-    borderDummy.position.set(p.x, p.y + p.h * 0.72, p.z);
-    borderDummy.rotation.set(0, idx * 0.6, 0);
-    borderDummy.scale.set(0.85 + (idx % 3) * 0.16, p.h * 0.9, 0.85 + (idx % 3) * 0.16);
-    borderDummy.updateMatrix();
-    pineCrownInst.setMatrixAt(idx, borderDummy.matrix);
+    pines.setMatrixAt(idx,borderDummy.matrix);
   });
-  pineTrunkInst.instanceMatrix.needsUpdate = true;
-  pineCrownInst.instanceMatrix.needsUpdate = true;
-  group.add(pineTrunkInst, pineCrownInst);
+  group.add(pines);
 
   // --- (B) EAST BORDER (x ≈ 352..378) — SCARBOROUGH BLUFFS, BLOOR DON VIADUCT & NOCTURNAL SUBWAY ---
   const viaductGroup = new THREE.Group();
@@ -7128,7 +7124,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         spireOnlyGroup.visible = !isDay;
 
         treeMaterial.emissiveIntensity = isDay ? 0 : .7;
-        pineFoliageMat.color.setHex(isDay ? 0x245e35 : 0x121f1a);
+        pineFoliageMat.emissiveIntensity = isDay ? 0 : .7;
 
         // In daytime (modern Toronno), the Qabalistic Tree of Life becomes vivid NEON-COLORED (never dark!)
         const trunkMat = centerTrunk.material as THREE.MeshLambertMaterial;
@@ -7252,7 +7248,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         chimneyBrickMat.color.setHex(isDay ? 0xc4826c : 0x3d252b);
         corniceStoneMat.color.setHex(isDay ? 0xe5e0d4 : 0x352e44);
         wroughtIronMat.color.setHex(isDay ? 0x5c6472 : 0x1d1b2b);
-        darkBarkMat.color.setHex(isDay ? 0x876e58 : 0x261e1a);
+
         islandLandMat.color.setHex(isDay ? 0x62b068 : 0x1b2822);
         limeCopperRoofMat.color.setHex(isDay ? 0x67b8a4 : 0x24423b);
         produceMat.color.setHex(isDay ? 0x7cb88c : 0x213b2c);

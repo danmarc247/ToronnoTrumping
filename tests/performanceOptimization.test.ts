@@ -156,8 +156,20 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     world.warmupArea(-20,-34,40);
     await Promise.resolve();
     const trees=world.group.children.filter((node):node is THREE.InstancedMesh=>
-      node instanceof THREE.InstancedMesh && node.material.emissive?.getHex()===0x142125 && node.count>0);
+      node instanceof THREE.InstancedMesh && node.material.map?.name==='Fissured bark and moonlit leaves' && node.count>0);
     expect(trees.length).toBeGreaterThan(0);
+    const island=world.group.getObjectByName('Island pines') as THREE.InstancedMesh;
+    const cliffs=world.group.getObjectByName('Escarpment pines') as THREE.InstancedMesh;
+    expect(island.geometry).toBe(cliffs.geometry);
+    expect(island.material).toBe(cliffs.material);
+    const pine=island.material as THREE.MeshLambertMaterial;
+    const branches=trees[0].material as THREE.MeshLambertMaterial;
+    expect(branches.alphaTest).toBeGreaterThan(0);
+    expect(branches.transparent).toBe(false);
+    world.setBurnAndDaylight(0,1);
+    expect([pine.emissiveIntensity,branches.emissiveIntensity]).toEqual([0,0]);
+    world.setBurnAndDaylight(0,0);
+    expect([pine.emissiveIntensity,branches.emissiveIntensity]).toEqual([.7,.7]);
     expect(trees.some(tree=>tree.count<tree.instanceMatrix.count)).toBe(true);
     for(const tree of trees) {
       expect(tree.instanceMatrix.usage).toBe(THREE.DynamicDrawUsage);
