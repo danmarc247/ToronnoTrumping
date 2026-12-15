@@ -942,9 +942,9 @@ export class GameSceneController {
     this.camera = new THREE.PerspectiveCamera(42, aspect, 0.5, 420);
 
     // Moody chiaroscuro twilight + angled moonlight so streetlamp pools & shadows contrast richly (zero shadow pass!)
-    this.ambientLight = new THREE.AmbientLight(0x493865, .57);
+    this.ambientLight = new THREE.AmbientLight(0x493b60, .57);
     this.hemiLight = new THREE.HemisphereLight(0x7378ae, 0x5c1e39, .61);
-    this.sunLight = new THREE.DirectionalLight(0xa2c8ee, .94);
+    this.sunLight = new THREE.DirectionalLight(0xabc5e8, .94);
     this.sunLight.position.set(-45, 75, 40);
     this.sunLight.castShadow = false;
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
@@ -3799,9 +3799,9 @@ export class GameSceneController {
     this.fog.density = THREE.MathUtils.lerp(nightFog, 0.0028, daylight);
 
     this.ambientLight.intensity = THREE.MathUtils.lerp(.57, 1.85, daylight);
-    this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x493865);
+    this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x493b60);
     this.sunLight.intensity = THREE.MathUtils.lerp(.94, 2.4, daylight);
-    this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xa2c8ee);
+    this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xabc5e8);
     this.hemiLight.intensity = THREE.MathUtils.lerp(.61, 1.35, daylight);
   }
 

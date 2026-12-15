@@ -797,7 +797,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
         }
 
         // Uniform-coherent branches: skipped 99.9% of gameplay!
-        vec3 finalCol = bloodCol * vec3(.49,.54,.67);
+        vec3 finalCol = bloodCol * vec3(.48,.55,.66);
         if (uBurn > 0.001) {
           finalCol = mix(finalCol, vec3(1.0, 0.44, 0.08) * (0.7 + 0.5 * swirl), uBurn * 0.85);
         }

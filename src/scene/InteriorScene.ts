@@ -1216,7 +1216,7 @@ export function createInteriorScene(
   }
 
   // 3. SINGLE WARM CENTRAL POINTLIGHT (Max 1 PointLight for locked 60fps on Firefox!)
-  const roomLight = new THREE.PointLight(0xffb45c, gallery ? 14 : shaded ? 20 : 25, 36, 1.2);
+  const roomLight = new THREE.PointLight(gallery ? 0xffb45c : shaded ? 0xfbb974 : 0xfdb969, gallery ? 14 : shaded ? 20 : 25, 36, 1.2);
   roomLight.position.set(0, 7.5, -1.2);
   group.add(roomLight);
 
@@ -2859,7 +2859,7 @@ export function createInteriorScene(
     // soft area rugs, velvet lounge armchairs, low tea tables with teacups, and warm lamps.
     const parlourFill = new THREE.HemisphereLight(0xfff1e6, 0x83748f, .6);
     group.add(parlourFill);
-    roomLight.color.setHex(0xffdbac);
+    roomLight.color.setHex(0xfbd6ad);
     roomLight.intensity = 12.5;
 
     const velvetColor = houseProfile?.carpetColor ?? 0x6b2f26;

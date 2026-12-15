@@ -640,8 +640,8 @@ body,
   left: 50%;
   transform: translateX(-50%);
   background: var(--bg-velvet);
-  border: 1px solid var(--gold);
-  color: #fff2d6;
+  border: 1px solid rgba(232, 189, 104, 0.68);
+  color: var(--text-main);
   font-family: var(--font-serif);
   font-size: 1.02rem;
   padding: 8px 22px;
@@ -892,8 +892,8 @@ body.modal-overlay-open .pickup-stack {
 
 .inner-thought-caption {
   display: inline-block;
-  background: linear-gradient(160deg, rgba(20, 14, 30, 0.93) 0%, rgba(11, 8, 18, 0.94) 100%);
-  border: 1px solid rgba(232, 189, 104, 0.44);
+  background: var(--bg-velvet);
+  border: 1px solid var(--border-gold);
   border-radius: 10px;
   padding: 12px 22px;
   font-family: var(--font-serif);
@@ -901,7 +901,7 @@ body.modal-overlay-open .pickup-stack {
   font-size: 1.24rem;
   line-height: 1.66;
   letter-spacing: 0.01em;
-  color: #f8e8c8;
+  color: var(--text-main);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.76), var(--hairline-gold);
   animation: thoughtFadeIn 0.8s ease;
@@ -996,7 +996,7 @@ body.modal-overlay-open .pickup-stack {
   gap: 12px;
   padding: 13px var(--menu-inset, 18px);
   border-bottom: 1px solid var(--border-gold);
-  background: linear-gradient(180deg, rgba(36, 20, 34, 0.92) 0%, rgba(20, 12, 26, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(32, 21, 37, 0.92) 0%, rgba(20, 12, 26, 0.88) 100%);
 }
 
 .modal-header > div {
@@ -1077,8 +1077,8 @@ summary:focus-visible {
   max-width: min(760px, 94vw);
   padding: 8px 14px;
   border-radius: 10px;
-  background: rgba(16, 11, 24, 0.95);
-  border: 1px solid rgba(245, 197, 66, 0.55);
+  background: var(--bg-velvet);
+  border: 1px solid var(--border-gold);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
 }
 
@@ -1665,7 +1665,7 @@ summary:focus-visible {
   left: 0;
   top: 0;
   pointer-events: auto;
-  background: rgba(14, 10, 22, 0.92);
+  background: var(--bg-panel);
   border: 1px solid var(--border-gold);
   border-radius: 6px;
   padding: 4px 10px;
@@ -1690,7 +1690,7 @@ summary:focus-visible {
   text-align: left;
   padding: 6px 10px;
   border-radius: 10px;
-  background: linear-gradient(160deg, rgba(28, 16, 36, 0.94) 0%, rgba(14, 9, 22, 0.96) 100%);
+  background: var(--bg-velvet-card);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78), var(--hairline-gold-soft);
 }
 
@@ -1867,14 +1867,14 @@ summary:focus-visible {
   font-family: var(--font-serif);
   font-size: 1.24rem;
   line-height: 1.66;
-  color: #f8f0e2;
+  color: var(--text-main);
 }
 
 .rpg-dialog-line.quiet {
   font-style: italic;
   font-size: 1.18rem !important;
   line-height: 1.66;
-  color: #efe2cd;
+  color: #ebdecb;
 }
 
 .dillon-followup-thought .rpg-dialog-line {
