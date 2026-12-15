@@ -134,6 +134,9 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     const thelemaBtn = root.querySelector<HTMLButtonElement>('[data-action="debug-thelema-port"]');
     expect(thelemaBtn).not.toBeNull();
 
+    root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="npcs"]')!.click();
+    expect(root.querySelectorAll('[data-action="debug-jump-wanderer"][data-wanderer^="zen_"]')).toHaveLength(5);
+
     // The secret gallery comes first, followed by the regular destinations.
     root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="buildings"]')!.click();
     const bButtons = root.querySelectorAll('[data-action="debug-enter-building"]');

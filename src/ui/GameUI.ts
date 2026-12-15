@@ -86,7 +86,9 @@ import { BOOK_OF_LIES_CHAPTERS, CROWLEY_THIRTY_AETHYRS, HERMETIC_SEMIOTIC_AXIOMS
 import { DILLON_BOOKSTORE_BLUEPRINTS, GEMATRIA_EQUATIONS } from '../data/crowleyGematriaVault';
 import { UNIFIED_SYSTEM_MANIFESTO, UNIFIED_SYSTEM_NODES } from '../data/unifiedSystem';
 import { DILLON_NPC_EXCHANGES, DILLON_THELEMA_PREACHING } from '../data/dillonDialogues';
-import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import {zenDialogue,choiceBeat} from './zenDialogue';
+import {zenMaster,ZEN_MASTERS} from '../data/zenMasters';
+import { EXTRA_WANDERERS, STREET_WANDERERS } from '../data/extraWanderers';
 import {
   NON_FISHERMAN_NODES,
   NON_FISHERMAN_START_NODE,
@@ -296,6 +298,7 @@ type ActiveModal =
   | {
       kind: 'wanderer';
       wandererId: string;
+      zenChoice?:number;
       cinemaTip?: boolean;
       stage: 'greeting' | 'theory' | 'interrupted' | 'secret';
       hintStep?: number;
@@ -1340,6 +1343,8 @@ export class GameUI {
     const closingTycoonOrLandlord =
       this.modal?.kind === 'wanderer' &&
       (isBillionaireId(this.modal.wandererId) || this.modal.wandererId === ANDY_RYAN_WANDERER_ID);
+    const contactCoalbucket=this.modal?.kind==='wanderer' && zenMaster(this.modal.wandererId)
+      && !this.store.state.patchFlags?.zenDisbar && ZEN_MASTERS.every(m=>this.store.hasSpokenToNpc(m.id));
     const closingMyhat =
       this.modal?.kind === 'wanderer' && this.modal.wandererId === MYHAT_MYCANDY_ID;
     const isReplacingWithMilestone =
@@ -1379,6 +1384,22 @@ export class GameUI {
     } else {
       this.modal = null;
     this.openBookReaderId = null;
+    }
+    if(contactCoalbucket){
+      const flags=this.store.state.patchFlags??={};
+      flags.zenDisbar=true;
+      this.store.saveToStorage();
+      this.phoneOpen=true;
+      this.phoneApp='disbar';
+      this.disbarView='coalbucket';
+      this.pendingDisbarScrollToLatestCb=true;
+      this.coalbucketChat.push({
+        id:'zen-dillon',author:'dillon',
+        text:'I walked the whole edge of Toronno. Five Zen masters. I couldn’t get a single one to hear me out about Thelema. What did I miss?'
+      });
+      this.pushCoalbucketDelayed({id:'zen-coalbucket',author:'coalbucket',explanation:'',
+        text:'You should’ve just stayed with Ewk instead.'});
+      return;
     }
     this.render();
     if (!this.modal && this.pendingTomatoThought) {
@@ -2392,7 +2413,7 @@ export class GameUI {
       `;
     }
     const lakeY = toRY(WORLD_BOUNDS.lakeStartZ);
-    const nearbyWandererDots = EXTRA_WANDERERS.filter(
+    const nearbyWandererDots = STREET_WANDERERS.filter(
       (w) => Math.abs(w.pos.x - playerX) <= 64 && Math.abs(w.pos.z - playerZ) <= 64
     )
       .map(
@@ -2686,7 +2707,7 @@ export class GameUI {
   }
 
   public openWanderer(wandererId: string): void {
-    const w = EXTRA_WANDERERS.find((x) => x.id === wandererId);
+    const w = STREET_WANDERERS.find((x) => x.id === wandererId);
     if (!w) return;
     this.suppressStateRender = true;
     try {
@@ -2703,7 +2724,7 @@ export class GameUI {
     } finally {
       this.suppressStateRender = false;
     }
-    this.crowleyWhisperEncounters += 1;
+    if(w.discipline!=='zen') this.crowleyWhisperEncounters += 1;
     this.stopThelemaLiveTimer();
     this.dialogZoomOn = true;
     this.scene.setDialogZoom?.(true);
@@ -4988,6 +5009,7 @@ export class GameUI {
     if (this.modal.kind === 'relics') return this.renderRelicsModal();
     if (this.modal.kind === 'citadel_sealed') return this.renderCitadelSealedModal();
     if (this.modal.kind === 'npc' || this.modal.kind === 'wanderer') {
+      if(this.modal.kind==='wanderer' && zenMaster(this.modal.wandererId)) return this.renderWandererModal();
       if (this.replayModal === this.modal) return this.renderConversationArchive(this.modal);
       const liveDialog = this.modal.kind === 'npc' ? this.renderNpcModal() : this.renderWandererModal();
       if (!this.canReplayConversation(this.modal)) return liveDialog;
@@ -7681,6 +7703,8 @@ export class GameUI {
 
   private renderWandererModal(): string {
     const m = this.modal as Extract<ActiveModal, { kind: 'wanderer' }>;
+    const master=zenMaster(m.wandererId);
+    if(master) return zenDialogue(master,m.dialogStep??0,m.zenChoice);
     const w = EXTRA_WANDERERS.find((x) => x.id === m.wandererId);
     if (!w) return '';
     // After the Hard Ending (daytime modern Toronno), wanderers switch to everyday talk
@@ -9094,7 +9118,7 @@ export class GameUI {
     const visibleIds = new Set(visibleHouses.map(b => b.id));
     const discoveredBookstores = [...BOOKSTORES, ...EXTRA_BOOKSTORES].filter((bs) => isExplored(bs.x, bs.z));
     const discoveredProduce = PRODUCE_SHOPS.filter((ps) => isExplored(ps.x, ps.z));
-    const discoveredWanderers = EXTRA_WANDERERS.filter((w) => isExplored(w.pos.x, w.pos.z));
+    const discoveredWanderers = STREET_WANDERERS.filter((w) => isExplored(w.pos.x, w.pos.z));
 
     const special = this.mapListTab === 'special';
     const pulse = (x:number,y:number) => `<g class="atlas-target" transform="translate(${x} ${y})" pointer-events="none" fill="none">
@@ -9263,7 +9287,7 @@ export class GameUI {
                   const wx = toMapX(w.pos.x);
                   const wy = toMapY(w.pos.z);
                   const col = `#${w.accentHex.toString(16).padStart(6, '0')}`;
-                  return `<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="2.6" fill="${col}" stroke="#09070d" stroke-width="0.7" opacity="0.88"><title>${esc(w.name)} (${esc(w.district)})</title></circle>`;
+                  return `<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="2.6" fill="${col}" stroke="#09070d" stroke-width="0.7" opacity="0.88"><title>${esc(w.discipline==='zen' && !this.store.hasSpokenToNpc(w.id)?'Zen master':w.name)} (${esc(w.district)})</title></circle>`;
                 }).join('')}
 
                 <!-- Discovered Bookstores (Amber Squares) -->
@@ -10411,10 +10435,10 @@ export class GameUI {
         where
       });
     }
-    for (const w of EXTRA_WANDERERS) {
+    for (const w of STREET_WANDERERS) {
       if (!spokenSet.has(w.id) || seen.has(w.id)) continue;
       seen.add(w.id);
-      const group = isBillionaireId(w.id)
+      const group = w.discipline==='zen'?'Zen masters':isBillionaireId(w.id)
         ? 'Billionaires'
         : w.id === MYHAT_MYCANDY_ID
           ? 'Super-Rare Oracle'
@@ -10431,7 +10455,7 @@ export class GameUI {
                     : 'Hypnotists';
       metList.push({
         id: w.id,
-        name: phase === 'modern_toronto' ? getGenericDaytimeName(w.id) : w.name,
+        name: phase === 'modern_toronto' && w.discipline!=='zen' ? getGenericDaytimeName(w.id) : w.name,
         role: w.title,
         group,
         where: w.district
@@ -11090,7 +11114,7 @@ export class GameUI {
       const hypnotists = EXTRA_WANDERERS.filter((w) => w.discipline === 'hypnotist');
       const allBookstores = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
 
-      const renderWandererGroup = (title: string, color: string, list: typeof EXTRA_WANDERERS, openByDefault = false) => `
+      const renderWandererGroup = (title: string, color: string, list: typeof STREET_WANDERERS, openByDefault = false) => `
         <details class="lore-disclosure" ${openByDefault ? 'open' : ''} style="margin-bottom:8px">
           <summary style="color:${color};font-weight:600">${title} (${list.length})</summary>
           <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;margin-top:6px;padding-right:4px">
@@ -11194,6 +11218,7 @@ export class GameUI {
             </div>
           </details>
 
+          ${renderWandererGroup('Zen masters','#b8cdbb',STREET_WANDERERS.filter(w=>w.discipline==='zen'))}
           ${renderWandererGroup('🦉 Philosophers', '#d5c2ff', philosophers)}
           ${renderWandererGroup('🧠 Psychologists', '#9ad4ff', psychologists)}
           ${renderWandererGroup('🌀 Hypnotists & Magnetists', '#8fe8e0', hypnotists)}
@@ -12786,6 +12811,18 @@ export class GameUI {
     } else if (action === 'hypnotist-ponder') {
       const thought = this.store.getNextHypnotistDoubtThought();
       this.showInnerThought(thought);
+      this.render();
+    } else if ((action==='zen-next'||action==='zen-choice') && this.modal?.kind==='wanderer'){
+      const m=this.modal;
+      const master=zenMaster(m.wandererId);
+      const step=m.dialogStep??0;
+      if(!master || step>=master.turns.length*2+3) return;
+      if(step===choiceBeat){
+        const index=Number(el.dataset.choice);
+        if(action!=='zen-choice'||!master.choices[index]) return;
+        m.zenChoice=index;
+      }else if(action!=='zen-next') return;
+      m.dialogStep=step+1;
       this.render();
     } else if (action === 'wanderer-stage' && this.modal?.kind === 'wanderer') {
       const nextStage = (el.dataset.stage as 'greeting' | 'theory' | 'interrupted' | 'secret') ?? 'theory';
@@ -14758,12 +14795,14 @@ export class GameUI {
       }
     } else if (action === 'debug-jump-wanderer') {
       const wid = el.dataset.wanderer ?? '';
-      const w = EXTRA_WANDERERS.find((x) => x.id === wid);
+      const w = STREET_WANDERERS.find((x) => x.id === wid);
       if (w) {
-        this.store.setForceSpawnAllSecondaryNpcs(true);
-        this.scene.forceSpawnSecondaryNpcs?.();
+        if(w.discipline!=='zen'){
+          this.store.setForceSpawnAllSecondaryNpcs(true);
+          this.scene.forceSpawnSecondaryNpcs?.();
+        }
         this.modal = null;
-    this.openBookReaderId = null;
+        this.openBookReaderId = null;
         const targetPos = wid === MYHAT_MYCANDY_ID ? this.store.getMyhatCurrentSpot() : w.pos;
         this.scene.teleportExterior(targetPos.x, targetPos.z + 2.8);
         this.openWanderer(w.id);

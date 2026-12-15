@@ -14,7 +14,7 @@ import {
   type BookstoreSpec
 } from '../data/shopsAndEvents';
 import { EXTRA_BOOKSTORES } from '../data/bookstoreExpanded';
-import { EXTRA_WANDERERS } from '../data/extraWanderers';
+import { STREET_WANDERERS } from '../data/extraWanderers';
 import { MYHAT_MYCANDY_ID } from '../data/myhatMycandy';
 import {
   CINEMA_DIRECTOR_BY_ID,
@@ -104,6 +104,7 @@ export function resolveStrangerWorldName(
   hasSpoken: boolean,
   roleHint?: string
 ): string {
+  if (roleHint==='zen') return hasSpoken?nightName:'Zen master';
   if (phase === 'modern_toronto') {
     return getDisplayNameForPhase(id, nightName, phase);
   }
@@ -970,7 +971,7 @@ export class GameSceneController {
     }
 
     // Populate 50 additional pun-named psychologists, philosophers & hypnotists across expanded 640x392m Toronno!
-    for (const w of EXTRA_WANDERERS) {
+    for (const w of STREET_WANDERERS) {
       const entry = createWandererMesh(w, this.world.glowTexture);
       const initiallyUnlocked = this.isWandererUnlocked(w.id);
       if (initiallyUnlocked) {

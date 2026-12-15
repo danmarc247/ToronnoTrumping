@@ -2,7 +2,7 @@
 import {it,expect,vi} from 'vitest';
 import {Group,Box3} from 'three';
 import {NPCS} from '../src/data/npcs';
-import {EXTRA_WANDERERS} from '../src/data/extraWanderers';
+import {STREET_WANDERERS} from '../src/data/extraWanderers';
 import {INDOOR_RESIDENTS} from '../src/data/indoorResidents';
 import {createToronnoWorld} from '../src/scene/ToronnoWorld';
 import {createNpcMesh,createWandererMesh} from '../src/scene/Characters';
@@ -12,7 +12,7 @@ import {GameStore,createInitialSaveState} from '../src/engine/gameState';
 it('keeps actors visible and clear of buildings and props along their local loops',()=>{
  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
  const w=createToronnoWorld();
- const spots=[...NPCS.filter(n=>n.locationType==='street'),...EXTRA_WANDERERS.map(n=>({...n.pos,id:n.id}))];
+ const spots=[...NPCS.filter(n=>n.locationType==='street'),...STREET_WANDERERS.map(n=>({...n.pos,id:n.id}))];
  const obstacles=[...w.colliders,...w.pedestrianProps];
  let loops=0;
  for(const {x,z,id} of spots){
@@ -34,7 +34,7 @@ it('keeps actors visible and clear of buildings and props along their local loop
    }
  }
  expect(loops).toBeGreaterThan(30);
- for(const spec of [...NPCS,...INDOOR_RESIDENTS,...EXTRA_WANDERERS]){
+ for(const spec of [...NPCS,...INDOOR_RESIDENTS,...STREET_WANDERERS]){
    const entry='discipline' in spec?createWandererMesh(spec):createNpcMesh(spec);
    if('ensureGlbAttached' in entry) entry.ensureGlbAttached?.();
    const body=entry.actor?.mesh??entry.group;

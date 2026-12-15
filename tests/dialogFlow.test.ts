@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore, createInitialSaveState } from '../src/engine/gameState';
+import {ZEN_MASTERS} from '../src/data/zenMasters';
+import {resolveStrangerWorldName} from '../src/scene/GameSceneController';
 import { GameUI } from '../src/ui/GameUI';
 import { NPCS } from '../src/data/npcs';
 import { DILLON_NPC_EXCHANGES, DILLON_THELEMA_PREACHING } from '../src/data/dillonDialogues';
@@ -454,6 +456,41 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(beerBtn).not.toBeNull();
     beerBtn!.click();
     expect(root.textContent).toContain('Have a beer (1)');
+  });
+
+  it('allows every rebuff and one Disbar exchange after five distinct masters without loot',()=>{
+    const {ui,root,store}=setupStartedUI();
+    const before=JSON.stringify([store.state.inventory,store.state.dollars,store.state.collectedCardIds]);
+    const press=(action:string)=>root.querySelector<HTMLButtonElement>('.dialog-bottom-box [data-action="'+action+'"]')!.click();
+    for(const [index,m] of [...ZEN_MASTERS].reverse().entries()){
+      expect(resolveStrangerWorldName(m.id,m.name,store.state.phase,false,'zen')).toBe('Zen master');
+      for(const [i,[,reject]] of m.choices.entries()){
+        ui.openWanderer(m.id);
+        expect(store.hasSpokenToNpc(m.id)).toBe(true);
+        expect(root.querySelector('.modal-title')?.textContent).toBe(m.name);
+        for(let n=0;n<4;n++) press('zen-next');
+        const choices=root.querySelectorAll<HTMLButtonElement>('[data-action="zen-choice"]');
+        expect(choices).toHaveLength(3);
+        choices[i].click();
+        press('zen-next');
+        expect(root.textContent).toContain(reject);
+        for(let n=0;n<7;n++) press('zen-next');
+        expect(root.textContent).toContain(m.farewell);
+        press('close-modal');
+        if(index===4 && i===0){
+          expect(root.querySelector('[data-msgid="zen-dillon"]')).toBeTruthy();
+          vi.advanceTimersByTime(1100);
+          expect(root.querySelector('[data-msgid="zen-coalbucket"]')?.textContent).toContain('stayed with Ewk');
+          root.querySelector<HTMLButtonElement>('[data-action="close-phone"]')!.click();
+        }else expect(root.querySelector('.phone-shell')).toBeNull();
+      }
+    }
+    expect(JSON.stringify([store.state.inventory,store.state.dollars,store.state.collectedCardIds])).toBe(before);
+    store.saveToSlot('slot_1');
+    const restored=new GameStore();
+    expect(restored.loadFromSlot('slot_1')).toBe(true);
+    expect(restored.state.patchFlags?.zenDisbar).toBe(true);
+    expect(ZEN_MASTERS.every(m=>restored.hasSpokenToNpc(m.id))).toBe(true);
   });
 
   it('keeps the frame rate warning beside world reflections in both states', () => {

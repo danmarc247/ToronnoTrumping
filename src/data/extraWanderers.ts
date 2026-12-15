@@ -1,3 +1,4 @@
+import {ZEN_MASTERS} from './zenMasters';
 import { FAMOUS_NPCS_EXPANDED } from './famousNpcsExpanded';
 import { BILLIONAIRE_WANDERERS } from './billionairesNpcs';
 import { NOBLE_WANDERERS } from './noblesNpcs';
@@ -1893,3 +1894,11 @@ export const EXTRA_WANDERERS: ExtraWanderer[] = [
   ...NOBLE_WANDERERS,
   MYHAT_MYCANDY_WANDERER
 ];
+
+// These passers-by have no card, quest or reward. Only the street roster
+// includes them, so old hint pools and archive indices retain their order.
+export const STREET_WANDERERS = [
+  ...EXTRA_WANDERERS,
+  ...ZEN_MASTERS.map(m=>({...m,title:'Zen master',discipline:'zen' as const}))
+];
+export type StreetWanderer = typeof STREET_WANDERERS[number];

@@ -1,7 +1,7 @@
 import { makeActor, type GothicActor } from './GothicActor';
 import * as THREE from 'three';
 import type { CollectibleItem, NpcSpec } from '../types/game';
-import type { ExtraWanderer } from '../data/extraWanderers';
+import type { StreetWanderer } from '../data/extraWanderers';
 import { tryAttachGlbModel } from './ModelRegistry';
 import { batchStaticSubtreeByMaterial } from './MeshBatcher';
 import { createBillionaireTreasurePile } from './BillionaireProps';
@@ -460,7 +460,7 @@ export function createNpcMesh(spec: NpcSpec, glowTex?: THREE.Texture): NpcMeshEn
 }
 
 export interface WandererMeshEntry {
-  spec: ExtraWanderer;
+  spec: StreetWanderer;
   group: THREE.Group;
   beacon: THREE.Mesh;
   footRing?: THREE.Mesh;
@@ -468,7 +468,7 @@ export interface WandererMeshEntry {
   ensureGlbAttached?: () => void;
 }
 
-export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture): WandererMeshEntry {
+export function createWandererMesh(spec: StreetWanderer, glowTex?: THREE.Texture): WandererMeshEntry {
   const group = new THREE.Group();
 
   const bodyVisual = new THREE.Group();
