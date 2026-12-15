@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SoundEngine } from '../src/audio/SoundEngine';
+import { THELEMA_MEETUP_BUILDINGS } from '../src/data/thelemaQuarrelLines';
+import { createInitialSaveState, GameStore } from '../src/engine/gameState';
+import type { GameSceneController } from '../src/scene/GameSceneController';
+import { GameUI } from '../src/ui/GameUI';
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('Thelema gathering tracking', () => {
+  it('tracks a clicked announcement, follows the door, then restores the selected quest at arrival or expiry', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('localStorage', { getItem: vi.fn(() => null), setItem: vi.fn() });
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const initial = createInitialSaveState();
+    initial.phase = 'exploring_night';
+    initial.activeQuestCardId = 'major_21';
+    initial.trackedQuestKind = 'card';
+    const store = new GameStore(initial);
+    const spot = THELEMA_MEETUP_BUILDINGS[0];
+    const door = { x: spot.x + 5.4, z: spot.z };
+    const getActiveThelemaSpot = vi.fn(() => spot as typeof spot | null);
+    const setThelemaTracking = vi.fn();
+    const ui = new GameUI(root, store, {
+      getActiveThelemaSpot,
+      getThelemaDoorWorldPos: () => door,
+      setThelemaTracking
+    } as unknown as GameSceneController, {
+      unlock: vi.fn(),
+      playBeerClink: vi.fn()
+    } as unknown as SoundEngine);
+    vi.mocked(localStorage.setItem).mockClear();
+
+    const announceAndTrack = () => {
+      ui.notifyThelemaGathering(spot.name, spot.x, spot.z, true);
+      document.querySelector<HTMLElement>('.toast-action')!.click();
+      expect(setThelemaTracking).toHaveBeenLastCalledWith(true);
+      expect(root.querySelector('#hud-thelema-tracker')?.textContent).toContain(spot.name);
+      expect(root.querySelector('#hud-quest-tracker')).toBeNull();
+      expect(store.state.activeQuestCardId).toBe('major_21');
+    };
+
+    announceAndTrack();
+    vi.advanceTimersByTime(8000);
+    expect(root.querySelector('#hud-thelema-tracker')).not.toBeNull();
+    ui.updateOverlay([], door.x - 12, door.z);
+    expect(root.querySelector('#hud-thelema-bearing')?.textContent).toContain('12');
+    root.querySelector<HTMLElement>('#hud-thelema-tracker [data-action="open-map"]')!.click();
+    expect(root.querySelector('#map-tracked-thelema')).not.toBeNull();
+
+    store.state.currentBuildingId = 'thelema_lodge';
+    ui.render();
+    expect(setThelemaTracking).toHaveBeenLastCalledWith(false);
+    expect(root.querySelector('#hud-thelema-tracker')).toBeNull();
+    expect(root.querySelector('#hud-quest-tracker')).not.toBeNull();
+
+    store.state.currentBuildingId = null;
+    store.state.activeSecretQuestId = 'secret_modest_mouse';
+    store.state.trackedQuestKind = 'secret';
+    announceAndTrack();
+    getActiveThelemaSpot.mockReturnValue(null);
+    ui.updateOverlay([], initial.playerX, initial.playerZ);
+    expect(setThelemaTracking).toHaveBeenLastCalledWith(false);
+    expect(root.querySelector('#hud-thelema-tracker')).toBeNull();
+    expect(root.querySelector('#hud-secret-tracker')).not.toBeNull();
+    expect(store.state.activeQuestCardId).toBe('major_21');
+    expect(store.state.activeSecretQuestId).toBe('secret_modest_mouse');
+    expect(store.state.trackedQuestKind).toBe('secret');
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+  });
+});

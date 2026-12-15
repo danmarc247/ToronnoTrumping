@@ -577,6 +577,8 @@ export class GameUI {
   private phoneIntroShown = false;
   private tutorialDismissed = false;
   private hudQuestsCollapsed = false;
+  private thelemaAnnouncement: { name: string; x: number; z: number } | null = null;
+  private trackingThelema = false;
   private tutorialOpenedPhone = false;
   private tutorialSpokeToNpc = false;
   private tutorialVisitedSecretOrShop = false;
@@ -1407,6 +1409,8 @@ export class GameUI {
     this.worldClickCount = 0;
     this.tutorialDismissed = false;
     this.hudQuestsCollapsed = false;
+    this.thelemaAnnouncement = null;
+    this.stopThelemaTracking();
     this.tutorialOpenedPhone = false;
     this.tutorialSpokeToNpc = false;
     this.tutorialVisitedSecretOrShop = false;
@@ -2150,6 +2154,18 @@ export class GameUI {
   }
 
   public updateOverlay(labels: FloatingWorldLabel[], playerX: number, playerZ: number): void {
+    if (this.trackingThelema) {
+      if (this.isThelemaTrackingExpired()) {
+        this.stopThelemaTracking();
+        this.thelemaAnnouncement = null;
+        this.render();
+      } else if (!this.store.state.currentBuildingId) {
+        const door = this.scene.getThelemaDoorWorldPos?.() ?? this.thelemaAnnouncement!;
+        const label = this.root.querySelector('#hud-thelema-bearing');
+        const bearing = this.formatCompassBearing(playerX, playerZ, door.x, door.z);
+        if (label && label.textContent !== bearing) label.textContent = bearing;
+      }
+    }
     if (this.store.state.phase === 'title') return;
 
     if (!this.cachedLabelsSlot || !this.cachedLabelsSlot.isConnected) {
@@ -2260,7 +2276,9 @@ export class GameUI {
     const treeVisible = Boolean(
       this.store.state.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22
     );
-    const cacheKey = `${playerX.toFixed(2)}|${playerZ.toFixed(2)}|${activeId ?? ''}|${treeVisible ? 1 : 0}`;
+    const gathering = this.trackingThelema ? this.getAnnouncedThelemaSpot() : null;
+    const gatheringDoor = gathering ? this.scene.getThelemaDoorWorldPos?.() ?? gathering : null;
+    const cacheKey = `${playerX.toFixed(2)}|${playerZ.toFixed(2)}|${activeId ?? ''}|${treeVisible ? 1 : 0}|${gatheringDoor?.x ?? ''}|${gatheringDoor?.z ?? ''}`;
     if (cacheKey === this.lastRadarKey && this.lastRadarMarkup) {
       radarSlot.innerHTML = this.lastRadarMarkup;
       return;
@@ -2270,9 +2288,10 @@ export class GameUI {
     const toRY = (z: number) => 74 + (z - playerZ) * scale;
     const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
     let questDot = '';
-    if (activeCard) {
-      const dx = activeCard.quest.x - playerX;
-      const dz = activeCard.quest.z - playerZ;
+    const radarTarget = gatheringDoor ?? activeCard?.quest;
+    if (radarTarget) {
+      const dx = radarTarget.x - playerX;
+      const dz = radarTarget.z - playerZ;
       const d = Math.hypot(dx, dz);
       const clamped = Math.min(58, d * scale);
       const qx = d > 0.1 ? 74 + (dx / d) * clamped : 74;
@@ -3193,7 +3212,42 @@ export class GameUI {
     }, holdMs + 2700);
   }
 
-  public notifyThelemaGathering(spotName: string, _x: number, _z: number, force = false): void {
+  private getAnnouncedThelemaSpot() {
+    const announcement = this.thelemaAnnouncement;
+    const active = this.scene.getActiveThelemaSpot?.();
+    return announcement && active && announcement.x === active.x && announcement.z === active.z
+      ? announcement
+      : null;
+  }
+
+  private stopThelemaTracking(): void {
+    if (!this.trackingThelema) return;
+    this.trackingThelema = false;
+    this.scene.setThelemaTracking?.(false);
+  }
+
+  private isThelemaTrackingExpired(): boolean {
+    const { phase, currentBuildingId } = this.store.state;
+    return currentBuildingId === 'thelema_lodge' || phase === 'title' || phase === 'modern_toronto' ||
+      !this.getAnnouncedThelemaSpot();
+  }
+
+  private trackThelemaGathering(): void {
+    if (this.isThelemaTrackingExpired()) return;
+    this.trackingThelema = true;
+    this.scene.setThelemaTracking?.(true);
+    this.modal = null;
+    this.openBookReaderId = null;
+    this.phoneOpen = false;
+    this.render();
+    this.root.querySelector<HTMLElement>('#hud-thelema-tracker [data-action="open-map"]')?.focus();
+  }
+
+  public notifyThelemaGathering(spotName: string, x: number, z: number, force = false): void {
+    const wasTracking = this.trackingThelema;
+    this.stopThelemaTracking();
+    this.thelemaAnnouncement = null;
+    if (wasTracking) this.render();
     if (!force) {
       const elapsedMs = this.gameStartedAtMs > 0 ? Date.now() - this.gameStartedAtMs : 0;
       const progressedEnough =
@@ -3202,11 +3256,19 @@ export class GameUI {
         return;
       }
     }
+    const announcement = { name: spotName, x, z };
+    this.thelemaAnnouncement = announcement;
     this.sound.playBeerClink();
     this.pushToast(
       '🕯️ Unmarked Lantern-Lit Door',
-      `A low hum drifts from a lit doorway near ${spotName}. Check the Map or Quest Log to follow the golden arrow.`,
-      'info'
+      `A low hum drifts from a lit doorway near ${spotName}.`,
+      'info',
+      {
+        label: 'Track Toronno Thelema gathering',
+        run: () => {
+          if (this.thelemaAnnouncement === announcement) this.trackThelemaGathering();
+        }
+      }
     );
   }
 
@@ -3413,7 +3475,12 @@ export class GameUI {
     schedule(5200);
   }
 
-  public pushToast(title: string, body: string, tone: 'gold' | 'crimson' | 'info' = 'gold'): void {
+  public pushToast(
+    title: string,
+    body: string,
+    tone: 'gold' | 'crimson' | 'info' = 'gold',
+    action?: { label: string; run: () => void }
+  ): void {
     const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
     const el = document.createElement('div');
     el.className = `toast-item ${tone}`;
@@ -3421,6 +3488,7 @@ export class GameUI {
       <button class="toast-close-btn" title="Dismiss">✕</button>
       <div class="toast-title" style="padding-right:16px">${esc(applyTofuText(title, tofuOn))}</div>
       <div class="toast-body">${esc(applyTofuText(body, tofuOn))}</div>
+      ${action ? `<button type="button" class="btn-secondary toast-action">${esc(action.label)}</button>` : ''}
     `;
     let fadeT = 0;
     let removeT = 0;
@@ -3437,6 +3505,22 @@ export class GameUI {
       el.classList.remove('fading');
     });
     el.addEventListener('mouseleave', scheduleFade);
+    if (action) {
+      el.addEventListener('focusin', () => {
+        window.clearTimeout(fadeT);
+        window.clearTimeout(removeT);
+        el.classList.remove('fading');
+      });
+      el.addEventListener('focusout', scheduleFade);
+      el.classList.add('toast-item-actionable');
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.clearTimeout(fadeT);
+        window.clearTimeout(removeT);
+        el.remove();
+        action.run();
+      });
+    }
     el.querySelector('.toast-close-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       window.clearTimeout(fadeT);
@@ -3451,6 +3535,10 @@ export class GameUI {
   }
 
   public render(): void {
+    if (this.trackingThelema && this.isThelemaTrackingExpired()) {
+      this.stopThelemaTracking();
+      this.thelemaAnnouncement = null;
+    }
     this.syncDialogZoom();
     this.cachedLabelsSlot = null;
     this.cachedRadarSlot = null;
@@ -3519,19 +3607,16 @@ export class GameUI {
     const hasQuestTracker =
       s.discoveredQuestCardIds.length > 0 ||
       s.collectedCardIds.length > 0 ||
-      s.activeQuestCardId !== null;
+      s.activeQuestCardId !== null ||
+      Boolean(s.activeSecretQuestId);
     const curBuilding = s.currentBuildingId ? getBuildingById(s.currentBuildingId) : null;
     const district = getDistrictAt(s.playerX, s.playerZ);
     const activeCard = s.activeQuestCardId ? this.store.cardMap.get(s.activeQuestCardId) ?? null : null;
 
-    const activeThelema = this.scene.getActiveThelemaSpot();
+    const activeThelema = this.trackingThelema ? this.getAnnouncedThelemaSpot() : null;
     let distText = '';
     if (activeCard && !s.currentBuildingId) {
       distText = this.formatCompassBearing(s.playerX, s.playerZ, activeCard.quest.x, activeCard.quest.z);
-    }
-    let thelemaDist = '';
-    if (activeThelema && !s.currentBuildingId) {
-      thelemaDist = this.formatCompassBearing(s.playerX, s.playerZ, activeThelema.x, activeThelema.z);
     }
 
     const compactChips: string[] = [];
@@ -3578,6 +3663,23 @@ export class GameUI {
           </div>`;
           }
           const tutorialHtml = this.renderTutorialTracker();
+          if (activeThelema) {
+            const door = this.scene.getThelemaDoorWorldPos?.() ?? activeThelema;
+            const bearing = s.currentBuildingId
+              ? 'Step outside to follow the golden arrow.'
+              : this.formatCompassBearing(s.playerX, s.playerZ, door.x, door.z);
+            return `
+              <div id="hud-thelema-tracker" class="hud-card hud-compact-card quest-banner">
+                <div class="quest-banner-title"><span>🕯️ Toronno Thelema Gathering</span></div>
+                <div class="quest-banner-meta">${esc(activeThelema.name)} · Lantern-lit door</div>
+                <div class="quest-banner-meta" id="hud-thelema-bearing">${esc(bearing)}</div>
+                <div class="quest-banner-actions">
+                  <button type="button" class="btn-secondary" data-action="open-map">Map</button>
+                  <button type="button" class="btn-secondary" data-action="untrack-thelema">Stop tracking</button>
+                </div>
+              </div>
+              ${this.hudQuestsCollapsed ? '' : tutorialHtml}`;
+          }
           const trackedKind = hasQuestTracker
             ? (s.trackedQuestKind ?? (activeCard ? 'card' : s.activeSecretQuestId ? 'secret' : 'none'))
             : 'none';
@@ -8718,6 +8820,10 @@ export class GameUI {
     const lakeLineY = toMapY(WORLD_BOUNDS.lakeStartZ);
     const osmTiles = getTorontoOsmTiles(520, 460);
     const thelemaSpot = this.scene.getActiveThelemaSpot();
+    const trackedThelemaSpot = this.trackingThelema ? this.getAnnouncedThelemaSpot() : null;
+    const trackedThelemaDoor = trackedThelemaSpot
+      ? this.scene.getThelemaDoorWorldPos?.() ?? trackedThelemaSpot
+      : null;
     const isExplored = (x: number, z: number): boolean => this.store.isPositionExplored(x, z);
     const fogRevealed = Boolean(s.mapFogRevealed);
     const exploredPct = this.store.getExploredPercent();
@@ -8906,7 +9012,13 @@ export class GameUI {
 
                 <!-- Active Random Toronno Thelema Gathering (if discovered) -->
                 ${
-                  thelemaSpot && isExplored(thelemaSpot.x, thelemaSpot.z)
+                  trackedThelemaDoor
+                    ? `<g id="map-tracked-thelema" aria-label="Tracked Toronno Thelema gathering">
+                        <title>${esc(trackedThelemaSpot!.name)} · Lantern-lit door</title>
+                        <circle cx="${toMapX(trackedThelemaDoor.x)}" cy="${toMapY(trackedThelemaDoor.z)}" r="10" fill="rgba(245,197,66,0.3)" stroke="#f5c542" stroke-width="2.2" />
+                        <text x="${toMapX(trackedThelemaDoor.x)}" y="${toMapY(trackedThelemaDoor.z) + 3}" fill="#fff" font-size="9" text-anchor="middle">🕯️</text>
+                      </g>`
+                    : thelemaSpot && isExplored(thelemaSpot.x, thelemaSpot.z)
                     ? `<g style="cursor:pointer" data-action="teleport-coords" data-x="${thelemaSpot.x}" data-z="${thelemaSpot.z + 4}">
                         <circle cx="${toMapX(thelemaSpot.x)}" cy="${toMapY(thelemaSpot.z)}" r="9" fill="rgba(245,197,66,0.3)" stroke="#f5c542" stroke-width="1.8" />
                         <text x="${toMapX(thelemaSpot.x)}" y="${toMapY(thelemaSpot.z) + 3}" fill="#fff" font-size="8.5" text-anchor="middle">🍺</text>
@@ -9222,6 +9334,7 @@ export class GameUI {
     const majorCount = this.store.getMajorCollectedCount();
     const minorCount = this.store.getMinorCollectedCount();
     const nextMajor = this.store.getNextMajorArcana();
+    const announcedThelema = this.getAnnouncedThelemaSpot();
 
     const buildChecklistSteps = (card: TarotCard): string[] => {
       const req = this.store.checkRitualRequirements(card.id);
@@ -9625,6 +9738,12 @@ export class GameUI {
               <button class="tab-btn ${m.tab === 'activities' ? 'active' : ''}" data-action="quest-log-tab" data-tab="activities">🍗 Errands</button>
               <button class="tab-btn ${m.tab === 'musings' ? 'active' : ''}" data-action="quest-log-tab" data-tab="musings">💭 Musings (${(s.musingLog ?? []).length})</button>
             </div>
+            ${announcedThelema && !this.isThelemaTrackingExpired() ? `
+              <div class="item-card thelema-quest-log">
+                <div><strong>🕯️ Toronno Thelema Gathering</strong><br>${esc(announcedThelema.name)}</div>
+                <button type="button" class="btn-secondary" data-action="${this.trackingThelema ? 'untrack-thelema' : 'guide-thelema'}">${this.trackingThelema ? 'Stop tracking' : 'Track gathering'}</button>
+              </div>
+            ` : ''}
             <div class="tab-panel-animated" data-tab-key="${esc(m.tab)}">
               ${tabBody}
             </div>
@@ -12907,6 +13026,7 @@ export class GameUI {
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
       this.render();
     } else if (action === 'track-card') {
+      this.stopThelemaTracking();
       const cid = el.dataset.card!;
       const card = this.store.cardMap.get(cid);
       const req = this.store.checkRitualRequirements(cid);
@@ -12933,6 +13053,7 @@ export class GameUI {
       }
       this.render();
     } else if (action === 'teleport-card') {
+      this.stopThelemaTracking();
       const cid = el.dataset.card!;
       const card = this.store.cardMap.get(cid);
       if (card) {
@@ -12942,6 +13063,7 @@ export class GameUI {
         this.render();
       }
     } else if (action === 'fast-travel-active') {
+      this.stopThelemaTracking();
       const cid = this.store.state.activeQuestCardId;
       const card = cid ? this.store.cardMap.get(cid) : null;
       if (card) {
@@ -13535,25 +13657,10 @@ export class GameUI {
       this.pushToast('🍺 Toronno Lager', res.message, 'gold');
       this.render();
     } else if (action === 'guide-thelema') {
-      const spot = this.scene.getActiveThelemaSpot();
-      if (spot) {
-        this.modal = null;
-    this.openBookReaderId = null;
-        this.phoneOpen = false;
-        this.scene.pointWayTo?.(spot.x, spot.z, 'Lantern-Lit Door', 0xf5c542);
-        const bearing = this.formatCompassBearing(
-          this.store.state.playerX,
-          this.store.state.playerZ,
-          spot.x,
-          spot.z
-        );
-        this.pushToast(
-          '🧭 Wayfinder Set: Lantern-Lit Door',
-          `Follow the golden arrow ${bearing} toward ${spot.name} and step inside.`,
-          'gold'
-        );
-        this.render();
-      }
+      this.trackThelemaGathering();
+    } else if (action === 'untrack-thelema') {
+      this.stopThelemaTracking();
+      this.render();
     } else if (action === 'spawn-thelema-now') {
       const spot = this.scene.triggerThelemaGatheringNow();
       this.modal = null;
@@ -13929,10 +14036,12 @@ export class GameUI {
         this.render();
       }
     } else if (action === 'track-secret-quest') {
+      this.stopThelemaTracking();
       const secretId = (el.dataset.secret || null) as SecretQuestId | null;
       this.store.setActiveSecretQuest(secretId);
       this.render();
     } else if (action === 'walk-secret-active') {
+      this.stopThelemaTracking();
       const secretId = (el.dataset.secret || this.store.state.activeSecretQuestId || '') as SecretQuestId;
       const sq = getSecretQuestById(secretId);
       if (sq) {

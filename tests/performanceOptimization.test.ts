@@ -88,6 +88,26 @@ function stubCanvas2D(): void {
 }
 
 describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song & UX Regression Suite', () => {
+  it('leaves clear ground under chalk inscriptions and door markers',()=>{
+    stubCanvas2D();
+    const world=createToronnoWorld();
+    const problems:string[]=[];
+    const check=(name:string,x:number,z:number,r:number)=>{
+      for(const b of world.colliders){
+        const dx=Math.max(0,b.minX-x,x-b.maxX),dz=Math.max(0,b.minZ-z,z-b.maxZ);
+        if(dx*dx+dz*dz<r*r)problems.push(name+' '+x+','+z+' touches '+JSON.stringify(b));
+      }
+    };
+    for(const n of world.marginaliaNodes)check(n.item.id,n.mesh.position.x,n.mesh.position.z,1.18);
+    for(const p of world.doorPortals)check(p.building.id,p.doorX,p.doorZ,1.27);
+    for(const n of [...world.bookstoreNodes,...world.produceNodes]){
+      const circle=n.mesh.children.find(o=>o.userData.entryCircle)!;
+      const pos=circle.getWorldPosition(new THREE.Vector3());
+      check(n.spec.id,pos.x,pos.z,1.27);
+    }
+    expect(problems).toEqual([]);
+  });
+
   it('keeps a bounded crowd walking on clear pavement around the starting courtyard', () => {
     stubCanvas2D();
     const world = createToronnoWorld();

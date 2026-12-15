@@ -1,3 +1,4 @@
+import {makeActor, type GothicActor} from './GothicActor';
 import * as THREE from 'three';
 import { createRoseWindowTexture, type ArcaneSigilKind } from './ArcaneTextures';
 import {
@@ -876,6 +877,7 @@ export function createInteriorScene(
   const accent = new THREE.Color(building.accentColor);
   const houseProfile = BUILDING_INTERIOR_PROFILES[building.id];
 
+  const roomActors: GothicActor[]=[];
   const candleFlames: THREE.Mesh[] = [];
   const animatedProps: THREE.Object3D[] = [];
   const localTextures: THREE.Texture[] = [];
@@ -910,9 +912,15 @@ export function createInteriorScene(
     repeatY: 1,
     normalScale: 0.75
   });
+  // The photographic maps already include dark grain, mortar and pores. Keep
+  // the palette hue but lift the tint so it doesn't crush these shadows twice.
+  function finishTint(hex:number,light:number){
+    const c=new THREE.Color(hex);
+    return c.multiplyScalar(light / Math.max(.02,c.r,c.g,c.b)).lerp(new THREE.Color(0xffebda),.13).getHex();
+  }
   const daisMat = pbrMat({
     assetId: palette.daisAsset,
-    tintHex: palette.daisTint,
+    tintHex: finishTint(palette.daisTint,.7),
     roughness: palette.daisAsset === 'Marble012' ? 0.38 : 0.72,
     metalness: palette.daisAsset === 'Marble012' ? 0.14 : 0.08,
     repeatX: 2,
@@ -921,13 +929,13 @@ export function createInteriorScene(
   });
   const planksMat = fastLambert('Planks021', 0x6e4d34, 2, 2);
   const darkWoodMat = fastLambert('Planks021', 0x452d1d, 2, 2);
-  const stoneArchMat = fastLambert('Rock030', palette.trimTint, 1, 2);
+  const stoneArchMat = fastLambert('StoneWall016', finishTint(palette.trimTint,.51), 1, 2);
   const ironMat = fastLambert('Copper003', 0x282634, 1, 1);
   const goldTrimMat = fastLambert('Copper003', 0xd4a442, 1, 1);
   const waxMat = fastLambert('Marble012', 0xded0b2, 1, 1);
   const crimsonVelvetMat = fastLambert('Jacquard001', 0x7c1c2e, 2, 3);
   const accentClothMat = fastLambert('Velvet001', accent.getHex(), 2, 2);
-  const wainscotMat = fastLambert('Planks021', palette.wainscotTint, 6, 1);
+  const wainscotMat = fastLambert('Planks021', finishTint(palette.wainscotTint,.47), 5, 1);
   const obsidianMat = fastLambert('Rock030', 0x242232, 1, 2);
   const emeraldPlantMat = new THREE.MeshLambertMaterial({ color: 0x2a6e48 });
   const brightLeafMat = new THREE.MeshLambertMaterial({ color: 0x469c64 });
@@ -1028,17 +1036,30 @@ export function createInteriorScene(
   // 1. CC0 ambientCG PBR FLOOR (NO receiveShadow/castShadow for blazing Firefox FPS)
   const floorMat = pbrMat({
     assetId: palette.floorAsset,
-    tintHex: palette.floorTint,
+    tintHex: finishTint(palette.floorTint,.85),
     roughness: palette.floorRoughness,
     metalness: palette.floorAsset === 'Marble012' ? 0.16 : 0.1,
-    repeatX: 4,
+    repeatX: palette.floorAsset==='Marble012'?3:4,
     repeatY: 3,
-    normalScale: 0.85
+    normalScale: .56,
+    emissiveHex:palette.floorTint,emissiveIntensity:.13
   });
   const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.name = 'interior_floor';
   group.add(floorMesh);
+  // Narrow perimeter inlay leaves the central floor sigils and rugs unobstructed.
+  for(const inset of [1.55,1.73]){
+    for(const sign of [-1,1]){
+      const horizontal=new THREE.Mesh(new THREE.PlaneGeometry(roomW-2*inset,.046),goldTrimMat);
+      horizontal.rotation.x=-Math.PI/2;
+      horizontal.position.set(0,.009,sign*(roomD*.5-inset));
+      const vertical=new THREE.Mesh(new THREE.PlaneGeometry(.046,roomD-2*inset),goldTrimMat);
+      vertical.rotation.x=-Math.PI/2;
+      vertical.position.set(sign*(roomW*.5-inset),.009,0);
+      group.add(horizontal,vertical);
+    }
+  }
 
   // Central glowing authentic Crowley / Hermetic line-art floor sigil (cistern uses star-pool; parlours use soft salon rugs)
   if (theme !== 'cistern' && theme !== 'parlour') {
@@ -1068,12 +1089,13 @@ export function createInteriorScene(
   // 2. CC0 ambientCG PBR WALLS + WAINSCOTING + UPPER CORNICES (Front wall open for 3/4 isometric view)
   const wallMat = pbrMat({
     assetId: palette.wallAsset,
-    tintHex: palette.wallTint,
+    tintHex: finishTint(palette.wallTint,.64),
     roughness: 0.84,
     metalness: 0.1,
     repeatX: 4,
     repeatY: 2,
-    normalScale: 0.9
+    normalScale: .34,
+    emissiveHex:palette.wallTint,emissiveIntensity:.19
   });
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomW, wallH, 0.7), wallMat);
   backWall.position.set(0, wallH / 2, -roomD / 2);
@@ -1350,30 +1372,11 @@ export function createInteriorScene(
         const worker = new THREE.Group();
         worker.position.set(tx, 0, tz - 1.1);
         worker.userData = { isHecticSewer: true, phase: (side + 2) * 1.9 + r * 2.3, noBatch: true };
-        const workerVisual = new THREE.Group();
-        workerVisual.userData.noBatch = true;
-        const torso = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.42, 7), workerRobeMat);
-        torso.position.y = 0.85;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 7, 6), workerHeadMat);
-        head.position.set(0, 1.62, 0.12);
-        const arms = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.15, 0.42), workerRobeMat);
-        arms.position.set(0, 1.22, 0.4);
-        workerVisual.add(torso, head, arms);
-        worker.add(workerVisual);
-        const workerSlots: ModelSlotId[] = [
-          'npc_variant_1',
-          'npc_variant_5',
-          'npc_variant_6',
-          'npc_variant_8',
-          'npc_variant_9',
-          'acolyte_wizard'
-        ];
-        const workerSlot = workerSlots[(r + (side > 0 ? 3 : 0)) % workerSlots.length];
-        void tryAttachGlbModel(workerSlot, workerVisual, {
-          targetHeight: 1.72,
-          hideFallbackChildren: true,
-          tintMode: 'black_acolyte'
-        });
+        const tailor=makeActor({id:'stitcher'+side+'_'+r,gender:(r+(side>0?1:0))%2?'female':'male',accent:0xb78d59});
+        tailor.mesh.scale.multiplyScalar(.88);
+        worker.add(tailor.mesh);
+        roomActors.push(tailor);
+        sharedCachedMaterials.add(tailor.mesh.material);
         group.add(worker);
         animatedProps.push(worker);
       }
@@ -3690,23 +3693,13 @@ export function createInteriorScene(
     counterStation.position.set(0, 0, -4.4);
     placeStoreGlb(counterStation, 'prop_shop_counter', 0, 0, 0, 1.32, 3.1);
     placeStoreGlb(counterStation, 'prop_cash_register', 0.78, 0.08, -0.18, 0.48, 0.72, 1.12);
-    const bookstoreClerks: ModelSlotId[] = [
-      'clerk_bookstore_1',
-      'clerk_bookstore_2',
-      'clerk_bookstore_3',
-      'clerk_bookstore_4'
-    ];
-    const produceClerks: ModelSlotId[] = [
-      'clerk_produce_1',
-      'clerk_produce_2',
-      'clerk_produce_3',
-      'clerk_produce_4'
-    ];
-    const clerkSlot: ModelSlotId =
-      theme === 'bookstore_shop'
-        ? bookstoreClerks[shopSeed % bookstoreClerks.length]
-        : produceClerks[shopSeed % produceClerks.length];
-    placeStoreGlb(counterStation, clerkSlot, 0, -1.25, 0, 1.94, 1.3);
+    const owner=BOOKSTORE_CHARACTERS[building.id]?.ownerName ?? PRODUCE_SHOPS.find(p=>p.id===building.id)?.clerkName ?? '';
+    const clerk=makeActor({id:'clerk_'+building.id,accent:building.accentColor,
+      gender:/Mireille|Theodora|Nadia|Evelyn|Saffron|Katarzyna|Margo/.test(owner)?'female':'male'});
+    clerk.mesh.position.set(0,0,-1.25);
+    counterStation.add(clerk.mesh);
+    roomActors.push(clerk);
+    sharedCachedMaterials.add(clerk.mesh.material);
 
     if (theme === 'bookstore_shop') {
       placeStoreGlb(counterStation, 'prop_bookshop_lamp', -0.86, 0.05, 0.25, 0.56, 0.65, 1.12);
@@ -4260,7 +4253,7 @@ export function createInteriorScene(
     ...(cinemaDirectorHandle ? [cinemaDirectorHandle.group] : []),
     ...collectibles.map((c) => c.mesh)
   ]);
-  freezeStaticMatrices(group, (obj) => interiorDynamicTransforms.has(obj));
+  freezeStaticMatrices(group, (obj) => obj instanceof THREE.Bone || interiorDynamicTransforms.has(obj));
 
   return {
     group,
@@ -4280,6 +4273,16 @@ export function createInteriorScene(
       maxZ: roomD / 2 - 1.2
     },
     update(dt: number, time: number) {
+      for(const actor of roomActors){
+        actor.pose(time,dt,false);
+        if(actor.mesh.parent?.userData.isHecticSewer) {
+          const phase=actor.mesh.parent.userData.phase;
+          for(const s of [-1,1]){
+            actor.mesh.skeleton.getBoneByName('sleeve'+s)!.rotation.x=-.64;
+            actor.mesh.skeleton.getBoneByName('cuff'+s)!.rotation.x=-.86+s*.2*Math.sin(10*time+phase);
+          }
+        }
+      }
       // Gently breathe & rotate subtle exit threshold ring to match exterior door halos
       const exitScale = 1 + Math.sin(time * 1.9) * 0.055;
       exitPortal.scale.set(exitScale, 1, exitScale);

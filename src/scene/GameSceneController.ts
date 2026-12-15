@@ -71,7 +71,6 @@ import {
   type WorldCollectibleMesh
 } from './Characters';
 import {
-  setModelMixerTimeScaleInSubtree,
   setModelTextureAnisotropy,
   unregisterModelMixersInSubtree,
   updateAllModelMixers
@@ -357,7 +356,19 @@ export class GameSceneController {
     for (const entry of entries) {
       if (!entry.group.visible || !entry.actor) continue;
       const walking = !blocked && !this.npcTurnTargets.has(entry.group) &&
-        (entry === this.silentBuskerEntry || entry === this.oscarWildCardEntry);
+        ((entry === this.silentBuskerEntry && this.elapsed%10<3.6) ||
+          (entry === this.oscarWildCardEntry && this.elapsed%13<4.2));
+      if(walking && entry===this.silentBuskerEntry) {
+        this.silentBuskerAngle+=dt*.64;
+        const a=this.silentBuskerAngle;
+        entry.group.position.set(entry.spec.x+1.6*Math.cos(a),0,entry.spec.z+1.6*Math.sin(a));
+        entry.group.rotation.y=-a;
+      } else if(walking && entry===this.oscarWildCardEntry) {
+        this.oscarWildCardAngle+=dt*.59;
+        const a=this.oscarWildCardAngle;
+        entry.group.position.set(entry.spec.pos.x+2.25*Math.cos(a),0,entry.spec.pos.z+1.75*Math.sin(a));
+        entry.group.rotation.y=Math.atan2(-2.25*Math.sin(a),1.75*Math.cos(a));
+      }
       entry.actor.pose(this.elapsed, dt, walking, Number(entry.spec.id === speaker));
     }
   }
@@ -428,7 +439,6 @@ export class GameSceneController {
   private exteriorGroup: THREE.Group;
   private streetNpcs: NpcMeshEntry[] = [];
   private silentBuskerEntry: NpcMeshEntry | null = null;
-  private silentBuskerClipSlowed = false;
   private silentBuskerAngle = 0;
   private oscarWildCardEntry: WandererMeshEntry | null = null;
   private oscarWildCardAngle = 0;
@@ -533,12 +543,12 @@ export class GameSceneController {
   private dampOutVel = 0;
   private collisionOut = { x: 0, z: 0 };
   private clickWorldPosBuf = new THREE.Vector3();
-  private readonly nightSkyColor = new THREE.Color(0x131122);
+  private readonly nightSkyColor = new THREE.Color(0x17142c);
   private readonly orbitalVoidColor = new THREE.Color(0x05040a);
   private readonly burnSkyColor = new THREE.Color(0x521808);
   private readonly daySkyColor = new THREE.Color(0x8ec5ea);
-  private readonly bgColorScratch = new THREE.Color(0x131122);
-  private readonly orbitalVoidScratch = new THREE.Color(0x131122);
+  private readonly bgColorScratch = new THREE.Color(0x17142c);
+  private readonly orbitalVoidScratch = new THREE.Color(0x17142c);
   private occChestVec = new THREE.Vector3();
   private occDirVec = new THREE.Vector3();
   private nearOccludersBuf: THREE.Object3D[] = [];
@@ -863,7 +873,7 @@ export class GameSceneController {
 
     // Welcoming, romantic nocturnal velvety-indigo sky (odd yet warm and inviting!)
     this.scene = new THREE.Scene();
-    this.scene.background = this.bgColorScratch.setHex(0x131122);
+    this.scene.background = this.bgColorScratch.setHex(0x17142c);
     this.fog = new THREE.FogExp2(0x161226, 0.0072);
     this.scene.fog = this.fog;
 
@@ -871,9 +881,9 @@ export class GameSceneController {
     this.camera = new THREE.PerspectiveCamera(42, aspect, 0.5, 420);
 
     // Moody chiaroscuro twilight + angled moonlight so streetlamp pools & shadows contrast richly (zero shadow pass!)
-    this.ambientLight = new THREE.AmbientLight(0x463664, 1.05);
-    this.hemiLight = new THREE.HemisphereLight(0x6b589c, 0x591e2e, 0.92);
-    this.sunLight = new THREE.DirectionalLight(0xaec4f2, 1.28);
+    this.ambientLight = new THREE.AmbientLight(0x493865, 1.05);
+    this.hemiLight = new THREE.HemisphereLight(0x7378ae, 0x5c1e39, 0.92);
+    this.sunLight = new THREE.DirectionalLight(0xa2c8ee, 1.28);
     this.sunLight.position.set(-45, 75, 40);
     this.sunLight.castShadow = false;
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
@@ -1681,29 +1691,7 @@ export class GameSceneController {
     }
 
     // Update golden vertical quest beacon over active quest destination (or Lake Aleister Pier when ready to scatter all 78 Arcana!)
-    const activeId = this.store.state.activeQuestCardId;
-    const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
-    const readyForLakeScatter =
-      this.store.getCollectedSet().size >= 78 &&
-      !this.store.state.endingSeen &&
-      this.store.state.phase !== 'modern_toronto';
-    if (activeCard && this.store.state.phase !== 'modern_toronto') {
-      if (activeCard.quest.locationType === 'building') {
-        const b = getBuildingById(activeCard.quest.locationId);
-        if (b) {
-          const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
-          this.world.setActiveQuestBeacon(door.x, door.z, true, b.id);
-        } else {
-          this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
-        }
-      } else {
-        this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
-      }
-    } else if (readyForLakeScatter) {
-      this.world.setActiveQuestBeacon(-36, 132, true);
-    } else {
-      this.world.setActiveQuestBeacon(0, 0, false);
-    }
+    this.syncQuestBeacon();
 
     if (this.store.state.phase === 'modern_toronto') {
       this.isBurningSequence = false;
@@ -2939,6 +2927,7 @@ export class GameSceneController {
 
     const doSwap = () => {
       if (building.id === 'thelema_lodge') {
+        this.setThelemaTracking(false);
         // Return Dillon right outside the exact roving meetup building doorway he walked into!
         const spot = this.activeThelemaSpot;
         if (spot) {
@@ -3266,7 +3255,7 @@ export class GameSceneController {
       }
       for (let i = 0; i < this.world.marginaliaNodes.length; i++) {
         const mg = this.world.marginaliaNodes[i];
-        if (near(mg.item.x, mg.item.z)) interactTargets.push(mg.mesh);
+        if (near(mg.mesh.position.x, mg.mesh.position.z)) interactTargets.push(mg.mesh);
       }
       for (let i = 0; i < this.world.selfBookNodes.length; i++) {
         const sb = this.world.selfBookNodes[i];
@@ -3737,9 +3726,9 @@ export class GameSceneController {
     this.fog.density = THREE.MathUtils.lerp(nightFog, 0.0028, daylight);
 
     this.ambientLight.intensity = THREE.MathUtils.lerp(1.05, 1.85, daylight);
-    this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x463664);
+    this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x493865);
     this.sunLight.intensity = THREE.MathUtils.lerp(1.28, 2.4, daylight);
-    this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xaec4f2);
+    this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xa2c8ee);
     this.hemiLight.intensity = THREE.MathUtils.lerp(0.92, 1.35, daylight);
   }
 
@@ -4128,7 +4117,12 @@ export class GameSceneController {
         let tgtX: number | null = null;
         let tgtZ: number | null = null;
         let tgtColor = 0xf4cc70;
-        if (this.wayfinderTarget) {
+        if (this.trackingGathering && this.activeThelemaSpot) {
+          const door=this.getThelemaDoorWorldPos();
+          tgtX=door.x;
+          tgtZ=door.z;
+          tgtColor=0xffac55;
+        } else if (this.wayfinderTarget) {
           tgtX = this.wayfinderTarget.x;
           tgtZ = this.wayfinderTarget.z;
           tgtColor = this.wayfinderTarget.accentHex;
@@ -4159,8 +4153,9 @@ export class GameSceneController {
           const dx = tgtX - px;
           const dz = tgtZ - pz;
           const dist = Math.hypot(dx, dz);
-          if (dist < 4.5 && this.wayfinderTarget) {
+          if (dist < 4.5 && !this.trackingGathering && this.wayfinderTarget) {
             this.wayfinderTarget = null;
+            this.syncQuestBeacon();
             this.wayfinderGroup.visible = false;
           } else if (dist >= 3.2) {
             this.wayfinderGroup.visible = true;
@@ -4181,49 +4176,6 @@ export class GameSceneController {
         }
       }
 
-      // The Silent Busker (Hoor-paar-kraat): pauses & turns toward Dillon during dialog, then resumes jogging!
-      if (this.silentBuskerEntry && this.silentBuskerEntry.group.visible) {
-        const busker = this.silentBuskerEntry;
-        const radius = 4.5;
-        const angularSpeed = 1.35 / radius; // ~1.35 m/s slow whimsical jog
-        const isPausedForDialog =
-          Boolean(this.callbacks.isUiBlockingWorld?.()) || this.npcTurnTargets.has(busker.group);
-        if (!isPausedForDialog) {
-          this.silentBuskerAngle += dt * angularSpeed;
-          const bx = busker.spec.x + Math.cos(this.silentBuskerAngle) * radius;
-          const bz = busker.spec.z + Math.sin(this.silentBuskerAngle) * radius;
-          busker.group.position.set(bx, 0, bz);
-          busker.group.rotation.y = Math.atan2(-Math.sin(this.silentBuskerAngle), Math.cos(this.silentBuskerAngle));
-          setModelMixerTimeScaleInSubtree(busker.group, 0.52);
-          this.silentBuskerClipSlowed = true;
-        } else {
-          // Stop running cleanly while conversing with Dillon
-          setModelMixerTimeScaleInSubtree(busker.group, 0.04);
-        }
-      }
-      // Oscar Wild-Card (High Park): actively roams in a lively loop matching his running animation;
-      // pauses & turns toward Dillon while talking, then resumes animation & roaming upon closing dialog!
-      if (this.oscarWildCardEntry && this.oscarWildCardEntry.group.visible) {
-        const oscar = this.oscarWildCardEntry;
-        const rx = 5.4;
-        const rz = 4.2;
-        const angularSpeed = 1.65 / 4.8; // brisk epigrammatic jog around High Park clearing
-        const isPausedForDialog =
-          Boolean(this.callbacks.isUiBlockingWorld?.()) || this.npcTurnTargets.has(oscar.group);
-        if (!isPausedForDialog) {
-          this.oscarWildCardAngle += dt * angularSpeed;
-          const ox = oscar.spec.pos.x + Math.cos(this.oscarWildCardAngle) * rx;
-          const oz = oscar.spec.pos.z + Math.sin(this.oscarWildCardAngle) * rz;
-          const vx = -Math.sin(this.oscarWildCardAngle) * rx;
-          const vz = Math.cos(this.oscarWildCardAngle) * rz;
-          oscar.group.position.set(ox, 0, oz);
-          oscar.group.rotation.y = Math.atan2(vx, vz);
-          setModelMixerTimeScaleInSubtree(oscar.group, 0.72);
-        } else {
-          // Pause cleanly in place while conversing with Dillon
-          setModelMixerTimeScaleInSubtree(oscar.group, 0.04);
-        }
-      }
       for (let i = 0; i < this.wandererNpcs.length; i++) {
         const w = this.wandererNpcs[i];
         if (!w.group.visible) continue;
@@ -4277,6 +4229,7 @@ export class GameSceneController {
         if (this.thelemaTimer <= 0) {
           this.thelemaTimer = 165 + Math.random() * 65;
           const spot = THELEMA_MEETUP_BUILDINGS[Math.floor(Math.random() * THELEMA_MEETUP_BUILDINGS.length)];
+          this.setThelemaTracking(false);
           this.activeThelemaSpot = spot;
           this.world.setThelemaGathering(spot.x, spot.z, true, spot.doorSide);
           this.callbacks.onThelemaGatheringSpawned?.(spot.name, spot.x, spot.z);
@@ -5165,7 +5118,7 @@ export class GameSceneController {
       }
       // Nearby Alleyway Chalk Marginalia (12 spots)
       for (let i = 0; i < ALLEY_MARGINALIA.length; i++) {
-        const mg = ALLEY_MARGINALIA[i];
+        const mg = this.world.marginaliaNodes[i].mesh.position;
         const dx = px - mg.x;
         const dz = pz - mg.z;
         this.pushLabelIfOnScreen(mg.x, 1.8, mg.z, dx * dx + dz * dz, 20, 400, this.marginaliaLabels[i]);
@@ -5326,7 +5279,52 @@ export class GameSceneController {
     }
   }
 
-  private getThelemaDoorWorldPos(): { x: number; z: number } {
+  private syncQuestBeacon():void {
+    if(this.trackingGathering && this.activeThelemaSpot){
+      const door=this.getThelemaDoorWorldPos();
+      this.world.setActiveQuestBeacon(door.x,door.z,true,'thelema_lodge');
+      return;
+    }
+    if(this.wayfinderTarget){
+      this.world.setActiveQuestBeacon(this.wayfinderTarget.x,this.wayfinderTarget.z,true);
+      return;
+    }
+    const activeId = this.store.state.activeQuestCardId;
+    const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
+    const readyForLakeScatter =
+      this.store.getCollectedSet().size >= 78 &&
+      !this.store.state.endingSeen &&
+      this.store.state.phase !== 'modern_toronto';
+    if (activeCard && this.store.state.phase !== 'modern_toronto') {
+      if (activeCard.quest.locationType === 'building') {
+        const b = getBuildingById(activeCard.quest.locationId);
+        if (b) {
+          const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
+          this.world.setActiveQuestBeacon(door.x, door.z, true, b.id);
+        } else {
+          this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
+        }
+      } else {
+        this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
+      }
+    } else if (readyForLakeScatter) {
+      this.world.setActiveQuestBeacon(-36, 132, true);
+    } else {
+      this.world.setActiveQuestBeacon(0, 0, false);
+    }
+
+  }
+
+  private trackingGathering = false;
+  public setThelemaTracking(enabled:boolean):void {
+    const next=enabled && Boolean(this.activeThelemaSpot);
+    if(this.trackingGathering===next)return;
+    this.trackingGathering=next;
+    this.wayfinderPulse=1;
+    this.syncQuestBeacon();
+  }
+
+  public getThelemaDoorWorldPos(): { x: number; z: number } {
     const s = this.activeThelemaSpot;
     if (!s) return { x: 26, z: 15.4 };
     if (s.doorSide === 'north') return { x: s.x, z: s.z - 5.4 };
@@ -5341,6 +5339,7 @@ export class GameSceneController {
 
   public triggerThelemaGatheringNow(): ThelemaMeetupBuildingSpot {
     const spot = THELEMA_MEETUP_BUILDINGS[Math.floor(Math.random() * THELEMA_MEETUP_BUILDINGS.length)];
+    this.setThelemaTracking(false);
     this.activeThelemaSpot = spot;
     this.world.setThelemaGathering(spot.x, spot.z, true, spot.doorSide);
     return spot;
@@ -5420,7 +5419,7 @@ export class GameSceneController {
   public pointWayTo(x: number, z: number, label: string, accentHex = 0xf4cc70): void {
     this.wayfinderTarget = { x, z, label, accentHex };
     this.wayfinderPulse = 1.0;
-    this.world.setActiveQuestBeacon(x, z, true);
+    this.syncQuestBeacon();
   }
 
   public getWayfinderTarget(): { x: number; z: number; label: string; accentHex: number } | null {
@@ -5610,8 +5609,8 @@ export class GameSceneController {
       return;
     }
     if (kind === 'marginalia') {
-      const mg = ALLEY_MARGINALIA.find((m) => m.id === targetId);
-      if (mg) this.walkToAndDo(mg.x, mg.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mg.id));
+      const mg = this.world.marginaliaNodes.find((m) => m.item.id === targetId)?.mesh.position;
+      if (mg) this.walkToAndDo(mg.x, mg.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(targetId));
       return;
     }
     if (kind === 'dillon_self_book') {
@@ -5788,7 +5787,7 @@ export class GameSceneController {
 
         obj.traverse((child) => {
           const mesh = child as THREE.Mesh;
-          if (!mesh.isMesh || !mesh.visible || !mesh.material) return;
+          if (!mesh.isMesh || !mesh.visible || !mesh.material || mesh.userData.entryCircle) return;
           if ((mesh as THREE.InstancedMesh).isInstancedMesh) return;
           if (!mesh.userData.__fadeCloned) {
             if (Array.isArray(mesh.material)) {

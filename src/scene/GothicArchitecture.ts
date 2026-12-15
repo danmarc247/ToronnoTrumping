@@ -72,6 +72,29 @@ function paintAtlas(canvas:HTMLCanvasElement, day:boolean) {
       c.restore();
       rect(day?'#ead5b6':'#be9c7a',5,241,246,7);
       rect('#1a1524',4,248,248,6);
+    } else if(tile===13 || tile===14) {
+      // Book spines and fruit crates read even when the interface labels are hidden.
+      rect('#391f25',0,0,256,256);
+      for(let shelf=0;shelf<3;shelf++) {
+        const y=76+shelf*80;
+        rect('#d29a5e',5,y,246,7);
+        if(tile===13){
+          for(let x=8;x<236;){
+            const w=10+rand()*12,h=39+rand()*31;
+            rect(['#aa493f','#306964','#b18a4d','#444375','#956049'][Math.floor(rand()*5)],x,y-h,w,h);
+            rect('#ffd482',x+2,y-h+7,w-4,2);
+            rect('#eeb26a',x+2,y-9,w-4,3);
+            x+=w+2;
+          }
+        } else {
+          for(let j=0;j<21;j++){
+            c.fillStyle=['#e74b34','#dea02d','#96bd54'][shelf];
+            c.beginPath();c.arc(22+j%7*34+rand()*4,y-8-Math.floor(j/7)*18,15,0,PI*2);c.fill();
+          }
+          rect('#93533a',6,y-19,244,19);
+          rect('#fdc579',6,y-20,244,4);
+        }
+      }
     } else if(tile===12) {
       rect('#1d1421',0,0,256,256);
       for (let i=0;i<12;i++) rect(i%2?'#623530':'#502a29',i*21+3,4,19,250);
@@ -106,6 +129,8 @@ export function createArchitecture() {
     for(const c of id)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
     const style=seed%7;
     const chapel=/chapel|nave|cloister|crypt/.test(id);
+    const books=id.includes('bookstore'), produce=id.startsWith('produce'), shop=books||produce;
+    const mill=/sweatshop|crucible|foundry/.test(id);
     const tower=chapel || style===1 || style===5 || id==='casa_loma';
     const masonry=[0xafa1a0,0xa65d50,0x927c86,0x7d7797,0xa76f59,0x7a8591,0x806064][style];
     const stone=0xe6ceb4;
@@ -168,9 +193,9 @@ export function createArchitecture() {
           const y=i*level,t=y+level;
           face(style%3===0?1:0,masonry,light,p(l,y),p(r,y),p(r,t),p(l,t));
           if(i===0 && s===0 && j===(bays-1)/2)continue;
-          const inset=a*(chapel?.16:style===3?.12:.21);
+          const inset=a*(mill?.09:chapel?.16:style===3?.12:.21);
           const lit=(seed+j*13+i*31+s*7)%7<3;
-          const tile=(chapel?8:style===4?10:4+2*(style%3))+Number(!lit);
+          const tile=(mill?10:chapel?8:style===4?10:4+2*(style%3))+Number(!lit);
           face(tile,0xffffff,lit?1:.86,p(l+inset,y+.45,.025),p(r-inset,y+.45,.025),p(r-inset,t-.22,.025),p(l+inset,t-.22,.025));
           if(s===0)box((l+r)/2,y+.36,front+.075,a-2*inset+.22,.11,.26,stone);
         }
@@ -181,7 +206,7 @@ export function createArchitecture() {
     for(let i=1;i<=floors;i++)box(0,i*level-.15,0,w+.22,.14,d+.22,trim,3);
     box(0,eave,0,w+.48,.24,d+.48,stone,3);
     // Broken mansard or pitched roof with projecting ridge.
-    const top=height+(chapel?1.5:0), ridge=style%2?.02:half*.56;
+    const top=mill?eave+1.1:height+(chapel?1.5:0), ridge=mill?half*.9:style%2?.02:half*.56;
     const k=front+.23, y=eave+.24;
     for(let s of [-1,1]){
       const x=s*(half+.23),r=s*ridge;
@@ -192,12 +217,51 @@ export function createArchitecture() {
     for(const s of [-1,1]){
       const x=s*(half-.44);
       box(x,.31,0,.4,eave-.15,d+.2,stone,1);
-      if(tower && (s===1 || chapel))spire(x,front-.68,.94,eave+1.4,3.8);
+      if(!shop && !mill && tower && (s===1 || chapel))spire(x,front-.68,.94,eave+1.4,3.8);
       else {
         const h=top+.32+s*.27;
         box(x,eave,-.19*d,.72,h-eave,.94,masonry,0);
         box(x,h,-.19*d,.92,.19,1.11,trim);
       }
+    }
+    if(shop){
+      const canvas=produce?0x286453:0x91223a;
+      const end=front+.98;
+      for(const s of [-1,1]){
+        const mid=s*(half+1.23)/2, radius=(half-1.6)/2;
+        face(books?13:14,0xffffff,1,[mid-radius,.52,front+.18],[mid+radius,.52,front+.18],
+          [mid+radius,2.54,front+.18],[mid-radius,2.54,front+.18]);
+        box(mid,.25,front+.23,2*radius+.15,.3,.76,0x825037,3);
+        for(let i=0;i<7;i++){
+          const l=mid-radius+2*radius*i/7,r=l+2*radius/7;
+          const stripe=i%2?0xffdda2:canvas;
+          face(15,stripe,.91,[l,2.72,end],[r,2.72,end],[r,3.28,front+.06],[l,3.28,front+.06]);
+          face(15,stripe,.65,[l,2.51,end],[r,2.51,end],[r,2.72,end],[l,2.72,end]);
+        }
+      }
+      box(0,3.69,front+.09,w*.91,.38,.32,canvas);
+      box(0,4.04,front+.09,w*.94,.075,.36,0xf4be66);
+    } else if (mill) {
+      // Brick garment lofts with sawtooth parapets and a twin flue.
+      for(let i=0;i<9;i++)box((i-4)*w/9,eave+.22,front,w/14,.55,.44,masonry,0);
+      for(const s of [-1,1]){
+        box(-half+1.8+s*.44,top-.4,0,.7,2.27,.83,masonry,0);
+        box(-half+1.8+s*.44,top+1.8,0,.82,.22,.96,stone,1);
+      }
+    } else if (chapel || style===6) {
+      // Rose window with radial leadwork and a projecting stone surround.
+      const cy=eave-1.83,R=Math.min(1.48,w*.15);
+      for(let i=0;i<24;i++){
+        const a=i*PI/12,b=(i+.94)*PI/12;
+        const arc=(r:number,t:number):Point=>[r*cos(t),cy+r*sin(t),front+.29];
+        face(15,i%3===0?0xffab55:i%3===1?0x91cfef:0xaf4057,1,[0,cy,front+.29],arc(R,a),arc(R,b));
+        face(1,stone,.95,arc(R,a),arc(R+.19,a),arc(R+.19,b),arc(R,b));
+      }
+    } else {
+      const railW=Math.min(w*.54,5);
+      box(0,level+.08,front+.35,railW,.18,.86,stone,3);
+      box(0,level+1.04,front+.73,railW,.085,.09,trim);
+      for(let i=0;i<15;i++) box(railW*(i/14-.5),level+.23,front+.73,.051,.83,.052,0x322c40);
     }
     // Entry, stone voussoirs and fanlight on the declared door side.
     for(let i=0;i<3;i++)box(0,.12*i,front+.54-.14*i,2.52-i*.18,.12,1.15-.28*i,stone,1);
@@ -229,7 +293,7 @@ export function createArchitecture() {
     update(dt:number,x:number,z:number) {
       for(const door of doors){
         const {leaf,world}=door;
-        world.copy(leaf.position).applyMatrix4(leaf.parent!.matrixWorld);
+        world.set(0,0,leaf.position.z).applyMatrix4(leaf.parent!.matrixWorld);
         const near=(world.x-x)**2+(world.z-z)**2<12;
         if(!near && !door.open)continue;
         door.open=THREE.MathUtils.damp(door.open,near?1:0,7,dt);

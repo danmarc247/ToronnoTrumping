@@ -976,6 +976,8 @@ body.modal-overlay-open .pickup-stack {
 }
 
 .modal-box {
+  --menu-inset: clamp(12px, 3vw, 18px);
+  min-width: 0;
   background: var(--bg-velvet);
   border: 1px solid var(--gold);
   border-radius: 8px;
@@ -992,13 +994,14 @@ body.modal-overlay-open .pickup-stack {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 13px 18px;
+  padding: 13px var(--menu-inset, 18px);
   border-bottom: 1px solid var(--border-gold);
   background: linear-gradient(180deg, rgba(36, 20, 34, 0.92) 0%, rgba(20, 12, 26, 0.88) 100%);
 }
 
 .modal-header > div {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .modal-title {
@@ -1037,7 +1040,9 @@ summary:focus-visible {
 }
 
 .modal-body {
-  padding: 16px 18px 22px;
+  padding: 16px var(--menu-inset, 18px);
+  min-height: 0;
+  overflow-wrap: anywhere;
   overflow-y: auto;
   scrollbar-gutter: stable;
   flex: 1;
@@ -1079,6 +1084,21 @@ summary:focus-visible {
 
 #thelema-live-feed .disbar-msg {
   animation: fadeSlideIn 260ms ease-out both;
+}
+
+.modal-body > p:first-child,
+.tab-panel-animated > :first-child,
+.item-card > :first-child,
+.settings-card > :first-child {
+  margin-top: 0;
+}
+
+.modal-body > p:last-child,
+.tab-panel-animated > :last-child,
+.item-card > :last-child,
+.settings-card > :last-child,
+.phone-screen > :last-child {
+  margin-bottom: 0;
 }
 
 .modal-body p {
@@ -1205,7 +1225,7 @@ summary:focus-visible {
   right: 18px;
   bottom: 76px;
   width: min(360px, 92vw);
-  height: min(640px, 80vh);
+  height: min(640px, 80vh, calc(100vh - 84px));
   background: linear-gradient(180deg, #161426 0%, #0d0c16 100%);
   border: 3px solid #353348;
   border-radius: 38px;
@@ -1338,7 +1358,7 @@ summary:focus-visible {
   display: flex;
   overflow-x: auto;
   gap: 4px;
-  padding: 6px 8px;
+  padding: 6px 12px;
   background: #141520;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -1473,7 +1493,7 @@ summary:focus-visible {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  padding: 12px 16px 14px;
+  padding: 12px var(--menu-inset) 14px;
 }
 
 .toronno-map-toolbar {
@@ -1577,7 +1597,9 @@ summary:focus-visible {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
+  /* Leave room for keyboard focus outlines and raised cards. */
+  padding: 4px;
+  margin: -4px;
   animation: tabPanelReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -1602,15 +1624,20 @@ summary:focus-visible {
 }
 
 @media (max-width: 860px) {
+  .map-modal-wide .modal-body {
+    overflow-y: auto;
+  }
+
   .toronno-map-wrap {
-    grid-template-columns: 1fr;
+    min-height: 516px; /* Both rows and their gap must remain scrollable. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(300px, 1.3fr) minmax(200px, 0.9fr);
   }
 }
 
 .item-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -1945,7 +1972,8 @@ summary:focus-visible {
   line-height: 1.66;
 }
 
-.modal-header > div > div:last-child {
+.modal-header > div > .modal-title + div {
+  margin-top: 4px;
   font-size: 0.95rem !important;
   line-height: 1.45;
 }
@@ -2072,8 +2100,10 @@ summary:focus-visible {
 }
 
 .dialog-bottom-box {
+  --menu-inset: clamp(12px, 3vw, 22px);
+  min-width: 0;
   width: min(880px, 95vw);
-  min-height: 236px;
+  min-height: min(236px, 68vh);
   max-height: min(68vh, 630px);
   display: flex;
   flex-direction: column;
@@ -2087,12 +2117,7 @@ summary:focus-visible {
 }
 
 .dialog-bottom-box .modal-header {
-  padding: 14px 22px;
-}
-
-.dialog-bottom-box .modal-body {
-  padding: 16px 22px 24px;
-  overflow-y: auto;
+  padding-block: 14px;
 }
 
 .dialog-bottom-box .rpg-dialog-card {
@@ -3478,6 +3503,51 @@ summary:focus-visible {
   margin-top: 2px;
 }
 
+/* Let short windows scroll past wrapped tabs and shop controls. */
+@media (max-width: 600px), (max-height: 560px) {
+  .modal-backdrop,
+  .dialog-bottom-backdrop {
+    padding: 10px;
+  }
+
+  .fixed-tabbed-modal .modal-body,
+  .steady-shop-modal .modal-body {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .tab-panel-animated {
+    overflow: visible;
+  }
+
+  .modal-header {
+    gap: 8px;
+    padding-block: 10px;
+  }
+
+  .modal-body {
+    padding-block: 12px;
+  }
+
+  .tabs-row {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+  }
+
+  .modal-body .tab-btn {
+    white-space: normal;
+    max-width: 100%;
+    padding: 6px 9px;
+  }
+
+  .phone-home-grid {
+    padding: 14px 6px;
+    gap: 14px 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (max-width: 740px) {
   .settings-two-col,
   .settings-actions-grid {
@@ -3865,4 +3935,36 @@ summary:focus-visible {
 
 .conversation-replay-transcript > [data-action="archive-play"] {
   margin-bottom: 6px;
+}
+
+.toast-action {
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
+#hud-thelema-tracker {
+  border-left-color: #f5c542;
+}
+
+#hud-thelema-tracker .quest-banner-actions {
+  gap: 6px;
+  margin-top: 7px;
+}
+
+#hud-thelema-tracker .quest-banner-actions button {
+  padding: 4px 8px;
+  font-size: 0.76rem;
+}
+
+.thelema-quest-log {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.toast-item-actionable {
+  cursor: pointer;
 }

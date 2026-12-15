@@ -1162,6 +1162,10 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
       roofAccentInst.visible = true;
     },
     dispose() {
+      // Three.js releases instance matrix and color buffers on the mesh's dispose event.
+      lowRiseInst.dispose();
+      midRiseInst.dispose();
+      roofAccentInst.dispose();
       skirtGeo.dispose();
       skirtMat.dispose();
       unitBoxGeo.dispose();

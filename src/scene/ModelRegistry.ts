@@ -1765,7 +1765,6 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
   'crow', 'mouse', 'cat_animated', 'shoreline_gull',
   'streetlamp', 'streetlamp_2', 'prop_gothic_torch', 'bench', 'tram_car',
   'candle_var_1', 'chicken_drumstick', 'prop_lantern',
-  'tree_1', 'tree_2', 'tree_3', 'tree_4', 'tree_5', 'tree_6', 'tree_7',
   'npc_non_fisherman', 'secret_drake', 'secret_black_pig', 'sky_moon'
 ];
 

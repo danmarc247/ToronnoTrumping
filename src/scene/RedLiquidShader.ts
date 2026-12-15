@@ -351,12 +351,12 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
         float roadSdf = min(dxCurb, dzCurb);
         float isRoadway = (1.0 - smoothstep(-0.05, 0.05, roadSdf)) * inCity;
         float isSidewalk = clamp(
-          smoothstep(-0.04, 0.06, roadSdf) * (1.0 - smoothstep(2.12, 2.48, roadSdf)) * inCity * (1.0 - inQueensPark) +
+          smoothstep(-0.04, 0.06, roadSdf) * (1.0 - smoothstep(2.58, 2.86, roadSdf)) * inCity * (1.0 - inQueensPark) +
             qpPromenadeRing,
           0.0,
           1.0
         );
-        float isAlley = smoothstep(2.12, 2.52, roadSdf) * inCity * (1.0 - inQueensPark);
+        float isAlley = smoothstep(2.58, 2.88, roadSdf) * inCity * (1.0 - inQueensPark);
 
         // Bevelled granite curb edge (sidewalk lip) & crimson gutter channel (roadside edge)
         float curbLip =
@@ -441,7 +441,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           float bootMeniscus = 0.0;
           if (dPlayerSq < 36.0) {
             float dPlayer = sqrt(dPlayerSq);
-            float ankleMask = smoothstep(0.16, 0.52, dPlayer) / (1.0 + dPlayerSq * 0.42);
+            float ankleMask = smoothstep(0.16, 0.52, dPlayer) / (1.0 + dPlayerSq * 1.24);
             ankleRing = sin(dPlayer * 10.5 - t * 4.4 + (cobbleLuma-.4)*4.0) * ankleMask * .38 * (1.0 - isSidewalk * 0.82);
             bootMeniscus = (vBootPulse / (1.0 + dPlayerSq * 2.8)) * (1.0 - isSidewalk * 0.82);
           }
@@ -462,7 +462,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           // Lightweight analytic normal + fast multiply-chain glossy wet specular (zero transcendentals!)
           // Break up reflected lantern light along liquid crests and mortar seams.
           vec2 rippleNormal = toPlayer * inversesqrt(.12+dPlayerSq) * (ripple*.29+ankleRing*.21);
-          float eddy = sin(dot(p,vec2(2.4,-3.3))+2.7*w2+t*.94+cobbleLuma*5.0);
+          float eddy = sin(dot(p,vec2(2.4,-3.3))+4.7*w2+2.9*w1+t*.94+cobbleLuma*7.0);
           waveSlope += vec2(eddy,-eddy*.53)*.21;
           float crownRelief = (cobbleLuma - 0.32) * 0.45 * (1.0 - isSidewalk);
           vec2 fastNrmXZ = mix(waveSlope * 0.39 + rippleNormal + vec2(crownRelief, -crownRelief * 0.7), waveSlope * 0.04, isSidewalk);

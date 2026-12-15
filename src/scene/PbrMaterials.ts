@@ -60,6 +60,21 @@ export const ARCHIVETEXTURES_COLOR_MAP: Partial<Record<AmbientCGAssetId, string>
 export const LOCAL_PBR_PACKS: Partial<
   Record<AmbientCGAssetId, { color: string; normal: string; roughness: string }>
 > = {
+  WoodFloor040: {
+    color: '/textures/gothic/wood_floor_deck_diff_1k.jpg',
+    normal: '/textures/gothic/wood_floor_deck_nor_gl_1k.jpg',
+    roughness: '/textures/gothic/wood_floor_deck_rough_1k.jpg'
+  },
+  Bricks059: {
+    color: '/textures/gothic/brick_wall_001_diffuse_1k.jpg',
+    normal: '/textures/gothic/brick_wall_001_nor_gl_1k.jpg',
+    roughness: '/textures/gothic/brick_wall_001_rough_1k.jpg'
+  },
+  Bricks075A: {
+    color: '/textures/gothic/red_brick_diff_1k.jpg',
+    normal: '/textures/gothic/red_brick_nor_gl_1k.jpg',
+    roughness: '/textures/gothic/red_brick_rough_1k.jpg'
+  },
   Marble012: {
     color: '/textures/user/black_marble_tiles/color.jpg',
     normal: '/textures/user/black_marble_tiles/normal.jpg',

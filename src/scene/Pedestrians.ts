@@ -16,6 +16,7 @@ type Route = {
   x: number;
   z: number;
   heading: number;
+  walking: boolean;
   distance: number;
   actor?: GothicActor;
 };
@@ -62,7 +63,7 @@ function createRoutes(colliders: readonly ColliderBox[]): Route[] {
         const limit = Math.min(start, street.end - 2);
         if (limit - cursor >= 4) {
           const center = (cursor + limit) / 2;
-          const radius = Math.min((limit - cursor) / 2, 5 + random() * 6);
+          const radius = Math.min((limit - cursor) / 2, 1.6 + random() * 0.9);
           routes.push({
             eastWest, side,
             start: center - radius,
@@ -72,6 +73,7 @@ function createRoutes(colliders: readonly ColliderBox[]): Route[] {
             x: eastWest ? center : side,
             z: eastWest ? side : center,
             heading: 0,
+            walking: false,
             distance: Infinity
           });
         }
@@ -97,12 +99,30 @@ function createRoutes(colliders: readonly ColliderBox[]): Route[] {
 
 function positionRoute(route: Route, elapsed: number) {
   const length = route.end - route.start;
-  const phase = (elapsed * route.speed / length + route.phase * 2) % 2;
-  const forward = phase < 1;
-  const across = route.start + length * (forward ? phase : 2 - phase);
+  const walkTime = length / route.speed;
+  const farPause = 1.7 + route.phase * 1.6;
+  const nearPause = 2.8 - route.phase * 1.1 + (1.3 - route.speed);
+  const halfCycle = walkTime + farPause;
+  const cycle = halfCycle + walkTime + nearPause;
+  const phase = (elapsed + route.phase * cycle) % cycle;
+  const forward = phase < halfCycle;
+  const timeOnLeg = forward ? phase : phase - halfCycle;
+  const progress = Math.min(1, timeOnLeg / walkTime);
+  const across = route.start + length * (forward ? progress : 1 - progress);
   route.x = route.eastWest ? across : route.side;
   route.z = route.eastWest ? route.side : across;
-  route.heading = route.eastWest ? (forward ? Math.PI / 2 : -Math.PI / 2) : (forward ? 0 : Math.PI);
+  route.walking = timeOnLeg < walkTime;
+
+  const forwardHeading = route.eastWest ? Math.PI / 2 : 0;
+  route.heading = forwardHeading + (forward ? 0 : Math.PI);
+  if (!route.walking) {
+    const pauseProgress = (timeOnLeg - walkTime) / (forward ? farPause : nearPause);
+    const turnProgress = Math.max(0, (pauseProgress - 0.48) / 0.52);
+    const easedTurn = turnProgress ** 2 * (3 - 2 * turnProgress);
+    // Glance to the side before turning back along the same stretch of pavement.
+    const glance = 0.42 * Math.sin(Math.PI * 2 * pauseProgress) * (1 - turnProgress);
+    route.heading += (route.phase < 0.5 ? -1 : 1) * (Math.PI * easedTurn + glance);
+  }
 }
 
 function overlaps(x: number, z: number, box: ColliderBox) {
@@ -180,7 +200,7 @@ export function createPedestrians(world: ToronnoWorldHandle) {
         actor.mesh.position.set(route.x, 0.03, route.z);
         const turn = route.heading - actor.mesh.rotation.y;
         actor.mesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(dt * 9, 1);
-        actor.pose(time, dt, true);
+        actor.pose(time, dt, route.walking);
       }
     },
     dispose() {

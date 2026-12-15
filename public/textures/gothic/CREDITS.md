@@ -1,0 +1,6 @@
+Poly Haven materials, distributed under [CC0](https://polyhaven.com/license).
+These are the original 1K JPG diffuse, OpenGL normal and roughness maps.
+
+* [Wood Floor Deck](https://polyhaven.com/a/wood_floor_deck)
+* [Brick Wall 001](https://polyhaven.com/a/brick_wall_001)
+* [Red Brick](https://polyhaven.com/a/red_brick)
