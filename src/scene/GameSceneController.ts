@@ -33,6 +33,7 @@ import {
 } from '../data/toronnoFeatures';
 import { DILLON_SELF_BOOKS } from '../data/dillonSelfBooks';
 import {
+  getSecretQuestById,
   SECRET_WORLD_ENTITIES,
   type SecretWorldEntityId
 } from '../data/secretQuests';
@@ -2824,6 +2825,8 @@ export class GameSceneController {
         this.player.group.scale.set(1, 1, 1);
         if (fxGroup) fxGroup.visible = false;
         this.overlayAccum = 99;
+        this.syncQuestBeacon();
+        this.wayfinderPulse = 1;
         const cb = this.astralTeleportOnArrive;
         this.astralTeleportOnArrive = null;
         cb?.();
@@ -4139,6 +4142,7 @@ export class GameSceneController {
         let tgtX: number | null = null;
         let tgtZ: number | null = null;
         let tgtColor = 0xf4cc70;
+        const secret = this.trackedSecretPosition();
         if (this.trackingGathering && this.activeThelemaSpot) {
           const door=this.getThelemaDoorWorldPos();
           tgtX=door.x;
@@ -4148,7 +4152,10 @@ export class GameSceneController {
           tgtX = this.wayfinderTarget.x;
           tgtZ = this.wayfinderTarget.z;
           tgtColor = this.wayfinderTarget.accentHex;
-        } else if (this.store.state.activeQuestCardId) {
+        } else if (secret) {
+          tgtX = secret.x;
+          tgtZ = secret.z;
+        } else if (this.store.state.trackedQuestKind !== 'none' && this.store.state.activeQuestCardId) {
           const ac = this.store.cardMap.get(this.store.state.activeQuestCardId);
           if (ac) {
             if (ac.quest.locationType === 'building' && ac.quest.locationId) {
@@ -4276,7 +4283,7 @@ export class GameSceneController {
             const ddz = pz - sp.z;
             if (ddx * ddx + ddz * ddz < 324) {
               this.payphoneRingCooldown = 22;
-              this.sound.playPayphoneRing?.(0.17);
+              this.sound.playPayphoneRing?.(0.17 * .85);
               break;
             }
           }
@@ -5301,6 +5308,16 @@ export class GameSceneController {
     }
   }
 
+  private trackedSecretPosition() {
+    const s = this.store.state;
+    if (s.trackedQuestKind !== 'secret' || !s.activeSecretQuestId || s.phase === 'modern_toronto') return null;
+    const quest = getSecretQuestById(s.activeSecretQuestId);
+    if (!quest || s.completedSecretQuestIds?.includes(quest.id)) return null;
+    const mouse = quest.id === MODEST_MOUSE_QUEST_ID ? this.getQuestMouseWorldPos() : null;
+    const entity = quest.worldEntity;
+    return mouse ?? (entity && !s.metSecretEntityIds?.includes(entity.id) ? entity.pos : quest.giverPos);
+  }
+
   private syncQuestBeacon():void {
     if(this.trackingGathering && this.activeThelemaSpot){
       const door=this.getThelemaDoorWorldPos();
@@ -5311,7 +5328,12 @@ export class GameSceneController {
       this.world.setActiveQuestBeacon(this.wayfinderTarget.x,this.wayfinderTarget.z,true);
       return;
     }
-    const activeId = this.store.state.activeQuestCardId;
+    const secret = this.trackedSecretPosition();
+    if (secret) {
+      this.world.setActiveQuestBeacon(secret.x,secret.z,true);
+      return;
+    }
+    const activeId = this.store.state.trackedQuestKind === 'none' ? null : this.store.state.activeQuestCardId;
     const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
     const readyForLakeScatter =
       this.store.getCollectedSet().size >= 78 &&
@@ -5364,7 +5386,7 @@ export class GameSceneController {
 
   public boardStreetcar(tramIndex: number, routeLabel: string): void {
     if (this.currentInterior || this.store.state.phase === 'title') return;
-    if (tramIndex < 0 || tramIndex > 2) return;
+    if (!Number.isInteger(tramIndex) || !this.world.streetcarMeshes[tramIndex]) return;
     this.moveTarget = null;
     this.pendingAction = null;
     this.clickMarker.visible = false;
@@ -5377,7 +5399,7 @@ export class GameSceneController {
 
   public boardNearestStreetcar(): string | null {
     if (this.currentInterior || this.store.state.phase === 'title') return null;
-    const trams = this.world.getLiveTramColliders().slice(0, 3);
+    const trams = this.world.getLiveTramColliders().slice(0, this.world.streetcarMeshes.length);
     let bestIdx = 0;
     let bestDist = Infinity;
     const px = this.player.group.position.x;

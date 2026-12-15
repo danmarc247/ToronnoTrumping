@@ -22,7 +22,7 @@ function paintAtlas(canvas:HTMLCanvasElement, day:boolean) {
     };
     rect('#ffffff',0,0,256,256);
     if(tile<4){
-      const h=[12.8,32,16,64][tile], w=[32,74,28,192][tile];
+      const h=[12.8,32,16,32][tile], w=[32,64,16,128][tile];
       rect('#695f62',0,0,256,256);
       for(let j=0;j<256/h;j++)for(let i=-1;i<256/w;i++){
         const x=i*w+(j%2)*w/2,y=j*h;
@@ -30,9 +30,32 @@ function paintAtlas(canvas:HTMLCanvasElement, day:boolean) {
         rect('rgb('+v+','+(v-7)+','+(v-5)+')',x,y,w-1,h-1);
         rect('#ffffff50',x,y,w,1.3);
         rect('#130f2088',x,y+h-2,w,2);
-        if(tile===2)rect('#13132066',x,y,w,4);
+        if(tile===2) {
+          rect('#13132066',x,y,w,4);
+          rect('#dce5ff46',x+1,y+4,1,h-6);
+          rect('#11152d35',x+w-3,y+4,2,h-5);
+        } else {
+          // Warm kiln flashes in the brick, cooler mineral bands in limestone.
+          const fleck=sin(i*17+j*31);
+          rect(fleck>0?'#e48b5326':'#45536e20',x,y,w-1,h-1);
+          rect('#29243540',x,y,1,h);
+          if(tile===1)rect('#fff4cb44',x+1,y+2,1.5,h-5);
+        }
       }
       for(let i=0;i<2000;i++)rect(i%2?'#ffffff23':'#17142626',rand()*256,rand()*256,rand()*5,1.4);
+      if(tile===3) {
+        // The narrow cornices only need the bottom half. Fit a second roof
+        // finish into the remaining space without a new texture or draw.
+        for(let x=0;x<256;x+=16) {
+          rect(['#93b7b7','#aac6bd','#a9b5b4','#8baead'][(x/16)%4],x,0,16,128);
+          for(let i=0;i<24;i++) rect(i%3?'#1e453e10':'#ebf3cf1c',x+rand()*15,rand()*64,1,rand()*64);
+          rect('#39505e',x,0,2,128);
+          rect('#e6f4eb',x+2,0,1.3,128);
+          const lap=x%32?42:81;
+          rect('#39425088',x+3,lap,13,2);
+          rect('#f1e2bd77',x+3,lap+2,13,1);
+        }
+      }
     } else if(tile<12) {
       const lit=!day && tile%2===0, arch=tile<10;
       rect(day?'#b0a090':'#514252',0,0,256,256);
@@ -53,6 +76,25 @@ function paintAtlas(canvas:HTMLCanvasElement, day:boolean) {
       pane.addColorStop(.68,lit?(tile===6?'#ff9650':'#ffce77'):day?'#bddeec':'#172038');
       pane.addColorStop(1,lit?'#a7532e':day?'#415471':'#080d19');
       c.fillStyle=pane;c.fillRect(0,0,256,256);
+      // Recessed panes take their colour from the sky or the room behind.
+      // A low transom and translucent side curtains distinguish the townhouses.
+      for(let j=0;j<4;j++) {
+        const x=21+53*j;
+        rect((tile+j)%3===0?'#fff5b92b':'#23152e25',x,104,53,119);
+        rect('#21172e55',x,104,9,119);
+        rect('#fff5d950',x+9,104,2,119);
+      }
+      if(tile===6 || tile===7) {
+        for(const x of [26,186]) {
+          rect('#731d353e',x,104,44,119);
+          for(let i=0;i<4;i++) rect('#301b3059',x+11*i,104,5,119);
+        }
+        rect('#261d29',0,201,256,4);
+      }
+      if(!arch) {
+        for(let y=30;y<220;y+=33) rect('#23172caa',16,y,224,3);
+        for(let x=48;x<224;x+=53) rect('#23172caa',x,19,3,205);
+      }
       if(tile===8 || tile===9) {
         for(let i=-256;i<512;i+=44){
           c.beginPath();c.moveTo(i,0);c.lineTo(i+175,256);c.moveTo(i,0);c.lineTo(i-175,256);
@@ -184,6 +226,11 @@ function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean, style:Elevation='vic
       const h=498/rows,w=512/cols;
       for(let row=0;row<rows;row++){
         const y=row*h;
+        const shadow=c.createLinearGradient(0,y,0,y+h);
+        shadow.addColorStop(0,'#150f2399');
+        shadow.addColorStop(.24,'#18112d00');
+        shadow.addColorStop(.83,'#18112d00');
+        shadow.addColorStop(1,row===rows-1?'#12122688':'#12122620');
         for(let bay=0;bay<cols;bay++){
           const x=bay*w;
           stamp(hall?1:0,x,y,w+1,h+1);
@@ -191,6 +238,9 @@ function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean, style:Elevation='vic
           const lit=(bay+row*2+cols)%4===1 || (shop && bay!==1);
           const pane=mill||shop?10:hall||row===1?8:loft?6:4;
           const inset=w*(shop?.105:loft?.15:.215);
+          c.fillStyle=shadow;c.fillRect(x,y,w,h);
+          c.fillStyle='#110d246b';
+          c.fillRect(x+inset-4,y+.11*h-4,w-2*inset+9,h*.75+10);
           stamp(pane+Number(!lit),x+inset,y+.11*h,w-2*inset,h*.75);
           c.fillStyle='#251f32';
           c.fillRect(x+inset-4,y+h*.86,w-2*inset+8,7);
@@ -244,6 +294,7 @@ export function createArchitecture() {
     const masonry=ward ? [0xac604c,0x985948,0x915658,0x877b84,0x926b58][seed%5] : [0xafa1a0,0xa65d50,0x927c86,0x7d7797,0xa76f59,0x7a8591,0x806064][style];
     const stone=0xe6ceb4;
     const slate=ward ? [0x475476,0x445470,0x554966][seed%3] : [0x495374,0x39616a,0x6a4250,0x514f72][(seed>>>7)%4];
+    const copper=mill || (seed>>>10)%3===1;
     const trim=style%2?0xcc9862:0xb5a6a6;
     const floors=Math.max(2,Math.min(5,Math.round(height/3.8)));
     const eave=Math.min(height*.82,floors*3.48), level=eave/floors;
@@ -251,13 +302,16 @@ export function createArchitecture() {
     const rgb=new THREE.Color();
     function face(tile:number,tint:number,light:number,...corners:Point[]){
       const base=pos.length/3;
-      rgb.setHex(tint).multiplyScalar(light);
+      const seam=tile===2 && copper;
+      const swatch=seam?3:tile;
+      rgb.setHex(seam?0x556b75:tint).multiplyScalar(light);
       for(let i=0;i<corners.length;i++){
         const y=corners[i][1];
         const shade=tile<2 ? 1-.27*Math.exp(-Math.abs(y))-.19*Math.exp(-Math.abs(eave-y)*2) : 1;
         pos.push(...corners[i]);col.push(rgb.r*shade,rgb.g*shade,rgb.b*(.28+.72*shade));
-        const u=(i===1||i===2)?1:0, v=i>1?1:0;
-        uv.push((tile%4+.012+u*.976)/4,1-(Math.floor(tile/4)+.988-v*.976)/4);
+        const u=corners.length===3 && i===2 ? .5 : Number(i===1 || i===2);
+        const v=swatch===3 ? (seam ? .5 : 0)+(i>1 ? .476 : 0) : (i>1 ? .976 : 0);
+        uv.push((swatch%4+.012+u*.976)/4,1-(Math.floor(swatch/4)+.988-v)/4);
       }
       idx.push(base,base+1,base+2);
       if(corners.length===4)idx.push(base,base+2,base+3);
@@ -432,7 +486,11 @@ export function createArchitecture() {
             recessedBay(l,r,y,t);
             continue;
           }
-          face(style%3===0?1:0,masonry,light,p(l,y),p(r,y),p(r,t),p(l,t));
+          // Give the lower storey a dressed stone base on selected blocks.
+          // A slight difference between bays suggests separate brick lots.
+          const rusticated=i===0 && !mill && (seed>>>5)%3===0;
+          const bayShade=.96+.04*cos(j*17+s*29+seed%71);
+          face(rusticated||style%3===0?1:0,rusticated?0xb7a69b:masonry,light*bayShade,p(l,y),p(r,y),p(r,t),p(l,t));
           if(i===0 && s===0 && j===(bays-1)/2)continue;
           const inset=a*(mill?.09:chapel?.16:style===3?.12:.21);
           const lit=(seed+j*13+i*31+s*7)%11<3;

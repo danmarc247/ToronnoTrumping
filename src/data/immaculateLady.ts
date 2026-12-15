@@ -293,3 +293,15 @@ export const LANTERN_BENCH_MOMENTS = [
   {event: 'A single rose petal comes to rest in the soft wax. The veins show through like streets on a map.',
    thought: 'There’s the whole city, and here’s the little bend in the path where I come to think of her.'}
 ] as const;
+
+export const candleKeepsakes = [
+  {count:9,title:'The ninth flame',event:'Nine flames lean towards the empty place on the bench. For a moment there is a dent in the snow beside you.',thought:'I’d forgotten how little room she took up. I still move over.'},
+  {count:23,title:'The spare button',event:'A little pearl button rolls out of the wax. It fits the vacant buttonhole at your wrist.',thought:'She used to sew a spare inside every cuff. I thought it was a waste of good pearl.'},
+  {count:49,title:'Seven Sundays',event:'For seven breaths the bells of seven different churches agree on the hour.',thought:'Sunday morning. I’d carry the loaf home against my chest to keep it warm. She always took the heel.'},
+  {count:93,title:'A light left on',event:'Every window facing the garden goes dark. One kitchen light comes back, low and honey coloured.',thought:'All that business about love and will. She put a plate in the oven and left the latch up.'}
+] as const;
+
+export function benchMoment(count:number) {
+  return candleKeepsakes.find(k=>k.count===count) ??
+    LANTERN_BENCH_MOMENTS[Math.max(0,count-1)%LANTERN_BENCH_MOMENTS.length];
+}

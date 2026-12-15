@@ -635,9 +635,12 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
     const root = document.getElementById('ui-root')!;
     const ui = new GameUI(root, store, createMockScene() as never, createMockSound() as never);
 
-    // Full map includes both art-house cinemas
+    // Revealing the street grid alone must not disclose distant cinemas.
     (root.querySelector('[data-action="open-map"]') as HTMLElement | null)?.click();
+    expect(root.textContent).not.toContain(CINEMA_BUILDINGS[0].name);
     for (const c of CINEMA_BUILDINGS) {
+      store.markAreaExplored(c.x,c.z);
+      ui.render();
       expect(root.textContent).toContain(c.name);
     }
 

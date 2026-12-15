@@ -1428,6 +1428,26 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   streetcar510.position.set(-56, 0.15, 10);
   streetcar510.userData = { interactType: 'streetcar', tramIndex: 2, routeLabel: '510 Spadina Streetcar' };
 
+  // Equal headways on the existing tracks. The first three indices retain
+  // their original route identities for boarding, labels and ride callbacks.
+  const streetcars=[streetcar,streetcar504,streetcar510];
+  const services=[
+    {axis:'x',start:-210,length:420,speed:6.4,phase:148,count:3},
+    {axis:'x',start:210,length:420,speed:-5.8,phase:205,count:3},
+    {axis:'z',start:-56,length:126,speed:5.2,phase:78,count:2}
+  ] as const;
+  const departures=streetcars.map((car,route)=>({car,route,offset:0}));
+  services.forEach((service,route)=>{
+    const original=streetcars[route];
+    for(let i=1;i<service.count;i++){
+      const car=makeMiniStreetcar(0x75192a,original.rotation.y);
+      car.userData={...original.userData,tramIndex:streetcars.length};
+      car.position.copy(original.position);
+      streetcars.push(car);
+      departures.push({car,route,offset:i*service.length/service.count});
+    }
+  });
+
   // Union Station Rail Corridor + Gliding Emerald-Obsidian Gothic Rail Train (tram_car.glb with on-demand fallback!)
   const goTrain = new THREE.Group();
   const {unionRailY, unionRailZ} = TORONTO_TRANSIT_CORRIDORS;
@@ -1455,7 +1475,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     emissiveMap:architecture.slate, emissiveIntensity:.31
   });
   const gardinerPierCoords: number[] = [];
-  for (let gx = -340; gx <= 340; gx += 16) {
+  for (let gx = -452; gx <= 452; gx += 16) {
     // Keep piers strictly clear of all north-south cross-streets & Harbourfront sightlines
     if (Math.abs(gx - -14) < 8 || Math.abs(gx - 26) < 7) continue;
     gardinerPierCoords.push(gx);
@@ -1477,7 +1497,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // The train and rail heads share a datum. Segment the viaduct so only
   // the span across Dillon's sightline fades, along with both rails.
-  const spanCount=43;
+  const spanCount=57;
+  const railHalfLength=spanCount*8;
   const gauge=3.4*6000/27978;
   const bed=railBed(gauge);
   const railDeck=new THREE.InstancedMesh(bed.geometry,bed.material,spanCount);
@@ -1487,7 +1508,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   railHeads.name='Union rails';
   const matrix=new THREE.Matrix4();
   for(let i=0;i<spanCount;i++){
-    const x=(i-21)*16;
+    const x=i*16-railHalfLength+8;
     railDeck.setColorAt(i,new THREE.Color([0xede4dc,0xdfddec,0xffeee0,0xe5e6ef,0xf6f1ef][i%5]));
     railDeck.setMatrixAt(i,matrix.makeTranslation(x,unionRailY-.49,unionRailZ));
     addCutawayInstance({inst:railDeck,index:i,x,z:unionRailZ,w:16,h:unionRailY,d:3.8,cut:false});
@@ -4679,16 +4700,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     });
   }
   const immaculateLadyBenchGroup = new THREE.Group();
-  immaculateLadyBenchGroup.position.set(IMMACULATE_LADY_BENCH_POS.x, 0, IMMACULATE_LADY_BENCH_POS.z);
+  immaculateLadyBenchGroup.position.set(IMMACULATE_LADY_BENCH_POS.x-.25, 0, IMMACULATE_LADY_BENCH_POS.z+.25);
 
   const ladyPlinth = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.2, 3.6, 0.28, 12),
-    cobbleCurbMat
+    new THREE.CylinderGeometry(3.18, 3.4, .28, 80),
+    new THREE.MeshLambertMaterial({map:stoneMap,color:0x9d7d84,emissiveMap:stoneMap,emissive:0x493340})
   );
   ladyPlinth.position.y = 0.14;
   const ladyBenchVisual = new THREE.Group();
   ladyBenchVisual.userData.noBatch = true;
-  void tryAttachGlbModel('bench', ladyBenchVisual, { targetHeight: 1.08, yOffset: 0.26, hideFallbackChildren: true });
+  void tryAttachGlbModel('bench', ladyBenchVisual, { targetHeight: 1.08, yOffset: 0.28, hideFallbackChildren: true });
   immaculateLadyBenchGroup.add(ladyBenchVisual);
 
   const ladyCandleStand = new THREE.Group();
@@ -4699,7 +4720,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Delicate rose-gold glass lantern post beside the bench (preloaded Victorian streetlamp_2.glb!)
   const ladyLanternVisual = new THREE.Group();
-  ladyLanternVisual.position.set(1.95, 0, -0.5);
+  ladyLanternVisual.position.set(1.95, .28, -0.5);
   ladyLanternVisual.userData.noBatch = true;
   void tryAttachGlbModel('streetlamp_2', ladyLanternVisual, { targetHeight: 4.1, hideFallbackChildren: true });
   const ladyHalo = new THREE.Sprite(
@@ -4712,7 +4733,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       depthWrite: false
     })
   );
-  ladyHalo.position.set(1.95, 3.55, -0.5);
+  ladyHalo.position.set(1.95, 3.83, -0.5);
   ladyHalo.scale.set(6.8, 6.8, 1);
 
   // Small cluster of quiet crimson-rose blooms & ornate gothic beeswax candles placed gently at the bench base
@@ -4779,11 +4800,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   immaculateLadyBenchGroup.add(ladyRosesGroup);
 
   const ladyRing = new THREE.Mesh(
-    new THREE.RingGeometry(2.6, 2.95, 24),
+    new THREE.RingGeometry(2.9, 2.945, 80),
     new THREE.MeshBasicMaterial({ color: 0xf2a7b8, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
   );
   ladyRing.rotation.x = -Math.PI / 2;
-  ladyRing.position.y = 0.08;
+  ladyRing.position.y = .297;
+  const innerRim=new THREE.Mesh(new THREE.RingGeometry(2.76,2.785,80),brass);
+  innerRim.rotation.x=-Math.PI/2;
+  innerRim.position.y=.297;
+  immaculateLadyBenchGroup.add(innerRim);
 
   immaculateLadyBenchGroup.add(ladyPlinth, ladyLanternVisual, ladyHalo, ladyRing);
   immaculateLadyBenchGroup.userData = { interactType: 'immaculate_lady' };
@@ -6601,9 +6626,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // into material-grouped merged BufferGeometries while keeping all dynamic/fading/interactive objects untouched!
   const protectedDynamicObjects = new Set<THREE.Object3D>([
     groundMesh,
-    streetcar,
-    streetcar504,
-    streetcar510,
+    ...streetcars,
     goTrain,
     viaductSubway,
     growingTree,
@@ -6665,9 +6688,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Freeze world matrices on ALL static world objects (eliminates thousands of per-frame matrix recomputations!)
   const dynamicMatrixObjects = new Set<THREE.Object3D>([
-    streetcar,
-    streetcar504,
-    streetcar510,
+    ...streetcars,
     goTrain,
     viaductSubway,
     growingTree,
@@ -6745,8 +6766,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     { id: 'tram_501', name: '501 Queen Streetcar', axis: 'ew', dir: 1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
     { id: 'tram_504', name: '504 King Streetcar', axis: 'ew', dir: -1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
     { id: 'tram_510', name: '510 Spadina Streetcar', axis: 'ns', dir: 1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
-    { id: 'union_rail', elevated: true, name: 'Union Rail Midnight Express', axis: 'ew', dir: 1, centerX: 0, centerZ: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0 }
   ];
+  for(const departure of departures.slice(3)){
+    const first=liveTramColliders[departure.route];
+    liveTramColliders.push({...first,id:first.id+'_'+departure.car.userData.tramIndex});
+  }
+  const express:LiveTramCollider={id:'union_rail',elevated:true,name:'Union Rail Midnight Express',axis:'ew',dir:1,centerX:0,centerZ:0,minX:0,maxX:0,minZ:0,maxZ:0};
+  liveTramColliders.push(express);
 
   return {
     group,
@@ -6765,38 +6791,21 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     marginaliaNodes,
     selfBookNodes,
     secretEntityNodes,
-    streetcarMeshes: [streetcar, streetcar504, streetcar510],
+    streetcarMeshes: streetcars,
     dillonBookstoreGroup,
     immaculateLadyBenchGroup,
     thelemaGroup,
     treeMonumentGroup: treeMonument,
     glowTexture,
     getLiveTramColliders(): LiveTramCollider[] {
-      const t0 = liveTramColliders[0];
-      t0.centerX = streetcar.position.x;
-      t0.centerZ = streetcar.position.z;
-      t0.minX = streetcar.position.x - 5.4;
-      t0.maxX = streetcar.position.x + 5.4;
-      t0.minZ = streetcar.position.z - 1.3;
-      t0.maxZ = streetcar.position.z + 1.3;
-
-      const t1 = liveTramColliders[1];
-      t1.centerX = streetcar504.position.x;
-      t1.centerZ = streetcar504.position.z;
-      t1.minX = streetcar504.position.x - 5.0;
-      t1.maxX = streetcar504.position.x + 5.0;
-      t1.minZ = streetcar504.position.z - 1.25;
-      t1.maxZ = streetcar504.position.z + 1.25;
-
-      const t2 = liveTramColliders[2];
-      t2.centerX = streetcar510.position.x;
-      t2.centerZ = streetcar510.position.z;
-      t2.minX = streetcar510.position.x - 1.25;
-      t2.maxX = streetcar510.position.x + 1.25;
-      t2.minZ = streetcar510.position.z - 5.0;
-      t2.maxZ = streetcar510.position.z + 5.0;
-
-      const t3 = liveTramColliders[3];
+      for(let i=0;i<streetcars.length;i++){
+        const car=streetcars[i].position,t=liveTramColliders[i];
+        const w=t.axis==='ew'?5:1.25, d=t.axis==='ew'?1.25:5;
+        t.centerX=car.x;t.centerZ=car.z;
+        t.minX=car.x-w;t.maxX=car.x+w;
+        t.minZ=car.z-d;t.maxZ=car.z+d;
+      }
+      const t3=express;
       t3.centerX = goTrain.position.x + 15.3;
       t3.centerZ = goTrain.position.z;
       t3.minX = goTrain.position.x - 4.8;
@@ -7464,30 +7473,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       // Phase-offset so all 3 crimson streetcars are immediately visible in downtown at start and pass frequently!
       const tramCullDist = Math.max(perfHouseCullDist + 20, lowPerfEnabled ? 125 : 165);
       const tramCullSq = tramCullDist * tramCullDist;
-      streetcar.position.x = -210 + ((time * 6.4 + 148) % 420);
-      {
-        const dx = streetcar.position.x - playerX;
-        const dz = streetcar.position.z - playerZ;
-        streetcar.visible = dx * dx + dz * dz <= tramCullSq;
+      for(const {car,route,offset} of departures){
+        const {axis,start,length,speed,phase}=services[route];
+        car.position[axis]=start+Math.sign(speed)*((time*Math.abs(speed)+phase+offset)%length);
+        const dx=car.position.x-playerX,dz=car.position.z-playerZ;
+        car.visible=dx*dx+dz*dz<=tramCullSq || isHighOrbit;
       }
-      streetcar504.position.x = 210 - ((time * 5.8 + 205) % 420);
-      {
-        const dx = streetcar504.position.x - playerX;
-        const dz = streetcar504.position.z - playerZ;
-        streetcar504.visible = dx * dx + dz * dz <= tramCullSq;
-      }
-      streetcar510.position.z = -56 + ((time * 5.2 + 78) % 126);
-      {
-        const dx = streetcar510.position.x - playerX;
-        const dz = streetcar510.position.z - playerZ;
-        streetcar510.visible = dx * dx + dz * dz <= tramCullSq;
-      }
-      goTrain.position.x = -240 + ((time * 8.6 + 170) % 480);
-      {
-        const dx = goTrain.position.x + 15.3 - playerX;
-        const dz = goTrain.position.z - playerZ;
-        goTrain.visible = dx * dx + dz * dz <= (tramCullDist + 25) * (tramCullDist + 25);
-      }
+      // The rear car must clear the playable waterfront before recycling.
+      // Let the renderer frustum-cull individual cars in wide orbital views.
+      const west=-railHalfLength+6, east=railHalfLength-37;
+      goTrain.position.x=west+((time*8.6-70-west)%(east-west));
 
       // Gently flicker the immaculate Lady's quiet beeswax candle flames ONLY when within sight (paced to ambientHz)
       if (runAmbientTick) {

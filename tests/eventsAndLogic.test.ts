@@ -725,6 +725,31 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       expect(store.state.candlesLitForImmaculateLady).toBe(2);
     });
 
+    it('records a candle milestone only once when witnessing the moment', () => {
+      const {root,store,ui}=setupStartedUI();
+      store.state.candlesLitForImmaculateLady=8;
+      ui.openImmaculateLadyBench();
+      root.querySelector<HTMLButtonElement>('[data-action="light-immaculate-lady-candle"]')!.click();
+      root.querySelector<HTMLButtonElement>('[data-action="bench-moment"]')!.click();
+      expect(store.state.candlesLitForImmaculateLady).toBe(9);
+      expect(store.state.musingLog?.filter(m=>m.text.includes('move over'))).toHaveLength(1);
+    });
+
+    it('keeps tipsy retorts local to one gathering', async () => {
+      const {ThelemaGatheringSim}=await import('../src/scene/ThelemaSimulation');
+      const sim=new ThelemaGatheringSim();
+      sim.beginVisit(0);
+      expect(sim.raiseGlass()).toBe('');
+      expect(sim.raiseGlass()).toBe('');
+      expect(sim.raiseGlass()).toContain('Darron');
+      expect(sim.supperReply('fine',0)).toContain('second page');
+      sim.raiseGlass();
+      sim.raiseGlass();
+      expect(sim.supperReply('fine',0)).toContain('bloody table');
+      sim.beginVisit(120);
+      expect(sim.supperReply('fine',0)).toBe('fine');
+    });
+
     it('renders the immaculate Lady modal, lights candle on click, and delivers gentle Coalbucket Disbar reply after delay', () => {
       const { root, store, sound, ui } = setupStartedUI();
 

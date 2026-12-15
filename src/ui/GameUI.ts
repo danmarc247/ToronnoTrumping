@@ -174,7 +174,7 @@ import { THELEMA_OVERTALK_VARIANTS } from '../data/thelemaVariants';
 import {
   IMMACULATE_LADY_BENCH_POS,
   IMMACULATE_LADY_COALBUCKET_MOMENTS,
-  LANTERN_BENCH_MOMENTS,
+  benchMoment, candleKeepsakes,
   IMMACULATE_LADY_DEVOTIONS,
   IMMACULATE_LADY_WALKING_THOUGHTS
 } from '../data/immaculateLady';
@@ -577,7 +577,7 @@ export class GameUI {
   private gameStartedAtMs = 0;
   private showPerfHud = false;
   private worldClickCount = 0;
-  private mapListTab: 'houses' | 'books' | 'produce' | 'special' = 'houses';
+  private mapListTab: 'homes' | 'parlours' | 'cinemas' | 'landmarks' | 'shops' | 'houses' | 'books' | 'produce' | 'special' = 'houses';
   private mapZoomLevel: 1 | 1.6 | 2.4 = 1;
   private showQuestMapPins = true;
   private pinnedMapBuildingId: string | null = null;
@@ -3719,7 +3719,7 @@ export class GameUI {
     );
     if (musingCount > 0) {
       compactChips.push(
-        `<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="replay-last-musing" title="Replay Last 3 Musings at Top of Screen">↺</button>`
+        `<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="replay-last-musing" title="Cycle through the last three musings" aria-label="Replay recent musings"><span aria-hidden="true" style="font-size:1.2em">↺</span> Replay musings</button>`
       );
     }
 
@@ -4225,7 +4225,7 @@ export class GameUI {
     };
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:600px;border:1px solid rgba(232,189,104,0.6)">
+        <div class="modal-box" style="width:min(94vw,940px);max-width:940px;border:1px solid rgba(232,189,104,0.6)">
           <div class="modal-header">
             <div>
               <div class="modal-title">💾 All Save Slots Are Full</div>
@@ -4237,7 +4237,7 @@ export class GameUI {
             <div class="dialogue-bubble" style="border-left-color:#f0a24b;margin-bottom:12px;color:#ffe6bd">
               ⚠️ All ${SAVE_SLOT_IDS.length} save slots are currently in use. If you continue without picking another slot, the <strong>oldest save (Slot ${oldestSlotNum})</strong> will be overwritten.
             </div>
-            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+            <div class="occupied-slots">
               ${plan.occupiedSlots
                 .map(({ slotId, record }) => {
                   const num = SAVE_SLOT_IDS.indexOf(slotId) + 1;
@@ -8854,8 +8854,9 @@ export class GameUI {
     const m = this.modal as Extract<ActiveModal, { kind: 'immaculate_lady' }>;
     const dev = IMMACULATE_LADY_DEVOTIONS[m.devotionIdx % IMMACULATE_LADY_DEVOTIONS.length];
     const lit = this.store.state.candlesLitForImmaculateLady ?? 0;
-    const moment = LANTERN_BENCH_MOMENTS[Math.max(0,lit-1) % LANTERN_BENCH_MOMENTS.length];
-    const title = m.witnessed ? 'By the lantern' : m.justLitCandle ? 'Quiet Vow' : dev.title;
+    const moment = benchMoment(lit);
+    const keepsake=candleKeepsakes.find(k=>k.count===lit);
+    const title = m.witnessed ? (keepsake?.title ?? 'By the lantern') : m.justLitCandle ? 'Quiet Vow' : dev.title;
     const line = m.witnessed ? moment.event : m.justLitCandle ? dev.candleVow : dev.reflection;
     return `
       <div class="modal-backdrop pointer-auto">
@@ -9030,12 +9031,29 @@ export class GameUI {
     const trackedThelemaDoor = trackedThelemaSpot
       ? this.scene.getThelemaDoorWorldPos?.() ?? trackedThelemaSpot
       : null;
-    const isExplored = (x: number, z: number): boolean => this.store.isPositionExplored(x, z);
+    // Fog reveals the street plan. Place names require a visit to the block.
+    const passed = new Set(s.exploredCells ?? []);
+    passed.add(Math.floor(s.playerX / 32) + ',' + Math.floor(s.playerZ / 32));
+    const isExplored = (x: number, z: number) => passed.has(Math.floor(x / 32) + ',' + Math.floor(z / 32));
     const fogRevealed = Boolean(s.mapFogRevealed);
     const exploredPct = this.store.getExploredPercent();
     const exploredCells = s.exploredCells ?? [];
     const allEnterableHouses = [...BUILDINGS, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES, ...CINEMA_BUILDINGS];
-    const discoveredHouses = allEnterableHouses.filter((b) => isExplored(b.x, b.z));
+    const discoveredHouses = allEnterableHouses.filter(b => {
+      const door = getBuildingDoorPosition(b);
+      return isExplored(b.x,b.z) || isExplored(door.x,door.z);
+    });
+    const buildingFilters = [
+      ['homes','Homes',NEIGHBOURHOOD_HOUSES],
+      ['parlours','Parlours',PARLOUR_BUILDINGS],
+      ['cinemas','Cinemas',CINEMA_BUILDINGS],
+      ['shops','Shops',BUILDINGS.filter(b => b.isShop || b.interiorTheme === 'dillon_shop')],
+      ['landmarks','Landmarks',BUILDINGS.filter(b => !b.isShop && b.interiorTheme !== 'dillon_shop')]
+    ] as const;
+    const matches = buildingFilters.find(([id]) => id === this.mapListTab);
+    const visibleHouses = this.mapListTab === 'houses' ? discoveredHouses :
+      discoveredHouses.filter(b => matches?.[2].some(place => place.id === b.id));
+    const visibleIds = new Set(visibleHouses.map(b => b.id));
     const discoveredBookstores = [...BOOKSTORES, ...EXTRA_BOOKSTORES].filter((bs) => isExplored(bs.x, bs.z));
     const discoveredProduce = PRODUCE_SHOPS.filter((ps) => isExplored(ps.x, ps.z));
     const discoveredWanderers = EXTRA_WANDERERS.filter((w) => isExplored(w.pos.x, w.pos.z));
@@ -9196,7 +9214,7 @@ export class GameUI {
 
                 <!-- Queen's Pentacle Park Tree of Life Circle (HIDDEN until the Tree has actually awakened!) -->
                 ${
-                  special && isTreeVisibleOnMap
+                  special && isTreeVisibleOnMap && isExplored(TREE_OF_LIFE_POS.x,TREE_OF_LIFE_POS.z)
                     ? `<circle cx="${toMapX(TREE_OF_LIFE_POS.x)}" cy="${toMapY(TREE_OF_LIFE_POS.z)}" r="13" fill="rgba(232,189,104,0.28)" stroke="#e8bd68" stroke-width="1.6" />
                        <text x="${toMapX(TREE_OF_LIFE_POS.x)}" y="${toMapY(TREE_OF_LIFE_POS.z) + 3}" fill="#ffe49e" font-size="7.5" text-anchor="middle">TREE</text>`
                     : ''
@@ -9252,7 +9270,7 @@ export class GameUI {
 
                 ${special && isExplored(-14,118) ? `<text x="${toMapX(-14)}" y="${toMapY(118)}" data-action="teleport-coords" data-label="Lake Aleister Esplanade" data-x="-14" data-z="118" style="cursor:pointer" text-anchor="middle" font-size="12">⛵</text>` : ''}
                 <!-- Discovered Enterable Buildings (Double-Ringed Illuminated Sanctuary Seals) -->
-                ${(this.mapListTab === 'houses' ? [...BUILDINGS,...CINEMA_BUILDINGS] : []).filter((b) => isExplored(b.x, b.z)).map((b) => {
+                ${[...BUILDINGS,...CINEMA_BUILDINGS].filter(b => visibleIds.has(b.id)).map((b) => {
                   const bx = toMapX(b.x);
                   const by = toMapY(b.z);
                   return `<g style="cursor:pointer" data-action="teleport-coords" data-x="${getBuildingDoorPosition(b).x}" data-z="${getBuildingDoorPosition(b).z}">
@@ -9263,7 +9281,7 @@ export class GameUI {
                 }).join('')}
 
                 <!-- Discovered Historical Parlours (Triangles) -->
-                ${(this.mapListTab === 'houses' ? PARLOUR_BUILDINGS : []).filter((pb) => isExplored(pb.x, pb.z)).map((pb) => {
+                ${PARLOUR_BUILDINGS.filter(pb => visibleIds.has(pb.id)).map((pb) => {
                   const bx = toMapX(pb.x);
                   const by = toMapY(pb.z);
                   const pDoor = getBuildingDoorPosition(pb);
@@ -9273,7 +9291,7 @@ export class GameUI {
                 }).join('')}
 
                 <!-- Discovered Neighbourhood Houses (Diamonds) -->
-                ${(this.mapListTab === 'houses' ? NEIGHBOURHOOD_HOUSES : []).filter((nh) => isExplored(nh.x, nh.z)).map((nh) => {
+                ${NEIGHBOURHOOD_HOUSES.filter(nh => visibleIds.has(nh.id)).map((nh) => {
                   const bx = toMapX(nh.x);
                   const by = toMapY(nh.z);
                   const hDoor = getBuildingDoorPosition(nh);
@@ -9364,24 +9382,25 @@ export class GameUI {
 
               <div class="toronno-map-sidebar">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
-                  <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.9rem">Quick Travel</div>
+                  <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.9rem">Places passed</div>
                   <button class="btn-secondary" style="font-size:0.7rem;padding:4px 8px;border-color:${this.showQuestMapPins ? '#ffd45c' : 'rgba(255,255,255,0.2)'}" data-action="toggle-map-quest-pins">${this.showQuestMapPins ? '📍 Quest Pins: ON' : '📍 Quest Pins: OFF'}</button>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;flex-shrink:0">
-                  <button class="tab-btn ${this.mapListTab === 'houses' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="houses">🏛️ Houses (${discoveredHouses.length})</button>
+                  <button class="tab-btn ${this.mapListTab === 'houses' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="houses">All buildings (${discoveredHouses.length})</button>
+                  ${buildingFilters.map(([id,label,places]) => `<button class="tab-btn ${this.mapListTab === id ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="${id}">${label} (${discoveredHouses.filter(b => places.some(p => p.id === b.id)).length})</button>`).join('')}
                   <button class="tab-btn ${this.mapListTab === 'books' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="books">📚 Books (${discoveredBookstores.length})</button>
                   <button class="tab-btn ${this.mapListTab === 'produce' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="produce">🥬 Produce (${discoveredProduce.length})</button>
-                  <button class="tab-btn ${this.mapListTab === 'special' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="special">✦ Discovered</button>
+                  <button class="tab-btn ${this.mapListTab === 'special' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="special">✦ Special</button>
                 </div>
                 <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 6px 18px 2px">
                   ${(() => {
                     const rowStyle =
                       'text-align:left;text-transform:none;letter-spacing:0.01em;font-size:0.82rem;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.3';
-                    if (this.mapListTab === 'houses') {
-                      const sorted = [...discoveredHouses].sort(
+                    if (this.mapListTab === 'houses' || matches) {
+                      const sorted = [...visibleHouses].sort(
                         (a, b) => Math.hypot(a.x - s.playerX, a.z - s.playerZ) - Math.hypot(b.x - s.playerX, b.z - s.playerZ)
                       );
-                      const hintNote = `<div style="font-size:0.78rem;color:var(--text-muted);padding:4px 2px 6px">Walk Toronno to lift the Fog of Unknowing and reveal more houses (${discoveredHouses.length}/${allEnterableHouses.length} found).</div>`;
+                      const hintNote = `<div style="font-size:0.78rem;color:var(--text-muted);padding:4px 2px 6px">${visibleHouses.length} ${matches?.[1].toLowerCase() ?? "buildings"} found. Pass more doorways to reveal them here.</div>`;
                       return (
                         hintNote +
                         sorted
@@ -9925,6 +9944,9 @@ export class GameUI {
             <strong style="color:#ffd4df;font-family:var(--font-serif);font-size:1.02rem">🌹 Quiet Devotion &amp; Street Encounters</strong>
             <div style="font-size:0.88rem;color:var(--text-muted);margin-top:4px;line-height:1.5">
               Candles lit for the immaculate Lady: <strong>${s.candlesLitForImmaculateLady ?? 0}</strong> (visit her rose-lit bench)<br/>
+              Lantern memories · ${candleKeepsakes.filter(k=>k.count<=(s.candlesLitForImmaculateLady??0)).length} / ${candleKeepsakes.length}<br/>
+              ${candleKeepsakes.filter(k=>k.count<=(s.candlesLitForImmaculateLady??0)).map(k=>
+                `<details><summary>🕯️ ${k.count} · ${esc(k.title)}</summary><p>${esc(k.event)}</p><em>“${esc(k.thought)}”</em></details>`).join('')}
               Toronno Thelema Gatherings attended: <strong>${s.thelemaBeersDrunk}</strong> beers endured<br/>
               Click unlabeled black cats, mice, and crows for Egyptian whispers.
             </div>
@@ -12422,7 +12444,8 @@ export class GameUI {
       // Close the mobile phone FIRST, then play the golden-violet astral teleportation animation!
       this.phoneOpen = false;
       this.modal = null;
-    this.openBookReaderId = null;
+      this.openBookReaderId = null;
+      if (this.store.state.trackedQuestKind !== 'none') this.hudQuestsCollapsed = false;
       this.render();
       this.sound.playPhoneAppSound?.('astral_teleport');
       if (typeof this.scene.playAstralUberTeleport === 'function') {
@@ -12619,7 +12642,12 @@ export class GameUI {
       this.openImmaculateLadyBench();
     } else if (action === 'light-immaculate-lady-candle' && this.modal?.kind === 'immaculate_lady') {
       if (this.modal.justLitCandle) return;
-      this.store.lightCandleForImmaculateLady();
+      const {count}=this.store.lightCandleForImmaculateLady();
+      const gift=candleKeepsakes.find(k=>k.count===count);
+      if(gift) {
+        this.store.recordMusing(gift.thought,IMMACULATE_LADY_BENCH_POS.label);
+        this.pushToast('🕯️ '+gift.title,'A new memory in the quest log under Errands.','gold');
+      }
       this.sound.playImmaculateLadyCandle?.();
       this.scene.syncProgressVisuals();
       this.modal.justLitCandle = true;
@@ -12627,8 +12655,9 @@ export class GameUI {
     } else if (action === 'bench-moment' && this.modal?.kind === 'immaculate_lady') {
       if (!this.modal.justLitCandle || this.modal.witnessed) return;
       this.modal.witnessed = true;
-      const index = Math.max(0, (this.store.state.candlesLitForImmaculateLady ?? 0) - 1) % LANTERN_BENCH_MOMENTS.length;
-      this.store.recordMusing(LANTERN_BENCH_MOMENTS[index].thought, IMMACULATE_LADY_BENCH_POS.label);
+      const count=this.store.state.candlesLitForImmaculateLady ?? 0;
+      if(!candleKeepsakes.some(k=>k.count===count))
+        this.store.recordMusing(benchMoment(count).thought, IMMACULATE_LADY_BENCH_POS.label);
       this.render();
     } else if (action === 'immaculate-lady-next' && this.modal?.kind === 'immaculate_lady') {
       this.modal.devotionIdx = (this.modal.devotionIdx + 1) % IMMACULATE_LADY_DEVOTIONS.length;
@@ -12874,7 +12903,7 @@ export class GameUI {
       this.modal = opening ? { kind: 'map' } : null;
       this.render();
     } else if (action === 'map-list-tab') {
-      this.mapListTab = (el.dataset.tab as 'houses' | 'books' | 'produce' | 'special') ?? 'houses';
+      this.mapListTab = (el.dataset.tab as typeof this.mapListTab) ?? 'houses';
       this.sound.playUiSelect?.();
       this.render();
     } else if (action === 'open-settings') {
@@ -13860,7 +13889,8 @@ export class GameUI {
     } else if (action === 'thelema-dillon-say' && this.modal?.kind === 'thelema') {
       const preach = DILLON_THELEMA_PREACHING[this.dillonThelemaCursor % DILLON_THELEMA_PREACHING.length];
       this.dillonThelemaCursor++;
-      this.getThelemaSim().addDillonLine(preach?.dillonPreach ?? 'Actually, in Liber 777 Crowley lists the Hebrew letters rather carefully.');
+      const sim=this.getThelemaSim();
+      sim.addDillonLine(sim.supperReply(preach.dillonPreach,this.dillonThelemaCursor-1));
       this.sound.playBeerClink();
       this.render();
       const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
@@ -13905,8 +13935,9 @@ export class GameUI {
       this.render();
     } else if (action === 'thelema-beer' && this.modal?.kind === 'thelema') {
       const res = this.store.drinkThelemaBeer();
+      const retort=this.getThelemaSim().raiseGlass();
       this.sound.playBeerClink();
-      this.modal.beerMsg = res.message;
+      this.modal.beerMsg = retort ? `Dillon: “${retort}”` : res.message;
       this.render();
     } else if (action === 'open-thelemapedia') {
       this.openThelemapedia();
@@ -13915,9 +13946,10 @@ export class GameUI {
       this.dillonThelemaCursor++;
       const sim = this.getThelemaSim();
       const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : Date.now() * 0.001;
-      sim.triggerDillonInterjection(preach.dillonPreach, nowSec);
+      const reply=sim.supperReply(preach.dillonPreach,this.dillonThelemaCursor-1);
+      sim.triggerDillonInterjection(reply, nowSec);
       this.sound.playBeerClink();
-      this.pushToast('🗣️ Dillon Speaks Up', preach.dillonSigh, 'info');
+      if(reply===preach.dillonPreach) this.pushToast('🗣️ Dillon Speaks Up', preach.dillonSigh, 'info');
       this.render();
     } else if (action === 'thelema-inworld-copium-rehab') {
       const sim = this.getThelemaSim();
@@ -13929,8 +13961,10 @@ export class GameUI {
       this.render();
     } else if (action === 'thelema-inworld-beer') {
       const res = this.store.drinkThelemaBeer();
+      const retort=this.getThelemaSim().raiseGlass();
       this.sound.playBeerClink();
-      this.pushToast('🍺 Toronno Lager', res.message, 'gold');
+      if(retort) this.getThelemaSim().triggerDillonInterjection(retort,performance.now()*.001);
+      else this.pushToast('🍺 Toronno Lager', res.message, 'gold');
       this.render();
     } else if (action === 'guide-thelema') {
       this.trackThelemaGathering();

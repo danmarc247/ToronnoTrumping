@@ -402,7 +402,11 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       const rideBtn = root.querySelector<HTMLButtonElement>('[data-action="astral-uber-ride"]');
       expect(rideBtn).not.toBeNull();
       const fare = Number(rideBtn!.dataset.cost ?? '15');
+      store.state.activeQuestCardId='major_21';
+      store.state.trackedQuestKind='card';
       rideBtn!.click();
+      expect(root.querySelector('#hud-quest-tracker')).not.toBeNull();
+      expect(store.state.activeQuestCardId).toBe('major_21');
       expect(root.querySelector('.phone-shell')).toBeNull();
       expect(store.state.dollars).toBe(80 - fare);
       expect(sound.playPhoneAppSound).toHaveBeenCalledWith('astral_teleport');

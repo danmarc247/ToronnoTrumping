@@ -4064,3 +4064,14 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .atlas-ripple { animation: none; transform: scale(1.45); opacity: .65; }
 }
+
+.occupied-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .occupied-slots { grid-template-columns: 1fr; }
+}

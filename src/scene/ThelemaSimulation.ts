@@ -223,6 +223,33 @@ export class ThelemaGatheringSim {
   private lineSeq = 0;
   private lastFeedPushSec = 0;
   private visitCount = 0;
+  private drinks = 0;
+
+  public raiseGlass():string {
+    this.drinks++;
+    if(this.drinks<3) return '';
+    const retorts = [
+      'I did hear you the first time, Darron. I was rather hoping you’d finished.',
+      'Would you mind taking your elbow out of my beer? You can leave the rest of the sermon in it.',
+      'Oh, do shut up, Dirron. Sorry. I meant whichever one of you is still talking.',
+      'I’ve spent twelve hours taking in trousers. I haven’t another inch of patience to give you.'
+    ];
+    return retorts[(this.drinks-3)%retorts.length];
+  }
+
+  public supperReply(original:string,turn:number) {
+    if(this.drinks<3) return original;
+    const replies=this.drinks<5 ? [
+      'I’m fairly sure Crowley meant us to read the second page as well.',
+      'Do let me finish. You’ve interrupted me twice and I’ve only said “Aleister”.',
+      'I brought the book, actually. Would it spoil the evening terribly if we opened it?'
+    ] : [
+      'Crowley managed to cross the Abyss. I can’t get a sentence across this bloody table.',
+      'Darron, you’ve been holding Liber AL upside down for twenty minutes. Give it here.',
+      'I withdraw my objection. And my chair. You can explain Crowley to the coat stand.'
+    ];
+    return replies[turn%replies.length];
+  }
   private visitStartSec: number | null = null;
   private absurdCursor = 0;
   private recentTexts: string[] = [];
@@ -252,6 +279,7 @@ export class ThelemaGatheringSim {
   /** Called whenever Dillon walks into the 3D Toronno Thelema Meetup Hall. */
   public beginVisit(nowSec: number): void {
     this.visitCount += 1;
+    this.drinks=0;
     this.visitStartSec = nowSec;
     this.dillonBubble = null;
     // Start quiet: each acolyte wakes up one by one after entry

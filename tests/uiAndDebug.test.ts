@@ -257,7 +257,26 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
       expect(car.children.some(child=>child.type==='Mesh' && child.visible)).toBe(true);
     }
     const trams = world.getLiveTramColliders();
-    expect(trams.length).toBeGreaterThanOrEqual(3);
+    expect(world.streetcarMeshes).toHaveLength(8);
+    expect(trams).toHaveLength(9);
+    const {GameSceneController}=await import('../src/scene/GameSceneController');
+    const rider=Object.assign(Object.create(GameSceneController.prototype),{
+      world,store:{state:{phase:'exploring_night'},setPlayerPosition:vi.fn()},
+      clickMarker:{},player:{group:{position:world.streetcarMeshes[0].position.clone()}},
+      callbacks:{},sound:{playTramPass:vi.fn()},resolveCollisions:(x:number,z:number)=>({x,z})
+    });
+    world.streetcarMeshes.forEach((car,i)=>{
+      expect(car.userData.tramIndex).toBe(i);
+      expect(trams[i].centerX).toBe(car.position.x);
+      expect(trams[i].centerZ).toBe(car.position.z);
+      rider.player.group.position.copy(car.position);
+      expect(rider.boardNearestStreetcar()).toBe(car.userData.routeLabel);
+      expect(rider.ridingTramIndex).toBe(i);
+      rider.dismountStreetcar();
+      expect(rider.isRidingStreetcar()).toBe(false);
+    });
+    rider.boardStreetcar(8,'Union');
+    expect(rider.isRidingStreetcar()).toBe(false);
     const {resolveTramCollisions}=await import('../src/scene/GameSceneController');
     const {Matrix4,InstancedMesh}=await import('three');
     const train=world.group.getObjectByName('Union Express')!;
@@ -293,5 +312,12 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     expect(king.position.x-before[1].x).toBeCloseTo(-5.8);
     expect(spadina.position.z-before[2].z).toBeCloseTo(5.2);
     expect([queen.position.z,king.position.z,spadina.position.x]).toEqual([24,50,-56]);
+    for (const t of [37,45,52,56]) {
+      world.update(.016,t,0,0);
+      expect(train.visible).toBe(true);
+      expect(train.position.x).toBeCloseTo(t*8.6-70);
+    }
+    world.update(.016,58,0,0);
+    expect(train.position.x).toBeLessThan(-420);
   });
 });

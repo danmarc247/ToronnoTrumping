@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { BOOKSTORES, PRODUCE_SHOPS } from '../src/data/shopsAndEvents';
+import { CINEMA_BUILDINGS } from '../src/data/cinemaDirectors';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SoundEngine } from '../src/audio/SoundEngine';
 import { THELEMA_MEETUP_BUILDINGS } from '../src/data/thelemaQuarrelLines';
@@ -55,8 +57,17 @@ describe('Thelema gathering tracking', () => {
     expect(root.querySelector('#map-tracked-thelema')).not.toBeNull();
     const target=root.querySelector('.atlas-target')!.getAttribute('transform');
     store.state.mapFogRevealed=true;
-    for(const tab of ['books','produce','special','houses']){
+    expect(root.textContent).not.toContain('Quick Travel');
+    for (const place of [BOOKSTORES[0],PRODUCE_SHOPS[0],CINEMA_BUILDINGS[0]]) store.markAreaExplored(place.x,place.z);
+    for(const tab of ['books','produce','special','houses','cinemas','parlours','homes','shops','landmarks']){
       root.querySelector<HTMLElement>(`[data-action="map-list-tab"][data-tab="${tab}"]`)!.click();
+      const places=root.querySelector('.toronno-map-sidebar')!.textContent;
+      if(tab==='cinemas') {
+        expect(places).toContain(CINEMA_BUILDINGS[0].name);
+        const remote=CINEMA_BUILDINGS.find(b=>!store.state.exploredCells?.includes(Math.floor(b.x/32)+','+Math.floor(b.z/32)) && Math.abs(b.x-CINEMA_BUILDINGS[0].x)>65);
+        if(remote) expect(places).not.toContain(remote.name);
+      }
+      if(tab==='homes') expect(places).not.toContain(CINEMA_BUILDINGS[0].name);
       expect(root.querySelectorAll('.atlas-ripple')).toHaveLength(1);
       expect(root.querySelector('.atlas-target')!.getAttribute('transform')).toBe(target);
       expect(Boolean(root.querySelector('svg rect[data-action="teleport-coords"]'))).toBe(tab==='books');
