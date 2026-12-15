@@ -13,6 +13,10 @@ describe('ambient animals', () => {
     updateAmbientCritters([cat, mouse], 0.1, 2);
     expect(cat.group.position.equals(catPosition)).toBe(true);
     expect(cat.tail.rotation.y).not.toBe(0);
+    expect(cat.neck!.rotation.x).not.toBe(0);
+    updateAmbientCritters([cat], .1, 2.6);
+    expect(cat.eyelids!.scale.y).toBeLessThan(.1);
+    expect(cat.group.position.equals(catPosition)).toBe(true);
     expect(mouse.group.position.x).toBeGreaterThan(mousePosition.x);
   });
 

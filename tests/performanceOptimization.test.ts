@@ -108,6 +108,28 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     expect(problems).toEqual([]);
   });
 
+  it('retains the Tree’s textured pillars and root grain through the daylight transition', () => {
+    stubCanvas2D();
+    const world = createToronnoWorld();
+    const maps = new Map<string, THREE.MeshLambertMaterial>();
+    world.treeMonumentGroup.traverse(node => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const mat = node.material;
+      if (mat.map?.name.startsWith('Tree of Life · ')) maps.set(mat.map.name, mat);
+    });
+    const bark = maps.get('Tree of Life · bark')!;
+    const roots = maps.get('Tree of Life · roots')!;
+    const marble = maps.get('Tree of Life · marble')!;
+    expect(bark.map!.source).toBe(roots.map!.source);
+    expect(bark.map!.repeat.y).toBeGreaterThan(roots.map!.repeat.y);
+    const night = bark.color.getHex();
+    world.setBurnAndDaylight(0, 1);
+    expect(bark.color.getHex()).not.toBe(night);
+    expect(marble.emissiveMap).toBe(marble.map);
+    world.setBurnAndDaylight(0, 0);
+    expect(bark.color.getHex()).toBe(night);
+  });
+
   it('keeps a bounded crowd walking on clear pavement around the starting courtyard', () => {
     stubCanvas2D();
     const world = createToronnoWorld();

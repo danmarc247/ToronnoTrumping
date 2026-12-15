@@ -305,6 +305,7 @@ type ActiveModal =
       nonFishermanNodeId?: string;
       nonFishermanLeadIn?: string | null;
       musicianRumorReply?: string | null;
+      modestMouseLead?: boolean;
       andyExchangeIdx?: number;
       andyStep?: 0 | 1 | 2 | 3;
       andyFeedback?: string | null;
@@ -409,6 +410,11 @@ type ActiveModal =
   | { kind: 'ending_milestone'; step?: number };
 
 type DisbarView = 'archive' | 'coalbucket' | 'general-admonition' | 'occult-help-pls' | 'chicken-sightings' | 'sweatshop-venting';
+
+const MODEST_MOUSE_PHILOSOPHER_HINTS: Record<string, string> = {
+  wanderer_diogenes_di_no_genes: 'Why aren’t more animals modest, for example like mice? Ask Neil Old what he’s heard.',
+  wanderer_soren_kierke_gourd: 'Modesty has gone out of fashion, but at least some mice know how to stay classy. Ask Neil Old what he’s heard.'
+};
 
 function esc(str: string): string {
   return str
@@ -551,6 +557,8 @@ export class GameUI {
   private phoneApp: PhoneApp = 'home';
   private disbarView: DisbarView = 'coalbucket';
   private replayModal: ActiveModal | null = null;
+  private readonly selectedTopics = new WeakMap<object, Map<string, Set<string>>>();
+  private readonly offeredAsides = new WeakMap<NonNullable<ActiveModal>, Set<string>>();
   private archivePlayback: {
     scope: string;
     title: string;
@@ -3432,6 +3440,7 @@ export class GameUI {
     if (ops.length === 0) return { html: '', count: 0 };
     const html = ops
       .map((op) => {
+        this.offerConversationAside('relation:' + op.targetId);
         const isActive = this.activeRelationKey === `${speakerId}::${op.targetId}`;
         return `<button type="button" class="btn-secondary ${isActive ? 'active' : ''}" style="font-size:0.84rem;padding:7px 12px;border-color:rgba(168,205,255,0.46);color:#dcecff" data-action="ask-npc-relation" data-speaker="${esc(speakerId)}" data-target="${esc(op.targetId)}">🗣️ Did you know about ${esc(op.targetName)}?</button>`;
       })
@@ -4563,8 +4572,68 @@ export class GameUI {
     `;
   }
 
+  private getSelectedTopics(id: string): Set<string> {
+    const save = this.store.state;
+    let conversations = this.selectedTopics.get(save);
+    if (!conversations) {
+      conversations = new Map();
+      this.selectedTopics.set(save, conversations);
+    }
+    let topics = conversations.get(id);
+    if (!topics) {
+      topics = new Set();
+      conversations.set(id, topics);
+    }
+    return topics;
+  }
+
+  private offerConversationAside(topic: string): void {
+    if (!this.modal || (this.modal.kind !== 'npc' && this.modal.kind !== 'wanderer')) return;
+    let offered = this.offeredAsides.get(this.modal);
+    if (!offered) {
+      offered = new Set();
+      this.offeredAsides.set(this.modal, offered);
+    }
+    offered.add(topic);
+  }
+
+  private canReplayConversation(modal: Extract<ActiveModal, { kind: 'npc' | 'wanderer' }>): boolean {
+    const id = modal.kind === 'npc' ? modal.npcId : modal.wandererId;
+    const selected = this.getSelectedTopics(id);
+    let required: string[];
+    if (this.store.state.phase === 'modern_toronto' && !(modal.kind === 'wanderer' && modal.stage === 'secret')) {
+      required = getDaytimeConversationForNpc(id, modal.daytimeCycle ?? 0).topics.map((topic) => 'day:' + topic.label);
+    } else if (modal.kind === 'npc') {
+      const npc = this.store.npcMap.get(id) ?? getIndoorResidentById(id) ?? getSalonNpcById(id);
+      const exchanges = this.getNpcExchanges(id);
+      required = [
+        ...(npc?.dialogueTopics.map((topic) => 'topic:' + topic.id) ?? []),
+        ...exchanges.map((_, index) => 'insight:' + index),
+        ...(!exchanges.length && INTERRUPTED_EXPLANATIONS[id] ? ['insight:0'] : [])
+      ];
+    } else if (id === ANDY_RYAN_WANDERER_ID) {
+      required = ANDY_RYAN_EXCHANGES.map((_, index) => 'lecture:' + index);
+    } else if (id === MYHAT_MYCANDY_ID) {
+      required = MYHAT_TRIBE_ORACLES.map((tribe) => 'tribe:' + tribe.id);
+    } else if (id === NON_FISHERMAN_WANDERER_ID) {
+      required = Object.values(NON_FISHERMAN_NODES).flatMap(
+        (node) => node.choices.map((_, index) => 'fishing:' + node.id + ':' + index)
+      );
+    } else {
+      const noble = getNobleById(id);
+      required = noble?.stages.flatMap((stage, index) =>
+        stage.options.map((_, option) => 'audience:' + index + ':' + option))
+        ?? (isBillionaireId(id) ? ['lecture'] : id === HAIRY_MAGG_ID ? ['citadel'] : ['hint:0', 'hint:1', 'hint:2', 'challenge']);
+    }
+    if (this.store.state.phase !== 'modern_toronto') {
+      required.push(...(this.offeredAsides.get(modal) ?? []));
+    }
+    return required.length > 0 && required.every((topic) => selected.has(topic));
+  }
+
   private setConversationArchiveOpen(open: boolean): void {
     if (this.modal?.kind !== 'npc' && this.modal?.kind !== 'wanderer') return;
+    if (open && !this.canReplayConversation(this.modal)) return;
     this.replayModal = open ? this.modal : null;
     this.archivePlayback = null;
     this.render();
@@ -4714,8 +4783,15 @@ export class GameUI {
     const turn = (line: string) => this.renderReplayTurn(entity.name, line, entityId);
     const dillon = (line: string) => this.renderReplayTurn('Dillon', line, 'dillon');
     const topics = [this.renderReplayTopic('Greeting', turn(entity.greeting))];
+    const selected = this.getSelectedTopics(entityId);
     const tip = cinemaTips[entityId];
-    if (tip) topics.push(this.renderReplayTopic('Arthouse cinema', dillon(cinemaQuestion) + turn(tip.line)));
+    if (tip && selected.has('cinema')) {
+      topics.push(this.renderReplayTopic('Arthouse cinema', dillon(cinemaQuestion) + turn(tip.line)));
+    }
+    const mouseHint = MODEST_MOUSE_PHILOSOPHER_HINTS[entityId];
+    if (mouseHint && selected.has('mouse-lead')) {
+      topics.push(this.renderReplayTopic('Modesty and mice', turn(mouseHint)));
+    }
 
     if (this.store.state.phase === 'modern_toronto') {
       const daytime = getDaytimeConversationForNpc(entityId, modal.daytimeCycle ?? 0);
@@ -4744,7 +4820,7 @@ export class GameUI {
     }
 
     const noble = getNobleById(entityId);
-    if (noble && this.store.isNobleCompleted(entityId)) {
+    if (noble && (modal.kind === 'wanderer' && this.canReplayConversation(modal) || this.store.isNobleCompleted(entityId))) {
       const stages = noble.stages.map((stage) => this.renderReplayTopic(stage.topicHeading,
         turn(stage.nobleLeadIn) + stage.options.map((option) => this.renderReplayTopic(
           option.label,
@@ -4752,7 +4828,7 @@ export class GameUI {
         )).join('')
       )).join('');
       topics.push(this.renderReplayTopic('Completed audience',
-        stages + turn(noble.rewardDialogue) + dillon(noble.rewardDillonLine)));
+        stages + (this.store.isNobleCompleted(entityId) ? turn(noble.rewardDialogue) + dillon(noble.rewardDillonLine) : '')));
     }
 
     if (isBillionaireId(entityId)) {
@@ -4770,6 +4846,10 @@ export class GameUI {
         turn(exchange.andyLecture) + dillon(exchange.dillonWeaselAttempt) +
         turn(exchange.andyRelentlessCounter) + dillon(exchange.dillonOverwhelmedAside)
       )));
+    } else if (entityId === MYHAT_MYCANDY_ID) {
+      topics.push(...MYHAT_TRIBE_ORACLES.map((tribe) => this.renderReplayTopic(tribe.label,
+        dillon(tribe.dillonQuestion) + turn(tribe.myhatOpinion) + turn(tribe.passiveResistanceTip) + dillon(tribe.dillonReaction)
+      )));
     } else if (entityId === NON_FISHERMAN_WANDERER_ID) {
       topics.push(...Object.values(NON_FISHERMAN_NODES).map((node) => this.renderReplayTopic(
         node.heading, turn(node.speech) + dillon(node.dillonAside)
@@ -4778,6 +4858,7 @@ export class GameUI {
       topics.push(
         this.renderReplayTopic(wanderer.relatedArcanaName, turn(wanderer.questNudge)),
         this.renderReplayTopic('Their theory', turn(wanderer.ramblingTheory)),
+        this.renderReplayTopic('Their maxim', this.renderReplayTurn(wanderer.quoteAuthor, wanderer.quote)),
         this.renderReplayTopic('Challenge with Crowley',
           dillon(wanderer.dillonAttempt) + turn(wanderer.interruption) + dillon(wanderer.dillonSigh))
       );
@@ -4791,6 +4872,15 @@ export class GameUI {
           turn(round.hairyClapbackBars.join('\n')) + dillon(round.hairyDillonNote) +
           drake(round.drakeFlusteredReaction)
         )).join('')));
+    }
+
+    topics.push(...getRelationshipOpinionsForNpc(entityId)
+      .filter((op) => selected.has('relation:' + op.targetId))
+      .map((op) => this.renderReplayTopic(op.targetName, turn(op.opinion) + dillon(op.dillonReply))));
+    const whisper = selected.has('whisper') ? getOccasionalCrowleyWhisper(entityId, this.crowleyWhisperEncounters) : null;
+    if (whisper) {
+      topics.push(this.renderReplayTopic(whisper.dillonProbeLabel,
+        dillon(whisper.dillonProbeLine) + turn(whisper.npcBrushOff) + dillon(whisper.dillonAfterthought)));
     }
 
     const secret = getSecretQuestByGiverNpcId(entityId);
@@ -4838,6 +4928,7 @@ export class GameUI {
     if (this.modal.kind === 'npc' || this.modal.kind === 'wanderer') {
       if (this.replayModal === this.modal) return this.renderConversationArchive(this.modal);
       const liveDialog = this.modal.kind === 'npc' ? this.renderNpcModal() : this.renderWandererModal();
+      if (!this.canReplayConversation(this.modal)) return liveDialog;
       return liveDialog.replace(/<div class="modal-body(?: [^"]*)?"[^>]*>/, (bodyTag) => `${bodyTag}
         <button type="button" class="btn-secondary conversation-replay-button" data-action="conversation-archive">I forgot what we talked about...</button>`);
     }
@@ -6160,6 +6251,7 @@ export class GameUI {
       const npcExtraBtns: string[] = [];
       if (npcLexiconButtonsHtml) npcExtraBtns.push(npcLexiconButtonsHtml);
       if (!hasMoreGreeting && whisper) {
+        this.offerConversationAside('whisper');
         npcExtraBtns.push(
           `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="npc-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>`
         );
@@ -6183,7 +6275,7 @@ export class GameUI {
           <div class="dialog-actions-primary">
             ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
             ${cards.length > 0 ? `<button class="${hasMoreGreeting ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="cards">🃏 Ask about the Arcana</button>` : ''}
-            <button class="${!hasMoreGreeting && cards.length === 0 ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="talk">💬 Talk</button>
+            <button class="${!hasMoreGreeting && cards.length === 0 ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.9rem;padding:9px 18px" data-action="npc-stage" data-stage="talk">💬 Conversation topics</button>
             <button class="btn-secondary dialog-leave-btn" style="font-size:0.88rem;padding:9px 16px" data-action="close-modal">Leave</button>
           </div>
           ${npcSubmenuHtml}
@@ -6258,27 +6350,19 @@ export class GameUI {
             }
           </div>
           <div class="dialog-action-deck">
-            <div class="dialog-action-row">
+            <div class="dialog-action-group">
+              <div class="dialog-action-group-label">Conversation topics</div>
+              <div class="dialog-action-row">
               ${npc.dialogueTopics
                 .map(
                   (t) =>
-                    `<button class="btn-secondary" data-action="npc-topic" data-topic="${esc(t.id)}">💬 ${esc(t.label)}</button>`
+                    `<button class="btn-secondary" data-action="npc-topic" data-topic="${esc(t.id)}">💬 ${esc(t.label)}${this.getSelectedTopics(npc.id).has('topic:' + t.id) ? ' ✓' : ''}</button>`
                 )
                 .join('')}
+              ${dillonLine ? '<button class="btn-secondary" data-action="npc-interrupt">💡 Share an Insight about Crowley</button>' : ''}
+              </div>
             </div>
-            ${(() => {
-              const talkExtras: string[] = [];
-              if (dillonLine) {
-                talkExtras.push(
-                  `<button class="btn-secondary" style="border-color:#f0a24b" data-action="npc-interrupt">💡 Share an Insight</button>`
-                );
-              }
-              if (npcLexiconButtonsHtml) talkExtras.push(npcLexiconButtonsHtml);
-              return this.renderDialogSubmenuHtml(
-                [{ label: 'Insights & Volumes', buttonsHtml: talkExtras.join(''), count: talkExtras.length }],
-                'More Actions'
-              );
-            })()}
+            ${npcLexiconButtonsHtml ? `<div class="dialog-action-row">${npcLexiconButtonsHtml}</div>` : ''}
           </div>
         `;
       }
@@ -7857,6 +7941,7 @@ export class GameUI {
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                 <button class="btn-primary" data-action="noble-next-stage">Continue Conversation →</button>
+                <button class="btn-secondary" data-action="noble-other-replies">← Other replies</button>
                 <button class="btn-secondary" data-action="close-modal">Step Away</button>
               </div>
             `;
@@ -8506,19 +8591,29 @@ export class GameUI {
                     `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px;border-color:#f0c35a99;color:#ffe4a8" data-action="ask-musician-citadel">🗼 Who is sitting on the Citadel?</button>`
                   );
                 }
+                const mouseHint = MODEST_MOUSE_PHILOSOPHER_HINTS[w.id];
+                if (mouseHint && this.store.getSecretQuestStatus(MODEST_MOUSE_QUEST_ID) === 'not_started') {
+                  this.offerConversationAside('mouse-lead');
+                  questBtns.push('<button type="button" class="btn-secondary" data-action="philosopher-mouse-hint">🐭 Ask about modesty and mice</button>');
+                }
                 if (wandererLexiconButtonsHtml) {
                   questBtns.push(wandererLexiconButtonsHtml);
                 }
 
-                // 2) Secondary Conversation & Banter (tucked cleanly into the collapsible submenu!)
-                const convoBtns: string[] = [
-                  `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px" data-action="wanderer-stage" data-stage="theory" data-mode="theory">🗣️ Ask about their theory</button>`,
-                  `<button class="btn-secondary" style="font-size:0.86rem;padding:8px 14px" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge them with Crowley</button>`
+                const selected = this.getSelectedTopics(w.id);
+                const conversationActions = [
+                  { stage: 'theory', mode: 'hint', key: 'hint:0', label: '🧭 Ask for an Arcana Hint' },
+                  { stage: 'theory', mode: 'theory', key: 'hint:1', label: '💬 Ask about their theory' },
+                  { stage: 'theory', mode: 'maxim', key: 'hint:2', label: '📜 Hear their maxim' },
+                  { stage: 'interrupted', mode: '', key: 'challenge', label: '💡 Challenge them with Crowley' }
                 ];
-                if (tip && cinema) convoBtns.push(
-                  `<button class="btn-secondary" data-action="wanderer-cinema">${esc(cinemaQuestion)}</button>`
-                );
+                const convoBtns: string[] = [];
+                if (tip && cinema) {
+                  this.offerConversationAside('cinema');
+                  convoBtns.push(`<button class="btn-secondary" data-action="wanderer-cinema">${esc(cinemaQuestion)}</button>`);
+                }
                 if (w.id === 'wanderer_the_workds') {
+                  this.offerConversationAside('copium');
                   convoBtns.push(
                     `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:#d9385a99;color:#ffb4c4" data-action="workds-copium-habit">💉 Ask About Copium &amp; Herojuice</button>`
                   );
@@ -8533,11 +8628,13 @@ export class GameUI {
                     return h % 5 === 1;
                   })()
                 ) {
+                  this.offerConversationAside('93');
                   convoBtns.push(
                     `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:rgba(232,189,104,0.52);color:#ffe4a8" data-action="say-93-greeting">✦ Say “93!”</button>`
                   );
                 }
                 if (whisper) {
+                  this.offerConversationAside('whisper');
                   convoBtns.push(
                     `<button class="btn-secondary" style="font-size:0.84rem;padding:8px 13px;border-color:rgba(232,189,104,0.5);color:#f3dca8" data-action="wanderer-whisper-probe">… ${esc(whisper.dillonProbeLabel)}</button>`
                   );
@@ -8555,6 +8652,11 @@ export class GameUI {
 
                 return `
                   ${this.renderRelationOpinionCard(w.id, w.name, accent)}
+                  ${m.modestMouseLead && mouseHint ? `<div class="rpg-dialog-card">
+                    <div class="rpg-speaker-name"><span>${esc(w.name)}</span></div>
+                    <div class="rpg-dialog-line">“${esc(mouseHint)}”</div>
+                    <button type="button" class="btn-secondary" data-action="point-way-neil-old">🧭 Point the way to Neil Old</button>
+                  </div>` : ''}
                   <div class="dialog-action-deck">
                     ${
                       questBtns.length > 0
@@ -8564,9 +8666,16 @@ export class GameUI {
                            </div>`
                         : ''
                     }
+                    <div class="dialog-action-group">
+                      <div class="dialog-action-group-label">Conversation topics</div>
+                      <div class="dialog-action-row">
+                        ${conversationActions.map((option) => `<button type="button" class="btn-secondary" data-action="wanderer-stage" data-stage="${option.stage}" data-mode="${option.mode}">
+                          ${esc(option.label)}${selected.has(option.key) ? ' ✓' : ''}
+                        </button>`).join('')}
+                      </div>
+                    </div>
                     <div class="dialog-actions-primary">
-                      <button class="${questBtns.length > 0 ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.9rem;padding:9px 18px" data-action="wanderer-stage" data-stage="theory" data-mode="hint">🧭 Ask for an Arcana Hint</button>
-                      <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button>
+                      <button class="btn-secondary dialog-leave-btn" style="font-size:0.9rem;padding:9px 18px" data-action="close-modal">Leave</button>
                     </div>
                     ${submenuHtml}
                   </div>
@@ -8628,6 +8737,7 @@ export class GameUI {
                      <button class="btn-secondary" style="font-size:0.84rem" data-action="wanderer-hint-reset">↺ Back to Hint</button>`
             }
             <button class="btn-secondary" data-action="wanderer-stage" data-stage="interrupted">💡 Challenge with Crowley</button>
+            <button class="btn-secondary" data-action="wanderer-stage" data-stage="greeting">← Conversation topics</button>
             <button class="btn-secondary" data-action="close-modal">Leave</button>
           </div>
         `;
@@ -11868,6 +11978,7 @@ export class GameUI {
       this.sound.playUiSelect?.();
       this.render();
     } else if (action === 'ask-musician-citadel' && this.modal?.kind === 'wanderer') {
+      this.getSelectedTopics(this.modal.wandererId).add('citadel');
       const musicianId = this.modal.wandererId;
       const replies: Record<string, string> = {
         wanderer_hairy_magg:
@@ -11901,6 +12012,19 @@ export class GameUI {
       } else {
         resumeWithAnswer();
       }
+    } else if (action === 'philosopher-mouse-hint' && this.modal?.kind === 'wanderer') {
+      if (!MODEST_MOUSE_PHILOSOPHER_HINTS[this.modal.wandererId] ||
+          this.store.getSecretQuestStatus(MODEST_MOUSE_QUEST_ID) !== 'not_started') return;
+      this.getSelectedTopics(this.modal.wandererId).add('mouse-lead');
+      this.modal.modestMouseLead = true;
+      this.render();
+    } else if (action === 'point-way-neil-old' && this.modal?.kind === 'wanderer' && this.modal.modestMouseLead) {
+      const quest = getSecretQuestById(MODEST_MOUSE_QUEST_ID);
+      if (!quest || this.store.getSecretQuestStatus(quest.id) !== 'not_started') return;
+      this.stopThelemaTracking();
+      this.modal = null;
+      this.scene.pointWayTo?.(quest.giverPos.x, quest.giverPos.z, 'Neil Old', 0xf4cc70);
+      this.render();
     } else if (action === 'wanderer-modest-hint' && this.modal?.kind === 'wanderer') {
       const hint = MUSICIAN_MODEST_MOUSE_HINTS[this.modal.wandererId];
       if (hint || this.modal.wandererId === HAIRY_MAGG_ID) this.mouseClueSession.add(this.store.state);
@@ -11968,6 +12092,7 @@ export class GameUI {
       this.render();
     } else if (action === 'andy-step-next' && this.modal?.kind === 'wanderer') {
       this.modal.andyStep = 2;
+      this.getSelectedTopics(this.modal.wandererId).add('lecture:' + (this.modal.andyExchangeIdx ?? 0));
       this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'andy-negotiate-start' && this.modal?.kind === 'wanderer') {
@@ -11996,6 +12121,7 @@ export class GameUI {
       this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'billionaire-start-test' && this.modal?.kind === 'wanderer') {
+      this.getSelectedTopics(this.modal.wandererId).add('lecture');
       this.modal.billionaireStage = 'test';
       this.modal.billionaireChoiceIdx = null;
       this.sound.playUiSelect?.();
@@ -12039,6 +12165,7 @@ export class GameUI {
       const curNode = NON_FISHERMAN_NODES[curNodeId];
       const cidx = Number(el.dataset.cidx ?? '0');
       const choice = curNode?.choices[cidx];
+      if (choice) this.getSelectedTopics(this.modal.wandererId).add('fishing:' + curNodeId + ':' + cidx);
       const nextId = el.dataset.node || choice?.nextNodeId || NON_FISHERMAN_START_NODE;
       this.modal.nonFishermanNodeId = NON_FISHERMAN_NODES[nextId] ? nextId : NON_FISHERMAN_START_NODE;
       this.modal.nonFishermanLeadIn = choice?.dillonLeadIn ?? null;
@@ -12515,7 +12642,10 @@ export class GameUI {
       const nextStage = (el.dataset.stage as 'greeting' | 'theory' | 'interrupted' | 'secret') ?? 'theory';
       const mode = el.dataset.mode;
       this.modal.stage = nextStage;
-      this.modal.hintStep = nextStage === 'theory' && mode === 'theory' ? 1 : 0;
+      this.modal.hintStep = nextStage === 'theory' ? (mode === 'theory' ? 1 : mode === 'maxim' ? 2 : 0) : 0;
+      const topics = this.getSelectedTopics(this.modal.wandererId);
+      if (nextStage === 'theory') topics.add('hint:' + this.modal.hintStep);
+      if (nextStage === 'interrupted') topics.add('challenge');
       this.modal.dialogStep = 0;
       this.modal.beatStep = 0;
       this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.56 });
@@ -12526,10 +12656,12 @@ export class GameUI {
       this.render();
     } else if (action === 'wanderer-hint-next' && this.modal?.kind === 'wanderer') {
       this.modal.hintStep = Math.min(2, (this.modal.hintStep ?? 0) + 1);
+      this.getSelectedTopics(this.modal.wandererId).add('hint:' + this.modal.hintStep);
       this.modal.beatStep = 0;
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.66 });
       this.render();
     } else if (action === 'wanderer-hint-reset' && this.modal?.kind === 'wanderer') {
+      this.getSelectedTopics(this.modal.wandererId).add('hint:0');
       this.modal.hintStep = 0;
       this.modal.beatStep = 0;
       this.render();
@@ -12649,6 +12781,7 @@ export class GameUI {
       const spk = el.dataset.speaker ?? '';
       const tgt = el.dataset.target ?? '';
       if (spk && tgt) {
+        this.getSelectedTopics(spk).add('relation:' + tgt);
         this.activeRelationKey = `${spk}::${tgt}`;
         this.lastSpokenSignature = '';
         this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.6 });
@@ -12942,6 +13075,7 @@ export class GameUI {
       this.sound.playTextRevealTick?.('parchment');
       this.render();
     } else if (action === 'say-93-greeting' && this.modal?.kind === 'wanderer') {
+      this.getSelectedTopics(this.modal.wandererId).add('93');
       const salutations = [
         {
           dillonLine: '93! Do what thou wilt shall be the whole of the Law.',
@@ -13242,6 +13376,7 @@ export class GameUI {
       const topic = npc?.dialogueTopics.find((t) => t.id === el.dataset.topic);
       if (topic) {
         this.modal.activeTopicReply = topic.reply;
+        this.getSelectedTopics(this.modal.npcId).add('topic:' + topic.id);
         this.modal.activeTopicQuote = topic.quote;
         this.modal.interruptedShown = false;
         this.modal.beatStep = 0;
@@ -13296,6 +13431,9 @@ export class GameUI {
       this.render();
     } else if (action === 'npc-interrupt-next' && this.modal?.kind === 'npc') {
       this.modal.interruptStep = Math.min(2, (this.modal.interruptStep ?? 0) + 1);
+      if (this.modal.interruptStep === 2) {
+        this.getSelectedTopics(this.modal.npcId).add('insight:' + (this.modal.exchangeIdx ?? 0));
+      }
       this.render();
     } else if (action === 'npc-interrupt-back' && this.modal?.kind === 'npc') {
       this.modal.interruptedShown = false;
@@ -13646,6 +13784,7 @@ export class GameUI {
       }
       this.render();
     } else if (action === 'workds-copium-habit' && this.modal?.kind === 'wanderer') {
+      this.getSelectedTopics(this.modal.wandererId).add('copium');
       this.modal.workdsCopiumAsked = true;
       this.render();
     } else if (action === 'thelema-step-live' && this.modal?.kind === 'thelema') {
@@ -13868,6 +14007,8 @@ export class GameUI {
     } else if (action === 'npc-daytime-topic' && this.modal?.kind === 'npc') {
       const parsedTopic = Number(el.dataset.tidx ?? el.dataset.idx ?? '0');
       this.modal.daytimeTopicIdx = Number.isFinite(parsedTopic) ? parsedTopic : 0;
+      const daytimeTopic = getDaytimeConversationForNpc(this.modal.npcId, this.modal.daytimeCycle ?? 0).topics[this.modal.daytimeTopicIdx];
+      if (daytimeTopic) this.getSelectedTopics(this.modal.npcId).add('day:' + daytimeTopic.label);
       this.render();
     } else if (action === 'npc-daytime-next' && this.modal?.kind === 'npc') {
       this.modal.daytimeTopicIdx = null;
@@ -13879,6 +14020,8 @@ export class GameUI {
     } else if (action === 'wanderer-daytime-topic' && this.modal?.kind === 'wanderer') {
       const parsedTopic = Number(el.dataset.tidx ?? el.dataset.idx ?? '0');
       this.modal.daytimeTopicIdx = Number.isFinite(parsedTopic) ? parsedTopic : 0;
+      const daytimeTopic = getDaytimeConversationForNpc(this.modal.wandererId, this.modal.daytimeCycle ?? 0).topics[this.modal.daytimeTopicIdx];
+      if (daytimeTopic) this.getSelectedTopics(this.modal.wandererId).add('day:' + daytimeTopic.label);
       this.render();
     } else if (action === 'wanderer-daytime-next' && this.modal?.kind === 'wanderer') {
       this.modal.daytimeTopicIdx = null;
@@ -13888,6 +14031,7 @@ export class GameUI {
       this.modal.daytimeTopicIdx = null;
       this.render();
     } else if (action === 'npc-whisper-probe' && this.modal?.kind === 'npc') {
+      this.getSelectedTopics(this.modal.npcId).add('whisper');
       this.modal.whisperStep = this.modal.whisperStep === 1 ? 2 : 1;
       this.render();
     } else if (action === 'npc-whisper-clear' && this.modal?.kind === 'npc') {
@@ -13904,8 +14048,10 @@ export class GameUI {
       }
     } else if ((action === 'wanderer-cinema' || action === 'wanderer-cinema-back') && this.modal?.kind === 'wanderer') {
       this.modal.cinemaTip = action === 'wanderer-cinema';
+      if (this.modal.cinemaTip) this.getSelectedTopics(this.modal.wandererId).add('cinema');
       this.render();
     } else if (action === 'wanderer-whisper-probe' && this.modal?.kind === 'wanderer') {
+      this.getSelectedTopics(this.modal.wandererId).add('whisper');
       this.modal.whisperStep = this.modal.whisperStep === 1 ? 2 : 1;
       this.render();
     } else if (action === 'wanderer-whisper-clear' && this.modal?.kind === 'wanderer') {
@@ -14030,6 +14176,7 @@ export class GameUI {
       }
       this.render();
     } else if (action === 'myhat-ask-tribe' && this.modal?.kind === 'wanderer' && this.modal.wandererId === MYHAT_MYCANDY_ID) {
+      if (el.dataset.tribe) this.getSelectedTopics(this.modal.wandererId).add('tribe:' + el.dataset.tribe);
       const tribe = el.dataset.tribe as ToronnoTribeId | undefined;
       if (tribe) {
         this.modal.myhatSelectedTribe = tribe;
@@ -14042,7 +14189,11 @@ export class GameUI {
       this.modal.nobleChosenOptIdx = null;
       this.lastSpokenSignature = '';
       this.render();
+    } else if (action === 'noble-other-replies' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
+      this.modal.nobleChosenOptIdx = null;
+      this.render();
     } else if (action === 'noble-choose-option' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
+      this.getSelectedTopics(this.modal.wandererId).add('audience:' + (this.modal.nobleStageIdx ?? -1) + ':' + (el.dataset.opt ?? '0'));
       const optIdx = Number(el.dataset.opt ?? 0);
       this.modal.nobleChosenOptIdx = Number.isFinite(optIdx) ? optIdx : 0;
       this.lastSpokenSignature = '';

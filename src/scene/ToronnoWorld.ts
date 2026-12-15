@@ -4502,9 +4502,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   growingTree.scale.set(0.08, 0.08, 0.08);
   treeMonument.add(growingTree);
 
-  // Cheap real CC0 free-collection textures for the Qabalistic Tree of Life (bark, veined marble, burnished gold, celestial canopy)
+  // The trunk and roots share a texture source but use different grain scales.
   const treeTexLoader = new THREE.TextureLoader();
-  const loadCheapTreeTex = (relPath: string, rx: number, ry: number): THREE.Texture => {
+  const loadTreeTexture = (relPath: string, rx: number, ry: number): THREE.Texture => {
     const tex = treeTexLoader.load(resolveAssetUrl(relPath));
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
@@ -4512,11 +4512,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   };
-  const treeBarkTex = loadCheapTreeTex('./textures/polyhaven/tree_of_life_bark.jpg', 2, 6);
-  const treeRootBarkTex = loadCheapTreeTex('./textures/polyhaven/tree_of_life_bark.jpg', 1, 3);
-  const treeMarbleTex = loadCheapTreeTex('./textures/archivetextures/dark_marble_gold.jpg', 1, 5);
-  const treeGoldTex = loadCheapTreeTex('./textures/archivetextures/antique_gold_silver.jpg', 2, 2);
-  const treeCanopyTex = loadCheapTreeTex('./textures/polyhaven/gothic_jacquard.jpg', 3, 3);
+  const treeBarkTex = loadTreeTexture('./textures/gothic/bark_brown_02_diff_1k.jpg', 3, 10);
+  treeBarkTex.name = 'Tree of Life · bark';
+  const treeRootBarkTex = treeBarkTex.clone();
+  treeRootBarkTex.repeat.set(1,3);
+  treeRootBarkTex.name = 'Tree of Life · roots';
+  const treeMarbleTex = loadTreeTexture('./textures/gothic/marble_01_diff_1k.jpg', 1, 10);
+  treeMarbleTex.name = 'Tree of Life · marble';
+  const treeGoldTex = loadTreeTexture('./textures/archivetextures/antique_gold_silver.jpg', 2, 2);
+  const treeCanopyTex = loadTreeTexture('./textures/polyhaven/gothic_jacquard.jpg', 3, 3);
 
   // Three Luminous Qabalistic Pillars (lightweight MeshLambertMaterial — 3x faster on Firefox with identical radiant glow!)
   const centerTrunk = new THREE.Mesh(
@@ -7122,7 +7126,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           treeRootMat.emissiveIntensity = 1.05;
           canopyMat.color.setHex(0xfff8f2);
           canopyMat.emissive.setHex(0xdaf6ff);
-          canopyMat.emissiveMap = null;
+          canopyMat.emissiveMap = treeCanopyTex;
           canopyMat.emissiveIntensity = 1.72;
           canopyMat.opacity = 0.92;
           canopyMat.needsUpdate = true;

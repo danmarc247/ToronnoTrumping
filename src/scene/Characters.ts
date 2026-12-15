@@ -690,6 +690,8 @@ export interface AmbientCritter {
   speed: number;
   pauseTimer: number;
   tail: THREE.Mesh;
+  neck?: THREE.Group;
+  eyelids?: THREE.Group;
 }
 
 export function createAmbientCritters(countCats: number, countRats: number): AmbientCritter[] {
@@ -708,6 +710,9 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
     [264, 38], [238, 86], [178, 92], [124, 96], [-134, 88], [-196, 82],
     [-262, 86], [-168, -94], [168, -92], [216, -42], [-216, 14], [148, -142]
   ];
+  // Clones share the baked buffers, but each face and tail can move independently.
+  const catModels = new Map<THREE.Material, THREE.Group>();
+  const mouseModels = new Map<number, THREE.Group>();
   for (let i = 0; i < countCats + countRats; i++) {
     const isCat = i < countCats;
     const [hx, hz] = streetAnchors[i % streetAnchors.length];
@@ -727,37 +732,63 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
 
     if (isCat) {
       const mat = sharedCatFurMats[i % sharedCatFurMats.length];
-      const body = new THREE.Mesh(sharedCatBodyGeo, mat);
-      body.position.set(0, 0.25, -0.09);
-      body.scale.set(0.22, 0.25, 0.24);
-      const chest = new THREE.Mesh(sharedCatBodyGeo, mat);
-      chest.position.set(0, 0.34, 0.12);
-      chest.scale.set(0.14, 0.25, 0.13);
-      chest.rotation.x = 0.19;
-      const paws = [-1, 1].map(side => {
-        const paw = new THREE.Mesh(sharedCatHeadGeo, mat);
-        paw.position.set(side * 0.08, 0.056, 0.22);
-        paw.scale.set(0.42, 0.35, 0.75);
-        return paw;
-      });
-      const head = new THREE.Mesh(sharedCatHeadGeo, mat);
-      head.position.set(0, 0.57, 0.17);
-      head.scale.set(1, 0.9, 0.85);
-      const le = new THREE.Mesh(sharedCatEarGeo, mat);
-      le.position.set(-0.098, 0.72, 0.15);
-      le.rotation.z = 0.22;
-      const re = new THREE.Mesh(sharedCatEarGeo, mat);
-      re.position.set(0.098, 0.72, 0.15);
-      re.rotation.z = -0.22;
-      const ey1 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
-      ey1.position.set(-0.058, 0.588, 0.285);
-      const ey2 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
-      ey2.position.set(0.058, 0.588, 0.285);
-      const tail = new THREE.Mesh(sharedCatTailGeo, mat);
-      tail.userData.dynamic = true;
+      const cached = catModels.get(mat);
+      if (cached) visualRoot.copy(cached);
+      else {
+        const body = new THREE.Mesh(sharedCatBodyGeo, mat);
+        body.position.set(0, 0.25, -0.09);
+        body.scale.set(0.22, 0.25, 0.24);
+        const chest = new THREE.Mesh(sharedCatBodyGeo, mat);
+        chest.position.set(0, 0.34, 0.12);
+        chest.scale.set(0.14, 0.25, 0.13);
+        chest.rotation.x = 0.19;
+        const paws = [-1, 1].map(side => {
+          const paw = new THREE.Mesh(sharedCatHeadGeo, mat);
+          paw.position.set(side * 0.08, 0.056, 0.22);
+          paw.scale.set(0.42, 0.35, 0.75);
+          return paw;
+        });
+        const head = new THREE.Mesh(sharedCatHeadGeo, mat);
+        head.position.set(0, 0.57, 0.17);
+        head.scale.set(1, 0.9, 0.85);
+        const le = new THREE.Mesh(sharedCatEarGeo, mat);
+        le.position.set(-0.098, 0.72, 0.15);
+        le.rotation.z = 0.22;
+        const re = new THREE.Mesh(sharedCatEarGeo, mat);
+        re.position.set(0.098, 0.72, 0.15);
+        re.rotation.z = -0.22;
+        const ey1 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
+        ey1.position.set(-0.058, 0.588, 0.285);
+        const ey2 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
+        ey2.position.set(0.058, 0.588, 0.285);
+        const tail = new THREE.Mesh(sharedCatTailGeo, mat);
+        tail.userData.dynamic = true;
 
-      visualRoot.add(body, chest, head, le, re, ey1, ey2, ...paws, tail);
-      batchStaticSubtreeByMaterial(visualRoot, { skipObject: (o) => o === tail });
+        const neck = new THREE.Group();
+        neck.name='Neck';
+        neck.position.copy(head.position);
+        for (const part of [head,le,re]) {
+          part.position.sub(neck.position);
+          neck.add(part);
+        }
+        const eyes = new THREE.Group();
+        eyes.name='Eyes';
+        eyes.position.set(0,.018,.115);
+        ey1.position.set(-.058,0,0);
+        ey2.position.set(.058,0,0);
+        eyes.add(ey1,ey2);
+        tail.name='Tail';
+        visualRoot.add(body, chest, ...paws);
+        batchStaticSubtreeByMaterial(visualRoot);
+        batchStaticSubtreeByMaterial(neck);
+        batchStaticSubtreeByMaterial(eyes);
+        neck.add(eyes);
+        visualRoot.add(neck,tail);
+        catModels.set(mat,visualRoot);
+      }
+      const tail = visualRoot.getObjectByName('Tail') as THREE.Mesh;
+      const neck = visualRoot.getObjectByName('Neck') as THREE.Group;
+      const eyelids = visualRoot.getObjectByName('Eyes') as THREE.Group;
       group.add(visualRoot);
 
       const startX = hx + (Math.random() - 0.5) * 12;
@@ -767,49 +798,46 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       group.matrixAutoUpdate = false;
       group.updateMatrix();
 
-      const initAngle = Math.random() * Math.PI * 2;
-      const initR = 3.5 + Math.random() * 5.5;
       const critter: AmbientCritter = {
-        kind: 'cat',
-        index: kindIdx,
-        group,
-        homeX: hx,
-        homeZ: hz,
-        targetX: hx + Math.cos(initAngle) * initR,
-        targetZ: hz + Math.sin(initAngle) * initR,
-        speed: 1.05 + Math.random() * 0.45,
-        pauseTimer: 2.0 + Math.random() * 5.0,
-        tail
+        kind: 'cat', index: kindIdx, group, homeX: hx, homeZ: hz,
+        targetX: startX, targetZ: startZ, speed: 0, pauseTimer: 0, tail, neck, eyelids
       };
       critters.push(critter);
     } else {
       const isModestMouse = kindIdx === MODEST_MOUSE_RAT_IDX;
       const isNamedQuestMouse = !isModestMouse && Boolean(getQuestNamedMouseByRatIdx(kindIdx));
       const fallbackScale = isModestMouse ? 1.85 : isNamedQuestMouse ? 1.35 : 1.15;
-      const body = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
-      body.scale.set(0.85 * fallbackScale, 0.72 * fallbackScale, 1.55 * fallbackScale);
-      body.position.y = 0.14 * fallbackScale;
-      const tail = new THREE.Mesh(sharedRatTailGeo, sharedRatTailMat);
-      tail.rotation.x = Math.PI / 2 - 0.15;
-      tail.scale.setScalar(fallbackScale);
-      tail.position.set(0, 0.11 * fallbackScale, -0.34 * fallbackScale);
-      tail.userData.dynamic = true;
+      const cached = mouseModels.get(fallbackScale);
+      if (cached) visualRoot.copy(cached);
+      else {
+        const body = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
+        body.scale.set(0.85 * fallbackScale, 0.72 * fallbackScale, 1.55 * fallbackScale);
+        body.position.y = 0.14 * fallbackScale;
+        const tail = new THREE.Mesh(sharedRatTailGeo, sharedRatTailMat);
+        tail.rotation.x = Math.PI / 2 - 0.15;
+        tail.scale.setScalar(fallbackScale);
+        tail.position.set(0, 0.11 * fallbackScale, -0.34 * fallbackScale);
+        tail.userData.dynamic = true;
 
-      const snout = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
-      snout.position.set(0, 0.15 * fallbackScale, 0.18 * fallbackScale);
-      snout.scale.set(0.58 * fallbackScale, 0.51 * fallbackScale, 0.91 * fallbackScale);
-      visualRoot.add(body, snout, tail);
-      for (const side of [-1, 1]) {
-        const ear = new THREE.Mesh(sharedRatBodyGeo, sharedRatTailMat);
-        ear.position.set(side * 0.075 * fallbackScale, 0.245 * fallbackScale, 0.105 * fallbackScale);
-        ear.scale.set(0.33 * fallbackScale, 0.36 * fallbackScale, 0.15 * fallbackScale);
-        ear.rotation.z = -side * 0.4;
-        const eye = new THREE.Mesh(sharedCatEyeGeo, sharedCatFurMats[0]);
-        eye.position.set(side * 0.065 * fallbackScale, 0.185 * fallbackScale, 0.231 * fallbackScale);
-        eye.scale.setScalar(0.5 * fallbackScale);
-        visualRoot.add(ear, eye);
+        const snout = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
+        snout.position.set(0, 0.15 * fallbackScale, 0.18 * fallbackScale);
+        snout.scale.set(0.58 * fallbackScale, 0.51 * fallbackScale, 0.91 * fallbackScale);
+        visualRoot.add(body, snout, tail);
+        for (const side of [-1, 1]) {
+          const ear = new THREE.Mesh(sharedRatBodyGeo, sharedRatTailMat);
+          ear.position.set(side * 0.075 * fallbackScale, 0.245 * fallbackScale, 0.105 * fallbackScale);
+          ear.scale.set(0.33 * fallbackScale, 0.36 * fallbackScale, 0.15 * fallbackScale);
+          ear.rotation.z = -side * 0.4;
+          const eye = new THREE.Mesh(sharedCatEyeGeo, sharedCatFurMats[0]);
+          eye.position.set(side * 0.065 * fallbackScale, 0.185 * fallbackScale, 0.231 * fallbackScale);
+          eye.scale.setScalar(0.5 * fallbackScale);
+          visualRoot.add(ear, eye);
+        }
+        batchStaticSubtreeByMaterial(visualRoot, { skipObject: (o) => o === tail });
+        tail.name='Tail';
+        mouseModels.set(fallbackScale,visualRoot);
       }
-      batchStaticSubtreeByMaterial(visualRoot, { skipObject: (o) => o === tail });
+      const tail = visualRoot.getObjectByName('Tail') as THREE.Mesh;
       group.add(visualRoot);
 
       group.position.set(hx + (Math.random() - 0.5) * 14, 0, hz + (Math.random() - 0.5) * 14);
@@ -835,7 +863,14 @@ export function updateAmbientCritters(critters: AmbientCritter[], dt: number, ti
     const c = critters[i];
     if (!c.group.visible) continue;
     if (c.kind === 'cat') {
-      c.tail.rotation.y = Math.sin(time * 0.85 + c.index) * 0.09;
+      const t = time + c.index * 1.71;
+      c.tail.rotation.y = Math.sin(t * .85) * .17;
+      if (c.neck && c.eyelids) {
+        c.neck.rotation.y = .37 * Math.sin(t * .78) * Math.max(0, Math.sin(t * .41));
+        c.neck.rotation.x = .055 + .07 * Math.cos(t * 1.13);
+        c.neck.position.y = .57 + .009 * Math.sin(t * 2.45);
+        c.eyelids.scale.y = .82 - .78 * Math.max(0, 1 - Math.abs(t % 5.2 - 2.6) * 4);
+      }
       continue;
     }
     c.tail.rotation.z = Math.sin(time * 14 + c.homeX) * 0.32;

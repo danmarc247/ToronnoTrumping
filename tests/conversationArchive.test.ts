@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SoundEngine } from '../src/audio/SoundEngine';
 import { DISBAR_CHANNEL_POSTS } from '../src/data/coalbucketMajor';
 import { EXTRA_DISBAR_POSTS } from '../src/data/disbarExpanded';
+import { DILLON_NPC_EXCHANGES } from '../src/data/dillonDialogues';
+import { EXTRA_NPC_DIALOGUES_A } from '../src/data/crowleyLoreExpandedA';
+import { EXTRA_NPC_DIALOGUES_B } from '../src/data/crowleyLoreExpandedB';
+import { getSecretQuestById } from '../src/data/secretQuests';
 import { EXTRA_WANDERERS } from '../src/data/extraWanderers';
 import { GameStore, createInitialSaveState } from '../src/engine/gameState';
 import type { GameSceneController } from '../src/scene/GameSceneController';
@@ -21,7 +25,7 @@ function setup(...collectedCardIds: string[]) {
   const ui = new GameUI(
     root,
     store,
-    { pointWayTo, getActiveThelemaSpot: () => null, syncProgressVisuals: vi.fn(), cueSpeech } as unknown as GameSceneController,
+    { getActiveThelemaSpot: () => null, syncProgressVisuals: vi.fn(), cueSpeech, pointWayTo } as unknown as GameSceneController,
     { unlock: vi.fn(), setMode: vi.fn(), playDisbarPing: vi.fn() } as unknown as SoundEngine
   );
   const click = (selector: string) => {
@@ -30,6 +34,36 @@ function setup(...collectedCardIds: string[]) {
     control!.click();
   };
   return { root, store, ui, click, cueSpeech, pointWayTo };
+}
+
+function selectConversationAsides(root: HTMLElement, click: (selector: string) => void) {
+  const targets = Array.from(root.querySelectorAll<HTMLElement>('[data-action="ask-npc-relation"]'), (button) => button.dataset.target);
+  for (const target of targets) click(`[data-action="ask-npc-relation"][data-target="${target}"]`);
+  if (root.querySelector('[data-action="wanderer-cinema"]')) {
+    click('[data-action="wanderer-cinema"]');
+    click('[data-action="wanderer-cinema-back"]');
+  }
+  if (root.querySelector('[data-action="say-93-greeting"]')) click('[data-action="say-93-greeting"]');
+  for (const prefix of ['npc', 'wanderer']) {
+    if (root.querySelector(`[data-action="${prefix}-whisper-probe"]`)) {
+      click(`[data-action="${prefix}-whisper-probe"]`);
+      click(`[data-action="${prefix}-whisper-clear"]`);
+    }
+  }
+}
+
+function unlockWandererArchive(root: HTMLElement, click: (selector: string) => void) {
+  expect(root.querySelector('[data-action="conversation-archive"]')).toBeNull();
+  while (root.querySelector('[data-action="wanderer-beat-next"]')) click('[data-action="wanderer-beat-next"]');
+  selectConversationAsides(root, click);
+  click('[data-action="wanderer-stage"][data-mode="hint"]');
+  for (let topic = 0; topic < 2; topic++) {
+    while (root.querySelector('[data-action="wanderer-beat-next"]')) click('[data-action="wanderer-beat-next"]');
+    click('[data-action="wanderer-hint-next"]');
+  }
+  expect(root.querySelector('[data-action="conversation-archive"]')).toBeNull();
+  while (root.querySelector('[data-action="wanderer-beat-next"]')) click('[data-action="wanderer-beat-next"]');
+  click('[data-action="wanderer-stage"][data-stage="interrupted"]');
 }
 
 beforeEach(() => {
@@ -52,7 +86,22 @@ describe('conversation archives', () => {
     const npc = store.npcMap.get(card.quest.giverNpcId)!;
     const wanderer = EXTRA_WANDERERS.find((entry) => entry.id === 'wanderer_mesmer_eyes')!;
     ui.openNpc(npc.id);
+    expect(root.querySelector('[data-action="conversation-archive"]')).toBeNull();
+    while (root.querySelector('[data-action="npc-beat-next"]')) click('[data-action="npc-beat-next"]');
+    selectConversationAsides(root, click);
     click('[data-action="npc-stage"][data-stage="talk"]');
+    for (const topic of npc.dialogueTopics) {
+      click(`[data-action="npc-topic"][data-topic="${topic.id}"]`);
+    }
+    const insightCount = [DILLON_NPC_EXCHANGES, EXTRA_NPC_DIALOGUES_A, EXTRA_NPC_DIALOGUES_B]
+      .reduce((count, pool) => count + (pool[npc.id]?.length ?? 0), 0);
+    for (let index = 0; index < insightCount; index++) {
+      expect(root.querySelector('[data-action="conversation-archive"]')).toBeNull();
+      click('[data-action="npc-interrupt"]');
+      click('[data-action="npc-interrupt-next"]');
+      click('[data-action="npc-interrupt-next"]');
+    }
+    if (insightCount) click('[data-action="npc-interrupt-back"]');
     const beforeNpc = structuredClone(store.state);
     const save = vi.mocked(localStorage.setItem);
     save.mockClear();
@@ -67,6 +116,7 @@ describe('conversation archives', () => {
     expect(save).not.toHaveBeenCalled();
 
     ui.openWanderer(wanderer.id);
+    unlockWandererArchive(root, click);
     const beforeWanderer = structuredClone(store.state);
     save.mockClear();
     click('[data-action="conversation-archive"]');
@@ -80,6 +130,7 @@ describe('conversation archives', () => {
     const { root, ui, click, cueSpeech } = setup();
     const wanderer = EXTRA_WANDERERS.find((entry) => entry.id === 'wanderer_mesmer_eyes')!;
     ui.openWanderer(wanderer.id);
+    unlockWandererArchive(root, click);
     click('[data-action="conversation-archive"]');
     const topic = Array.from(root.querySelectorAll('details')).find((entry) =>
       entry.querySelector('summary')?.textContent === 'Challenge with Crowley'
@@ -97,6 +148,25 @@ describe('conversation archives', () => {
     click('[data-action="archive-exit"]');
     expect(root.querySelector('.conversation-playback')).toBeNull();
     expect(root.querySelectorAll('details[open]')).toHaveLength(1);
+  });
+
+  it('offers the philosopher hint and points only to Neil Old without starting the quest', () => {
+    const { root, store, ui, click, pointWayTo } = setup();
+    const quest = getSecretQuestById('secret_modest_mouse')!;
+    ui.openWanderer('wanderer_diogenes_di_no_genes');
+    unlockWandererArchive(root, click);
+    expect(root.querySelector('[data-action="conversation-archive"]')).toBeNull();
+    ui.openWanderer('wanderer_diogenes_di_no_genes');
+    while (root.querySelector('[data-action="wanderer-beat-next"]')) click('[data-action="wanderer-beat-next"]');
+    const before = structuredClone(store.state);
+    click('[data-action="philosopher-mouse-hint"]');
+    expect(root.querySelector('[data-action="conversation-archive"]')).not.toBeNull();
+    expect(root.textContent).toContain('Why aren’t more animals modest');
+    expect(root.textContent).toContain('Neil Old');
+    click('[data-action="point-way-neil-old"]');
+    expect(pointWayTo).toHaveBeenLastCalledWith(quest.giverPos.x, quest.giverPos.z, 'Neil Old', expect.any(Number));
+    expect(store.getSecretQuestStatus(quest.id)).toBe('not_started');
+    expect(store.state).toEqual(before);
   });
 
   it('archives completed Coalbucket exchanges and offers every reply without writing a live message', () => {

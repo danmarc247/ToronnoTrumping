@@ -1762,7 +1762,7 @@ export async function getStaticGlbInstancingTemplate(
  * deliberately DEFERRED until needed so startup stays swift!
  */
 export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
-  'crow', 'mouse', 'cat_animated', 'shoreline_gull',
+  'crow', 'shoreline_gull',
   'streetlamp', 'streetlamp_2', 'prop_gothic_torch', 'bench', 'tram_car',
   'candle_var_1', 'chicken_drumstick', 'prop_lantern',
   'npc_non_fisherman', 'secret_drake', 'secret_black_pig', 'sky_moon'
