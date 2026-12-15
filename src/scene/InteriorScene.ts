@@ -19,6 +19,53 @@ import { BOOKSTORE_CHARACTERS } from '../data/bookstoreExpanded';
 import type { CinemaCartoonReel, CinemaDirectorSpec } from '../data/cinemaDirectors';
 import type { BuildingSpec, CollectibleItem, NpcSpec } from '../types/game';
 
+// The imported bookcase has dark, untextured colour swatches and no UVs.
+// Preserve the registry's geometry and materials, shared with unrelated rooms.
+const shelfWoodGeometry = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+function woodGrainGeometry(source: THREE.BufferGeometry) {
+  const cached = shelfWoodGeometry.get(source);
+  if (cached) return cached;
+  const geometry = source.clone();
+  geometry.computeBoundingBox();
+  const bounds = geometry.boundingBox!;
+  const scale = 1 / Math.max(1e-5, bounds.max.y - bounds.min.y);
+  const { position, normal } = geometry.attributes;
+  const uv = new THREE.BufferAttribute(new Float32Array(position.count * 2), 2);
+  for (let i=0; i<position.count; i++) {
+    const x=position.getX(i), y=position.getY(i), z=position.getZ(i);
+    const top=Math.abs(normal.getY(i))>.7;
+    const side=Math.abs(normal.getX(i))>.7;
+    uv.setXY(i, (top ? x : y)*scale, (top || side ? z : x)*scale);
+  }
+  geometry.setAttribute('uv',uv);
+  shelfWoodGeometry.set(source,geometry);
+  return geometry;
+}
+
+const shelfFinishes = new Map<string, THREE.MeshLambertMaterial>();
+function dressBookcase(holder: THREE.Group) {
+  const colours:Record<string,number> = {
+    ShelfMahogany:0xf5c49e, ShelfTrim:0xffe6bb, ShelfBrass:0xe9b35f,
+    BookBurgundy:0xbe4853, BookObsidian:0x706278, BookEmerald:0x47907c,
+    BookMidnight:0x567eb4, BookOchre:0xd5994c
+  };
+  holder.traverse(node=>{
+    if (!(node instanceof THREE.Mesh)) return;
+    const name=node.material.name;
+    const color=colours[name];
+    if (!color) return;
+    const wood=name==='ShelfMahogany'||name==='ShelfTrim';
+    let finish=shelfFinishes.get(name);
+    if (!finish) {
+      finish=wood ? createFastAmbientCGLambert('Planks021',color,2,2)
+        : new THREE.MeshLambertMaterial({name,color,emissive:color,emissiveIntensity:.13,side:THREE.DoubleSide});
+      shelfFinishes.set(name,finish);
+    }
+    if (wood) node.geometry=woodGrainGeometry(node.geometry);
+    node.material=finish;
+  });
+}
+
 export interface InteriorThelemaWizard {
   name: string;
   group: THREE.Group;
@@ -1269,7 +1316,7 @@ export function createInteriorScene(
     shelf.userData.noBatch = true;
 
     const fallback = new THREE.Group();
-    const frame = new THREE.Mesh(sharedShelfUnitGeo, darkWoodMat);
+    const frame = new THREE.Mesh(sharedShelfUnitGeo, fastLambert('Planks021',0xf5c49e));
     frame.position.set(-0.2, 3.1, 0);
     fallback.add(frame);
 
@@ -1316,7 +1363,10 @@ export function createInteriorScene(
       maxExtent: 5.2,
       hideFallbackChildren: false
     }).then((res) => {
-      if (res) fallback.visible = false;
+      if (res) {
+        dressBookcase(shelfGlbHolder);
+        fallback.visible = false;
+      }
     });
 
     group.add(shelf);
@@ -2780,7 +2830,7 @@ export function createInteriorScene(
     const parlourCushionMat = fastLambert('Jacquard001', houseProfile?.bannerColor ?? velvetColor, 2, 2);
     const parlourRugMat = fastLambert('Velvet001', velvetColor, 3, 4);
     const parlourRugTrimMat = fastLambert('Jacquard001', rugBorderColor, 3, 4);
-    const mahoganyMat = fastLambert('Planks021', woodTint, 2, 2);
+    const mahoganyMat = fastLambert('Planks021', finishTint(woodTint,.74), 2, 2);
     const porcelainMat = new THREE.MeshLambertMaterial({ color: 0xf5efe4 });
     const teaLiquidMat = new THREE.MeshLambertMaterial({ color: 0x9e531e });
     const biscuitMat = new THREE.MeshLambertMaterial({ color: 0xd9a864 });

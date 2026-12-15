@@ -253,6 +253,9 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     const { PLAYER_START_POS } = await import('../src/data/worldMap');
     const world = createToronnoWorld();
     world.update(0.016, 0, PLAYER_START_POS.x, PLAYER_START_POS.z);
+    for(const car of world.streetcarMeshes) {
+      expect(car.children.some(child=>child.type==='Mesh' && child.visible)).toBe(true);
+    }
     const trams = world.getLiveTramColliders();
     expect(trams.length).toBeGreaterThanOrEqual(3);
     // At least 2 streetcars are within 105m of downtown start at time = 0 so they never vanish
@@ -260,5 +263,12 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
       (t) => Math.hypot(t.centerX - PLAYER_START_POS.x, t.centerZ - PLAYER_START_POS.z) <= 105
     );
     expect(nearbyTrams.length).toBeGreaterThanOrEqual(2);
+    const before=world.streetcarMeshes.map(c=>c.position.clone());
+    world.update(.016,1,PLAYER_START_POS.x,PLAYER_START_POS.z);
+    const [queen,king,spadina]=world.streetcarMeshes;
+    expect(queen.position.x-before[0].x).toBeCloseTo(6.4);
+    expect(king.position.x-before[1].x).toBeCloseTo(-5.8);
+    expect(spadina.position.z-before[2].z).toBeCloseTo(5.2);
+    expect([queen.position.z,king.position.z,spadina.position.x]).toEqual([24,50,-56]);
   });
 });

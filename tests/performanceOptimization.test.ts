@@ -10,7 +10,9 @@ import { THELEMA_MEETUP_BUILDINGS } from '../src/data/thelemaQuarrelLines';
 import { STREETS } from '../src/data/worldMap';
 import { EW_TRAM_CENTERS, NS_TRAM_CENTERS } from '../src/scene/TramRails';
 import { GameSceneController } from '../src/scene/GameSceneController';
-import { createPedestrians, createRoutes } from '../src/scene/Pedestrians';
+import {distributeWildlife} from '../src/scene/Wildlife';
+import {createShorelineGulls,updateAmbientCritters} from '../src/scene/Characters';
+import { createPedestrians, createRoutes, type QuietStretch } from '../src/scene/Pedestrians';
 import { createToronnoWorld } from '../src/scene/ToronnoWorld';
 import {
   createAmbientCritters,
@@ -180,6 +182,39 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     expect(trees.map(tree=>tree.instanceMatrix.version)).toEqual(versions);
   });
 
+  it('spreads animals across clear inland runs and reserves the waterfront for gulls and three cats',()=>{
+    stubCanvas2D();
+    const world=createToronnoWorld();
+    const quiet:QuietStretch[]=[];
+    createRoutes(world,quiet);
+    const animals=createAmbientCritters(40,108);
+    const birds=createAmbientCrows(16,12);
+    distributeWildlife(quiet,animals,birds);
+    const waterfront=animals.filter(a=>a.homeZ>=90);
+    expect(waterfront.map(a=>a.kind)).toEqual(['cat','cat','cat']);
+    const inland=[animals.filter(a=>a.kind==='rat'),animals.filter(a=>a.kind==='cat'&&a.homeZ<90)];
+    for(const species of inland) {
+      expect(species.some(a=>a.homeX< -225)).toBe(true);
+      expect(species.some(a=>a.homeX>225)).toBe(true);
+      expect(species.some(a=>a.homeZ< -200)).toBe(true);
+    }
+    for(let i=0;i<120;i++) updateAmbientCritters(animals,.1,i*.1);
+    for(const a of animals){
+      const {x,z}=a.group.position;
+      expect(world.colliders.some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)).toBe(false);
+      if(a.kind==='rat') {
+        const run=a.run!;
+        const value=run.eastWest?x:z;
+        expect(value).toBeGreaterThanOrEqual(run.start-.001);
+        expect(value).toBeLessThanOrEqual(run.end+.001);
+      }
+    }
+    expect(birds.every(b=>b.centerZ<90)).toBe(true);
+    const gulls=createShorelineGulls(14);
+    expect(gulls.every(b=>b.centerZ>=120)).toBe(true);
+    expect(new Set(gulls.map(b=>b.centerX)).size).toBe(14);
+  });
+
   it('restores the rowhouse lancets and slate after daylight', () => {
     stubCanvas2D();
     const world=createToronnoWorld();
@@ -189,6 +224,12 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
         materials.set(node.material.map.name,node.material);
     });
     const walls=materials.get('Victorian lancets')!;
+    const blocks=['industrial','limestone','storefront','garment'].map(style=>materials.get('Gothic '+style)!);
+    for(const block of blocks) {
+      expect(block.emissiveIntensity).toBe(walls.emissiveIntensity);
+      expect(block.color.getHex()).toBe(walls.color.getHex());
+    }
+    expect(materials.get('Moonlit tower windows')!.emissiveIntensity).toBeGreaterThan(.44);
     const roof=materials.get('Moonlit slate')!;
     const night=walls.map;
     expect(night!.image.width).toBe(512);

@@ -29,7 +29,9 @@ const ACCENTS = [0xb78855, 0x886ca2, 0x788d81, 0xae575e, 0x7294a4, 0xc3a777];
 const HATS = [undefined, 'hood', undefined, 'tophat', undefined, 'pointed'];
 const GENDERS = ['male', 'female', 'neutral'] as const;
 
-export function createRoutes(world: Pick<ToronnoWorldHandle,'colliders'|'pedestrianProps'|'entrances'>): Route[] {
+export type QuietStretch = Pick<Route,'x'|'z'|'side'|'start'|'end'|'eastWest'>;
+export function createRoutes(world: Pick<ToronnoWorldHandle,'colliders'|'pedestrianProps'|'entrances'>,
+  quiet?:QuietStretch[]): Route[] {
   // Subtract entire swept corridors, including both turnarounds. The padding
   // accounts for the shader's half-metre foundation samples and the actor's arms.
   const obstacles: ColliderBox[] = [];
@@ -114,6 +116,10 @@ export function createRoutes(world: Pick<ToronnoWorldHandle,'colliders'|'pedestr
       routes.push(outer[Math.floor((i + 0.2 + random() * 0.6) * outer.length / count)]);
     }
   }
+  if(quiet) {
+    const busy=new Set(routes);
+    for(const lane of lanes) for(const stretch of lane) if(!busy.has(stretch)) quiet.push(stretch);
+  }
   return routes;
 }
 
@@ -150,10 +156,10 @@ function overlaps(x: number, z: number, box: ColliderBox) {
     && z > box.minZ - WALKER_CLEARANCE && z < box.maxZ + WALKER_CLEARANCE;
 }
 
-export function createPedestrians(world: ToronnoWorldHandle) {
+export function createPedestrians(world: ToronnoWorldHandle, quiet?:QuietStretch[]) {
   const group = new THREE.Group();
   group.name = 'Ambient pedestrians';
-  const routes = createRoutes(world);
+  const routes = createRoutes(world,quiet);
   const actors: GothicActor[] = [];
   const available: GothicActor[] = [];
   let active: Route[] = [];

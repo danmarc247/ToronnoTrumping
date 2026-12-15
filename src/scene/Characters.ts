@@ -683,6 +683,7 @@ export interface AmbientCritter {
   kind: 'cat' | 'rat';
   index: number;
   group: THREE.Group;
+  run?: {eastWest:boolean; start:number; end:number};
   homeX: number;
   homeZ: number;
   targetX: number;
@@ -883,6 +884,14 @@ export function updateAmbientCritters(critters: AmbientCritter[], dt: number, ti
     const dist = Math.hypot(dx, dz);
     if (dist < 0.4) {
       c.pauseTimer = 0.4 + Math.random() * 1.4;
+      if(c.run) {
+        const {eastWest,start,end}=c.run;
+        const here=eastWest ? c.group.position.x : c.group.position.z;
+        const turn=here<(start+end)/2 ? end : start;
+        if(eastWest) c.targetX=turn;
+        else c.targetZ=turn;
+        continue;
+      }
       const angle = Math.random() * Math.PI * 2;
       const r = 4 + Math.random() * 14;
       c.targetX = c.homeX + Math.cos(angle) * r;
@@ -951,42 +960,16 @@ function pickCrowAnimActions(actions: THREE.AnimationAction[]): {
 export function createAmbientCrows(flyingCount = 14, perchedCount = 10): AmbientCrow[] {
   const crows: AmbientCrow[] = [];
 
-  // First 4 flying anchors circle right around Spadina, Queen West, Queen's Park, and The Citadel
-  // so the player spots flapping crows overhead immediately upon entering Toronno.
+  // Alternate city centre and outer districts so reduced detail still covers both.
   const flyingAnchors: [number, number, number, number][] = [
-    [-36, 38, 11.5, 5.2],   // Spadina & University courtyard (player start)
-    [-54, 24, 13.5, 6.3],   // Spadina & Queen West Velvet Quarter
-    [-20, -34, 15.5, 7.2],  // Queen's Park Sephirotic Circle
-    [-34, 82, 16.5, 8.6],   // The Citadel spire
-    [-12, 16, 13.0, 5.8],   // Osgoode Hall of Ma'at
-    [-64, 46, 14.0, 7.6],   // Spadina Sweatshop & Kensington edge
-    [8, 84, 15.0, 6.8],     // Union Crypt & Front St
-    [40, -4, 16.0, 8.1],    // Downtown / Yonge corridor
-    [-96, 24, 17.0, 6.5],   // Trinity Bellwoods Park
-    [62, 40, 15.5, 7.4],    // Old Town / St. James
-    [-66, -102, 16.5, 8.9], // Annex & Casa Loma ridge
-    [82, -24, 17.5, 7.9],   // Allan Gardens & Carlton
-    [104, 54, 16.0, 6.2],   // Distillery Crucible
-    [26, 97, 15.0, 5.4],    // Harbourfront piers
-    [-148, 24, 18.0, 8.4],  // West Queen West
-    [144, -42, 18.0, 9.2],  // Riverdale Viaduct
-    [-116, -108, 17.0, 7.8],// Bloor West
-    [18, -142, 17.5, 8.8],  // Northern Escarpment
+    [-36,38,11.5,5.2],[-54,24,13.5,6.3],[218,-92,13,8],[-20,-34,15.5,7.2],
+    [-248,-124,15,8.6],[40,-4,16,8.1],[12,-236,17,8.4],[-96,24,17,6.5],
+    [144,50,15,8.7],[-124,-92,17,8.2],[-294,24,14,7.4],[68,-62,15,8.5],
+    [296,-196,15,8.8],[-196,-236,17,8.6],[136,-162,16,8.2],[294,24,15,7.2]
   ];
-
   const perchedAnchors: [number, number][] = [
-    [-30, 34],   // Near Spadina courtyard start
-    [-49, 26],   // Queen West sidewalk
-    [-18, 22],   // Osgoode Hall fence
-    [-24, -26],  // Queen's Park edge
-    [-38, 72],   // Approach to The Citadel
-    [-58, 44],   // Outside Spadina Sweatshop
-    [12, 74],    // Union Crypt steps
-    [-86, 24],   // Trinity Bellwoods gate
-    [54, 34],    // St. James plaza
-    [36, -10],   // Yonge & Queen
-    [-62, -94],  // Annex stoop
-    [96, 48],    // Distillery lane
+    [-30,34],[-49,26],[-18,22],[-24,-26],[-38,72],[-58,44],
+    [12,74],[-86,24],[54,34],[36,-10],[-62,-94],[96,48]
   ];
 
   const total = flyingCount + perchedCount;
@@ -1296,7 +1279,9 @@ export function createShorelineGulls(count = 7): AmbientCrow[] {
     [132, 128, 21.0, 8.8],  // Eastern Portlands & Bluffs rim
     [-156, 124, 19.5, 7.9], // Humber Bay Western Pier
     [198, 126, 18.0, 8.4],  // Scarborough Bluffs Shoreline
-    [-212, 122, 17.5, 7.4]  // Far West Breakwater
+    [-212, 122, 17.5, 7.4], // Far West Breakwater
+    [-315,125,18,6.7],[-264,128,20,7.7],[253,123,17,6.9],[313,126,19,7.8],
+    [-51,132,14,8.5],[94,132,17,7.1]
   ];
 
   for (let i = 0; i < count; i++) {

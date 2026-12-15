@@ -1,4 +1,5 @@
-import { createPedestrians } from './Pedestrians';
+import { createPedestrians, type QuietStretch } from './Pedestrians';
+import { distributeWildlife } from './Wildlife';
 import * as THREE from 'three';
 import { COLLECTIBLES } from '../data/collectibles';
 import { NPCS } from '../data/npcs';
@@ -912,7 +913,8 @@ export class GameSceneController {
     this.exteriorGroup = new ExteriorGroup();
     this.world = createToronnoWorld();
     this.exteriorGroup.add(this.world.group);
-    this.pedestrians=createPedestrians(this.world);
+    const quiet:QuietStretch[]=[];
+    this.pedestrians=createPedestrians(this.world,quiet);
     this.exteriorGroup.add(this.pedestrians.group);
     this.orbitalLake = createOrbitalLakeAleisterOverview();
     this.exteriorGroup.add(this.orbitalLake.group);
@@ -959,17 +961,17 @@ export class GameSceneController {
     // Populate street collectibles (abundant unfeathered chickens + arcane supplies!)
     this.spawnStreetCollectibles();
 
-    // Populate ambient alley cats, scurrying mice, and 18 circling/perched gothic crows!
     // Populate generous street black cats & darting mice across downtown & outer wards (distance-culled for Firefox speed!)
     this.critters = createAmbientCritters(40, 108);
     for (const c of this.critters) {
       this.exteriorGroup.add(c.group);
     }
-    this.crows = createAmbientCrows(10, 8);
+    this.crows = createAmbientCrows(16, 12);
+    distributeWildlife(quiet,this.critters,this.crows);
     for (const crow of this.crows) {
       this.exteriorGroup.add(crow.group);
     }
-    this.shorelineGulls = createShorelineGulls(7);
+    this.shorelineGulls = createShorelineGulls(14);
     for (const gull of this.shorelineGulls) {
       this.exteriorGroup.add(gull.group);
     }
