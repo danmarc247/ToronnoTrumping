@@ -33,6 +33,23 @@ describe('Savegame Cross-Version Ultra-Compatibility & Unique Museum Wall Painti
     });
   });
 
+  it.each([121, 122, 125, 217])('retains build %i progress through storage and a named slot', build => {
+    const raw = fs.readFileSync(path.resolve('tests/fixtures/saves/build-' + build + '.json'), 'utf8');
+    const original = JSON.parse(raw);
+    const key = 'toronno_trumping_save_v1';
+    localStorage.setItem(key, raw);
+    const game = new GameStore(new GameStore().loadFromStorage()!);
+    const {schemaBuild, lastSavedAtBuild, saveSchemaVersion, ...progress} = original;
+    if (build >= 122) expect(lastSavedAtBuild).toBe(build);
+    expect(game.state).toMatchObject(progress);
+    game.saveToSlot('slot_1', 'Historical save');
+    expect(localStorage.getItem(key + '_backup')).toBe(raw);
+    const next = new GameStore();
+    expect(next.loadFromStorage()).toMatchObject(progress);
+    expect(next.loadFromSlot('slot_1')).toBe(true);
+    expect(next.state).toMatchObject(progress);
+  });
+
   it('round-trips the pre-animation build through primary storage and keeps a rollback copy', () => {
     const old = {
       version: 1, schemaBuild: 125, lastSavedAtBuild: 125, createdAtBuild: 121,
