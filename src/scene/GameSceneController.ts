@@ -72,6 +72,7 @@ import {
 import {
   setModelMixerTimeScaleInSubtree,
   setModelTextureAnisotropy,
+  unregisterModelMixersInSubtree,
   updateAllModelMixers
 } from './ModelRegistry';
 import {
@@ -284,6 +285,20 @@ export interface SceneCallbacks {
   onOverlayTick?: (labels: FloatingWorldLabel[], playerX: number, playerZ: number) => void;
   isUiBlockingWorld?: () => boolean;
   isFullScreenMenuOpen?: () => boolean;
+}
+
+/** Three normally walks even invisible skeletons before rendering. Street actors
+ * are culled by local position, so we can skip their entire transform trees.
+ * Refresh all visible roots to catch up immediately on re-entry. */
+export class ExteriorGroup extends THREE.Group {
+  override updateMatrixWorld(force?: boolean): void {
+    if (!this.visible) return;
+    this.updateWorldMatrix(false, false);
+    for (let i = 0; i < this.children.length; i++) {
+      const child = this.children[i];
+      if (child.visible) child.updateMatrixWorld(true);
+    }
+  }
 }
 
 export class GameSceneController {
@@ -740,6 +755,7 @@ export class GameSceneController {
   private currentFps = 60;
 
   private animId = 0;
+  private fadeTimer?: number;
   private clock = new THREE.Clock();
   private elapsed = 0;
   private stepDistAccum = 0;
@@ -845,7 +861,7 @@ export class GameSceneController {
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
 
     // Build exterior Toronno world
-    this.exteriorGroup = new THREE.Group();
+    this.exteriorGroup = new ExteriorGroup();
     this.world = createToronnoWorld();
     this.exteriorGroup.add(this.world.group);
     this.orbitalLake = createOrbitalLakeAleisterOverview();
@@ -2870,13 +2886,13 @@ export class GameSceneController {
     if (this.isTransitioningScene) return;
     this.isTransitioningScene = true;
     this.fadeCurtain.classList.add('visible');
-    window.setTimeout(() => {
+    this.fadeTimer = window.setTimeout(() => {
       try {
         swapFn();
       } catch (err) {
         console.error('Scene transition error:', err);
       } finally {
-        window.setTimeout(() => {
+        this.fadeTimer = window.setTimeout(() => {
           this.fadeCurtain.classList.remove('visible');
           this.isTransitioningScene = false;
         }, 60);
@@ -3793,12 +3809,16 @@ export class GameSceneController {
       this.clock.getDelta();
       return;
     }
-    const rawDt = Math.min(0.036, Math.max(0.001, this.clock.getDelta()));
+    const frameSeconds = this.clock.getDelta();
+    const rawDt = Math.min(0.036, Math.max(0.001, frameSeconds));
     // Completely pause 3D WebGL rendering on the opaque Title Screen so preloading gets 100% of CPU/GPU!
     const currentPhase: string = this.store.state.phase;
     if (currentPhase === 'title') {
       return;
     }
+    // Measure real frame time including stalls and skipped menu frames. Simulation
+    // time is capped at 36 ms and would mask drops below 28 FPS.
+    this.fpsAccum += frameSeconds;
     // Pace rendering gently ONLY behind full-screen menu modals (Map/Settings/Grimoire/Relics/Debug/Phone) —
     // NEVER behind bottom-docked street dialogs (payphones, chalk rings, signposts, NPCs) where the live 3D street is visible!
     const uiBlocking = Boolean(this.callbacks.isUiBlockingWorld?.());
@@ -3830,7 +3850,6 @@ export class GameSceneController {
     const dt = this.smoothedDt;
     this.elapsed += dt;
     this.fpsFrames++;
-    this.fpsAccum += dt;
     if (this.fpsAccum >= 0.75) {
       this.currentFps = Math.round(this.fpsFrames / this.fpsAccum);
       this.fpsFrames = 0;
@@ -5883,6 +5902,13 @@ export class GameSceneController {
 
   public dispose(): void {
     cancelAnimationFrame(this.animId);
+    window.clearTimeout(this.fadeTimer);
+    if (this.currentInterior) {
+      this.scene.remove(this.currentInterior.group);
+      this.currentInterior.dispose();
+      this.currentInterior = null;
+    }
+    unregisterModelMixersInSubtree(this.scene);
     this.sound.stopThelemaChorus(0.1);
     this.sound.stopNpcGibberish();
     window.removeEventListener('resize', this.onResize);
@@ -5908,5 +5934,6 @@ export class GameSceneController {
     this.fadeCurtain.remove();
     this.orbitalLake.dispose();
     this.renderer.dispose();
+    dom.remove();
   }
 }

@@ -1458,16 +1458,34 @@ export function registerModelMixer(mixer: THREE.AnimationMixer, slot: ModelSlotI
   });
 }
 
-/**
- * Unregisters any AnimationMixers whose root lives inside `subtree` (prevents leaks on interior exit).
- */
+// A room may be closed before its GLB promises settle. Keep only weak references
+// so pending attachments cannot resurrect mixers and retain the whole room.
+const retiredRoots = new WeakSet<THREE.Object3D>();
+
+function isRetired(target: THREE.Object3D): boolean {
+  for (let node: THREE.Object3D | null = target; node; node = node.parent) {
+    if (retiredRoots.has(node)) return true;
+  }
+  return false;
+}
+
+/** Permanently retire a room or scene. Skeleton clones own GPU bone textures
+ * even when a GLB supplies no clips. Geometry and materials are shared. */
 export function unregisterModelMixersInSubtree(subtree: THREE.Object3D): void {
+  if (retiredRoots.has(subtree)) return;
+  retiredRoots.add(subtree);
+  const skeletons = new Set<THREE.Skeleton>();
+  subtree.traverse(node => {
+    if (node instanceof THREE.SkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
+  });
+  for (const skeleton of skeletons) skeleton.dispose();
   if (activeMixers.size === 0) return;
   for (const [mixer, entry] of activeMixers) {
     let cur = entry.root;
     while (cur) {
       if (cur === subtree) {
         mixer.stopAllAction();
+        if (entry.root) mixer.uncacheRoot(entry.root);
         activeMixers.delete(mixer);
         break;
       }
@@ -1532,11 +1550,9 @@ export function updateAllModelMixers(
   const hasPlayerPos = playerX !== undefined && playerZ !== undefined;
   for (const entry of activeMixers.values()) {
     const { mixer, root, isAmbient, slot } = entry;
-    if (root && !isObjectHierarchyVisible(root)) {
-      continue;
-    }
     const isPlayer = slot === 'dillon';
-    if (!isPlayer && hasAmbientGate && ambientStepDt <= 0) {
+    if (!isPlayer && !runAmbientNow) continue;
+    if (root && !isObjectHierarchyVisible(root)) {
       continue;
     }
     if (hasPlayerPos && root && !isPlayer) {
@@ -1584,7 +1600,7 @@ export async function tryAttachGlbModel(
   // so fallback geometry is never swallowed/detached before the GLB finishes streaming in!
   targetGroup.userData.noBatch = true;
   const gltf = await loadCachedGlb(slot);
-  if (!gltf || !gltf.scene) {
+  if (!gltf || !gltf.scene || isRetired(targetGroup)) {
     return null;
   }
 
