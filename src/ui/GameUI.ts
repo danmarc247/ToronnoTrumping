@@ -11656,6 +11656,30 @@ export class GameUI {
       });
     });
 
+    // Keep dismissal local to this render. The X can synchronously mount a
+    // queued dialog, which must receive its own distinct click.
+    this.root.querySelectorAll<HTMLElement>('.modal-backdrop, .dialog-bottom-backdrop').forEach(backdrop => {
+      const close = backdrop.querySelector<HTMLButtonElement>('button.modal-close[data-action="close-modal"]');
+      if (!close) return;
+      let outsideClick = true;
+      backdrop.addEventListener('pointerdown', e => {
+        outsideClick = e.target === backdrop;
+        if (outsideClick) e.stopPropagation();
+      }, true);
+      backdrop.addEventListener('pointerup', e => {
+        if (e.target !== backdrop) outsideClick = false;
+      }, true);
+      backdrop.addEventListener('pointercancel', () => { outsideClick = false; });
+      backdrop.addEventListener('click', e => {
+        if (e.target !== backdrop) return;
+        e.stopPropagation();
+        // Browsers can target the common ancestor when dragging out of a panel.
+        if (!outsideClick || e.detail > 1 || !this.root.contains(backdrop)) return;
+        if (close.disabled || close.hidden || !backdrop.contains(close)) return;
+        close.click();
+      });
+    });
+
     const bookBackdrop = this.root.querySelector<HTMLElement>('[data-book-reader-backdrop]');
     if (bookBackdrop) {
       bookBackdrop.addEventListener('click', (e) => {

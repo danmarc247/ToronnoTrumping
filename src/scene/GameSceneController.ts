@@ -565,7 +565,11 @@ export class GameSceneController {
   private readonly bgColorScratch = new THREE.Color(0x17142c);
   private readonly orbitalVoidScratch = new THREE.Color(0x17142c);
   private occChestVec = new THREE.Vector3();
-  private occDirVec = new THREE.Vector3();
+  private readonly occVisibleMeshes: THREE.Mesh[] = [];
+  private readonly collectOccluderMesh = (child: THREE.Object3D) => {
+    const mesh = child as THREE.Mesh;
+    if (mesh.isMesh && !(mesh as THREE.InstancedMesh).isInstancedMesh) this.occVisibleMeshes.push(mesh);
+  };
   private nearOccludersBuf: THREE.Object3D[] = [];
   private occHitMats = new Set<THREE.Material>();
   private lastOccPlayerX = Number.NaN;
@@ -771,7 +775,8 @@ export class GameSceneController {
   private engineProfile: EnginePerfProfile = resolveEngineProfile('auto', false);
   private smoothedDt = 1 / 60;
   private occluderBoxCache = new WeakMap<THREE.Object3D, { box: THREE.Box3; childCount: number }>();
-  private occluderRayHelper = new THREE.Ray();
+  private readonly occluderRays = [new THREE.Ray(), new THREE.Ray()];
+  private readonly occluderLimitsSq = [0, 0];
   private occluderHitPoint = new THREE.Vector3();
   private occMeshBoxScratch = new THREE.Box3();
   private orbitalUpdateOptsScratch: {
@@ -5671,10 +5676,7 @@ export class GameSceneController {
     this.lastOccCamZ = camPos.z;
 
     this.occChestVec.set(px, 2.0, pz);
-    this.occDirVec.copy(this.occChestVec).sub(camPos);
-    const dist = this.occDirVec.length();
-    if (dist < 0.5) return;
-    this.occDirVec.multiplyScalar(1 / dist);
+    if (this.occChestVec.distanceToSquared(camPos) < 0.25) return;
 
     // Fast zero-alloc proximity pre-filter: ONLY test nearby non-instanced hero/landmark buildings!
     const nearOccluders = this.nearOccludersBuf;
@@ -5690,7 +5692,7 @@ export class GameSceneController {
       }
     }
 
-    // ULTRA-FAST analytical ray-vs-AABB slab check across 3 sightline rays (chest, feet, shoulder)
+    // Test the same two sightlines against every nearby building.
     // Automatically refreshes cached AABB whenever an async GLB attaches to a building group!
     const hitMats = this.occHitMats;
     hitMats.clear();
@@ -5703,6 +5705,15 @@ export class GameSceneController {
       this.camZoom < 62
     ) {
       const meshBoxScratch = this.occMeshBoxScratch;
+      const meshes = this.occVisibleMeshes;
+      for (let r = 0; r < this.occluderRays.length; r++) {
+        const ray = this.occluderRays[r];
+        ray.origin.copy(camPos);
+        ray.direction.set(px, r === 0 ? 1.9 : 0.9, pz).sub(camPos);
+        const length = ray.direction.length();
+        this.occluderLimitsSq[r] = length < 2.5 ? 0 : Math.max(0.25, (length - 2.1) ** 2);
+        if (length >= 2.5) ray.direction.multiplyScalar(1 / length);
+      }
 
       for (let i = 0; i < nearOccluders.length; i++) {
         const obj = nearOccluders[i];
@@ -5712,39 +5723,19 @@ export class GameSceneController {
           obj.userData.refreshBounds=false;
         }
         let cached = this.occluderBoxCache.get(obj);
-        // Count visible mesh descendants ONLY (excludes hidden fallbacks, glow sprites, and portal rings!)
-        let visibleMeshCount = 0;
-        obj.traverse((child) => {
-          const m = child as THREE.Mesh;
-          if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && m.visible) {
-            let p: THREE.Object3D | null = m.parent;
-            let allVis = true;
-            while (p && p !== obj) {
-              if (!p.visible) {
-                allVis = false;
-                break;
-              }
-              p = p.parent;
-            }
-            if (allVis) visibleMeshCount++;
-          }
-        });
+        // A single pass prunes hidden subtrees. Reuse its results for bounds and fade.
+        meshes.length = 0;
+        obj.traverseVisible(this.collectOccluderMesh);
+        const visibleMeshCount = meshes.length;
         if (!cached || cached.box.isEmpty() || cached.childCount !== visibleMeshCount) {
           obj.updateMatrixWorld(true);
           const freshBox = cached ? cached.box.makeEmpty() : new THREE.Box3();
-          obj.traverse((child) => {
-            const m = child as THREE.Mesh;
-            if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !m.visible) return;
-            let p: THREE.Object3D | null = m.parent;
-            while (p && p !== obj) {
-              if (!p.visible) return;
-              p = p.parent;
-            }
-            meshBoxScratch.setFromObject(m);
+          for (let j = 0; j < visibleMeshCount; j++) {
+            meshBoxScratch.setFromObject(meshes[j]);
             if (!meshBoxScratch.isEmpty() && meshBoxScratch.max.y > 1.8) {
               freshBox.union(meshBoxScratch);
             }
-          });
+          }
           if (!freshBox.isEmpty()) {
             // Slight inward shrink on XZ so walking beside/in front of a building NEVER falsely fades it!
             freshBox.min.x += 0.25;
@@ -5762,17 +5753,10 @@ export class GameSceneController {
         if (!cached || cached.box.isEmpty()) continue;
 
         let blocked = false;
-        for (let r = 0; r < 2; r++) {
-          const ty = r === 0 ? 1.9 : 0.9;
-          this.occChestVec.set(px, ty, pz);
-          this.occDirVec.copy(this.occChestVec).sub(camPos);
-          const rLen = this.occDirVec.length();
-          if (rLen < 2.5) continue;
-          const rayMaxSq = Math.max(0.25, (rLen - 2.1) * (rLen - 2.1));
-          this.occDirVec.multiplyScalar(1 / rLen);
-          this.occluderRayHelper.origin.copy(camPos);
-          this.occluderRayHelper.direction.copy(this.occDirVec);
-          const hitPt = this.occluderRayHelper.intersectBox(cached.box, this.occluderHitPoint);
+        for (let r = 0; r < this.occluderRays.length; r++) {
+          const rayMaxSq = this.occluderLimitsSq[r];
+          if (!rayMaxSq) continue;
+          const hitPt = this.occluderRays[r].intersectBox(cached.box, this.occluderHitPoint);
           if (hitPt && camPos.distanceToSquared(hitPt) < rayMaxSq) {
             blocked = true;
             break;
@@ -5780,10 +5764,9 @@ export class GameSceneController {
         }
         if (!blocked) continue;
 
-        obj.traverse((child) => {
-          const mesh = child as THREE.Mesh;
-          if (!mesh.isMesh || !mesh.visible || !mesh.material || mesh.userData.entryCircle) return;
-          if ((mesh as THREE.InstancedMesh).isInstancedMesh) return;
+        for (let k = 0; k < visibleMeshCount; k++) {
+          const mesh = meshes[k];
+          if (!mesh.material || mesh.userData.entryCircle) continue;
           if (!mesh.userData.__fadeCloned) {
             if (Array.isArray(mesh.material)) {
               mesh.material = mesh.material.map((m) => m.clone());
@@ -5792,9 +5775,10 @@ export class GameSceneController {
             }
             mesh.userData.__fadeCloned = true;
           }
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          for (let j = 0; j < mats.length; j++) {
-            const m = mats[j];
+          const mats = mesh.material;
+          const count = Array.isArray(mats) ? mats.length : 1;
+          for (let j = 0; j < count; j++) {
+            const m = Array.isArray(mats) ? mats[j] : mats;
             hitMats.add(m);
             let rec = this.fadedMaterials.get(m);
             if (!rec) {
@@ -5810,8 +5794,9 @@ export class GameSceneController {
             }
             rec.targetOpacity = rec.origOpacity * 0.19;
           }
-        });
+        }
       }
+      meshes.length = 0;
     }
 
     this.fadedMaterials.forEach((rec, m) => {

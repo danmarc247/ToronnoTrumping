@@ -990,7 +990,8 @@ export function createInteriorScene(
     withHalo = true
   ): void {
     const idx = candlePlacementIdx++;
-    const isFloorCandle = y <= 0.15;
+    // A chandelier's local origin is at the suspended ring, above the floor.
+    const isFloorCandle = y <= 0.15 && parent === group;
     const pool = isFloorCandle ? interiorFloorCandleSlots : interiorPropCandleSlots;
     const slot = pool[idx % pool.length];
     const targetH = isFloorCandle

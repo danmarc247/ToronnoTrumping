@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { STREETS } from '../data/worldMap';
+import { CURB_SETBACK } from './Sidewalks';
+import type {ColliderBox} from './ToronnoWorld';
+import { STREETS, TREE_OF_LIFE_POS } from '../data/worldMap';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import fern from './fern_02.json';
 import flower from './flower_gazania.json';
@@ -7,7 +9,9 @@ import flower from './flower_gazania.json';
 type Bed = {x:number; z:number; rx:number; rz:number};
 type Point = [number, number];
 export const GARDEN_HEIGHT = .065;
-const sidewalk = 2.86;
+// Allow for the street lookup's 8-bit distance quantization and lot sampling.
+const sidewalk = 2.90;
+const setback = CURB_SETBACK + .28;
 
 export function clearOfGardenSidewalks(x:number, z:number, radius = 0) {
   return !STREETS.some(s => {
@@ -36,7 +40,24 @@ function cut(poly: Point[], axis: 0|1, edge: number, direction: number): Point[]
   return clipped;
 }
 
-function plots({x,z,rx,rz}: Bed) {
+// Remove needle-shaped remnants that cannot fit a planting with a rolled edge.
+// The polygon's area/perimeter ratio accounts for long, diagonal slivers too.
+function viable(poly:Point[]) {
+  let area2=0, perimeter=0;
+  for(let i=0;i<poly.length;i++) {
+    const [x,z]=poly[i], [u,v]=poly[(i+1)%poly.length];
+    area2+=x*v-u*z;
+    perimeter+=Math.hypot(u-x,v-z);
+  }
+  return Math.abs(area2)>=3 && Math.abs(area2)>.5*perimeter;
+}
+
+function plots({x,z,rx,rz}: Bed,lots:readonly ColliderBox[]) {
+  // The shader adds a paved circular promenade starting at 13m.
+  if(x===TREE_OF_LIFE_POS.x && z===TREE_OF_LIFE_POS.z) {
+    rx=Math.min(rx,13);
+    rz=Math.min(rz,13);
+  }
   const count = rx > 4 ? 56 : 18;
   let pieces = [Array.from({length:count}, (_,i):Point => {
     const a = i * Math.PI * 2 / count;
@@ -51,26 +72,44 @@ function plots({x,z,rx,rz}: Bed) {
       cut(p, axis, road.coord-pad, -1), cut(p, axis, road.coord+pad, 1)
     ]).filter(p => p.length >= 3);
   }
-  return pieces;
+  // Subtract each expanded lot in four non-overlapping convex strips.
+  // Paving bends around foundations even where there is no street centreline.
+  for(const lot of lots) {
+    const west=lot.minX-setback, east=lot.maxX+setback;
+    const north=lot.minZ-setback, south=lot.maxZ+setback;
+    if(x+rx<=west || x-rx>=east || z+rz<=north || z-rz>=south) continue;
+    pieces=pieces.flatMap(poly=>{
+      if(poly.every(([u])=>u<=west) || poly.every(([u])=>u>=east) ||
+         poly.every(([,v])=>v<=north) || poly.every(([,v])=>v>=south)) return [poly];
+      const middle=cut(cut(poly,0,west,1),0,east,-1);
+      return [cut(poly,0,west,-1),cut(poly,0,east,1),
+        cut(middle,1,north,-1),cut(middle,1,south,1)];
+    }).filter(p=>p.length>=3);
+  }
+  return pieces.filter(viable);
 }
 
-export function gardenGeometry(beds: Bed[]) {
+export function gardenGeometry(beds: Bed[],lots:readonly ColliderBox[]=[]) {
+  return surface(beds.flatMap(b=>plots(b,lots)));
+}
+
+function surface(patches:Point[][]) {
   const positions:number[] = [], uv:number[] = [], colors:number[] = [], indices:number[] = [];
   function add(x:number, z:number, y:number, shade:number) {
     positions.push(x,y,z);
     uv.push(x/4,-z/4);
     colors.push(shade,shade,shade);
   }
-  for (const bed of beds) for (const plot of plots(bed)) {
+  for (const plot of patches) {
     const base = positions.length/3;
     const cx = plot.reduce((sum,p)=>sum+p[0],0)/plot.length;
     const cz = plot.reduce((sum,p)=>sum+p[1],0)/plot.length;
     add(cx,cz,GARDEN_HEIGHT,1);
     for(const [x,z] of plot) {
-      // The rolled edge meets ground level using the very same UV coordinates.
+      // Keep even the dark rolled edge above the street depth plane.
       const k = Math.min(.25,.23/Math.hypot(x-cx,z-cz));
       add(x+(cx-x)*k,z+(cz-z)*k,GARDEN_HEIGHT,.91);
-      add(x,z,0,.32);
+      add(x,z,.012,.32);
     }
     for(let i=0;i<plot.length;i++){
       const a=base+1+2*i, b=base+1+2*((i+1)%plot.length);
@@ -96,16 +135,17 @@ function texture(file:string,alpha=false) {
 }
 
 export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z:number}[],
-  clear:(x:number,z:number)=>boolean) {
+  clear:(x:number,z:number)=>boolean, lots:readonly ColliderBox[]=[]) {
   const beds:Bed[] = parks.map(p=>({x:p.x,z:p.z,rx:p.rx*.94,rz:p.rz*.94}));
   for(const {x,z} of yards) {
     if(!beds.some(p=>Math.hypot((x-p.x)/(p.rx+2.3),(z-p.z)/(p.rz+2.3))<1.1))
       beds.push({x,z,rx:2.1,rz:1.75});
   }
+  const patches=beds.flatMap(b=>plots(b,lots));
   const map=texture('forest_ground_04_diff_1k.jpg');
   const turf=new THREE.MeshLambertMaterial({map, vertexColors:true, color:0xbde2c7,
     emissiveMap:map,emissive:0x88a79d,emissiveIntensity:.58});
-  const lawn=new THREE.Mesh(gardenGeometry(beds),turf);
+  const lawn=new THREE.Mesh(surface(patches),turf);
   lawn.name='Moonlit garden plots';
   group.add(lawn);
 
@@ -120,7 +160,7 @@ export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z
   const silver = new THREE.Color(0xb5c8ae);
   const ivory = new THREE.Color(0xffdfae);
   const violet = new THREE.Color(0xb69bcf);
-  for(const bed of beds) for(const plot of plots(bed)){
+  for(const plot of patches){
     const cx=plot.reduce((sum,p)=>sum+p[0],0)/plot.length;
     const cz=plot.reduce((sum,p)=>sum+p[1],0)/plot.length;
     plot.forEach(([ax,az],i)=>{
@@ -162,6 +202,15 @@ export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z
     sedge.name='Silver sedge and star flowers';
     group.add(sedge);
   }
+  const outlines=patches.map(poly=>new THREE.Box2().setFromPoints(poly.map(([x,z])=>new THREE.Vector2(x,z))));
+  const onTurf=(x:number,z:number)=>patches.some((poly,i)=>{
+    const {min,max}=outlines[i];
+    if(x<min.x || x>max.x || z<min.y || z>max.y) return false;
+    return poly.every(([u,v],j)=>{
+      const [a,b]=poly[(j+1)%poly.length];
+      return (a-u)*(z-v)-(b-v)*(x-u)<=0;
+    });
+  });
   for(const [name,data] of [['fern_02',fern],['flower_gazania',flower]] as const) {
     const geo=new THREE.BufferGeometry();
     geo.setIndex(data.index);
@@ -182,7 +231,7 @@ export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z
         const angle=random()*Math.PI*2;
         const radius=small ? .52 : .32+.51*random();
         const x=p.x+p.rx*Math.cos(angle)*radius, z=p.z+p.rz*Math.sin(angle)*radius;
-        if(!clearOfGardenSidewalks(x,z,.95) || !clear(x,z))continue;
+        if(!clearOfGardenSidewalks(x,z,.95) || !clear(x,z) || !onTurf(x,z))continue;
         dummy.position.set(x,GARDEN_HEIGHT-.015,z);
         dummy.rotation.y=random()*Math.PI*2;
         dummy.scale.setScalar((data===fern?1.95:1.08)*(.72+random()*.48));

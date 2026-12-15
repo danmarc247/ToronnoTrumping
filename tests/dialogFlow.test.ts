@@ -125,6 +125,47 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     document.body.innerHTML = '';
   });
 
+  it('dismisses only the current panel on a clean outside click', () => {
+    const {root, ui} = setupStartedUI();
+    ui.openNpc(NPCS[0].id);
+    const backdrop = root.querySelector<HTMLElement>('.dialog-bottom-backdrop')!;
+    const content = backdrop.querySelector<HTMLElement>('.modal-body')!;
+    content.click();
+    content.dispatchEvent(new MouseEvent('pointerdown', {bubbles:true}));
+    backdrop.click();
+    expect(root.contains(backdrop)).toBe(true);
+    const worldClick = vi.fn();
+    root.addEventListener('click', worldClick);
+    backdrop.dispatchEvent(new MouseEvent('pointerdown', {bubbles:true}));
+    backdrop.click();
+    expect(root.contains(backdrop)).toBe(false);
+    expect(worldClick).not.toHaveBeenCalled();
+
+    root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
+    const settings = root.querySelector<HTMLElement>('.modal-backdrop')!;
+    backdrop.click();
+    settings.dispatchEvent(new MouseEvent('click', {detail:2,bubbles:true}));
+    expect(root.contains(settings)).toBe(true);
+    settings.click();
+    expect(root.contains(settings)).toBe(false);
+  });
+
+  it('leaves the queued milestone locked after clicking outside a card reveal', () => {
+    const {root, ui, store} = setupStartedUI();
+    Object.assign(ui,{modal:{kind:'card_reveal',card:store.cardMap.values().next().value},
+      pendingMilestones:['tree_milestone','ending_milestone']});
+    ui.render();
+    const card = root.querySelector<HTMLElement>('.modal-backdrop')!;
+    card.click();
+    const tree = root.querySelector<HTMLElement>('.modal-backdrop')!;
+    expect(tree).not.toBe(card);
+    expect(tree.querySelector('.modal-close')).toBeNull();
+    card.click();
+    tree.click();
+    expect(root.contains(tree)).toBe(true);
+    expect(tree.querySelector('[data-action="milestone-next"]')).not.toBeNull();
+  });
+
   it('walks the multi-step NPC dialog state machine cleanly across ALL 20 NPCs', () => {
     expect(NPCS).toHaveLength(20);
     const { root, store, ui } = setupStartedUI();

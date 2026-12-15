@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import {afterEach,expect,it,vi} from 'vitest';
+import * as THREE from 'three';
+import {createToronnoWorld} from '../src/scene/ToronnoWorld';
+import {createInteriorScene} from '../src/scene/InteriorScene';
+import {EW_TRAM_CENTERS,NS_TRAM_CENTERS} from '../src/scene/TramRails';
+import * as models from '../src/scene/ModelRegistry';
+import {BUILDINGS} from '../src/data/worldMap';
+
+afterEach(()=>vi.restoreAllMocks());
+
+it('keeps street fixtures and their lights together and clear of buildings, thresholds and trains',()=>{
+  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+  const world=createToronnoWorld();
+  const flames=world.group.getObjectByName('Wayside candle flames') as THREE.InstancedMesh;
+  const pose=new THREE.Matrix4();
+  for(const [name,radius] of [['Streetlamp mantles',.45],['Wayside candle halos',.36]] as const) {
+    const lights=world.group.getObjectByName(name) as THREE.Points;
+    const pos=lights.geometry.attributes.position;
+    expect(pos.count).toBeGreaterThan(radius===.45?380:100);
+    if(radius===.36) expect(flames.count).toBe(pos.count);
+    for(let i=0;i<pos.count;i++) {
+      const x=pos.getX(i),z=pos.getZ(i);
+      const center=world.pedestrianProps.find(b=>Math.abs((b.minX+b.maxX)/2-x)<.001 &&
+        Math.abs((b.minZ+b.maxZ)/2-z)<.001 && Math.abs(b.maxX-b.minX-2*radius)<.001);
+      expect(center,name+' at '+x+','+z).toBeDefined();
+      expect(world.colliders.some(b=>x+radius>b.minX && x-radius<b.maxX && z+radius>b.minZ && z-radius<b.maxZ)).toBe(false);
+      expect(EW_TRAM_CENTERS.some(v=>Math.abs(v-z)<2.199)).toBe(false);
+      expect(NS_TRAM_CENTERS.some(v=>Math.abs(v-x)<2.199)).toBe(false);
+      expect([...world.entrances.values()].some(p=>Math.hypot(x-p.x,z-p.z)<1.449+radius)).toBe(false);
+      if(radius===.36) {
+        flames.getMatrixAt(i,pose);
+        expect(pose.elements[12]).toBeCloseTo(x);
+        expect(pose.elements[13]+.06).toBeCloseTo(pos.getY(i));
+        expect(pose.elements[14]).toBeCloseTo(z);
+      }
+    }
+  }
+});
+
+it('uses short prop candles rather than floor stands on a suspended chandelier',()=>{
+  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+  const attach=vi.spyOn(models,'tryAttachGlbModel').mockResolvedValue(null);
+  const glow=new THREE.Texture();
+  const room=createInteriorScene(BUILDINGS.find(b=>b.interiorTheme==='shop')!,[],[],glow);
+  const suspended=attach.mock.calls.filter(([slot,group])=>slot.startsWith('candle') && group.position.y===.04);
+  expect(suspended).toHaveLength(6);
+  for(const [slot,,opts] of suspended) {
+    expect(slot).not.toBe('candle_var_3');
+    expect(opts.targetHeight).toBeLessThan(.45);
+  }
+  room.dispose();
+  glow.dispose();
+});

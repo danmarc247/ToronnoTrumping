@@ -5,20 +5,20 @@ import {createArchitecture} from '../src/scene/GothicArchitecture';
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('Gothic elevations',()=>{
-  it('gives the Legislature separate stone and slate without repainting the cached palace',()=>{
+  it('fits the Gothic castle inside the original parcel and the lancets below the sky pod',()=>{
     vi.stubGlobal('document',{createElement:()=>({getContext:()=>null})});
     const architecture=createArchitecture();
-    const finishes=architecture.legislature();
-    expect(finishes.roof.map).toBe(architecture.slate);
-    const original=new THREE.Mesh(new THREE.BoxGeometry(),['stone','roof'].map(suffix=>
-      new THREE.MeshLambertMaterial({name:'building_extra_6_'+suffix})));
-    const copy=original.clone();
-    finishes.apply(copy);
-    expect(copy.material[0]).toBe(finishes.wall);
-    expect(copy.material[1]).toBe(finishes.roof);
-    expect(finishes.wall.map).not.toBe(finishes.roof.map);
-    expect(original.material[0].map).toBeNull();
-    expect(original.material[1].map).toBeNull();
+    const castle=architecture.build('queens_park_castle',17,9,18.5,'south',false);
+    const windows=architecture.citadelWindows();
+    const bounds=new THREE.Box3().setFromObject(castle);
+    expect(bounds.min.x).toBeGreaterThan(-8.5);
+    expect(bounds.max.x).toBeLessThan(8.5);
+    expect(bounds.min.z).toBeGreaterThan(-4.5);
+    expect(bounds.max.z).toBeLessThan(4.5);
+    expect(bounds.max.y).toBeCloseTo(18.47);
+    expect(castle.children).toHaveLength(1);
+    expect(new THREE.Box3().setFromObject(windows).max.y).toBeLessThan(46.4);
+    expect((windows.children[0] as THREE.Mesh).material).toBe((castle.children[0] as THREE.Mesh).material);
   });
 
   it('keeps the pulsing book circle clear of all three steps',()=>{

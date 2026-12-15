@@ -1,3 +1,4 @@
+import {addPhoneBoxes} from './PhoneBox';
 import { addPeriodBuilding } from './PeriodBuildings';
 import { trimKerb } from './Sidewalks';
 import { makePricket, waxFlame, flameStrength } from './Candlelight';
@@ -928,6 +929,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       citadelSpireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 4.2, 46, 6), citadelObsidianMat);
       citadelSpireMesh.position.y = 28;
       bGroup.add(citadelSpireMesh);
+      bGroup.add(architecture.citadelWindows());
 
       // Gothic flying buttresses + gilded vertical shaft ribs around Citadel
       for (let i = 0; i < 6; i++) {
@@ -940,7 +942,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
         // Tall gilded rib climbing the obsidian spire
         const rib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 34, 0.24), goldTrimMat);
-        rib.position.set(Math.cos(a) * 2.85, 29, Math.sin(a) * 2.85);
+        // Follow the taper at each corner rather than ending in midair.
+        const yaw = i*Math.PI/3;
+        const radius = 4.2-24*2.5/46;
+        rib.position.set(Math.sin(yaw)*radius,29,Math.cos(yaw)*radius);
+        rib.rotation.set(-Math.atan(2.5/46),yaw,0,'YXZ');
         bGroup.add(rib);
 
         // Gothic spirelets ringing the Observation Pod
@@ -1335,25 +1341,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   group.add(skydomeGroup);
   addCollider({ minX: -67.5, maxX: -48.5, minZ: 76.5, maxZ: 95.5 });
 
-  // (iii) Ontario Legislature Building north of Queen's Park Tree of Life (x=-20, z=-52, upgraded with real gothic mansion GLB!)
-  const legisGroup = new THREE.Group();
-  legisGroup.position.set(-20, 0, -52);
-  legisGroup.userData.noBatch = true;
+  // Keep the Gothic Legislature on its existing Queen’s Park parcel.
+  const legisGroup=architecture.build('queens_park_castle',17,9,18.5,'south',false);
   legisGroup.name='Ontario Legislature';
-  const legislature=architecture.legislature();
-  for(const mat of [legislature.wall,legislature.roof]) {
-    gothicMaterials.push({mat,nightMap:mat.map!,dayMap:mat.map!,
-      nightColorHex:mat.color.getHex(),dayColorHex:mat===legislature.wall?0xffdec6:0x8db6bc,
-      nightEmissiveIntensity:mat.emissiveIntensity});
-  }
-  void tryAttachGlbModel('building_extra_6', legisGroup, {
-    targetHeight: 18.5,
-    maxExtent: 19.5,
-    hideFallbackChildren: true
-  }).then((res) => {
-    if (res) legislature.apply(legisGroup);
-    else legisGroup.add(architecture.build('legislature',16,7.5,15,'south',false));
-  });
+  legisGroup.position.set(-20,0,-52);
+  occluderMeshes.push(legisGroup);
   group.add(legisGroup);
   addCollider({ minX: -28.5, maxX: -11.5, minZ: -56.5, maxZ: -47.5 });
 
@@ -1400,15 +1392,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const miniCarBodyGeo = new THREE.BoxGeometry(9.6, 2.7, 2.2);
   const miniCarWinGeo = new THREE.BoxGeometry(8.8, 0.95, 2.28);
   const attachTramWithFallback = (g: THREE.Group, targetHeight: number): void => {
-    void tryAttachGlbModel('tram_car', g, { targetHeight, hideFallbackChildren: true }).then((res) => {
-      if (!res) {
-        const b = new THREE.Mesh(miniCarBodyGeo, sharedTramBodyMat);
-        b.position.y = 1.55;
-        const w = new THREE.Mesh(miniCarWinGeo, miniCarWinMat);
-        w.position.y = 1.9;
-        g.add(b, w);
-      }
-    });
+    // Keep a visible, clickable car while the shared model is streaming.
+    const body = new THREE.Mesh(miniCarBodyGeo, sharedTramBodyMat);
+    body.position.y = 1.55;
+    const windows = new THREE.Mesh(miniCarWinGeo, miniCarWinMat);
+    windows.position.y = 1.9;
+    g.add(body, windows);
+    void tryAttachGlbModel('tram_car', g, {targetHeight, hideFallbackChildren:true});
   };
   const streetcar = new THREE.Group();
   streetcar.position.set(-40, 0.15, 24);
@@ -1455,7 +1445,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   group.add(goTrain);
 
   // Elevated Gothic Gardiner Stone/Iron Viaduct spanning the clear Lake Shore corridor (z = 106.5, strictly clear of ALL buildings & chalks!)
-  const gardinerDeck = new THREE.Mesh(new THREE.BoxGeometry(688, 0.9, 4.4), darkObsidianMat);
+  // Keep the paving courses at street scale across the entire elevated deck.
+  const deckGeo = new THREE.BoxGeometry(688,.9,4.4);
+  const deckUV=deckGeo.attributes.uv;
+  for(let i=8;i<deckUV.count;i++) deckUV.setX(i,deckUV.getX(i)*43);
+  const bridgeStone=new THREE.MeshLambertMaterial({
+    map:architecture.slate, color:0x958ca0, emissive:0x8987a5,
+    emissiveMap:architecture.slate, emissiveIntensity:.31
+  });
+  const gardinerDeck = new THREE.Mesh(deckGeo,bridgeStone);
+  gardinerDeck.name='Gardiner slate deck';
   gardinerDeck.position.set(0, TORONTO_TRANSIT_CORRIDORS.gardinerY, TORONTO_TRANSIT_CORRIDORS.gardinerZ);
   group.add(gardinerDeck);
   const gardinerPierCoords: number[] = [];
@@ -1466,7 +1465,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
   const gardinerPierInst = new THREE.InstancedMesh(
     new THREE.BoxGeometry(1.3, TORONTO_TRANSIT_CORRIDORS.gardinerY, 2.8),
-    darkObsidianMat,
+    bridgeStone,
     gardinerPierCoords.length
   );
   const gardinerDummy = new THREE.Object3D();
@@ -1494,7 +1493,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   );
   const landmarkCrownInst = new THREE.InstancedMesh(
     unitPyramidCrownGeo,
-    slateRoofMat,
+    bridgeStone,
     Math.max(1, instancedTowerLandmarks.length)
   );
   const landmarkRingInst = new THREE.InstancedMesh(
@@ -2285,180 +2284,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     });
   });
 
-  // Uneven, dynamic district-coded Victorian streetlamp halos + asymmetric wet-street glow pools!
-  // Zero extra dynamic PointLights (100% Firefox-fast) with deep dark stretches, elliptical spills, off-grid alley glows & subtle flicker.
-  const allLampHalos = [...lampPositions, ...outerLampPositions];
-  const pickStreetLampMood = (lx: number, lz: number, idx: number): { hex: number; bright: number; radiusX: number; radiusZ: number; rot: number; flickers: boolean } => {
-    const h = Math.abs(Math.imul(Math.round(lx * 7 + lz * 13 + idx * 31), 2654435761)) >>> 0;
-    const roll = h % 100;
-    if (roll < 38) {
-      // ~38% burnt-out or barely glowing mantles -> real dark shadow stretches & moody unlit alleys!
-      return { hex: 0x3b2234, bright: 0.08, radiusX: 0, radiusZ: 0, rot: 0, flickers: false };
-    }
-    if (roll < 52) {
-      // Tight dim lonely sodium stub
-      return { hex: 0xd97d36, bright: 0.34, radiusX: 5.5, radiusZ: 7.2, rot: ((h >>> 4) % 314) * 0.01, flickers: false };
-    }
-    const isHeroPool = roll >= 78; // ~22% bold wide asymmetric light pools
-    const flickers = roll >= 88; // ~12% subtle guttering/buzzing streetlamps
-    let hex = 0xffba52;
-    if (lz > 62) {
-      hex = h % 4 === 0 ? 0x38f4cc : h % 4 === 1 ? 0x58b8ff : h % 4 === 2 ? 0xffb85c : 0x8e7eff;
-    } else if (lx > 95) {
-      hex = h % 3 === 0 ? 0xff7030 : h % 3 === 1 ? 0x4ae886 : 0xffc658;
-    } else if (lx > 18 && lz < 26 && lz > -72) {
-      hex = h % 3 === 0 ? 0x6ec4ff : h % 3 === 1 ? 0xb8e0ff : 0xffaa42;
-    } else if (lx < -18 && lz > -30 && lz < 48) {
-      hex = h % 4 === 0 ? 0xff4268 : h % 4 === 1 ? 0xc262ff : h % 4 === 2 ? 0xffba48 : 0x4ee2b4;
-    } else if (lz < -72) {
-      hex = h % 3 === 0 ? 0xff9e3c : h % 3 === 1 ? 0x4ce29c : 0xd08eff;
-    } else {
-      hex = h % 4 === 0 ? 0xffba48 : h % 4 === 1 ? 0xff5268 : h % 4 === 2 ? 0x6cb4ff : 0xc676ff;
-    }
-    const bright = isHeroPool ? 1.24 : 0.56 + ((h >>> 8) % 44) * 0.012;
-    const baseRad = isHeroPool
-      ? 15.0 + ((h >>> 16) % 75) * 0.1
-      : 7.2 + ((h >>> 16) % 58) * 0.1;
-    const stretch = 0.72 + ((h >>> 22) % 62) * 0.01; // elliptical 0.72..1.34 aspect ratio!
-    const rot = ((h >>> 5) % 314) * 0.01;
-    return { hex, bright, radiusX: baseRad, radiusZ: baseRad * stretch, rot, flickers };
-  };
-
-  const lampHaloCoords = new Float32Array(allLampHalos.length * 3);
-  const lampHaloColors = new Float32Array(allLampHalos.length * 3);
-  const steadyPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
-  const flickerPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
-  const tmpLampCol = new THREE.Color();
-  for (let i = 0; i < allLampHalos.length; i++) {
-    const lx = allLampHalos[i][0];
-    const lz = allLampHalos[i][1];
-    const mood = pickStreetLampMood(lx, lz, i);
-    lampHaloCoords[i * 3] = lx;
-    lampHaloCoords[i * 3 + 1] = 4.65;
-    lampHaloCoords[i * 3 + 2] = lz;
-    tmpLampCol.setHex(mood.hex).multiplyScalar(Math.min(1.15, mood.bright));
-    lampHaloColors[i * 3] = tmpLampCol.r;
-    lampHaloColors[i * 3 + 1] = tmpLampCol.g;
-    lampHaloColors[i * 3 + 2] = tmpLampCol.b;
-    if (mood.radiusX > 1) {
-      const poolCol = new THREE.Color(mood.hex).multiplyScalar(mood.bright);
-      const entry = { x: lx, z: lz, rx: mood.radiusX, rz: mood.radiusZ, rot: mood.rot, color: poolCol };
-      if (mood.flickers) flickerPools.push(entry);
-      else steadyPools.push(entry);
-    }
-  }
-  // Add 34 uneven off-grid atmospheric alley, theatre marquee, bookshop & harbour accent pools (0 extra draw calls!)
-  const offGridAccentPools: Array<[number, number, number, number, number, number]> = [
-    [-54, 42, 21.0, 13.5, 0.3, 0xff466a],
-    [-32, 12, 22.0, 15.0, 1.1, 0xb85eff],
-    [-12, 54, 18.0, 11.5, 0.2, 0xffbe42],
-    [14, 38, 19.5, 13.0, 2.1, 0x56c0ff],
-    [36, 18, 20.5, 12.0, 0.8, 0x3ceeb8],
-    [58, 46, 17.5, 12.5, 1.5, 0xff7438],
-    [-76, 18, 22.0, 14.5, 0.4, 0x58ec98],
-    [-92, -22, 19.0, 13.0, 2.4, 0xff943c],
-    [82, -16, 21.0, 14.0, 0.9, 0xc470ff],
-    [22, -42, 18.5, 12.0, 1.7, 0x6ac2ff],
-    [-44, -56, 20.0, 13.0, 0.5, 0xffa444],
-    [0, 82, 24.0, 15.5, 0.1, 0x38f2d2],
-    [-64, 78, 20.5, 13.0, 1.2, 0x6ab4ff],
-    [74, 76, 21.5, 14.0, 2.6, 0x46eaac],
-    [126, 28, 19.5, 12.5, 0.7, 0xff623e],
-    [-124, 48, 20.0, 13.5, 1.9, 0xd472ff],
-    [-18, -14, 17.5, 11.0, 0.6, 0xff4e62],
-    [48, -52, 18.5, 12.5, 2.2, 0x5ae6a4],
-    [-86, 62, 19.0, 12.0, 1.3, 0xffc64e],
-    [104, -44, 20.5, 13.5, 0.4, 0x70b4ff],
-    [-148, -28, 21.0, 14.0, 1.8, 0xff824a],
-    [156, 68, 22.0, 14.5, 0.9, 0x4ceec8],
-    [-42, 66, 16.5, 10.5, 0.2, 0xffa640],
-    [-62, 54, 17.0, 11.5, 1.5, 0xffd268],
-    [8, 14, 15.5, 9.5, 2.0, 0x86c8ff],
-    [-26, 36, 18.5, 11.0, 0.7, 0xe864a8],
-    [44, 34, 16.0, 10.5, 1.1, 0xff8a46],
-    [-68, -6, 19.0, 12.0, 2.5, 0x64e2b8],
-    [28, -12, 17.5, 11.0, 0.3, 0x9c84ff],
-    [-6, -34, 18.0, 11.5, 1.6, 0xffb24c],
-    [66, 10, 19.5, 12.5, 0.8, 0x54d8ff],
-    [-108, 26, 20.0, 13.0, 2.1, 0xff5a72],
-    [112, 56, 18.5, 12.0, 0.5, 0x4ae898],
-    [-22, 74, 20.5, 13.5, 1.4, 0x52e0e8]
-  ];
-  for (const [ax, az, aRx, aRz, aRot, aHex] of offGridAccentPools) {
-    steadyPools.push({ x: ax, z: az, rx: aRx, rz: aRz, rot: aRot, color: new THREE.Color(aHex).multiplyScalar(1.08) });
-  }
-  const lampHaloGeo = new THREE.BufferGeometry();
-  lampHaloGeo.setAttribute('position', new THREE.BufferAttribute(lampHaloCoords, 3));
-  lampHaloGeo.setAttribute('color', new THREE.BufferAttribute(lampHaloColors, 3));
-  const lampHaloMat = new THREE.PointsMaterial({
-    map: glowTexture,
-    color: 0xffffff,
-    vertexColors: true,
-    size: 5.4,
-    transparent: true,
-    opacity: 0.78,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-  });
-  const lampHaloPoints = new THREE.Points(lampHaloGeo, lampHaloMat);
-  group.add(lampHaloPoints);
-
-  // 1-draw-call GPU-instanced asymmetric wet-cobblestone light pools
-  const poolPlaneGeo = new THREE.PlaneGeometry(1, 1);
-  poolPlaneGeo.rotateX(-Math.PI * 0.5);
-  const steadyPoolMat = new THREE.MeshBasicMaterial({
-    map: glowTexture,
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.44,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-  });
-  const steadyPoolInst = new THREE.InstancedMesh(poolPlaneGeo, steadyPoolMat, Math.max(1, steadyPools.length));
-  // Both transparent passes sit above the lawn, the rail tops and the kerbs.
-  // Sharing their height is safe because neither writes depth.
-  const poolY = GARDEN_HEIGHT + .055;
-  steadyPoolInst.name = 'Steady lamp pools';
-  const poolDummy = new THREE.Object3D();
-  for (let i = 0; i < steadyPools.length; i++) {
-    const p = steadyPools[i];
-    poolDummy.position.set(p.x, poolY, p.z);
-    poolDummy.rotation.set(0, p.rot, 0);
-    poolDummy.scale.set(p.rx, 1, p.rz);
-    poolDummy.updateMatrix();
-    steadyPoolInst.setMatrixAt(i, poolDummy.matrix);
-    steadyPoolInst.setColorAt(i, p.color);
-  }
-  steadyPoolInst.instanceMatrix.needsUpdate = true;
-  if (steadyPoolInst.instanceColor) steadyPoolInst.instanceColor.needsUpdate = true;
-  steadyPoolInst.frustumCulled = false;
-  group.add(steadyPoolInst);
-
-  // Separate tiny 1-draw-call flickering/buzzing streetlamp pools for subtle haunted city movement!
-  const flickerPoolMat = new THREE.MeshBasicMaterial({
-    map: glowTexture,
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.48,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-  });
-  const flickerPoolInst = new THREE.InstancedMesh(poolPlaneGeo, flickerPoolMat, Math.max(1, flickerPools.length));
-  flickerPoolInst.name = 'Flickering lamp pools';
-  for (let i = 0; i < flickerPools.length; i++) {
-    const p = flickerPools[i];
-    poolDummy.position.set(p.x, poolY, p.z);
-    poolDummy.rotation.set(0, p.rot, 0);
-    poolDummy.scale.set(p.rx * 1.1, 1, p.rz * 1.1);
-    poolDummy.updateMatrix();
-    flickerPoolInst.setMatrixAt(i, poolDummy.matrix);
-    flickerPoolInst.setColorAt(i, p.color);
-  }
-  flickerPoolInst.instanceMatrix.needsUpdate = true;
-  if (flickerPoolInst.instanceColor) flickerPoolInst.instanceColor.needsUpdate = true;
-  flickerPoolInst.frustumCulled = false;
-  group.add(flickerPoolInst);
-
   // (viii-c) Soft Low-Lying Nocturnal Mist Ribbons collapsed into 1 GPU-billboard InstancedMesh (saves 20-80 Sprite draws!)
   const mistGroup = new THREE.Group();
   const MIST_TOTAL_COUNT = 80;
@@ -2629,163 +2454,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
-  };
-
-  // Bespoke 3:33 AM Nocturnal Facade Textures: mostly DARK/SLEEPING windows (~70-84% dark nocturnal glass)
-  // with only 16-30% dimly glowing panes in varied atmospheric hues (amber, pale cream, cool teal, muted rose)!
-  const createNocturnalDistrictFacadeTexture = (style: TorontoBlockFamily): THREE.CanvasTexture => {
-    const size = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size*2;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.scale(2,2);
-      let tSeed =
-        style === 'victorian' ? 1107 :
-        style === 'industrial' ? 2213 :
-        style === 'storefront' ? 3319 :
-        style === 'garment' ? 4421 :
-        style === 'limestone' ? 5527 : 6637;
-      const tr = () => {
-        tSeed = (tSeed * 1664525 + 1013904223) % 4294967296;
-        return tSeed / 4294967296;
-      };
-
-      const bgByStyle: Record<TorontoBlockFamily, string> = {
-        victorian: '#674046',
-        industrial: '#693834',
-        storefront: '#68434a',
-        garment: '#573c49',
-        limestone: '#696371',
-        financial: '#383e58'
-      };
-      ctx.fillStyle = bgByStyle[style];
-      ctx.fillRect(0, 0, size, size);
-
-      if(style!=='financial') {
-        const h=style==='limestone'?8:4;
-        for(let y=0;y<size;y+=h) for(let x=-h*2;x<size;x+=h*2) {
-          ctx.fillStyle='rgba(12,10,26,'+(.08+.27*tr())+')';
-          ctx.fillRect(x+y%(2*h),y,h*2-.5,h-.5);
-        }
-      }
-      // Subtle masonry courses / curtain-wall ribs
-      const courseH = style === 'financial' ? 32 : style === 'limestone' ? 20 : 10;
-      for (let y = 0; y < size; y += courseH) {
-        ctx.fillStyle = y % (courseH * 2) === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.16)';
-        ctx.fillRect(0, y, size, 2);
-      }
-      if (style === 'financial') {
-        for (let x = 0; x < size; x += 32) {
-          ctx.fillStyle = 'rgba(130, 160, 210, 0.06)';
-          ctx.fillRect(x, 0, 2, size);
-        }
-      } else {
-        // Horizontal stone string-courses / belt bands
-        for (let y = 64; y < size; y += 64) {
-          ctx.fillStyle = 'rgba(180, 175, 195, 0.07)';
-          ctx.fillRect(0, y, size, 4);
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-          ctx.fillRect(0, y + 4, size, 3);
-        }
-      }
-
-      // Window grid geometry & 3:33 AM sparse illumination per Toronto neighborhood
-      const cols = style === 'industrial' ? 3 : style === 'garment' ? 4 : style === 'financial' ? 6 : 4;
-      const rows = style === 'financial' ? 7 : style === 'victorian' ? 4 : style === 'industrial' ? 3 : 4;
-      const cellW = size / cols;
-      const cellH = size / rows;
-      const litChance =
-        style === 'industrial' ? 0.17 :
-        style === 'victorian' ? 0.2 :
-        style === 'limestone' ? 0.22 :
-        style === 'storefront' ? 0.24 :
-        style === 'garment' ? 0.26 : 0.3;
-
-      const litPalettes: Record<TorontoBlockFamily, string[]> = {
-        victorian: ['#cfa05a', '#b9ad8c', '#6a8d99', '#a66b74', '#9e7a48'],
-        industrial: ['#c2793c', '#5a8280', '#9c6844', '#b5925c'],
-        storefront: ['#d6994c', '#b8685a', '#749e8a', '#c9b484', '#6d8aa3'],
-        garment: ['#c9a468', '#b8b09a', '#6d8c9e', '#b58452'],
-        limestone: ['#d4b26c', '#b8bfd4', '#8aa3b8', '#c49d5e'],
-        financial: ['#8ab0cc', '#d4bc84', '#6e8ba6', '#bfa570', '#96b8ba']
-      };
-      const pal = litPalettes[style];
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const isGroundShop = style === 'storefront' && r === rows - 1;
-          const ww = isGroundShop
-            ? cellW * 0.72
-            : style === 'industrial'
-              ? cellW * 0.58
-              : style === 'financial'
-                ? cellW * 0.64
-                : style === 'victorian'
-                  ? cellW * 0.38
-                  : cellW * 0.48;
-          const wh = isGroundShop
-            ? cellH * 0.66
-            : style === 'victorian'
-              ? cellH * 0.58
-              : style === 'financial'
-                ? cellH * 0.52
-                : cellH * 0.56;
-          const wx = c * cellW + (cellW - ww) * 0.5;
-          const wy = r * cellH + (cellH - wh) * 0.52;
-
-          // Recessed window casing & lintel
-          ctx.fillStyle = '#09080e';
-          ctx.fillRect(wx - 2, wy - 3, ww + 4, wh + 5);
-          if (style !== 'financial') {
-            ctx.fillStyle = 'rgba(170, 165, 185, 0.14)';
-            ctx.fillRect(wx - 3, wy - 4, ww + 6, 3);
-            ctx.fillRect(wx - 2, wy + wh + 1, ww + 4, 2);
-          }
-
-          if(style==='victorian' || style==='limestone'){
-            ctx.fillStyle='#b19071';
-            ctx.beginPath();ctx.moveTo(wx-2,wy);ctx.lineTo(wx+ww/2,wy-8);
-            ctx.lineTo(wx+ww+2,wy);ctx.fill();
-          }
-          const isLit = isGroundShop ? tr() < 0.44 : tr() < litChance;
-          if (isLit) {
-            const hue = pal[Math.floor(tr() * pal.length)];
-            ctx.fillStyle = hue;
-            ctx.globalAlpha = isGroundShop ? 0.68 : 0.46 + tr() * 0.34;
-            ctx.fillRect(wx, wy, ww, wh);
-            // Subtle sash mullion crossbars inside lit window
-            ctx.globalAlpha = 0.52;
-            ctx.fillStyle = '#141118';
-            ctx.fillRect(wx + ww * 0.5 - 0.8, wy, 1.6, wh);
-            ctx.fillRect(wx, wy + wh * 0.48, ww, 1.6);
-            ctx.globalAlpha = 1.0;
-          } else {
-            // Unlit nocturnal pane reflecting faint indigo moonlight
-            ctx.fillStyle = '#0c0f18';
-            ctx.fillRect(wx, wy, ww, wh);
-            ctx.fillStyle = 'rgba(120, 145, 190, 0.08)';
-            ctx.fillRect(wx + 1, wy + 1, ww - 2, Math.max(2, wh * 0.22));
-            ctx.fillStyle='rgba(124,155,192,.27)';
-            ctx.fillRect(wx+ww*.5,wy,.8,wh);ctx.fillRect(wx,wy+wh*.35,ww,.75);
-          }
-        }
-      }
-
-      // Storefront dark fabric awning strip above ground floor
-      if (style === 'storefront') {
-        ctx.fillStyle = '#1b0f18';
-        ctx.fillRect(0, size - cellH - 3, size, 8);
-        ctx.fillStyle = 'rgba(180, 120, 95, 0.18)';
-        ctx.fillRect(0, size - cellH + 4, size, 2);
-      }
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.needsUpdate = true;
-    return tex;
   };
 
   // True Triangular Pitched Gable Roof Prism (1x1x1, ridge along Z axis, 16 tris — authentic Toronto bay-and-gable & mill roofs!)
@@ -3509,66 +3177,41 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // 6 Distinct 3:33 AM Low-Lit Nocturnal Gothic PBR Facade Materials — each registered for the sunlit daytime finale swap!
   const finNightTex = architecture.towerMap(false);
-  const garmentNightTex = createNocturnalDistrictFacadeTexture('garment');
-  const storefrontNightTex = createNocturnalDistrictFacadeTexture('storefront');
+  finNightTex.name='Moonlit tower windows';
+  const garmentNightTex = architecture.rowhouses('garment');
+  const storefrontNightTex = architecture.rowhouses('storefront');
   const victorianNightTex = architecture.rowhouses();
   const districtSlate = architecture.slate;
   const districtRoofMat = new THREE.MeshLambertMaterial({
     map: districtSlate, emissiveMap: districtSlate, emissive: 0x7986b1, emissiveIntensity: .37
   });
-  const industrialNightTex = createNocturnalDistrictFacadeTexture('industrial');
-  const limestoneNightTex = createNocturnalDistrictFacadeTexture('limestone');
+  const industrialNightTex = architecture.rowhouses('industrial');
+  const limestoneNightTex = architecture.rowhouses('limestone');
 
   const finTowerMat = new THREE.MeshLambertMaterial({
-    color: 0x74728f,
+    color: 0xbfbad1,
     map: finNightTex,
     emissive: 0xc2d6f0,
     emissiveMap: finNightTex,
-    emissiveIntensity: 0.44
+    emissiveIntensity: 0.55
   });
-  const garmentLoftMat = new THREE.MeshLambertMaterial({
-    color: 0xd6c6be,
-    map: garmentNightTex,
-    emissive: 0xe8b878,
-    emissiveMap: garmentNightTex,
-    emissiveIntensity: 0.4
-  });
-  const storefrontMat = new THREE.MeshLambertMaterial({
-    color: 0x7b707c,
-    map: storefrontNightTex,
-    emissive: 0xebb472,
-    emissiveMap: storefrontNightTex,
-    emissiveIntensity: 0.42
-  });
-  const victorianHouseMat = new THREE.MeshLambertMaterial({
-    color: 0xd3cce4,
-    map: victorianNightTex,
-    emissive: 0xf3dbbc,
-    emissiveMap: victorianNightTex,
-    emissiveIntensity: 0.36
-  });
-  const industrialMillMat = new THREE.MeshLambertMaterial({
-    color: 0xd2bab0,
-    map: industrialNightTex,
-    emissive: 0xd99254,
-    emissiveMap: industrialNightTex,
-    emissiveIntensity: 0.34
-  });
-  const limestoneBlockMat = new THREE.MeshLambertMaterial({
-    color: 0x79748d,
-    map: limestoneNightTex,
-    emissive: 0xdcc488,
-    emissiveMap: limestoneNightTex,
-    emissiveIntensity: 0.4
-  });
-  gothicMaterials.push(
-    { mat: finTowerMat, nightMap: finNightTex, dayMap: modernTex, nightColorHex: 0x74728f, dayColorHex: 0xf4f9ff, nightEmissiveIntensity: 0.44 },
-    { mat: garmentLoftMat, nightMap: garmentNightTex, dayMap: dayBrickTex, nightColorHex: 0xd6c6be, dayColorHex: 0xfff5ec, nightEmissiveIntensity: 0.4 },
-    { mat: storefrontMat, nightMap: storefrontNightTex, dayMap: dayLimestoneTex, nightColorHex: 0x7b707c, dayColorHex: 0xfffaf0, nightEmissiveIntensity: 0.42 },
-    { mat: victorianHouseMat, nightMap: victorianNightTex, dayMap: dayBrickTex, nightColorHex: 0xd3cce4, dayColorHex: 0xfef4ec, nightEmissiveIntensity: 0.36 },
-    { mat: industrialMillMat, nightMap: industrialNightTex, dayMap: dayBrickTex, nightColorHex: 0xd2bab0, dayColorHex: 0xf8eee4, nightEmissiveIntensity: 0.34 },
-    { mat: limestoneBlockMat, nightMap: limestoneNightTex, dayMap: dayLimestoneTex, nightColorHex: 0x79748d, dayColorHex: 0xffffff, nightEmissiveIntensity: 0.4 }
-  );
+  // The atlas already carries a night wash. Keep the same moonlight on every
+  // block and use the per-lot tint for variation instead of darkening it twice.
+  function districtWall(map:THREE.Texture,dayMap:THREE.Texture,dayColorHex:number) {
+    const mat=new THREE.MeshLambertMaterial({
+      color:0xd3cce4,map,emissive:0xd8c6b8,emissiveMap:map,emissiveIntensity:.31
+    });
+    gothicMaterials.push({mat,nightMap:map,dayMap,dayColorHex,
+      nightColorHex:mat.color.getHex(),nightEmissiveIntensity:mat.emissiveIntensity});
+    return mat;
+  }
+  const garmentLoftMat=districtWall(garmentNightTex,dayBrickTex,0xfff5ec);
+  const storefrontMat=districtWall(storefrontNightTex,dayLimestoneTex,0xfffaf0);
+  const victorianHouseMat=districtWall(victorianNightTex,dayBrickTex,0xfef4ec);
+  const industrialMillMat=districtWall(industrialNightTex,dayBrickTex,0xd2bab0);
+  const limestoneBlockMat=districtWall(limestoneNightTex,dayLimestoneTex,0xffffff);
+  gothicMaterials.push({mat:finTowerMat,nightMap:finNightTex,dayMap:modernTex,
+    nightColorHex:0xbfbad1,dayColorHex:0xf4f9ff,nightEmissiveIntensity:.55});
 
   const allCityBlocks: CityBlockSpec[] = [
     ...cityBlocksByFamily.financial,
@@ -3639,7 +3282,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Family 1 Detail: Stepped Art-Deco Obsidian Setback Crowns on Bay/King/Front & Yonge-Bloor Skyscrapers
   const finSpecs = cityBlocksByFamily.financial;
-  const finSetbackInst = new THREE.InstancedMesh(blockUnitBoxGeo, darkObsidianMat, Math.max(1, finSpecs.length));
+  const finSetbackInst = new THREE.InstancedMesh(blockUnitBoxGeo, districtRoofMat, Math.max(1, finSpecs.length));
   finSetbackInst.count = finSpecs.length;
   finSpecs.forEach((b, i) => {
     dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
@@ -3763,7 +3406,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Family 6 Detail: University Ave / Bloor / Yorkville / St. Lawrence Dark Copper-Verdigris Hipped Roofs
   const limeSpecs = cityBlocksByFamily.limestone;
-  const limeCopperRoofMat = createFastAmbientCGLambert('Copper003', 0x24423b, 2, 2);
+  const limeCopperRoofMat = new THREE.MeshLambertMaterial({
+    map:districtSlate,color:0x577878,emissiveMap:districtSlate,emissive:0x527077,emissiveIntensity:.32
+  });
   const limeCopperRoofInst = new THREE.InstancedMesh(blockHippedGeo, limeCopperRoofMat, Math.max(1, limeSpecs.length));
   limeCopperRoofInst.count = limeSpecs.length;
   limeSpecs.forEach((b, i) => {
@@ -4029,7 +3674,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   };
 
-  const heroCandleSpots: { x: number; y: number; z: number; slot: FloorCandleSlot; h: number }[] = [];
+  const heroCandleSpots: { x: number; z: number; slot: FloorCandleSlot; h: number }[] = [];
   const parkRingSlots: FloorCandleSlot[] = [
     'candle_var_3',
     'candle_var_1',
@@ -4047,7 +3692,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const cz = TREE_OF_LIFE_POS.z + Math.sin(a) * 13;
     const slot = parkRingSlots[i % parkRingSlots.length];
     const h = getFloorCandleHeight(slot);
-    heroCandleSpots.push({ x: cx, y: h, z: cz, slot, h });
+    heroCandleSpots.push({ x: cx, z: cz, slot, h });
   }
 
   // Ornate gothic street-corner candle shrines & wrought-iron floor candelabras at key Toronno plazas & intersections
@@ -4076,7 +3721,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   for (const [px, pz, slot] of plazaCandleCoords) {
     if (!overlapsAnyCollider(px, pz, 0.9)) {
       const h = getFloorCandleHeight(slot);
-      heroCandleSpots.push({ x: px, y: h, z: pz, slot, h });
+      heroCandleSpots.push({ x: px, z: pz, slot, h });
     }
   }
 
@@ -4124,7 +3769,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     if (tooClose) continue;
     const slot = sidewalkCandleSlots[i % sidewalkCandleSlots.length];
     const h = getFloorCandleHeight(slot);
-    heroCandleSpots.push({ x: cx, y: h, z: cz, slot, h });
+    heroCandleSpots.push({ x: cx, z: cz, slot, h });
   }
 
   for (let i = 0; i < heroCandleSpots.length; i++) {
@@ -4138,48 +3783,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       maxExtent: hc.h * 1.28
     });
   }
-
-  // Subtle warm amber flame glow points hovering cleanly at each ornate candle's wick height (1 draw call total!)
-  const candleGroup = new THREE.Group();
-  const glowPositions = new Float32Array(heroCandleSpots.length * 3);
-  heroCandleSpots.forEach((hc, i) => {
-    glowPositions[i * 3] = hc.x;
-    glowPositions[i * 3 + 1] = hc.y + 0.06;
-    glowPositions[i * 3 + 2] = hc.z;
-  });
-
-  const glowGeo = new THREE.BufferGeometry();
-  glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPositions, 3));
-  const candleHaloMat = new THREE.PointsMaterial({
-    map: glowTexture,
-    size: 2.9,
-    color: 0xffaa44,
-    transparent: true,
-    opacity: 0.68,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-  });
-  const candleHalos = new THREE.Points(glowGeo, candleHaloMat);
-  const haloTints=new THREE.BufferAttribute(new Float32Array(heroCandleSpots.length*3),3);
-  glowGeo.setAttribute('color',haloTints);
-  candleHaloMat.vertexColors=true;
-  const flames = new THREE.InstancedMesh(waxFlame(),
-    new THREE.MeshBasicMaterial({color:0xffe2a0}),heroCandleSpots.length);
-  flames.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const flamePose = new THREE.Matrix4();
-  const flicker = (t:number) => {
-    heroCandleSpots.forEach(({x,y,z},i)=>{
-      const strength=flameStrength(t,i*2.39);
-      flamePose.makeScale(1,strength,1).setPosition(x,y,z);
-      flames.setMatrixAt(i,flamePose);
-      haloTints.setXYZ(i,strength,strength*strength,strength*.76);
-    });
-    flames.instanceMatrix.needsUpdate=true;
-    glowGeo.attributes.color.needsUpdate=true;
-  };
-  candleGroup.add(candleHalos,flames);
-  flicker(0);
-  group.add(candleGroup);
 
   // 5. AUTHENTIC CROWLEY & HISTORICAL OCCULT LINE-ART FLOOR SIGILS ALL OVER THE CITY!
   // Pack all 28 stylized 512px occult sigils into a single dynamic atlas (1 draw call + 1 GPU texture!)
@@ -5465,18 +5068,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // 6a4. SIX RINGING NOCTURNAL PAYPHONES (1 InstancedMesh + 6 zero-draw-call raycast click targets!)
   const payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[] = [];
-  const payphoneBodyGeo = new THREE.BoxGeometry(0.95, 2.35, 0.95);
-  const payphoneBodyMat = new THREE.MeshLambertMaterial({ color: 0x1b2432 });
-  const payphoneInst = new THREE.InstancedMesh(payphoneBodyGeo, payphoneBodyMat, PAYPHONE_SPOTS.length);
+  addPhoneBoxes(group,PAYPHONE_SPOTS);
   const payphoneHitGeo = new THREE.BoxGeometry(1.4, 2.6, 1.4);
   const payphoneDummy = new THREE.Object3D();
-  PAYPHONE_SPOTS.forEach((spot, idx) => {
-    payphoneDummy.position.set(spot.x, 1.18, spot.z);
-    payphoneDummy.rotation.set(0, idx * 0.8, 0);
-    payphoneDummy.scale.set(1, 1, 1);
-    payphoneDummy.updateMatrix();
-    payphoneInst.setMatrixAt(idx, payphoneDummy.matrix);
-
+  PAYPHONE_SPOTS.forEach(spot => {
     const hit = new THREE.Mesh(payphoneHitGeo, signHitMat);
     hit.position.set(spot.x, 1.25, spot.z);
     hit.userData = { interactType: 'payphone', payphoneId: spot.id };
@@ -5484,8 +5079,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     hit.updateMatrixWorld(true);
     payphoneNodes.push({ spot, mesh: hit });
   });
-  payphoneInst.instanceMatrix.needsUpdate = true;
-  group.add(payphoneInst);
+
 
   // Position entry circles before any streaming so labels, navigation and
   // reserved floor area stay consistent even on the first frame.
@@ -5712,7 +5306,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ...TORONTO_PARK_ZONES,
     {x:TREE_OF_LIFE_POS.x, z:TREE_OF_LIFE_POS.z, rx:18.2, rz:22.5}
   ], pocketYards,
-    (x,z) => isPropSpotClear(x,z,1.1) && !reserved.some(o => Math.hypot(o.x-x,o.z-z)<o.r+1.15));
+    (x,z) => isPropSpotClear(x,z,1.1) && !reserved.some(o => Math.hypot(o.x-x,o.z-z)<o.r+1.15), colliders);
 
   // 6a5a. DILLON'S 15 SELF-WRITTEN MANUSCRIPTS SCATTERED ACROSS TORONNO (2 InstancedMeshes = 2 GPU draw calls total!)
   const selfBookNodes: { spec: DillonSelfBookSpec; mesh: THREE.Object3D; bx: number; bz: number; idx: number }[] = [];
@@ -6567,21 +6161,259 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   function avoid(x:number, z:number, radius:number) {
     pedestrianProps.push({minX:x-radius, maxX:x+radius, minZ:z-radius, maxZ:z+radius});
   }
-  for(const pool of decorSlotPools) {
-    const radius = pool.slot==='bench' ? 1.55 : pool.slot.startsWith('tree_') ? .68 :
-      pool.slot==='prop_gothic_statue' ? 1.05 : pool.slot.startsWith('streetlamp') ? .45 : .36;
-    pool.placements = pool.placements.filter(({x,z}) => {
-      if(thresholds.some(p => (p.x-x)**2+(p.z-z)**2 < (1.45+radius)**2)) return false;
-      avoid(x,z,radius);
-      return true;
-    });
-  }
   for(const b of bikeRingSpecs) avoid(b.x,b.z,.42);
   for(const b of newsBoxSpecs) avoid(b.x,b.z,.54);
   for(const [x,z] of bollardSpecs) avoid(x,z,.26);
   for(const p of signpostNodes) avoid(p.x,p.z,.32);
   for(const p of payphoneNodes) avoid(p.spot.x,p.spot.z,.72);
   avoid(IMMACULATE_LADY_BENCH_POS.x,IMMACULATE_LADY_BENCH_POS.z,3.6);
+
+  // Finalize fixtures after all lots, doors, trees and small props exist.
+  // Meshes, flames and light spills must agree on exactly the same placements.
+  const allLampHalos:DecorPlacement[]=[];
+  const litCandles:DecorPlacement[]=[];
+  function fixtureKind(slot:ModelSlotId) {
+    if(slot.startsWith('streetlamp')) return allLampHalos;
+    if(slot.startsWith('candle') || slot==='candelabra_gothic') return litCandles;
+    return null;
+  }
+  const byFixtureLast=[...decorSlotPools].sort((a,b)=>Number(!!fixtureKind(a.slot))-Number(!!fixtureKind(b.slot)));
+  for(const pool of byFixtureLast) {
+    const radius = pool.slot==='bench' ? 1.55 : pool.slot.startsWith('tree_') ? .68 :
+      pool.slot==='prop_gothic_statue' ? 1.05 : pool.slot.startsWith('streetlamp') ? .45 : .36;
+    const fixtures=fixtureKind(pool.slot);
+    pool.placements = pool.placements.filter(placement => {
+      const {x,z}=placement;
+      if(thresholds.some(p => (p.x-x)**2+(p.z-z)**2 < (1.45+radius)**2)) return false;
+      if(fixtures) {
+        if(overlapsAnyCollider(x,z,radius) || isOnTransitTrack(x,z,radius)) return false;
+        if(EW_TRAM_CENTERS.some(v=>Math.abs(v-z)<2.2) || NS_TRAM_CENTERS.some(v=>Math.abs(v-x)<2.2)) return false;
+        if(pedestrianProps.some(b=>x+radius>b.minX && x-radius<b.maxX && z+radius>b.minZ && z-radius<b.maxZ)) return false;
+        if(fixtures===allLampHalos && fixtures.some(p=>(p.x-x)**2+(p.z-z)**2<36)) return false;
+        fixtures.push(placement);
+      }
+      avoid(x,z,radius);
+      return true;
+    });
+  }
+
+  // Uneven, dynamic district-coded Victorian streetlamp halos + asymmetric wet-street glow pools!
+  // Zero extra dynamic PointLights (100% Firefox-fast) with deep dark stretches, elliptical spills, off-grid alley glows & subtle flicker.
+
+  const pickStreetLampMood = (lx: number, lz: number, idx: number): { hex: number; bright: number; radiusX: number; radiusZ: number; rot: number; flickers: boolean } => {
+    const h = Math.abs(Math.imul(Math.round(lx * 7 + lz * 13 + idx * 31), 2654435761)) >>> 0;
+    const roll = h % 100;
+    if (roll < 38) {
+      // ~38% burnt-out or barely glowing mantles -> real dark shadow stretches & moody unlit alleys!
+      return { hex: 0x3b2234, bright: 0.08, radiusX: 0, radiusZ: 0, rot: 0, flickers: false };
+    }
+    if (roll < 52) {
+      // Tight dim lonely sodium stub
+      return { hex: 0xd97d36, bright: 0.34, radiusX: 5.5, radiusZ: 7.2, rot: ((h >>> 4) % 314) * 0.01, flickers: false };
+    }
+    const isHeroPool = roll >= 78; // ~22% bold wide asymmetric light pools
+    const flickers = roll >= 88; // ~12% subtle guttering/buzzing streetlamps
+    let hex = 0xffba52;
+    if (lz > 62) {
+      hex = h % 4 === 0 ? 0x38f4cc : h % 4 === 1 ? 0x58b8ff : h % 4 === 2 ? 0xffb85c : 0x8e7eff;
+    } else if (lx > 95) {
+      hex = h % 3 === 0 ? 0xff7030 : h % 3 === 1 ? 0x4ae886 : 0xffc658;
+    } else if (lx > 18 && lz < 26 && lz > -72) {
+      hex = h % 3 === 0 ? 0x6ec4ff : h % 3 === 1 ? 0xb8e0ff : 0xffaa42;
+    } else if (lx < -18 && lz > -30 && lz < 48) {
+      hex = h % 4 === 0 ? 0xff4268 : h % 4 === 1 ? 0xc262ff : h % 4 === 2 ? 0xffba48 : 0x4ee2b4;
+    } else if (lz < -72) {
+      hex = h % 3 === 0 ? 0xff9e3c : h % 3 === 1 ? 0x4ce29c : 0xd08eff;
+    } else {
+      hex = h % 4 === 0 ? 0xffba48 : h % 4 === 1 ? 0xff5268 : h % 4 === 2 ? 0x6cb4ff : 0xc676ff;
+    }
+    const bright = isHeroPool ? 1.24 : 0.56 + ((h >>> 8) % 44) * 0.012;
+    const baseRad = isHeroPool
+      ? 15.0 + ((h >>> 16) % 75) * 0.1
+      : 7.2 + ((h >>> 16) % 58) * 0.1;
+    const stretch = 0.72 + ((h >>> 22) % 62) * 0.01; // elliptical 0.72..1.34 aspect ratio!
+    const rot = ((h >>> 5) % 314) * 0.01;
+    return { hex, bright, radiusX: baseRad, radiusZ: baseRad * stretch, rot, flickers };
+  };
+
+  const lampHaloCoords = new Float32Array(allLampHalos.length * 3);
+  const lampHaloColors = new Float32Array(allLampHalos.length * 3);
+  const steadyPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
+  const flickerPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
+  const tmpLampCol = new THREE.Color();
+  for (let i = 0; i < allLampHalos.length; i++) {
+    const {x:lx,z:lz,targetHeight} = allLampHalos[i];
+    const mood = pickStreetLampMood(lx, lz, i);
+    lampHaloCoords[i * 3] = lx;
+    lampHaloCoords[i * 3 + 1] = targetHeight - .35;
+    lampHaloCoords[i * 3 + 2] = lz;
+    tmpLampCol.setHex(mood.hex).multiplyScalar(Math.min(1.15, mood.bright));
+    lampHaloColors[i * 3] = tmpLampCol.r;
+    lampHaloColors[i * 3 + 1] = tmpLampCol.g;
+    lampHaloColors[i * 3 + 2] = tmpLampCol.b;
+    if (mood.radiusX > 1) {
+      const poolCol = new THREE.Color(mood.hex).multiplyScalar(mood.bright);
+      const entry = { x: lx, z: lz, rx: mood.radiusX, rz: mood.radiusZ, rot: mood.rot, color: poolCol };
+      if (mood.flickers) flickerPools.push(entry);
+      else steadyPools.push(entry);
+    }
+  }
+  // Add 34 uneven off-grid atmospheric alley, theatre marquee, bookshop & harbour accent pools (0 extra draw calls!)
+  const offGridAccentPools: Array<[number, number, number, number, number, number]> = [
+    [-54, 42, 21.0, 13.5, 0.3, 0xff466a],
+    [-32, 12, 22.0, 15.0, 1.1, 0xb85eff],
+    [-12, 54, 18.0, 11.5, 0.2, 0xffbe42],
+    [14, 38, 19.5, 13.0, 2.1, 0x56c0ff],
+    [36, 18, 20.5, 12.0, 0.8, 0x3ceeb8],
+    [58, 46, 17.5, 12.5, 1.5, 0xff7438],
+    [-76, 18, 22.0, 14.5, 0.4, 0x58ec98],
+    [-92, -22, 19.0, 13.0, 2.4, 0xff943c],
+    [82, -16, 21.0, 14.0, 0.9, 0xc470ff],
+    [22, -42, 18.5, 12.0, 1.7, 0x6ac2ff],
+    [-44, -56, 20.0, 13.0, 0.5, 0xffa444],
+    [0, 82, 24.0, 15.5, 0.1, 0x38f2d2],
+    [-64, 78, 20.5, 13.0, 1.2, 0x6ab4ff],
+    [74, 76, 21.5, 14.0, 2.6, 0x46eaac],
+    [126, 28, 19.5, 12.5, 0.7, 0xff623e],
+    [-124, 48, 20.0, 13.5, 1.9, 0xd472ff],
+    [-18, -14, 17.5, 11.0, 0.6, 0xff4e62],
+    [48, -52, 18.5, 12.5, 2.2, 0x5ae6a4],
+    [-86, 62, 19.0, 12.0, 1.3, 0xffc64e],
+    [104, -44, 20.5, 13.5, 0.4, 0x70b4ff],
+    [-148, -28, 21.0, 14.0, 1.8, 0xff824a],
+    [156, 68, 22.0, 14.5, 0.9, 0x4ceec8],
+    [-42, 66, 16.5, 10.5, 0.2, 0xffa640],
+    [-62, 54, 17.0, 11.5, 1.5, 0xffd268],
+    [8, 14, 15.5, 9.5, 2.0, 0x86c8ff],
+    [-26, 36, 18.5, 11.0, 0.7, 0xe864a8],
+    [44, 34, 16.0, 10.5, 1.1, 0xff8a46],
+    [-68, -6, 19.0, 12.0, 2.5, 0x64e2b8],
+    [28, -12, 17.5, 11.0, 0.3, 0x9c84ff],
+    [-6, -34, 18.0, 11.5, 1.6, 0xffb24c],
+    [66, 10, 19.5, 12.5, 0.8, 0x54d8ff],
+    [-108, 26, 20.0, 13.0, 2.1, 0xff5a72],
+    [112, 56, 18.5, 12.0, 0.5, 0x4ae898],
+    [-22, 74, 20.5, 13.5, 1.4, 0x52e0e8]
+  ];
+  for (const [ax, az, aRx, aRz, aRot, aHex] of offGridAccentPools) {
+    steadyPools.push({ x: ax, z: az, rx: aRx, rz: aRz, rot: aRot, color: new THREE.Color(aHex).multiplyScalar(1.08) });
+  }
+  const lampHaloGeo = new THREE.BufferGeometry();
+  lampHaloGeo.setAttribute('position', new THREE.BufferAttribute(lampHaloCoords, 3));
+  lampHaloGeo.setAttribute('color', new THREE.BufferAttribute(lampHaloColors, 3));
+  const lampHaloMat = new THREE.PointsMaterial({
+    map: glowTexture,
+    color: 0xffffff,
+    vertexColors: true,
+    size: 5.4,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const lampHaloPoints = new THREE.Points(lampHaloGeo, lampHaloMat);
+  lampHaloPoints.name='Streetlamp mantles';
+  group.add(lampHaloPoints);
+
+  // 1-draw-call GPU-instanced asymmetric wet-cobblestone light pools
+  const poolPlaneGeo = new THREE.PlaneGeometry(1, 1);
+  poolPlaneGeo.rotateX(-Math.PI * 0.5);
+  const steadyPoolMat = new THREE.MeshBasicMaterial({
+    map: glowTexture,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.44,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const steadyPoolInst = new THREE.InstancedMesh(poolPlaneGeo, steadyPoolMat, Math.max(1, steadyPools.length));
+  // Both transparent passes sit above the lawn, the rail tops and the kerbs.
+  // Sharing their height is safe because neither writes depth.
+  const poolY = GARDEN_HEIGHT + .055;
+  steadyPoolInst.name = 'Steady lamp pools';
+  const poolDummy = new THREE.Object3D();
+  for (let i = 0; i < steadyPools.length; i++) {
+    const p = steadyPools[i];
+    poolDummy.position.set(p.x, poolY, p.z);
+    poolDummy.rotation.set(0, p.rot, 0);
+    poolDummy.scale.set(p.rx, 1, p.rz);
+    poolDummy.updateMatrix();
+    steadyPoolInst.setMatrixAt(i, poolDummy.matrix);
+    steadyPoolInst.setColorAt(i, p.color);
+  }
+  steadyPoolInst.instanceMatrix.needsUpdate = true;
+  if (steadyPoolInst.instanceColor) steadyPoolInst.instanceColor.needsUpdate = true;
+  steadyPoolInst.frustumCulled = false;
+  group.add(steadyPoolInst);
+
+  // Separate tiny 1-draw-call flickering/buzzing streetlamp pools for subtle haunted city movement!
+  const flickerPoolMat = new THREE.MeshBasicMaterial({
+    map: glowTexture,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.48,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const flickerPoolInst = new THREE.InstancedMesh(poolPlaneGeo, flickerPoolMat, Math.max(1, flickerPools.length));
+  flickerPoolInst.name = 'Flickering lamp pools';
+  for (let i = 0; i < flickerPools.length; i++) {
+    const p = flickerPools[i];
+    poolDummy.position.set(p.x, poolY, p.z);
+    poolDummy.rotation.set(0, p.rot, 0);
+    poolDummy.scale.set(p.rx * 1.1, 1, p.rz * 1.1);
+    poolDummy.updateMatrix();
+    flickerPoolInst.setMatrixAt(i, poolDummy.matrix);
+    flickerPoolInst.setColorAt(i, p.color);
+  }
+  flickerPoolInst.instanceMatrix.needsUpdate = true;
+  if (flickerPoolInst.instanceColor) flickerPoolInst.instanceColor.needsUpdate = true;
+  flickerPoolInst.frustumCulled = false;
+  group.add(flickerPoolInst);
+
+  // Subtle warm amber flame glow points hovering cleanly at each ornate candle's wick height (1 draw call total!)
+  const candleGroup = new THREE.Group();
+  const glowPositions = new Float32Array(litCandles.length * 3);
+  litCandles.forEach((hc, i) => {
+    glowPositions[i * 3] = hc.x;
+    glowPositions[i * 3 + 1] = hc.targetHeight + 0.06;
+    glowPositions[i * 3 + 2] = hc.z;
+  });
+
+  const glowGeo = new THREE.BufferGeometry();
+  glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPositions, 3));
+  const candleHaloMat = new THREE.PointsMaterial({
+    map: glowTexture,
+    size: 2.9,
+    color: 0xffaa44,
+    transparent: true,
+    opacity: 0.68,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const candleHalos = new THREE.Points(glowGeo, candleHaloMat);
+  const haloTints=new THREE.BufferAttribute(new Float32Array(litCandles.length*3),3);
+  glowGeo.setAttribute('color',haloTints);
+  candleHaloMat.vertexColors=true;
+  const flames = new THREE.InstancedMesh(waxFlame(),
+    new THREE.MeshBasicMaterial({color:0xffe2a0}),litCandles.length);
+  flames.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const flamePose = new THREE.Matrix4();
+  const flicker = (t:number) => {
+    litCandles.forEach(({x,targetHeight:y,z},i)=>{
+      const strength=flameStrength(t,i*2.39);
+      flamePose.makeScale(1,strength,1).setPosition(x,y,z);
+      flames.setMatrixAt(i,flamePose);
+      haloTints.setXYZ(i,strength,strength*strength,strength*.76);
+    });
+    flames.instanceMatrix.needsUpdate=true;
+    glowGeo.attributes.color.needsUpdate=true;
+  };
+  candleHalos.name='Wayside candle halos';
+  flames.name='Wayside candle flames';
+  candleGroup.add(candleHalos,flames);
+  flicker(0);
+  group.add(candleGroup);
 
   // 6c. ACTIVE QUEST GOLDEN CANDLE-BEACON (Subtle vertical shimmer over target)
   const questBeacon = new THREE.Group();
@@ -7238,9 +7070,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           entry.mat.needsUpdate = true;
         }
         // Brighten all dark nocturnal stone, roof, curb, pier, park, iron, shop, cinema & transit textures to crisp sunlit daytime palettes!
-        citadelObsidianMat.color.setHex(isDay ? 0xd9e0ea : 0x2a2638);
+        citadelObsidianMat.color.setHex(isDay ? 0xd9e0ea : 0x897d96);
+        citadelObsidianMat.emissive.setHex(isDay ? 0 : 0x191729);
         darkObsidianMat.color.setHex(isDay ? 0xcfd6e0 : 0x2a2638);
         districtRoofMat.emissiveIntensity = isDay ? 0 : .37;
+        bridgeStone.emissiveIntensity = isDay ? 0 : .31;
+        bridgeStone.color.setHex(isDay ? 0xd4d8de : 0x958ca0);
         slateRoofMat.color.setHex(isDay ? 0x8b99ad : 0x242034);
         cobbleCurbMat.color.setHex(isDay ? 0xd8d4c8 : 0x5c616e);
         escarpmentRockMat.color.setHex(isDay ? 0xaab0a2 : 0x241f31);
@@ -7250,9 +7085,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         wroughtIronMat.color.setHex(isDay ? 0x5c6472 : 0x1d1b2b);
 
         islandLandMat.color.setHex(isDay ? 0x62b068 : 0x1b2822);
-        limeCopperRoofMat.color.setHex(isDay ? 0x67b8a4 : 0x24423b);
+        limeCopperRoofMat.color.setHex(isDay ? 0x67b8a4 : 0x577878);
         produceMat.color.setHex(isDay ? 0x7cb88c : 0x213b2c);
-        payphoneBodyMat.color.setHex(isDay ? 0x5382b5 : 0x1b2432);
+
         sharedTramBodyMat.color.setHex(isDay ? 0xd43b4c : 0x5c111d);
         goBodyMat.color.setHex(isDay ? 0x34915d : 0x173b2b);
         subwayBodyMat.color.setHex(isDay ? 0xcfd6e0 : 0x261626);
@@ -7264,7 +7099,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         parkTurfMat.emissiveIntensity = isDay ? 0.22 : 0.58;
         for (const lot of fading) lot.fade?.refresh();
         if (citadelSpireMesh && citadelPodMesh) {
-          (citadelSpireMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xd9dee5 : 0x161422);
+
           (citadelPodMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xeef4fa : 0xffd28a);
           (citadelPodMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = isDay ? 0.05 : 0.65;
         }

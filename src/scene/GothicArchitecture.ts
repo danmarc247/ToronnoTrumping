@@ -154,7 +154,8 @@ export function towerWindows(atlas: HTMLCanvasElement, slender: boolean) {
 
 // Bake detail once for the older instanced houses. Keep the existing lot and
 // cutaway geometry, with one texture lookup per surface even on distant blocks.
-export function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean) {
+type Elevation='victorian'|'limestone'|'industrial'|'garment'|'storefront';
+function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean, style:Elevation='victorian') {
   const panel=document.createElement('canvas');
   panel.width=512;
   panel.height=roof?256:512;
@@ -170,19 +171,26 @@ export function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean) {
         c.fillStyle='#c1e5ff55'; c.fillRect(0,y+14,512,1);
       }
     } else {
-      for(let row=0;row<3;row++){
-        const y=row*166;
-        for(let bay=0;bay<3;bay++){
-          const x=bay*170;
-          stamp(0,x,y,172,166);
-          const lit=bay===[2,0,1][row];
-          stamp((row===1?8:4)+Number(!lit),x+39,y+18,94,126);
+      const mill=style==='industrial', loft=style==='garment', hall=style==='limestone';
+      const rows=loft||hall?4:3, cols=mill||loft?5:hall?4:3;
+      const h=498/rows,w=512/cols;
+      for(let row=0;row<rows;row++){
+        const y=row*h;
+        for(let bay=0;bay<cols;bay++){
+          const x=bay*w;
+          stamp(hall?1:0,x,y,w+1,h+1);
+          const shop=style==='storefront' && row===rows-1;
+          const lit=(bay+row*2+cols)%4===1 || (shop && bay!==1);
+          const pane=mill||shop?10:hall||row===1?8:loft?6:4;
+          const inset=w*(shop?.105:loft?.15:.215);
+          stamp(pane+Number(!lit),x+inset,y+.11*h,w-2*inset,h*.75);
           c.fillStyle='#251f32';
-          c.fillRect(x+32,y+144,108,8);
+          c.fillRect(x+inset-4,y+h*.86,w-2*inset+8,7);
           c.fillStyle='#b9a49a';
-          c.fillRect(x+30,y+141,110,5);
+          c.fillRect(x+inset-6,y+h*.85,w-2*inset+12,4);
+          if(hall||shop) stamp(1,x,y,12,h);
         }
-        c.fillStyle='#95808a';
+        c.fillStyle=style==='storefront' && row===rows-1?'#925248':'#95808a';
         c.fillRect(0,y,512,6);
         c.fillStyle='#261e2d';
         c.fillRect(0,y+6,512,5);
@@ -192,59 +200,11 @@ export function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean) {
     }
   }
   const map=new THREE.CanvasTexture(panel);
-  map.name=roof?'Moonlit slate':'Victorian lancets';
+  map.name=roof?'Moonlit slate':style==='victorian'?'Victorian lancets':'Gothic '+style;
   map.colorSpace=THREE.SRGBColorSpace;
   map.anisotropy=2;
   map.wrapS=map.wrapT=THREE.RepeatWrapping;
   return map;
-}
-
-// Both palace surfaces have tiled UVs. Give the sandstone a finer bond than
-// the former oversized masonry and keep the roof courses independent.
-function legislatureFinishes(atlas:HTMLCanvasElement, slate:THREE.Texture) {
-  const panel=document.createElement('canvas');
-  panel.width=panel.height=512;
-  const c=panel.getContext('2d');
-  if(c) {
-    for(let i=0;i<3;i++) for(let j=0;j<3;j++)
-      c.drawImage(atlas,259,3,250,250,i*171,j*171,171,171);
-  }
-  // Break up the repeated stone with hairline mineral streaks and warm repairs.
-  // Bake them once, without an extra map or render pass.
-  if(c) {
-    for(let i=0;i<180;i++) {
-      const x=(i*173)%512,y=(i*i*31+i*47)%512;
-      c.fillStyle=i%3?'#3a273216':'#ffd2a420';
-      c.fillRect(x,y,1+i%4,6+i%23);
-    }
-    for(let row=0;row<24;row++) {
-      const y=Math.round(row*512/24);
-      c.fillStyle='#ffe4b944';
-      c.fillRect(0,y,512,1);
-      c.fillStyle='#24192a55';
-      c.fillRect(0,(y+511)%512,512,1);
-    }
-  }
-  const stone=new THREE.CanvasTexture(panel);
-  stone.name='Queen’s Park sandstone';
-  stone.wrapS=stone.wrapT=THREE.RepeatWrapping;
-  stone.colorSpace=THREE.SRGBColorSpace;
-  stone.anisotropy=2;
-
-  const wall=new THREE.MeshLambertMaterial({name:'Legislature stone',side:THREE.DoubleSide,
-    map:stone,color:0xffdbc1,emissiveMap:stone,emissive:0xd9b7ac,emissiveIntensity:.3});
-  const roof=new THREE.MeshLambertMaterial({name:'Legislature slate',side:THREE.DoubleSide,
-    map:slate,color:0x84a8b3,emissiveMap:slate,emissive:0x789db4,emissiveIntensity:.24});
-  function apply(root:THREE.Object3D) {
-    // Replace material references only on this clone. ModelRegistry owns the originals.
-    const finish=(m:THREE.Material)=>m.name==='building_extra_6_roof'?roof:
-      m.name==='building_extra_6_stone'?wall:m;
-    root.traverse(node=>{
-      if(node instanceof THREE.Mesh)
-        node.material=Array.isArray(node.material)?node.material.map(finish):finish(node.material);
-    });
-  }
-  return {wall,roof,apply};
 }
 
 export function createArchitecture() {
@@ -327,6 +287,88 @@ export function createArchitecture() {
     const oriel= residential && style===4 && level>1.9;
     function facade(tile:number,color:number,light:number,left:number,right:number,bottom:number,top:number,z:number) {
       face(tile,color,light,[left,bottom,z],[right,bottom,z],[right,top,z],[left,top,z]);
+    }
+    if(id==='citadel_lancets') {
+      // Fit the six planes of the tapered needle. The ends stop below the pod.
+      for(let side=0;side<6;side++){
+        const angle=(side+.5)*PI/3;
+        const pt=(x:number,y:number):Point=>{
+          const radius=(4.2-(y-5)*2.5/46)*cos(PI/6)+.036;
+          return [sin(angle)*radius+cos(angle)*x,y,cos(angle)*radius-sin(angle)*x];
+        };
+        for(let i=0;i<5;i++){
+          const y=13+i*6.4, r=.85-i*.086;
+          face(8+Number((i+side)%3!==0),0xffd4bd,.74,pt(-r,y),pt(r,y),pt(r,y+5.25),pt(-r,y+5.25));
+          face(15,0xc0985e,.9,pt(-r-.12,y-.2),pt(r+.12,y-.2),pt(r+.12,y),pt(-r-.12,y));
+        }
+      }
+      finish();
+      return parent;
+    }
+    if(id==='queens_park_castle'){
+      const sandstone=0xc18470, limestone=0xe5ccab, lead=0x465573, bronze=0xb88b57;
+      // Sandstone wings and a recessed gate, with a matching north elevation.
+      for(const sign of [-1,1]){
+        const x=sign*4.05;
+        for(let level=0;level<2;level++){
+          const y=level*3.4;
+          box(x,y,0,3.8,3.4,5.8,sandstone,0);
+          box(x,y+3.16,0,3.92,.17,6,limestone,1);
+          for(const dx of [-.78,.78]){
+            const u=x+dx;
+            facade(4+Number(dx*sign>0),0xffecdf,.89,u-.52,u+.52,y+.55,y+2.94,2.94);
+            face(8+level,0xffe6ce,.76,[u+.52,y+.55,-2.94],[u-.52,y+.55,-2.94],
+              [u-.52,y+2.94,-2.94],[u+.52,y+2.94,-2.94]);
+          }
+        }
+        for(const z of [-2.84,2.84]) for(let i=-1;i<=1;i++)
+          box(x+i*1.35,6.8,z,.8,.67,.5,limestone,1);
+        // Octagonal towers have staggered lights and projecting string courses.
+        const tx=sign*6.26;
+        for(let i=0;i<8;i++){
+          const yaw=i*PI/4;
+          const point=(a:number,r:number,y:number):Point=>[tx+sin(yaw+a)*r,y,.52+cos(yaw+a)*r];
+          function band(tile:number,tint:number,r:number,y:number,top:number,r2=r){
+            face(tile,tint,.64+.19*cos(yaw),point(-PI/8,r,y),point(PI/8,r,y),
+              point(PI/8,r2,top),point(-PI/8,r2,top));
+          }
+          for(let j=0;j<3;j++){
+            const y=j*3.38;
+            band(1,sandstone,2,y,y+3.38);
+            band(1,limestone,2.08,y+3.1,y+3.33);
+            const port=(a:number,h:number)=>point(a,1.93,h);
+            face(8+Number((i+j)%3!==0),0xffe1b5,.86,port(-.22,y+.56),port(.22,y+.56),
+              port(.22,y+2.87),port(-.22,y+2.87));
+          }
+          band(1,limestone,2,10.14,10.58,2.23);
+          band(2,lead,2.3,10.58,11.38,1.65);
+          band(2,lead,1.65,11.38,15.2,.06);
+        }
+        box(tx,15.1,.52,.09,1,.09,bronze);
+      }
+      for(let i=0;i<4;i++) box(0,3.18*i,0,4.55,3.18,6.9,sandstone,1);
+      for(const dir of [-1,1]) {
+        box(dir*1.83,0,3.67,.67,12.77,1.1,limestone,1);
+        box(dir*1.83,12.77,3.67,.82,.59,1.22,bronze);
+        for(let j=0;j<2;j++) {
+          const y=5.1+j*3.48;
+          facade(8+j,0xffebce,.94,dir*.68-.53,dir*.68+.53,y,y+3,3.5);
+        }
+      }
+      facade(12,0xffd4af,.86,-1.34,1.34,.12,3.25,3.5);
+      for(let i=0;i<16;i++){
+        const p=(n:number,r:number):Point=>[cos(n*PI/16)*r,3.24+sin(n*PI/16)*r,3.62];
+        face(1,limestone,.84,p(i,1.18),p(i,1.53),p(i+1,1.53),p(i+1,1.18));
+        face(15,i%2?0xa94435:0xe9a455,.75,[0,3.24,3.62],p(i,1.16),p(i+.93,1.16));
+      }
+      box(0,12.72,0,4.92,.41,7.36,limestone,1);
+      for(let i=0;i<4;i++){
+        const corners:Point[]=[[-2.5,13.13,3.74],[2.5,13.13,3.74],[2.5,13.13,-3.74],[-2.5,13.13,-3.74]];
+        face(2,lead,[.88,.57,.53,.73][i],corners[i],corners[(i+1)%4],[0,17.4,0]);
+      }
+      box(0,17.14,0,.1,1.33,.1,bronze);
+      finish();
+      return parent;
     }
     function recessedBay(left:number,right:number,bottom:number,top:number) {
       const z=front-.31, back=front-.82, x=(left+right)/2;
@@ -485,7 +527,10 @@ export function createArchitecture() {
       for(let i=0;i<24;i++){
         const a=i*PI/12,b=(i+.94)*PI/12;
         const arc=(r:number,t:number):Point=>[r*cos(t),cy+r*sin(t),front+.29];
-        face(15,i%3===0?0xffab55:i%3===1?0x91cfef:0xaf4057,1,[0,cy,front+.29],arc(R,a),arc(R,b));
+        const pane=i%2===0?0x7d2846:0x426486;
+        face(15,0xd19a62,.72,[0,cy,front+.29],arc(R*.29,a),arc(R*.29,b));
+        face(15,0x21182b,1,arc(R*.29,a),arc(R*.32,a),arc(R*.32,b),arc(R*.29,b));
+        face(15,pane,.85,arc(R*.32,a),arc(R,a),arc(R,b),arc(R*.32,b));
         face(1,stone,.95,arc(R,a),arc(R+.19,a),arc(R+.19,b),arc(R,b));
       }
     } else if(!loggia && !oriel) {
@@ -521,7 +566,7 @@ export function createArchitecture() {
     return parent;
   }
   const slate=rowhouseMap(canvas,true);
-  return {build, legislature:()=>legislatureFinishes(canvas,slate), slate, rowhouses:()=>rowhouseMap(canvas,false), towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
+  return {build, citadelWindows:()=>build('citadel_lancets',0,0,0,'south',false), slate, rowhouses:(style?:Elevation)=>rowhouseMap(canvas,false,style), towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
     update(dt:number,x:number,z:number) {
       for(const door of doors){
         const {leaf,world}=door;

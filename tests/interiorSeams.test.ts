@@ -2,12 +2,12 @@
 import {expect,it} from 'vitest';
 import * as THREE from 'three';
 import {createInteriorScene} from '../src/scene/InteriorScene';
-import type {BuildingSpec} from '../src/types/game';
+import {BUILDINGS} from '../src/data/worldMap';
 
 it('exposes just one top face above walls, pilasters and both rear corners',()=>{
   const glow=new THREE.Texture();
   for(const interiorTheme of ['dillon_shop','parlour'] as const) {
-    const room=createInteriorScene({id:'seam',interiorTheme,accentColor:'#cf9154'} as BuildingSpec,[],[],glow);
+    const room=createInteriorScene({...BUILDINGS[0],interiorTheme},[],[],glow);
     room.group.updateMatrixWorld(true);
     const meshes:THREE.Mesh[]=[];
     room.group.traverse(o=>{if(o instanceof THREE.Mesh) meshes.push(o);});

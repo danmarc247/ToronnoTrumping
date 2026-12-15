@@ -39,6 +39,29 @@ describe('garden plots',()=>{
       }
     }
   });
+  it('clears bent sidewalks around foundations and keeps every triangle above the street',()=>{
+    const lot={minX:-5,maxX:-3,minZ:9,maxZ:11};
+    const lawn=gardenGeometry([{x:-4,z:10,rx:7,rz:6}],[lot]);
+    const pos=lawn.attributes.position;
+    const ids=lawn.index!;
+    expect(ids.count).toBeGreaterThan(0);
+    for(let i=0;i<ids.count;i+=3) {
+      const corners=[0,1,2].map(j=>new THREE.Vector3().fromBufferAttribute(pos,ids.getX(i+j)));
+      expect(corners.every(v=>v.y>.01)).toBe(true);
+      expect(corners.every(v=>v.x<=lot.minX-2.4) || corners.every(v=>v.x>=lot.maxX+2.4)
+        || corners.every(v=>v.z<=lot.minZ-2.4) || corners.every(v=>v.z>=lot.maxZ+2.4)).toBe(true);
+    }
+  });
+
+  it('drops a clipped crescent at the Queen curb and keeps the ceremonial promenade exposed',()=>{
+    const sliver=gardenGeometry([{x:-4,z:18.1,rx:2.1,rz:1.75}]);
+    expect(sliver.index!.count).toBe(0);
+    const lawn=gardenGeometry([{x:-20,z:-34,rx:18.2,rz:22.5}]);
+    const p=lawn.attributes.position;
+    expect(p.count).toBeGreaterThan(0);
+    for(let i=0;i<p.count;i++) expect(Math.hypot(p.getX(i)+20,p.getZ(i)+34)).toBeLessThan(13.001);
+  });
+
   it('uses deterministic indexed botanical instances and excludes blocked ground',()=>{
     const group=new THREE.Group();
     addCityGardens(group,parks,[],()=>true);
