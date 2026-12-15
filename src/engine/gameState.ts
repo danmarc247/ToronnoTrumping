@@ -613,7 +613,7 @@ type Listener = (event: GameEvent) => void;
 
 export function createInitialSaveState(): SaveState {
   const isFirefox = typeof navigator !== 'undefined' && navigator.userAgent.includes('Firefox');
-  const defaultTier: QualityTier = isFirefox ? 'low' : 'medium';
+  const defaultTier: QualityTier = isFirefox ? 'high' : 'medium';
   return {
     version: 1,
     saveSchemaVersion: SAVE_SCHEMA_VERSION,
@@ -690,7 +690,7 @@ export function createInitialSaveState(): SaveState {
       musicVolume: 0.30,
       sfxVolume: 0.68,
       muted: false,
-      lowPerformanceMode: isFirefox,
+      lowPerformanceMode: false,
       textureQuality: defaultTier,
       detailQuality: defaultTier,
       browserEngineMode: 'auto',

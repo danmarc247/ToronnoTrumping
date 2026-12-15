@@ -187,12 +187,12 @@ describe('Firefox & Electron 100% Hosting Compatibility Suite', () => {
   });
 
   describe('User-Agent Detection & SaveState Defaults (Firefox vs Electron vs Chrome)', () => {
-    it('auto-selects low-overhead GPU tier on Firefox and balanced medium tier on Electron and Chrome', () => {
+    it('starts fresh games at High Gothic on Firefox and balanced medium tier on Electron and Chrome', () => {
       setMockUserAgent(FIREFOX_UA);
       const ffState = createInitialSaveState();
-      expect(ffState.settings.lowPerformanceMode).toBe(true);
-      expect(ffState.settings.textureQuality).toBe('low');
-      expect(ffState.settings.detailQuality).toBe('low');
+      expect(ffState.settings.lowPerformanceMode).toBe(false);
+      expect(ffState.settings.textureQuality).toBe('high');
+      expect(ffState.settings.detailQuality).toBe('high');
 
       setMockUserAgent(ELECTRON_UA);
       const electronState = createInitialSaveState();
@@ -205,6 +205,20 @@ describe('Firefox & Electron 100% Hosting Compatibility Suite', () => {
       expect(chromeState.settings.lowPerformanceMode).toBe(false);
       expect(chromeState.settings.textureQuality).toBe('medium');
       expect(chromeState.settings.detailQuality).toBe('medium');
+    });
+
+    it('keeps saved Firefox graphics choices including the legacy low-performance flag', () => {
+      setMockUserAgent(FIREFOX_UA);
+      for(const settings of [
+        {lowPerformanceMode:true},
+        {textureQuality:'low',detailQuality:'low',lowPerformanceMode:true},
+        {textureQuality:'medium',detailQuality:'high',lowPerformanceMode:false}
+      ]) {
+        const save=normalizeSaveState({...createInitialSaveState(),settings});
+        expect(save!.settings.textureQuality).toBe(settings.textureQuality ?? 'low');
+        expect(save!.settings.detailQuality).toBe(settings.detailQuality ?? 'low');
+        expect(save!.settings.lowPerformanceMode).toBe(settings.lowPerformanceMode);
+      }
     });
 
     it('normalizes legacy or corrupt save payloads safely across Firefox, Electron, and Chrome user agents', () => {
