@@ -3968,3 +3968,22 @@ summary:focus-visible {
 .toast-item-actionable {
   cursor: pointer;
 }
+
+.pier-dialog .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+.pier-actions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px var(--menu-inset) 12px;
+  border-top: 1px solid rgba(232, 189, 104, .24);
+}
+.pier-actions button { padding: 8px 12px; }
+@media (max-height: 480px) {
+  .dialog-bottom-box.pier-dialog { max-height: 88dvh; }
+  .pier-dialog .modal-header { padding-block: 4px; }
+}

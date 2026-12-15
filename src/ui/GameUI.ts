@@ -138,6 +138,7 @@ import {
   getNobleById,
   isNobleId
 } from '../data/noblesNpcs';
+import { DAYLIGHT_MUSINGS } from '../data/daylightMusings';
 import { DILLON_HYPNOTISM_CROWLEY_MUSINGS } from '../data/dillonHypnotismMusings';
 import {
   MYHAT_MYCANDY_ID,
@@ -592,6 +593,7 @@ export class GameUI {
   private sighCounter = 0;
   private poultryMissionCursor = 0;
   private innerThoughtCursor = 0;
+  private daylightThoughtCursor = 0;
   private produceVisitCounter = 0;
   private tomatoMiseryActive = false;
   private tomatoMiseryCursor = 0;
@@ -2917,6 +2919,10 @@ export class GameUI {
     }
     if (force) {
       this.clearInnerThoughtImmediate();
+    }
+    if (this.store.state.phase === 'modern_toronto') {
+      this.showInnerThought(DAYLIGHT_MUSINGS[this.daylightThoughtCursor++ % DAYLIGHT_MUSINGS.length]);
+      return;
     }
     if (this.tomatoMiseryActive) {
       const lament = TOMATO_MISERY_LAMENTS[this.tomatoMiseryCursor % TOMATO_MISERY_LAMENTS.length];
@@ -5842,7 +5848,8 @@ export class GameUI {
         ${
           ownedSelfBooks.length > 0
             ? `
-          <div style="font-size:0.94rem;color:#f5cc72;margin:8px 0 6px;font-weight:600">✒️ Dillon’s Self-Written Manuscripts (${ownedSelfBooks.length})</div>
+          <details class="lore-disclosure" open>
+          <summary style="color:#f5cc72">✒️ Dillon’s Self-Written Manuscripts (${ownedSelfBooks.length})</summary>
           <div class="item-grid" style="margin-bottom:14px">
             ${ownedSelfBooks
               .map((sb) => {
@@ -5866,13 +5873,15 @@ export class GameUI {
               })
               .join('')}
           </div>
+          </details>
         `
             : ''
         }
         ${
           unlockedSecretBooks.length > 0
             ? `
-          <div style="font-size:0.94rem;color:#f5b841;margin:8px 0 6px;font-weight:600">✦ Rare &amp; Legendary Folios (${unlockedSecretBooks.length})</div>
+          <details class="lore-disclosure" open>
+          <summary style="color:#f5b841">✦ Rare &amp; Legendary Folios (${unlockedSecretBooks.length})</summary>
           <div class="item-grid" style="margin-bottom:14px">
             ${unlockedSecretBooks
               .map((bk) => {
@@ -5896,13 +5905,15 @@ export class GameUI {
               })
               .join('')}
           </div>
+          </details>
         `
             : ''
         }
         ${
           ownedLexiconBooks.length > 0
             ? `
-          <div style="font-size:0.94rem;color:var(--gold);margin:8px 0 6px;font-weight:600">📖 Collected Lexicon Volumes (${ownedLexiconBooks.length})</div>
+          <details class="lore-disclosure" open>
+          <summary style="color:var(--gold)">📖 Collected Lexicon Volumes (${ownedLexiconBooks.length})</summary>
           <div class="item-grid" style="margin-bottom:14px">
             ${ownedLexiconBooks
               .map((lb) => {
@@ -5926,13 +5937,15 @@ export class GameUI {
               })
               .join('')}
           </div>
+          </details>
         `
             : ''
         }
         ${
           ownedRegularBooks.length > 0
             ? `
-          <div style="font-size:0.94rem;color:var(--gold);margin:8px 0 6px;font-weight:600">📚 Acquired Books &amp; Monographs (${ownedRegularBooks.length})</div>
+          <details class="lore-disclosure" open>
+          <summary style="color:var(--gold)">📚 Acquired Books &amp; Monographs (${ownedRegularBooks.length})</summary>
           <div class="item-grid" style="margin-bottom:14px">
             ${ownedRegularBooks
               .map((b) => {
@@ -5956,6 +5969,7 @@ export class GameUI {
               })
               .join('')}
           </div>
+          </details>
         `
             : ''
         }
@@ -8314,9 +8328,17 @@ export class GameUI {
         ? m.nonFishermanNodeId
         : NON_FISHERMAN_START_NODE;
       const node = NON_FISHERMAN_NODES[nodeId];
+      const beats = [
+        ...(m.nonFishermanLeadIn ? [{ speaker: 'Dillon', line: m.nonFishermanLeadIn, color: 'var(--gold)' }] : []),
+        ...splitIntoCalmBeats(node.speech, 160).map(line => ({ speaker: w.name, line, color: accent })),
+        { speaker: 'Dillon (quietly)', line: node.dillonAside, color: 'var(--gold-soft)' }
+      ];
+      const step = m.beatStep ?? 0;
+      const beat = beats[step];
+      const quiet = step === beats.length - 1;
       return `
         <div class="dialog-bottom-backdrop pointer-auto">
-          <div class="dialog-bottom-box" style="border-color:${accent}">
+          <div class="dialog-bottom-box pier-dialog" style="border-color:${accent}">
             <div class="modal-header">
               <div>
                 <div class="modal-title" style="color:${accent}">🎣 ${esc(w.name)}</div>
@@ -8325,33 +8347,18 @@ export class GameUI {
               <button class="modal-close" data-action="close-modal">✕</button>
             </div>
             <div class="modal-body">
-              ${
-                m.nonFishermanLeadIn
-                  ? `<div class="rpg-dialog-card" style="border-left-color:var(--gold);margin-bottom:8px">
-                       <div class="rpg-speaker-name"><span>Dillon</span></div>
-                       <div class="rpg-dialog-line quiet">“${esc(m.nonFishermanLeadIn)}”</div>
-                     </div>`
-                  : ''
-              }
-              <div class="rpg-dialog-card" style="border-left-color:${accent}">
-                <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)}</span></div>
-                <div class="rpg-dialog-line">“${esc(node.speech)}”</div>
-              </div>
-              <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
-                <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (quietly)</span></div>
-                <div class="rpg-dialog-line quiet">${esc(node.dillonAside)}</div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px">
-                ${node.choices
-                  .map(
-                    (ch, idx) =>
-                      `<button class="riddle-choice" style="margin-top:0;border-color:${accent}88" data-action="non-fisherman-choice" data-node="${esc(ch.nextNodeId)}" data-cidx="${idx}">💬 ${esc(ch.label)}</button>`
-                  )
-                  .join('')}
-              </div>
-              <div style="display:flex;justify-content:flex-end;margin-top:10px">
-                <button class="btn-secondary" data-action="close-modal">Step Quietly Off the Pier</button>
-              </div>
+              ${beat ? `
+                <div class="rpg-dialog-card" style="border-left-color:${beat.color}">
+                  <div class="rpg-speaker-name" style="color:${beat.color}">
+                    <span>${esc(beat.speaker)}</span><span>${step+1} / ${beats.length}</span>
+                  </div>
+                  <div class="rpg-dialog-line${quiet ? ' quiet' : ''}">${quiet ? esc(beat.line) : '“'+esc(beat.line)+'”'}</div>
+                </div>` : node.choices.map((ch,idx) => `
+                <button class="riddle-choice" style="border-color:${accent}88" data-action="non-fisherman-choice" data-node="${esc(ch.nextNodeId)}" data-cidx="${idx}">💬 ${esc(ch.label)}</button>`).join('')}
+            </div>
+            <div class="pier-actions">
+              ${beat ? '<button class="btn-primary" data-action="wanderer-beat-next">Continue →</button>' : ''}
+              <button class="btn-secondary" data-action="close-modal">Step Away</button>
             </div>
           </div>
         </div>
@@ -11208,6 +11215,7 @@ export class GameUI {
         CINEMA_DIRECTORS.length +
         1; // Arcane Rap Feud
       const totalMusings =
+        DAYLIGHT_MUSINGS.length +
         DILLON_IDEAS_SHORT_MUSINGS.length +
         DILLON_HYPNOTISM_CROWLEY_MUSINGS.length +
         TOBLERONNO_POSITIVE_MUSINGS.length +
@@ -12193,6 +12201,7 @@ export class GameUI {
       const nextId = el.dataset.node || choice?.nextNodeId || NON_FISHERMAN_START_NODE;
       this.modal.nonFishermanNodeId = NON_FISHERMAN_NODES[nextId] ? nextId : NON_FISHERMAN_START_NODE;
       this.modal.nonFishermanLeadIn = choice?.dillonLeadIn ?? null;
+      this.modal.beatStep = 0;
       this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'quest-log-tab' && this.modal?.kind === 'quest_log') {

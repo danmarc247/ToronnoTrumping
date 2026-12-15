@@ -1,5 +1,6 @@
+import {createLakeSkiffs} from './LakeSkiffs';
 import {addPhoneBoxes} from './PhoneBox';
-import { addPeriodBuilding } from './PeriodBuildings';
+import { buildPeriodLot } from './PeriodBuildings';
 import { trimKerb } from './Sidewalks';
 import { makePricket, waxFlame, flameStrength } from './Candlelight';
 import { addCityGardens, clearOfGardenSidewalks, GARDEN_HEIGHT } from './CityGardens';
@@ -1857,7 +1858,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   pierInst.instanceMatrix.needsUpdate = true;
   pilingInst.instanceMatrix.needsUpdate = true;
   pierLanternInst.instanceMatrix.needsUpdate = true;
-  lakeBorderGroup.add(pierInst, pilingInst, pierLanternInst);
+  const skiffs = createLakeSkiffs(pierXs);
+  lakeBorderGroup.add(pierInst, pilingInst, pierLanternInst, skiffs.mesh);
 
   // Floating candle-lantern wooden boats drifting across the expanded nocturnal lake (PolyHaven CC0 prop_wooden_boat.glb, lazy-loaded near waterfront!)
   const bargeCount = 10;
@@ -1910,7 +1912,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     for (let i = 0; i < bargeCount; i++) {
       const bx = -320 + ((time * 1.5 + i * 64) % 640);
       const by = 0.22 + Math.sin(time * 1.8 + i) * 0.12;
-      const bz = 152 + (i % 3) * 4.5;
+      const bz = 157.4 + (i % 3) * 3.1;
       const bg = bargeGroups[i];
       bg.position.set(bx, by, bz);
       bg.rotation.y = Math.PI * 0.5;
@@ -3199,7 +3201,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // block and use the per-lot tint for variation instead of darkening it twice.
   function districtWall(map:THREE.Texture,dayMap:THREE.Texture,dayColorHex:number) {
     const mat=new THREE.MeshLambertMaterial({
-      color:0xd3cce4,map,emissive:0xd8c6b8,emissiveMap:map,emissiveIntensity:.31
+      color:0xd3cce4,map,emissive:0xd8c6c4,emissiveMap:map,emissiveIntensity:.43
     });
     gothicMaterials.push({mat,nightMap:map,dayMap,dayColorHex,
       nightColorHex:mat.color.getHex(),nightEmissiveIntensity:mat.emissiveIntensity});
@@ -3864,23 +3866,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const treeMonument = new THREE.Group();
   treeMonument.position.set(TREE_OF_LIFE_POS.x, 0, TREE_OF_LIFE_POS.z);
 
-  // The ceremonial plinth is unchanged. The surrounding lawns now share the
-  // district gardens' textured beds and stop at the edge of each sidewalk.
-  // Carved Black Marble Sephirotic pedestal (always visible!) + twin vigil gothic statues
+  // The ten-sided plinth keeps the original walkable footprint.
+  const stoneMap = new THREE.TextureLoader().load(resolveAssetUrl('./textures/gothic/marble_01_diff_1k.jpg'));
+  stoneMap.colorSpace = THREE.SRGBColorSpace;
+  stoneMap.wrapS = stoneMap.wrapT = THREE.RepeatWrapping;
+  stoneMap.repeat.set(3,3);
   const plinth = new THREE.Mesh(
-    new THREE.CylinderGeometry(8.5, 10, 0.7, 10),
-    createAmbientCGMaterial({
-      assetId: 'Marble012',
-      tintHex: 0x3b354a,
-      roughness: 0.42,
-      metalness: 0.16,
-      repeatX: 4,
-      repeatY: 4,
-      normalScale: 0.95
+    new THREE.CylinderGeometry(8.5, 10, .7, 10),
+    new THREE.MeshStandardMaterial({
+      map: stoneMap, color: 0xb0a4bc, roughness: .56, metalness: .06,
+      emissiveMap: stoneMap, emissive: 0x9295c8, emissiveIntensity: .28
     })
   );
-  plinth.position.y = 0.35;
+  plinth.position.y = .35;
   treeMonument.add(plinth);
+  const brass = new THREE.MeshBasicMaterial({color:0xb89461});
+  for(const radius of [7.88, 8.19]) {
+    const rim = new THREE.Mesh(new THREE.RingGeometry(radius-.055,radius,10,1,Math.PI/2),brass);
+    rim.rotation.x = -Math.PI/2;
+    rim.position.y = .716;
+    treeMonument.add(rim);
+  }
 
   for (const side of [-1, 1]) {
     const sx = TREE_OF_LIFE_POS.x + side * 9.8;
@@ -4843,10 +4849,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   function dressOuterLot(node:(typeof outerDistrictGlbNodes)[number]) {
     const size=node.collider.maxX-node.collider.minX;
-    const build = () => architecture.build(node.slot+node.x+'_'+node.z,size,size*.94,node.targetHeight,'south',false);
     const index = outerDistrictGlbNodes.indexOf(node);
-    if (index % 3 === 0 && addPeriodBuilding(node.group, index / 3, size, node.targetHeight, build)) return;
-    node.group.add(build());
+    node.group.add(index % 3 === 0
+      ? buildPeriodLot(architecture, index / 3, size, node.targetHeight)
+      : architecture.build(node.slot+node.x+'_'+node.z,size,size*.94,node.targetHeight,'south',false));
     node.group.updateMatrixWorld(true);
   }
 
@@ -5068,7 +5074,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // 6a4. SIX RINGING NOCTURNAL PAYPHONES (1 InstancedMesh + 6 zero-draw-call raycast click targets!)
   const payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[] = [];
-  addPhoneBoxes(group,PAYPHONE_SPOTS);
+  const phoneBoxes = addPhoneBoxes(group,PAYPHONE_SPOTS);
   const payphoneHitGeo = new THREE.BoxGeometry(1.4, 2.6, 1.4);
   const payphoneDummy = new THREE.Object3D();
   PAYPHONE_SPOTS.forEach(spot => {
@@ -7112,6 +7118,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         // Brighten dark nocturnal GLB houses, shops, cinemas & landmarks into crisp sunlit morning tones (and restore on night)
 
         architecture.daylight(isDay);
+        skiffs.mesh.material.color.setHex(isDay ? 0xffffff : 0x9095b4);
+        phoneBoxes.material.color.setHex(isDay ? 0xffffff : 0xa6adbf);
+        plinth.material.emissiveIntensity = isDay ? 0 : .28;
+        plinth.material.color.setHex(isDay ? 0xfff6e8 : 0xb0a4bc);
+        brass.color.setHex(isDay ? 0xd4a351 : 0xb89461);
         for (let i = 0; i < heroBuildingNodes.length; i++) applyGlbDaylightTint(heroBuildingNodes[i].group, isDay);
         for (let i = 0; i < extraHouseNodes.length; i++) applyGlbDaylightTint(extraHouseNodes[i].shell, isDay);
         for (let i = 0; i < bookstoreNodes.length; i++) applyGlbDaylightTint(bookstoreNodes[i].mesh, isDay);
@@ -7507,8 +7518,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       for (let i = 0; i < bargeGroups.length; i++) {
         bargeGroups[i].visible = nearLake;
       }
+      skiffs.mesh.visible = nearLake;
       bargeLanternPoints.visible = nearLake;
       if (nearLake && runAmbientTick) {
+        skiffs.update(time);
         updateLakeBarges(time);
       }
 

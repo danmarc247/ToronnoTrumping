@@ -1,3 +1,4 @@
+import {LAKE_WAVES_GLSL} from './LakeWaves';
 import { CURB_SETBACK, DISTANCE_LIMIT, FOUNDATION, lotDistances } from './Sidewalks';
 import type { ColliderBox } from './ToronnoWorld';
 import * as THREE from 'three';
@@ -317,6 +318,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
       const vec2 TRINITY_PARK_POS = vec2(-96.0, 24.0);
       const vec2 ALLAN_GARDENS_POS = vec2(82.0, -24.0);
 
+      ${LAKE_WAVES_GLSL}
       void main() {
         vec2 p = vWorldPos.xz;
         float t = uTime;
@@ -567,9 +569,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
           }
           if (p.y > 136.5) {
             float lakeMask = smoothstep(137.0, 140.5, p.y);
-            vec3 nightLake = vec3(0.05, 0.045, 0.10) + AMBER_LANTERN * (wetSpec * 0.22);
-            vec3 dayLake = vec3(0.16, 0.46, 0.68) + vec3(0.18) * wetSpec;
-            finalCol = mix(finalCol, mix(nightLake, dayLake, uDaylight), lakeMask);
+            finalCol = mix(finalCol, lakeWaves(p, p.y-138.0, uTime, uDaylight, distance(cameraPosition,vWorldPos)), lakeMask);
           }
           float edgeDist = max(abs(p.x) * (1.0 / 356.0), abs(p.y + 56.0) * (1.0 / 264.0));
           float edgeFade = smoothstep(0.92, 1.18, edgeDist);
@@ -820,9 +820,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
         // Shimmering Lake Aleister south horizon starting cleanly south of the walkable cedar boardwalk (z > 137)
         if (p.y > 136.5) {
           float lakeMask = smoothstep(137.0, 140.5, p.y);
-          vec3 nightLake = vec3(0.05, 0.045, 0.10) + AMBER_LANTERN * (wetSpec * 0.22);
-          vec3 dayLake = vec3(0.16, 0.46, 0.68) + vec3(0.20) * wetSpec;
-          finalCol = mix(finalCol, mix(nightLake, dayLake, uDaylight), lakeMask);
+          finalCol = mix(finalCol, lakeWaves(p, p.y-138.0, uTime, uDaylight, distance(cameraPosition,vWorldPos)), lakeMask);
         }
 
         // Gentle radial twilight horizon blend so the far edge dissolves gracefully into night mist

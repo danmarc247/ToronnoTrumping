@@ -1766,3 +1766,36 @@ export function buildRoughnessMapFromCanvas(
   });
   return tex;
 }
+
+// Twelve alternating elemental signs and compass diamonds. One cached atlas
+// entry for every room, independent of the inner seal's orientation.
+export function createExitBandTexture() {
+  return getOrCreateCachedTexture('threshold-elements',384,384,true,false,c=>{
+    c.translate(192,192);
+    c.strokeStyle='#ffdc8a';
+    c.fillStyle='#fff1bc';
+    c.lineJoin='round';
+    c.shadowColor='#ff913a';
+    c.shadowBlur=6;
+    for(const r of [131,174,181]){
+      c.lineWidth=r===174?4:2;
+      c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();
+    }
+    for(let i=0;i<12;i++){
+      c.save();
+      c.rotate(i*Math.PI/6);
+      c.translate(0,-153);
+      if(i%2) c.rotate(Math.PI);
+      c.lineWidth=3.5;
+      c.beginPath();c.moveTo(0,-14);c.lineTo(13,10);c.lineTo(-13,10);c.closePath();c.stroke();
+      if(i%4>=2) {
+        c.beginPath();c.moveTo(-14,1);c.lineTo(14,1);c.stroke();
+      }
+      c.restore();
+      c.save();
+      c.rotate((i+.5)*Math.PI/6);
+      c.beginPath();c.moveTo(0,-171);c.lineTo(6,-153);c.lineTo(0,-136);c.lineTo(-6,-153);c.closePath();c.fill();
+      c.restore();
+    }
+  });
+}

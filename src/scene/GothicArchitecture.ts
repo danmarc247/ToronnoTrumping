@@ -226,14 +226,16 @@ export function createArchitecture() {
     const w=turn%2?depth:width,d=turn%2?width:depth;
     let seed=427;
     for(const c of id)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
-    const style=seed%7;
+    const ward=id.startsWith('ward_');
+    const style=ward ? (id.startsWith('ward_bay_') ? 4 : id.startsWith('ward_attic_') ? 0 :
+      id.startsWith('ward_hall_') ? 3 : 2) : seed%7;
     const chapel=/chapel|nave|cloister|crypt/.test(id);
     const books=id.includes('bookstore'), produce=id.startsWith('produce'), shop=books||produce;
-    const mill=/sweatshop|crucible|foundry/.test(id);
+    const mill=/sweatshop|crucible|foundry|ward_works_/.test(id);
     const tower=chapel || style===1 || style===5 || id==='casa_loma';
-    const masonry=[0xafa1a0,0xa65d50,0x927c86,0x7d7797,0xa76f59,0x7a8591,0x806064][style];
+    const masonry=ward ? [0xac604c,0x985948,0x915658,0x877b84,0x926b58][seed%5] : [0xafa1a0,0xa65d50,0x927c86,0x7d7797,0xa76f59,0x7a8591,0x806064][style];
     const stone=0xe6ceb4;
-    const slate=[0x495374,0x39616a,0x6a4250,0x514f72][(seed>>>7)%4];
+    const slate=ward ? [0x475476,0x445470,0x554966][seed%3] : [0x495374,0x39616a,0x6a4250,0x514f72][(seed>>>7)%4];
     const trim=style%2?0xcc9862:0xb5a6a6;
     const floors=Math.max(2,Math.min(5,Math.round(height/3.8)));
     const eave=Math.min(height*.82,floors*3.48), level=eave/floors;
@@ -494,6 +496,14 @@ export function createArchitecture() {
           box(x,base-.069,z-.06,2*r+.12,.075,.24,stone,3);
         }
       }
+    } else if(id.startsWith('ward_terrace_')) {
+      // A bracketed limestone cornice and a stepped brick parapet.
+      for(let j=0;j<3;j++){
+        const span=w*(.94-j*.23);
+        box(0,eave+.24+j*.27,front-.04,span,.25,.32,masonry,0);
+        box(0,eave+.46+j*.27,front-.04,span+.11,.05,.41,stone,3);
+      }
+      for(let j=-5;j<=5;j++)box(j*w*.087,eave-.29,front+.16,.14,.29,.21,trim,3);
     } else if(!shop && !tower && style===2) {
       for(let i=0;i<9;i++)box((i-4)*w/9,eave+.19,front,w/16,.52,.45,stone,1);
     }

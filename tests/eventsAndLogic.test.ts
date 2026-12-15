@@ -797,13 +797,15 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       const at22Caption = document.querySelector('.inner-thought-caption')?.textContent ?? '';
       expect(at22Caption).toContain(CROWLEY_HYPNOTIST_QUESTIONS[1].question);
 
-      // Advance to 78 cards (modern daytime Toronno) -> step 9 hits doubt #2 with daylight coda!
+      // A full deck before the hard ending still uses the original thoughts.
       store.state.collectedCardIds = store.allCards.map((c) => c.id);
-      store.state.phase = 'modern_toronto';
       for (let s = 0; s < 4; s++) ui.triggerAmbientThought();
       const at78Caption = document.querySelector('.inner-thought-caption')?.textContent ?? '';
       expect(at78Caption).toContain(CROWLEY_HYPNOTIST_QUESTIONS[2].question);
       expect(at78Caption).toMatch(/78|Seventy-eight|daylight|daytime|afternoon sun/i);
+      store.state.phase = 'modern_toronto';
+      ui.triggerAmbientThought();
+      expect(document.querySelector('.inner-thought-caption')?.textContent).toContain('Twelve hours sewing sleeves');
     });
   });
 

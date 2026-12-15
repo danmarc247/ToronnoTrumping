@@ -1,7 +1,8 @@
+import {cinemaMarquee} from './CinemaMarquee';
 import { waxFlame, flameStrength } from './Candlelight';
 import {makeActor, type GothicActor} from './GothicActor';
 import * as THREE from 'three';
-import { createRoseWindowTexture, type ArcaneSigilKind } from './ArcaneTextures';
+import { createRoseWindowTexture, createArcaneSigilTexture, createExitBandTexture, type ArcaneSigilKind } from './ArcaneTextures';
 import {
   createCrowleyFloorSigilTexture,
   getCrowleyFloorSigilIdByIndex
@@ -9,7 +10,7 @@ import {
 import { createAmbientCGMaterial, createFastAmbientCGLambert, type AmbientCGAssetId } from './PbrMaterials';
 import { createCollectibleMesh, createNpcMesh, type NpcMeshEntry, type WorldCollectibleMesh } from './Characters';
 import { batchStaticSubtreeByMaterial, freezeStaticMatrices } from './MeshBatcher';
-import { tryAttachGlbModel, unregisterModelMixersInSubtree, type ModelSlotId } from './ModelRegistry';
+import { tryAttachGlbModel as attachModel, unregisterModelMixersInSubtree, type ModelSlotId } from './ModelRegistry';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import { BUILDING_INTERIOR_PROFILES } from '../data/interiorProfiles';
 import { getIndoorResidentsForBuilding } from '../data/indoorResidents';
@@ -19,52 +20,7 @@ import { BOOKSTORE_CHARACTERS } from '../data/bookstoreExpanded';
 import type { CinemaCartoonReel, CinemaDirectorSpec } from '../data/cinemaDirectors';
 import type { BuildingSpec, CollectibleItem, NpcSpec } from '../types/game';
 
-// The imported bookcase has dark, untextured colour swatches and no UVs.
-// Preserve the registry's geometry and materials, shared with unrelated rooms.
-const shelfWoodGeometry = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
-function woodGrainGeometry(source: THREE.BufferGeometry) {
-  const cached = shelfWoodGeometry.get(source);
-  if (cached) return cached;
-  const geometry = source.clone();
-  geometry.computeBoundingBox();
-  const bounds = geometry.boundingBox!;
-  const scale = 1 / Math.max(1e-5, bounds.max.y - bounds.min.y);
-  const { position, normal } = geometry.attributes;
-  const uv = new THREE.BufferAttribute(new Float32Array(position.count * 2), 2);
-  for (let i=0; i<position.count; i++) {
-    const x=position.getX(i), y=position.getY(i), z=position.getZ(i);
-    const top=Math.abs(normal.getY(i))>.7;
-    const side=Math.abs(normal.getX(i))>.7;
-    uv.setXY(i, (top ? x : y)*scale, (top || side ? z : x)*scale);
-  }
-  geometry.setAttribute('uv',uv);
-  shelfWoodGeometry.set(source,geometry);
-  return geometry;
-}
-
-const shelfFinishes = new Map<string, THREE.MeshLambertMaterial>();
-function dressBookcase(holder: THREE.Group) {
-  const colours:Record<string,number> = {
-    ShelfMahogany:0xf5c49e, ShelfTrim:0xffe6bb, ShelfBrass:0xe9b35f,
-    BookBurgundy:0xbe4853, BookObsidian:0x706278, BookEmerald:0x47907c,
-    BookMidnight:0x567eb4, BookOchre:0xd5994c
-  };
-  holder.traverse(node=>{
-    if (!(node instanceof THREE.Mesh)) return;
-    const name=node.material.name;
-    const color=colours[name];
-    if (!color) return;
-    const wood=name==='ShelfMahogany'||name==='ShelfTrim';
-    let finish=shelfFinishes.get(name);
-    if (!finish) {
-      finish=wood ? createFastAmbientCGLambert('Planks021',color,2,2)
-        : new THREE.MeshLambertMaterial({name,color,emissive:color,emissiveIntensity:.13,side:THREE.DoubleSide});
-      shelfFinishes.set(name,finish);
-    }
-    if (wood) node.geometry=woodGrainGeometry(node.geometry);
-    node.material=finish;
-  });
-}
+import {dressFurniture,furnishing,isFurniture} from './InteriorFurniture';
 
 export interface InteriorThelemaWizard {
   name: string;
@@ -927,6 +883,17 @@ export function createInteriorScene(
   const capInset = .12;
   const sideStart = capInset + capDepth / 2;
   const theme = building.interiorTheme;
+  const tryAttachGlbModel:typeof attachModel=(slot,holder,options)=>{
+    const loading=attachModel(slot,holder,options);
+    if(theme!=='cinema' && isFurniture(slot)) {
+      void loading.then(result=>{
+        if(result) for(const child of holder.children) {
+          if(child.userData.__isGlbModel) dressFurniture(child);
+        }
+      });
+    }
+    return loading;
+  };
   const palette = THEME_PALETTES[theme];
   const accent = new THREE.Color(building.accentColor);
   const houseProfile = BUILDING_INTERIOR_PROFILES[building.id];
@@ -956,6 +923,12 @@ export function createInteriorScene(
     return mat;
   };
 
+  function furnitureMat(surface:'wood'|'cloth',hex:number) {
+    const mat=furnishing(surface,hex);
+    sharedCachedMaterials.add(mat);
+    return mat;
+  }
+
   // Shared fast materials (low shader overhead on Firefox)
   const copperMat = pbrMat({
     assetId: 'Copper003',
@@ -981,13 +954,13 @@ export function createInteriorScene(
     repeatY: 1,
     normalScale: 0.85
   });
-  const planksMat = fastLambert('Planks021', 0x6e4d34, 2, 2);
-  const darkWoodMat = fastLambert('Planks021', 0x452d1d, 2, 2);
+  const planksMat = theme==='cinema'?fastLambert('Planks021', 0x6e4d34, 2, 2):furnitureMat('wood',0xffdaae);
+  const darkWoodMat = theme==='cinema'?fastLambert('Planks021', 0x452d1d, 2, 2):furnitureMat('wood',0xc88969);
   const stoneArchMat = fastLambert('StoneWall016', finishTint(palette.trimTint,.51), 1, 2);
   const ironMat = fastLambert('Copper003', 0x282634, 1, 1);
   const goldTrimMat = fastLambert('Copper003', 0xd4a442, 1, 1);
   const waxMat = fastLambert('Marble012', 0xded0b2, 1, 1);
-  const crimsonVelvetMat = fastLambert('Jacquard001', 0x7c1c2e, 2, 3);
+  const crimsonVelvetMat = theme==='cinema'?fastLambert('Jacquard001', 0x7c1c2e, 2, 3):furnitureMat('cloth',0x7c1c2e);
   const accentClothMat = fastLambert('Velvet001', accent.getHex(), 2, 2);
   const wainscotMat = fastLambert('Planks021', finishTint(palette.wainscotTint,.47), 5, 1);
   const obsidianMat = fastLambert('Rock030', 0x242232, 1, 2);
@@ -1108,13 +1081,18 @@ export function createInteriorScene(
   // Narrow perimeter inlay leaves the central floor sigils and rugs unobstructed.
   for(const inset of [1.55,1.73]){
     for(const sign of [-1,1]){
-      const horizontal=new THREE.Mesh(new THREE.PlaneGeometry(roomW-2*inset,.046),goldTrimMat);
-      horizontal.rotation.x=-Math.PI/2;
-      horizontal.position.set(0,.009,sign*(roomD*.5-inset));
+      const halfSpan=roomW/2-inset;
+      const gap=sign>0 ? 1.52 : 0;
+      for(const side of [-1,1]){
+        const horizontal=new THREE.Mesh(new THREE.PlaneGeometry(halfSpan-gap,.046),goldTrimMat);
+        horizontal.rotation.x=-Math.PI/2;
+        horizontal.position.set(side*(halfSpan+gap)/2,.009,sign*(roomD*.5-inset));
+        group.add(horizontal);
+      }
       const vertical=new THREE.Mesh(new THREE.PlaneGeometry(.046,roomD-2*inset),goldTrimMat);
       vertical.rotation.x=-Math.PI/2;
       vertical.position.set(sign*(roomW*.5-inset),.009,0);
-      group.add(horizontal,vertical);
+      group.add(vertical);
     }
   }
 
@@ -1364,7 +1342,6 @@ export function createInteriorScene(
       hideFallbackChildren: false
     }).then((res) => {
       if (res) {
-        dressBookcase(shelfGlbHolder);
         fallback.visible = false;
       }
     });
@@ -2819,18 +2796,20 @@ export function createInteriorScene(
   } else if (theme === 'parlour') {
     // Warm drawing-room salon: fireplace mantle, framed portraits, bookcases,
     // soft area rugs, velvet lounge armchairs, low tea tables with teacups, and warm lamps.
-    const parlourFill = new THREE.HemisphereLight(0xfff0d6, 0x4d3526, 0.85);
+    const parlourFill = new THREE.HemisphereLight(0xfff1de, 0x987363, 1.14);
     group.add(parlourFill);
+    roomLight.color.setHex(0xffdbac);
+    roomLight.intensity = 21;
 
     const velvetColor = houseProfile?.carpetColor ?? 0x6b2f26;
     const rugBorderColor = houseProfile?.carpetBorderColor ?? 0xe6c17d;
     const woodTint = houseProfile?.furnitureTint ?? 0x633b28;
 
-    const parlourVelvetMat = fastLambert('Velvet001', velvetColor, 2, 2);
-    const parlourCushionMat = fastLambert('Jacquard001', houseProfile?.bannerColor ?? velvetColor, 2, 2);
-    const parlourRugMat = fastLambert('Velvet001', velvetColor, 3, 4);
-    const parlourRugTrimMat = fastLambert('Jacquard001', rugBorderColor, 3, 4);
-    const mahoganyMat = fastLambert('Planks021', finishTint(woodTint,.74), 2, 2);
+    const parlourVelvetMat = furnitureMat('cloth',velvetColor);
+    const parlourCushionMat = furnitureMat('cloth',houseProfile?.bannerColor ?? velvetColor);
+    const parlourRugMat = furnitureMat('cloth',velvetColor);
+    const parlourRugTrimMat = furnitureMat('cloth',rugBorderColor);
+    const mahoganyMat = furnitureMat('wood',finishTint(woodTint,.74));
     const porcelainMat = new THREE.MeshLambertMaterial({ color: 0xf5efe4 });
     const teaLiquidMat = new THREE.MeshLambertMaterial({ color: 0x9e531e });
     const biscuitMat = new THREE.MeshLambertMaterial({ color: 0xd9a864 });
@@ -2857,9 +2836,9 @@ export function createInteriorScene(
       rug.renderOrder = 2;
       group.add(border, rug);
     };
-    addSalonRug(0, -3.2, 5.2, 6.2);
-    addSalonRug(-5.5, -1.3, 6.2, 5.8);
-    addSalonRug(5.5, -1.3, 6.2, 5.8);
+    addSalonRug(0, -3.2, 4.5, 6.2);
+    addSalonRug(-5.65, -1.3, 5.6, 5.8);
+    addSalonRug(5.65, -1.3, 5.6, 5.8);
 
     // Warm mahogany wall pilasters + shaded brass drawing-room wall lamps
     const parlourWallLampShadeGeo = new THREE.ConeGeometry(0.26, 0.28, 10, 1, true);
@@ -2891,7 +2870,7 @@ export function createInteriorScene(
     const hearthSlab = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 1.55), waxMat);
     hearthSlab.position.set(0, 0.07, 0.35);
     const fireboxBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.05, 0.72), obsidianMat);
-    fireboxBack.position.set(0, 1.05, -0.05);
+    fireboxBack.position.set(0, 1.05, -0.39);
     const leftJamb = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.55, 0.92), mahoganyMat);
     leftJamb.position.set(-1.62, 1.28, 0.05);
     const rightJamb = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.55, 0.92), mahoganyMat);
@@ -2918,7 +2897,7 @@ export function createInteriorScene(
     hearthFireB.position.set(0.26, 0.72, 0.18);
     candleFlames.push(hearthFireA, hearthFireB);
     const fireGlow = new THREE.Sprite(lampHaloMat);
-    fireGlow.position.set(0, 0.92, 0.4);
+    fireGlow.position.set(0, 0.92, 0.65);
     fireGlow.scale.set(3.4, 2.8, 1);
     // Brass mantle clock & twin porcelain vases
     const clockBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.54, 0.32), darkWoodMat);
@@ -3334,8 +3313,8 @@ export function createInteriorScene(
   // =========================================================================
   if (houseProfile) {
     if (theme !== 'parlour') {
-      const carpetMat = fastLambert('Velvet001', houseProfile.carpetColor, 2, 6);
-      const carpetTrimMat = fastLambert('Jacquard001', houseProfile.carpetBorderColor, 2, 6);
+      const carpetMat = furnitureMat('cloth',houseProfile.carpetColor);
+      const carpetTrimMat = furnitureMat('cloth',houseProfile.carpetBorderColor);
       const carpetRunner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, roomD - 5.4), carpetMat);
       carpetRunner.rotation.x = -Math.PI / 2;
       carpetRunner.position.set(0, 0.024, 0.4);
@@ -3366,6 +3345,12 @@ export function createInteriorScene(
     // Soft house-colored mood glow tinting the sanctuary & side walls
     const moodLight = new THREE.PointLight(houseProfile.ambientTint, theme === 'parlour' ? 1.85 : 1.35, 24, 1.5);
     moodLight.position.set(0, 5.8, -1.6);
+    if (theme === 'parlour') {
+      moodLight.position.set(0, 1.6, -roomD / 2 + 2.45);
+      moodLight.color.lerp(new THREE.Color(0xff963c), .8);
+      moodLight.intensity = 5.4;
+      moodLight.distance = 8;
+    }
     group.add(moodLight);
   }
 
@@ -3514,31 +3499,20 @@ export function createInteriorScene(
   // =========================================================================
   const exitPortal = new THREE.Group();
   exitPortal.position.set(0, 0.06, roomD / 2 - 1.5);
-  const exitRing = new THREE.Mesh(
-    new THREE.RingGeometry(1.22, 1.35, 36),
-    new THREE.MeshBasicMaterial({
-      color: 0xf2b84b,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.46,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
-  exitRing.rotation.x = -Math.PI / 2;
-  const exitOuter = new THREE.Mesh(
-    new THREE.RingGeometry(0.9, 0.97, 32),
-    new THREE.MeshBasicMaterial({
-      color: 0xffebb8,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.26,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
-  exitOuter.rotation.x = -Math.PI / 2;
-  exitOuter.position.y = 0.01;
+  function sealLayer(radius:number,map:THREE.Texture,opacity:number) {
+    sharedCachedTextures.add(map);
+    const layer=new THREE.Mesh(new THREE.CircleGeometry(radius,64),new THREE.MeshBasicMaterial({
+      map,transparent:true,opacity,blending:THREE.AdditiveBlending,depthWrite:false
+    }));
+    layer.rotation.x=-Math.PI/2;
+    return layer;
+  }
+  const exitRing=sealLayer(1.40,createExitBandTexture(),.82);
+  exitRing.name='Threshold elements';
+  exitRing.userData.dynamic=true;
+  const exitOuter=sealLayer(.99,createArcaneSigilTexture(palette.sigilKind,'#ffe9ae'),.94);
+  exitOuter.name='Threshold seal';
+  exitOuter.position.y=.01;
   const exitGlowMat = new THREE.SpriteMaterial({
     map: glowTex,
     color: 0xf2b84b,
@@ -4097,6 +4071,11 @@ export function createInteriorScene(
     screenMesh.position.set(0, 4.15, -8.85);
     screenMesh.userData.noBatch = true;
     cinemaGroup.add(screenMesh);
+    if(reel) {
+      const marquee=cinemaMarquee(reel);
+      localTextures.push(marquee.material.map!);
+      cinemaGroup.add(marquee);
+    }
 
     // Velvet crimson proscenium frame & curtains flanking the silver screen
     const curtainMat = new THREE.MeshStandardMaterial({ color: 0x6b1224, roughness: 0.88, metalness: 0.06 });
@@ -4352,7 +4331,9 @@ export function createInteriorScene(
       // Gently breathe & rotate subtle exit threshold ring to match exterior door halos
       const exitScale = 1 + Math.sin(time * 1.9) * 0.055;
       exitPortal.scale.set(exitScale, 1, exitScale);
-      exitPortal.rotation.y = time * 0.22;
+      exitRing.rotation.z = time * .22;
+      exitRing.material.opacity = .78+.12*Math.sin(time*1.9);
+      exitGlowMat.opacity = .21+.07*Math.sin(time*1.9);
       if (cinemaScreenLight) {
         // Subtle 16mm vintage projector flicker over the darkened velvet seats
         cinemaScreenLight.intensity = 2.0 + Math.sin(time * 19.3) * 0.16 + Math.cos(time * 7.7) * 0.12;

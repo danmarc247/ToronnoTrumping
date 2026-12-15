@@ -1,3 +1,4 @@
+import {LAKE_WAVES_GLSL} from './LakeWaves';
 import * as THREE from 'three';
 
 export interface OrbitalLakeUpdateOptions {
@@ -250,6 +251,7 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
       varying vec3 vWorldPos;
 
       ${SHARED_GEO_AND_JAGGED_GLSL}
+      ${LAKE_WAVES_GLSL}
 
       void main() {
         vec2 p = vWorldPos.xz;
@@ -290,87 +292,68 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
 
         float isLake = smoothstep(-2.5, 5.5, distFromShore) * (1.0 - onSpit);
 
-        // 3. Outer landmass shading (nocturnal charcoal-indigo with subtle urban fabric,
-        //    dark Humber & Don ravines, and faint warm arterial road glow!)
-        float landMacro = fbm4(p * 0.0042 + vec2(12.3, 8.7));
-        float landMicro = fbm3(p * 0.024 - vec2(5.1, 14.2));
+        // Skip the suburban noise and street grid over open water.
+        vec3 landCol = vec3(0.0);
+        if (isLake < 1.0) {
+          // 3. Outer landmass shading (nocturnal charcoal-indigo with subtle urban fabric,
+          //    dark Humber & Don ravines, and faint warm arterial road glow!)
+          float landMacro = fbm4(p * 0.0042 + vec2(12.3, 8.7));
+          float landMicro = fbm3(p * 0.024 - vec2(5.1, 14.2));
 
-        vec3 nightLandDeep = vec3(0.042, 0.036, 0.068);
-        vec3 nightLandWarm = vec3(0.095, 0.070, 0.118);
-        vec3 landCol = mix(nightLandDeep, nightLandWarm, smoothstep(0.22, 0.78, landMacro));
+          vec3 nightLandDeep = vec3(0.042, 0.036, 0.068);
+          vec3 nightLandWarm = vec3(0.095, 0.070, 0.118);
+          landCol = mix(nightLandDeep, nightLandWarm, smoothstep(0.22, 0.78, landMacro));
 
-        // Subtle nocturnal street-block grid fabric fading organically away from downtown
-        float distFromCore = length((p - vec2(0.0, -56.0)) * vec2(0.85, 1.05));
-        float suburbanDensity = smoothstep(820.0, 310.0, distFromCore + (landMacro - 0.5) * 260.0);
-        vec2 blockUv = abs(fract(p * 0.028 + vec2(0.5)) - 0.5);
-        float roadLines = smoothstep(0.055, 0.012, min(blockUv.x, blockUv.y));
-        landCol += vec3(0.11, 0.058, 0.042) * roadLines * suburbanDensity * (0.28 + 0.38 * landMicro);
+          // Subtle nocturnal street-block grid fabric fading organically away from downtown
+          float distFromCore = length((p - vec2(0.0, -56.0)) * vec2(0.85, 1.05));
+          float suburbanDensity = smoothstep(820.0, 310.0, distFromCore + (landMacro - 0.5) * 260.0);
+          vec2 blockUv = abs(fract(p * 0.028 + vec2(0.5)) - 0.5);
+          float roadLines = smoothstep(0.055, 0.012, min(blockUv.x, blockUv.y));
+          landCol += vec3(0.11, 0.058, 0.042) * roadLines * suburbanDensity * (0.28 + 0.38 * landMicro);
 
-        // Soft warm crimson-indigo bleed right outside downtown fences so downtown flows naturally outward
-        float coreBleed = exp(-max(0.0, distFromCore - 260.0) * 0.0062);
-        landCol += vec3(0.11, 0.026, 0.044) * coreBleed * (0.55 + 0.45 * landMicro);
+          // Soft warm crimson-indigo bleed right outside downtown fences so downtown flows naturally outward
+          float coreBleed = exp(-max(0.0, distFromCore - 260.0) * 0.0062);
+          landCol += vec3(0.11, 0.026, 0.044) * coreBleed * (0.55 + 0.45 * landMicro);
 
-        // Radiating arterial road glow veins (Yonge N, Bloor/Danforth E-W, Eglinton E-W, Gardiner/QEW SW, DVP NE)
-        float yongeLine   = exp(-abs(p.x - (40.0 + sin(p.y * 0.005) * 14.0)) * 0.095) * step(p.y, -248.0);
-        float bloorLine   = exp(-abs(p.y - (-62.0 - max(0.0, p.x - 310.0) * 0.14 - max(0.0, -310.0 - p.x) * 0.07)) * 0.095) * step(300.0, abs(p.x));
-        float eglintonLn  = exp(-abs(p.y - (-236.0 - max(0.0, p.x - 310.0) * 0.11)) * 0.09) * step(290.0, abs(p.x));
-        float qewLine     = exp(-abs(p.y - (shoreZ - 28.0)) * 0.085) * smoothstep(-290.0, -360.0, p.x);
-        float dvpLine     = exp(-abs(p.x - (donRiverX(p.y) - 18.0)) * 0.085) * step(p.y, 95.0) * smoothstep(285.0, 325.0, p.x);
-        float arterials   = clamp(yongeLine + bloorLine + eglintonLn + qewLine + dvpLine, 0.0, 1.0);
-        landCol += vec3(0.32, 0.16, 0.07) * arterials * (0.35 + 0.45 * uHighOrbit);
+          // Radiating arterial road glow veins (Yonge N, Bloor/Danforth E-W, Eglinton E-W, Gardiner/QEW SW, DVP NE)
+          float yongeLine   = exp(-abs(p.x - (40.0 + sin(p.y * 0.005) * 14.0)) * 0.095) * step(p.y, -248.0);
+          float bloorLine   = exp(-abs(p.y - (-62.0 - max(0.0, p.x - 310.0) * 0.14 - max(0.0, -310.0 - p.x) * 0.07)) * 0.095) * step(300.0, abs(p.x));
+          float eglintonLn  = exp(-abs(p.y - (-236.0 - max(0.0, p.x - 310.0) * 0.11)) * 0.09) * step(290.0, abs(p.x));
+          float qewLine     = exp(-abs(p.y - (shoreZ - 28.0)) * 0.085) * smoothstep(-290.0, -360.0, p.x);
+          float dvpLine     = exp(-abs(p.x - (donRiverX(p.y) - 18.0)) * 0.085) * step(p.y, 95.0) * smoothstep(285.0, 325.0, p.x);
+          float arterials   = clamp(yongeLine + bloorLine + eglintonLn + qewLine + dvpLine, 0.0, 1.0);
+          landCol += vec3(0.32, 0.16, 0.07) * arterials * (0.35 + 0.45 * uHighOrbit);
 
-        // Dark wooded Humber & Don river ravines cutting naturally through the outer city
-        float humberDist = abs(p.x - humberRiverX(p.y));
-        float donDist    = abs(p.x - donRiverX(p.y));
-        float inRavine = max(
-          (1.0 - smoothstep(10.0, 32.0, humberDist)) * step(p.y, shoreZ + 12.0),
-          (1.0 - smoothstep(12.0, 36.0, donDist)) * step(p.y, shoreZ + 10.0)
-        );
-        landCol = mix(landCol, vec3(0.022, 0.026, 0.044), inRavine * 0.78);
-        // Thin dark-ink river water thread at center of each ravine
-        float inRiver = max(
-          (1.0 - smoothstep(2.0, 7.5, humberDist)) * step(p.y, shoreZ + 14.0),
-          (1.0 - smoothstep(2.5, 8.5, donDist)) * step(p.y, shoreZ + 12.0)
-        );
-        landCol = mix(landCol, vec3(0.032, 0.038, 0.072), inRiver * 0.9);
+          // Dark wooded Humber & Don river ravines cutting naturally through the outer city
+          float humberDist = abs(p.x - humberRiverX(p.y));
+          float donDist    = abs(p.x - donRiverX(p.y));
+          float inRavine = max(
+            (1.0 - smoothstep(10.0, 32.0, humberDist)) * step(p.y, shoreZ + 12.0),
+            (1.0 - smoothstep(12.0, 36.0, donDist)) * step(p.y, shoreZ + 10.0)
+          );
+          landCol = mix(landCol, vec3(0.022, 0.026, 0.044), inRavine * 0.78);
+          // Thin dark-ink river water thread at center of each ravine
+          float inRiver = max(
+            (1.0 - smoothstep(2.0, 7.5, humberDist)) * step(p.y, shoreZ + 14.0),
+            (1.0 - smoothstep(2.5, 8.5, donDist)) * step(p.y, shoreZ + 12.0)
+          );
+          landCol = mix(landCol, vec3(0.032, 0.038, 0.072), inRiver * 0.9);
 
-        // Daytime landmass shift
-        if (uDaylight > 0.001) {
-          vec3 daySuburb = mix(vec3(0.24, 0.27, 0.30), vec3(0.18, 0.32, 0.21), smoothstep(0.35, 0.75, landMacro));
-          daySuburb = mix(daySuburb, vec3(0.14, 0.28, 0.16), inRavine * 0.85);
-          landCol = mix(landCol, daySuburb, uDaylight);
+          // Daytime landmass shift
+          if (uDaylight > 0.001) {
+            vec3 daySuburb = mix(vec3(0.24, 0.27, 0.30), vec3(0.18, 0.32, 0.21), smoothstep(0.35, 0.75, landMacro));
+            daySuburb = mix(daySuburb, vec3(0.14, 0.28, 0.16), inRavine * 0.85);
+            landCol = mix(landCol, daySuburb, uDaylight);
+          }
         }
 
-        // 4. Lake Aleister — dark ink-velvet nocturnal Great Lake with animated moonlight ripples
-        float w1 = sin(p.x * 0.042 + p.y * 0.055 + uTime * 0.62);
-        float w2 = sin(p.x * -0.068 + p.y * 0.088 - uTime * 0.48);
-        float w3 = sin((p.x + p.y) * 0.14 + uTime * 0.85);
-        float ripple = 0.5 + 0.25 * w1 + 0.17 * w2 + 0.08 * w3;
-
-        // Shallow harbour sheen -> deep bottomless obsidian basin
-        float harbourDepth = smoothstep(0.0, 140.0, max(0.0, distFromShore));
-        vec3 nightWater = mix(vec3(0.038, 0.040, 0.084), vec3(0.016, 0.017, 0.038), harbourDepth);
-
-        // Soft animated silver-indigo moonlight shimmer path across Lake Aleister
-        float moonBandX = (p.x + 35.0) * 0.0032;
-        float moonBand = exp(-(moonBandX * moonBandX)) * smoothstep(10.0, 120.0, distFromShore);
-        float moonGlint = smoothstep(0.68, 0.96, ripple) * moonBand * (0.28 + 0.42 * uHighOrbit);
-        nightWater += vec3(0.18, 0.22, 0.36) * moonGlint;
-
-        // Subtle warm harbourfront amber light reflection hugging the curving coast
-        float shoreReflect = exp(-max(0.0, distFromShore) * 0.036) * smoothstep(760.0, 180.0, abs(p.x));
-        nightWater += vec3(0.22, 0.11, 0.055) * shoreReflect * (0.45 + 0.55 * ripple);
+        float camDist = length(cameraPosition - vWorldPos);
+        vec3 waterCol = vec3(0.0);
+        if (isLake > 0.0) waterCol = lakeWaves(p, distFromShore, uTime, uDaylight, camDist);
 
         // Whisper-fine antique-gold shoreline surf/edge line (completely wordless!)
         float shoreLine = exp(-abs(distFromShore) * 0.26) * (1.0 - onSpit * 0.65);
         vec3 shoreTint = mix(vec3(0.24, 0.19, 0.14), vec3(0.52, 0.58, 0.62), uDaylight);
-
-        vec3 waterCol = nightWater;
-        if (uDaylight > 0.001) {
-          vec3 dayWater = mix(vec3(0.16, 0.45, 0.66), vec3(0.09, 0.28, 0.48), harbourDepth);
-          dayWater += vec3(0.14, 0.18, 0.22) * smoothstep(0.65, 0.95, ripple);
-          waterCol = mix(waterCol, dayWater, uDaylight);
-        }
 
         vec3 surfCol = mix(landCol, waterCol, isLake);
         surfCol += shoreTint * shoreLine * (0.26 + 0.24 * uHighOrbit);
@@ -386,7 +369,6 @@ export function createOrbitalLakeAleisterOverview(): OrbitalLakeAleisterHandle {
         vec3 col = mix(surfCol, targetVoid, finalDarkMask);
 
         // 6. Match scene exponential fog smoothly so street-level views blend seamlessly
-        float camDist = length(cameraPosition - vWorldPos);
         float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
         col = mix(col, targetVoid, clamp(fogFactor * (1.0 - uHighOrbit * 0.45), 0.0, 1.0));
 

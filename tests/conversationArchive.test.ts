@@ -233,3 +233,27 @@ it.each([
   expect(JSON.stringify(store.state)).toBe(before);
   expect(localStorage.setItem).not.toHaveBeenCalled();
 });
+
+it('stages the pier exchange before the choices and keeps Step Away outside the scrolling text',()=>{
+  const {root,ui,click}=setup();
+  ui.openWanderer('wanderer_non_fisherman');
+  const next='[data-action="wanderer-beat-next"]', choice='[data-action="non-fisherman-choice"]';
+  expect(root.querySelector('.rpg-dialog-line')?.textContent).toContain('Evening, neighbour');
+  let quiet=0;
+  for(let i=0;i<10 && root.querySelector(next);i++){
+    expect(root.querySelectorAll('.rpg-dialog-line')).toHaveLength(1);
+    expect(root.querySelector(choice)).toBeNull();
+    expect(root.querySelector('.pier-actions [data-action="close-modal"]')?.closest('.modal-body')).toBeNull();
+    if(root.querySelector('.rpg-dialog-line.quiet')) quiet++;
+    click(next);
+  }
+  expect(quiet).toBe(1);
+  expect(root.querySelectorAll(choice)).toHaveLength(3);
+  click(choice);
+  expect(root.querySelector('.rpg-speaker-name')?.textContent).toContain('Dillon');
+  expect(root.querySelector(choice)).toBeNull();
+  click(next);
+  expect(root.querySelector('.rpg-speaker-name')?.textContent).toContain('Barnaby');
+  click('.pier-actions [data-action="close-modal"]');
+  expect(root.querySelector('.pier-dialog')).toBeNull();
+});

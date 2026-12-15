@@ -4990,7 +4990,7 @@ export class GameSceneController {
         const cd = this.currentInterior.cinemaDirector;
         const lbl = this.interiorCinemaDirectorLabel;
         lbl.text = `🎬 ${cd.director.name}`;
-        lbl.sub = `Screening: ${cd.reel.title} (${cd.reel.year})`;
+
         lbl.accent = cd.director.accentColor;
         lbl.targetId = cd.director.id;
         this.pushLabelIfOnScreen(cd.x, 2.35, cd.z, 0, 50, 2500, lbl);
