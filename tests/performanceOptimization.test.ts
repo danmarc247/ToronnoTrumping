@@ -90,6 +90,18 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     stubCanvas2D();
     const t0 = performance.now();
     const world = createToronnoWorld();
+    const curbs = world.group.getObjectByName('Kerbstones') as THREE.InstancedMesh;
+    const transform = new THREE.Matrix4();
+    const box = new THREE.Box3();
+    curbs.geometry.computeBoundingBox();
+    for (let i=0; i<curbs.count; i++) {
+      curbs.getMatrixAt(i,transform);
+      box.copy(curbs.geometry.boundingBox!).applyMatrix4(transform);
+      for (const [axis, center] of [['x',-56],['z',24],['z',50],['z',112]] as const) {
+        if (box.min[axis] < center+2.2 && box.max[axis] > center-2.2)
+          throw Error('Curb intersects track at '+axis+'='+center);
+      }
+    }
     const critters = createAmbientCritters(12, 16);
     const crows = createAmbientCrows(10, 8);
     const dillon = createDillonAvatar(world.glowTexture);

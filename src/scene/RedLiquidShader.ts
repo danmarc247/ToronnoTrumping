@@ -391,6 +391,12 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
 
         // Streetcar granite railbed setts & dark steel flangeway grooves (rails at +/- 1.20m)
         float dTram = min(dTramX, dTramZ);
+        // Keep a continuous inset stone track through crossings and park paths.
+        float track = (1.0 - smoothstep(1.70, 2.12, dTram)) * inCity;
+        isSidewalk *= 1.0 - track;
+        isRoadway = max(isRoadway, track);
+        crosswalkMask *= 1.0 - track;
+        curbLip *= 1.0 - track;
         float tramBed = (1.0 - smoothstep(1.56, 1.92, dTram)) * isRoadway * (1.0 - inQueensPark);
         float railGroove = (1.0 - smoothstep(0.05, 0.20, abs(dTram - 1.20))) * isRoadway * (1.0 - inQueensPark);
         float railShoulder =
@@ -401,9 +407,9 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
 
         // Boulevard (broader stone pavers) vs. avenue vs. tight Belgian-block alley scale
         // Note: road-to-alley scale transition sits completely underneath the 2.3m sidewalk!
-        float cobbleFreq = mix(mix(0.34, 0.25, isBoulevard), 0.44, isAlley);
+        float cobbleFreq = mix(mix(0.17, 0.14, isBoulevard), 0.21, isAlley);
         vec2 cobbleUv = p * cobbleFreq;
-        vec2 flagUv = p * 0.36;
+        vec2 flagUv = p * 0.21;
 
         // =====================================================================
         // ULTRA-FAST GLOSSY SHADER PATH (uQuality < 0.5 — Firefox / Chrome / WebKit!)
@@ -436,7 +442,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           if (dPlayerSq < 36.0) {
             float dPlayer = sqrt(dPlayerSq);
             float ankleMask = smoothstep(0.16, 0.52, dPlayer) / (1.0 + dPlayerSq * 0.42);
-            ankleRing = sin(dPlayer * 13.5 - t * 4.4) * ankleMask * (1.0 - isSidewalk * 0.82);
+            ankleRing = sin(dPlayer * 10.5 - t * 4.4 + (cobbleLuma-.4)*4.0) * ankleMask * .38 * (1.0 - isSidewalk * 0.82);
             bootMeniscus = (vBootPulse / (1.0 + dPlayerSq * 2.8)) * (1.0 - isSidewalk * 0.82);
           }
 
@@ -454,8 +460,12 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           }
 
           // Lightweight analytic normal + fast multiply-chain glossy wet specular (zero transcendentals!)
+          // Break up reflected lantern light along liquid crests and mortar seams.
+          vec2 rippleNormal = toPlayer * inversesqrt(.12+dPlayerSq) * (ripple*.29+ankleRing*.21);
+          float eddy = sin(dot(p,vec2(2.4,-3.3))+2.7*w2+t*.94+cobbleLuma*5.0);
+          waveSlope += vec2(eddy,-eddy*.53)*.21;
           float crownRelief = (cobbleLuma - 0.32) * 0.45 * (1.0 - isSidewalk);
-          vec2 fastNrmXZ = mix(waveSlope * 0.26 + vec2(crownRelief, -crownRelief * 0.7), waveSlope * 0.04, isSidewalk);
+          vec2 fastNrmXZ = mix(waveSlope * 0.39 + rippleNormal + vec2(crownRelief, -crownRelief * 0.7), waveSlope * 0.04, isSidewalk);
           vec3 nrm = normalize(vec3(fastNrmXZ.x, 1.0, fastNrmXZ.y));
           vec3 viewDir = vViewVec * inversesqrt(max(dot(vViewVec, vViewVec), 0.0001));
           float nDotV = clamp(dot(nrm, viewDir), 0.0, 1.0);
@@ -478,13 +488,19 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           // Roadway & alley granite cobblestones with glossy crimson sheen & specular highlights
           vec3 roadTint = mix(mix(GRANITE_ROAD_TINT, GRANITE_BLVD_TINT, isBoulevard), ALLEY_COBBLE_TINT, isAlley);
           roadTint = mix(roadTint, TRAM_SETT_TINT, tramBed * 0.65);
-          vec3 wetGranite = (cobbleTex * roadTint + vec3(0.016, 0.012, 0.018)) * (0.78 + 0.42 * nDotL);
+          vec3 setts = clamp((cobbleTex - .37)*1.95 + .39, .05, .95);
+          vec3 wetGranite = (setts * (roadTint + vec3(.14,.125,.19)) + vec3(0.016, 0.012, 0.018)) * (0.78 + 0.42 * nDotL);
           wetGranite = mix(wetGranite, cobbleTex * CROSSWALK_STONE_TINT + vec3(0.048), crosswalkMask * 0.84);
 
           vec3 baseBlood = mix(DARK_OXBLOOD, ARTERIAL_CRIMSON, swirl);
-          float jointHint = 1.0 - smoothstep(0.22, 0.35, cobbleLuma);
-          float bloodCover = clamp(0.42 + jointHint * 0.32 + wheelRut * 0.22 + gutterMask * 0.30 - crosswalkMask * 0.36 - isAlley * 0.10, 0.14, 0.88);
-          vec3 roadCol = mix(wetGranite, baseBlood, bloodCover);
+          float jointHint = 1.0 - smoothstep(0.28, 0.48, cobbleLuma);
+          float bloodCover = clamp(0.22 + jointHint * 0.54 + .14*w2 - track*.19 + wheelRut * 0.22 + gutterMask * 0.30 - crosswalkMask * 0.36 - isAlley * 0.10, 0.14, 0.88);
+          vec3 roadCol = mix(wetGranite, baseBlood * vec3(1.5,.84,1.42), bloodCover);
+          float glint = wetSpec*wetSpec;
+          float ribbons = smoothstep(.60,.97,eddy*.5+.5) * streetGlow;
+          roadCol += vec3(.36,.26,.41) * (ribbons*.39 + fresnel*.65) * (.44+jointHint);
+          roadCol += vec3(1.,.61,.39) * glint*glint * (.31*lanternPool + .18*streetGlow);
+          roadCol += vec3(.35,.29,.26)*railShoulder*.42;
           roadCol = mix(roadCol, vec3(0.028, 0.024, 0.034), railGroove * 0.86);
           roadCol += vec3(0.070, 0.066, 0.076) * railShoulder;
           roadCol += ARTERIAL_CRIMSON * (lanternPool * 0.62 + streetGlow * 0.26);
@@ -504,7 +520,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
 
           // Raised dry-charcoal flagstone sidewalk (clearly distinct cool-slate slabs with crisp granite curb!)
           float flagSeam = 1.0 - smoothstep(0.20, 0.32, flagLuma);
-          vec3 sidewalkCol = flagTex * FLAGSTONE_SLATE_TINT + FLAGSTONE_SLATE_BIAS;
+          vec3 sidewalkCol = max(vec3(.05), (flagTex-.32)*1.75+.32) * vec3(.55,.53,.62) + FLAGSTONE_SLATE_BIAS;
           sidewalkCol *= (1.0 - flagSeam * 0.48) * (0.76 + 0.44 * nDotL);
           sidewalkCol += CURB_GRANITE_HIGHLIGHT * curbLip;
           sidewalkCol += AMBER_LANTERN * (lanternPool * 0.40 + streetGlow * 0.16) * nDotL;
@@ -534,6 +550,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
             );
             vec3 dayRoad = cobbleTex * vec3(0.84, 0.85, 0.88) + vec3(0.11);
             dayRoad = mix(dayRoad, vec3(0.95, 0.94, 0.90), crosswalkMask * 0.72);
+            dayRoad *= 1.0 - .34*railGroove - .09*track;
             vec3 dayWalk = flagTex * vec3(0.92, 0.93, 0.95) + vec3(0.16) + vec3(0.08) * curbLip;
             vec3 dayPave = mix(dayRoad, dayWalk, isSidewalk);
             vec3 grass = vec3(0.34, 0.66, 0.34);
@@ -631,7 +648,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
         if (dPlayerSq < 36.0) {
           vec2 ankleDir = -toPlayer / max(dPlayer, 0.001);
           float ankleMask = exp(-dPlayer * 1.15) * smoothstep(0.16, 0.52, dPlayer);
-          ankleRing = sin(dPlayer * 13.5 - t * 4.4) * ankleMask * (1.0 - isSidewalk * 0.82);
+          ankleRing = sin(dPlayer * 10.5 - t * 4.4 + (cobbleLuma-.4)*4.0) * ankleMask * .38 * (1.0 - isSidewalk * 0.82);
           bootMeniscus = exp(-dPlayer * 3.8) * vBootPulse * (1.0 - isSidewalk * 0.82);
           ankleNrmOffset = ankleDir * (ankleRing * 0.36);
         }
@@ -744,7 +761,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           0.0,
           1.0
         );
-        vec3 sidewalkCol = flagTex * FLAGSTONE_SLATE_TINT + FLAGSTONE_SLATE_BIAS;
+        vec3 sidewalkCol = max(vec3(.05), (flagTex-.32)*1.75+.32) * vec3(.55,.53,.62) + FLAGSTONE_SLATE_BIAS;
         sidewalkCol *= (1.0 - flagJoint * 0.48);
         // Crisp bevelled dressed-granite curb edge immediately bordering every roadway
         sidewalkCol += CURB_GRANITE_HIGHLIGHT * curbLip;

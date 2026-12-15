@@ -33,6 +33,23 @@ describe('Savegame Cross-Version Ultra-Compatibility & Unique Museum Wall Painti
     });
   });
 
+  it('round-trips the pre-animation build through primary storage and keeps a rollback copy', () => {
+    const old = {
+      version: 1, schemaBuild: 125, lastSavedAtBuild: 125, createdAtBuild: 121,
+      phase: 'exploring_night', playerX: -36, playerZ: 38, chickenCount: 17,
+      collectedCardIds: ['major_21','major_20'], dollars: 156, totalStepsInBlood: 708,
+      startedSecretQuestIds: ['secret_modest_mouse']
+    };
+    const key = 'toronno_trumping_save_v1';
+    localStorage.setItem(key, JSON.stringify(old));
+    const store = new GameStore();
+    const loaded = store.loadFromStorage()!;
+    new GameStore(loaded).saveToStorage();
+    const {schemaBuild, lastSavedAtBuild, ...progress} = old;
+    expect(store.loadFromStorage()).toMatchObject(progress);
+    expect(localStorage.getItem(key+'_backup')).toBe(JSON.stringify(old));
+  });
+
   it('migrates ancient versionless legacy saves lacking modern fields cleanly without losing progress', () => {
     const ancientLegacy = {
       phase: 'exploring_night',

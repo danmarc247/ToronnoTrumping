@@ -4670,7 +4670,6 @@ export class GameSceneController {
         const dcX = this.camera.position.x - this.lastOccCamX;
         const dcZ = this.camera.position.z - this.lastOccCamZ;
         if (
-          !uiBlocking &&
           (Number.isNaN(this.lastOccPlayerX) ||
             Number.isNaN(this.lastOccCamX) ||
             this.fadedMaterials.size > 0 ||
@@ -5805,11 +5804,11 @@ export class GameSceneController {
                 origTransparent: m.transparent,
                 origDepthWrite: m.depthWrite,
                 origAlphaTest: m.alphaTest,
-                targetOpacity: 0.34
+                targetOpacity: m.opacity * 0.19
               };
               this.fadedMaterials.set(m, rec);
             }
-            rec.targetOpacity = 0.34;
+            rec.targetOpacity = rec.origOpacity * 0.19;
           }
         });
       }
@@ -5827,15 +5826,15 @@ export class GameSceneController {
     const ease = 1 - Math.exp(-dt * 12);
     this.fadedMaterials.forEach((rec, m) => {
       if (rec.targetOpacity < rec.origOpacity) {
-        if (!m.transparent || m.alphaTest > 0 || m.depthWrite) {
+        if (!m.transparent || m.depthWrite) {
           m.transparent = true;
-          // Clear GLB alphaTest (e.g. alphaMode MASK = 0.5) so lowering opacity below 0.5 NEVER discards the whole building!
-          m.alphaTest = 0;
+
           m.depthWrite = false;
           m.needsUpdate = true;
         }
       }
       m.opacity = THREE.MathUtils.lerp(m.opacity, rec.targetOpacity, ease);
+      if (rec.origAlphaTest > 0) m.alphaTest = rec.origAlphaTest * m.opacity / Math.max(rec.origOpacity, 1e-6);
       if (Math.abs(m.opacity - rec.origOpacity) < 0.02 && rec.targetOpacity >= rec.origOpacity) {
         m.opacity = rec.origOpacity;
         if (

@@ -1,3 +1,4 @@
+import { BuildingFade, type BuildingPart } from './BuildingFade';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
@@ -393,7 +394,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     h: number;
     d: number;
     cut: boolean;
-    ghostSlot: number;
+    fade?: BuildingFade;
+    details?: BuildingPart[];
     queryStamp: number;
   }
   const cutawayInstances: CutawayInstanceRec[] = [];
@@ -403,6 +405,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const addCutawayInstance = (rec: Omit<CutawayInstanceRec, 'queryStamp'>): void => {
     const fullRec: CutawayInstanceRec = { ...rec, queryStamp: 0 };
     cutawayInstances.push(fullRec);
+    partsByLot.set(fullRec.x * 10000 + fullRec.z, fullRec);
     const minCx = Math.floor((fullRec.x - fullRec.w * 0.5) / SPATIAL_GRID_CELL);
     const maxCx = Math.floor((fullRec.x + fullRec.w * 0.5) / SPATIAL_GRID_CELL);
     const minCz = Math.floor((fullRec.z - fullRec.d * 0.5) / SPATIAL_GRID_CELL);
@@ -419,34 +422,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
     }
   };
-  const GHOST_POOL_SIZE = 16;
-  const ghostUnitGeo = new THREE.BoxGeometry(1, 1, 1);
-  const ghostPool: {
-    mesh: THREE.Mesh;
-    mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
-    srcMatRef: THREE.Material | null;
-    owner: CutawayInstanceRec | null;
-    targetOpacity: number;
-    currentOpacity: number;
-  }[] = [];
-  for (let i = 0; i < GHOST_POOL_SIZE; i++) {
-    const mat = new THREE.MeshLambertMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 1,
-      depthWrite: true,
-      side: THREE.FrontSide
-    });
-    const mesh = new THREE.Mesh(ghostUnitGeo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 2;
-    mesh.userData.noBatch = true;
-    group.add(mesh);
-    ghostPool.push({ mesh, mat, srcMatRef: null, owner: null, targetOpacity: 1, currentOpacity: 1 });
+  const partsByLot = new Map<number, CutawayInstanceRec>();
+  function addDetail(lot:{x:number;z:number}, inst:THREE.InstancedMesh, index:number) {
+    const wall=partsByLot.get(lot.x*10000+lot.z);
+    if(wall) (wall.details ??= []).push({inst,index});
   }
-  const ghostColorTmp = new THREE.Color();
-  let activeGhostCount = 0;
-  const cutawayDummy = new THREE.Object3D();
+  const fading = new Set<CutawayInstanceRec>();
   const cutawayRay = new THREE.Ray();
   const cutawayBox = new THREE.Box3();
   const cutawayHit = new THREE.Vector3();
@@ -1816,7 +1797,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       h: lm.height,
       d: lm.depth,
       cut: false,
-      ghostSlot: -1
+
     });
 
     const crownH = lm.style === 'stepped_spire' ? 11 : lm.style === 'diamond_tower' ? 8.5 : 7;
@@ -1825,12 +1806,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     lmDummy.scale.set(lm.width, crownH, lm.width);
     lmDummy.updateMatrix();
     landmarkCrownInst.setMatrixAt(idx, lmDummy.matrix);
+    addDetail(lm, landmarkCrownInst, idx);
 
     lmDummy.position.set(lm.x, lm.height - 0.6, lm.z);
     lmDummy.rotation.set(0, 0, 0);
     lmDummy.scale.set(lm.width + 0.3, 0.45, lm.depth + 0.3);
     lmDummy.updateMatrix();
     landmarkRingInst.setMatrixAt(idx, lmDummy.matrix);
+    addDetail(lm, landmarkRingInst, idx);
     landmarkRingInst.setColorAt(idx, lmColor.setHex(lm.accentHex));
 
     addCollider({
@@ -3874,12 +3857,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
     specs.forEach((b, i) => {
       dummy.position.set(b.x, b.h / 2, b.z);
-      dummy.scale.set(b.w, b.h, b.d);
-      dummy.rotation.set(0, 0, 0);
+      const swap = b.rotStep % 2 !== 0;
+      dummy.scale.set(swap ? b.d : b.w, b.h, swap ? b.w : b.d);
+      dummy.rotation.set(0, b.rotStep * Math.PI / 2, 0);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
       inst.setColorAt(i, blockTintColor.setHex(b.colorHex));
-      addCutawayInstance({ inst, index: i, x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, cut: false, ghostSlot: -1 });
+      addCutawayInstance({ inst, index: i, x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, cut: false });
     });
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
@@ -3905,6 +3889,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     blockCorniceInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, blockCorniceInst, i);
   });
   blockCorniceInst.instanceMatrix.needsUpdate = true;
   group.add(blockCorniceInst);
@@ -3919,6 +3904,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     finSetbackInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, finSetbackInst, i);
   });
   finSetbackInst.instanceMatrix.needsUpdate = true;
   group.add(finSetbackInst);
@@ -3936,6 +3922,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     garmentTankInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, garmentTankInst, i);
   });
   garmentTankInst.instanceMatrix.needsUpdate = true;
   spireOnlyGroup.add(garmentTankInst);
@@ -3950,6 +3937,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, Math.PI / 4, 0);
     dummy.updateMatrix();
     storeMansardInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, storeMansardInst, i);
     storeMansardInst.setColorAt(i, blockTintColor.setHex(b.roofColorHex));
   });
   storeMansardInst.instanceMatrix.needsUpdate = true;
@@ -3973,6 +3961,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     );
     dummy.updateMatrix();
     indRoofInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, indRoofInst, i);
     indRoofInst.setColorAt(i, blockTintColor.setHex(b.roofColorHex));
   });
   indRoofInst.instanceMatrix.needsUpdate = true;
@@ -3988,6 +3977,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, Math.PI / 4, 0);
     dummy.updateMatrix();
     vicRoofInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, vicRoofInst, i);
     vicRoofInst.setColorAt(i, blockTintColor.setHex(b.roofColorHex));
   });
   vicRoofInst.instanceMatrix.needsUpdate = true;
@@ -4005,6 +3995,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     vicTurretInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, vicTurretInst, i);
   });
   vicTurretInst.instanceMatrix.needsUpdate = true;
   spireOnlyGroup.add(vicRoofInst, vicTurretInst, indRoofInst);
@@ -4022,6 +4013,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     indStackInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, indStackInst, i);
   });
   indStackInst.instanceMatrix.needsUpdate = true;
   spireOnlyGroup.add(indStackInst);
@@ -4037,6 +4029,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, Math.PI / 4, 0);
     dummy.updateMatrix();
     limeCopperRoofInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, limeCopperRoofInst, i);
   });
   limeCopperRoofInst.instanceMatrix.needsUpdate = true;
   spireOnlyGroup.add(limeCopperRoofInst);
@@ -4051,6 +4044,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     blockChimneyInst.setMatrixAt(i, dummy.matrix);
+    addDetail(b, blockChimneyInst, i);
   });
   blockChimneyInst.instanceMatrix.needsUpdate = true;
   spireOnlyGroup.add(blockChimneyInst);
@@ -4113,8 +4107,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   };
 
   // (i) Raised Dry-Charcoal Flagstone Sidewalk Curbs (PavingStones138 CC0 PBR, flush with shader roadSdf = 0 curb edge!)
-  const curbWidth = 1.65;
-  const curbHeight = 0.15;
+  const curbWidth = 0.18;
+  const curbHeight = 0.075;
   const sortedNsCoords = [...nsCoords].sort((a, b) => a.coord - b.coord);
   const sortedEwCoords = [
     ...ewCoords,
@@ -4150,7 +4144,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           const cx = s.axis === 'ew' ? pos : s.coord + side * sideOffset;
           const cz = s.axis === 'ew' ? s.coord + side * sideOffset : pos;
           if (Math.hypot(cx - TREE_OF_LIFE_POS.x, cz - TREE_OF_LIFE_POS.z) < 17.2) continue;
-          if (isOnTransitTrack(cx, cz, s.axis === 'ns' ? 2.4 + pieceLen * 0.5 : 1.4)) continue;
+          const halfX = (s.axis === 'ew' ? pieceLen : curbWidth) * .5;
+          const halfZ = (s.axis === 'ns' ? pieceLen : curbWidth) * .5;
+          if (Math.abs(cx + 56) <= halfX + 2.2 ||
+              Math.abs(cz - 24) <= halfZ + 2.2 || Math.abs(cz - 50) <= halfZ + 2.2 ||
+              Math.abs(cz - TORONTO_TRANSIT_CORRIDORS.unionRailZ) <= halfZ + 2.6) continue;
           if (overlapsAnyCollider(cx, cz, 0.45)) continue;
           curbTransforms.push({ x: cx, z: cz, rotY: s.axis === 'ew' ? 0 : Math.PI / 2, len: pieceLen });
         }
@@ -4162,6 +4160,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     cobbleCurbMat,
     curbTransforms.length
   );
+  curbInst.name = "Kerbstones";
   curbTransforms.forEach((c, idx) => {
     dummy.position.set(c.x, curbHeight * 0.5, c.z);
     dummy.rotation.set(0, c.rotY, 0);
@@ -7015,7 +7014,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   let perfDecorCullDist = 116;
   let perfAmbientHz = 30;
   let perfCullExtraHouses = true;
-  const dirtyCutawayInsts = new Set<THREE.InstancedMesh>();
+
 
   // ===== INTENSIVE STATIC DRAW-CALL BATCHING =====
   // Collapse hundreds of static decorative landmark, border, viaduct, watchtower, curb & trim meshes
@@ -7056,7 +7055,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     ...signpostNodes.map((s) => s.mesh),
     selfBookInst,
     selfBookRingInst,
-    ...ghostPool.map((g) => g.mesh)
+
   ]);
   if (citadelSpireMesh) protectedDynamicObjects.add(citadelSpireMesh);
   if (citadelPodMesh) protectedDynamicObjects.add(citadelPodMesh);
@@ -7530,10 +7529,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           parkLawnInst.setColorAt(idx, parkCol.setHex(isDay ? 0x58a85c : pk.lawnColorHex));
         });
         if (parkLawnInst.instanceColor) parkLawnInst.instanceColor.needsUpdate = true;
-        // Invalidate cached ghostPool material clone refs so next cutaway clones the updated day/night map
-        for (let i = 0; i < ghostPool.length; i++) {
-          ghostPool[i].srcMatRef = null;
-        }
+        for (const lot of fading) lot.fade?.refresh();
         if (citadelSpireMesh && citadelPodMesh) {
           (citadelSpireMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xd9dee5 : 0x161422);
           (citadelPodMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xeef4fa : 0xffd28a);
@@ -7610,7 +7606,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       lastCutPx = playerX;
       lastCutPz = playerZ;
 
-      dirtyCutawayInsts.clear();
+
       cutawayCam.set(camX, camY, camZ);
       cutawayPlayer.set(playerX, 2.0, playerZ);
       cutawayDir.copy(cutawayPlayer).sub(cutawayCam);
@@ -7634,59 +7630,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
       const applyCutTransition = (c: CutawayInstanceRec, shouldCut: boolean): void => {
         c.cut = shouldCut;
-        if (shouldCut) {
-          let slotIdx = c.ghostSlot;
-          if (slotIdx < 0) {
-            slotIdx = ghostPool.findIndex((g) => g.owner === null);
-          }
-          if (slotIdx >= 0) {
-            const slot = ghostPool[slotIdx];
-            const srcMat = (Array.isArray(c.inst.material) ? c.inst.material[0] : c.inst.material) as
-              | THREE.MeshStandardMaterial
-              | THREE.MeshLambertMaterial;
-            // Clone the EXACT textured source material (preserving facade maps & glowing window emissiveMap)
-            // with depthWrite: true so faded buildings stay crisp & textured rather than untextured ghosts!
-            if (srcMat && slot.srcMatRef !== srcMat) {
-              slot.mat.dispose();
-              const cloned = srcMat.clone() as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
-              cloned.transparent = true;
-              cloned.alphaTest = 0;
-              cloned.depthWrite = false;
-              cloned.side = THREE.FrontSide;
-              cloned.opacity = slot.currentOpacity;
-              cloned.needsUpdate = true;
-              slot.mat = cloned;
-              slot.srcMatRef = srcMat;
-              slot.mesh.material = cloned;
-            }
-            if (c.inst.instanceColor) {
-              c.inst.getColorAt(c.index, ghostColorTmp);
-              slot.mat.color.copy(ghostColorTmp);
-              if (srcMat?.color) slot.mat.color.multiply(srcMat.color);
-            } else if (srcMat?.color) {
-              slot.mat.color.copy(srcMat.color);
-            }
-            slot.mesh.position.set(c.x, c.h * 0.5, c.z);
-            slot.mesh.scale.set(c.w, c.h, c.d);
-            slot.mesh.visible = true;
-            if (slot.owner !== c) {
-              if (slot.owner === null) activeGhostCount++;
-              slot.currentOpacity = 0.94;
-              slot.mat.opacity = 0.94;
-            }
-            slot.targetOpacity = 0.34;
-            slot.owner = c;
-            c.ghostSlot = slotIdx;
-
-            cutawayDummy.position.set(c.x, -50, c.z);
-            cutawayDummy.rotation.set(0, 0, 0);
-            cutawayDummy.scale.set(0.0001, 0.0001, 0.0001);
-            cutawayDummy.updateMatrix();
-            c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
-            dirtyCutawayInsts.add(c.inst);
-          }
-        } else if (c.ghostSlot >= 0) {
-          ghostPool[c.ghostSlot].targetOpacity = 1.0;
+        if (shouldCut && !c.fade) {
+          c.fade = new BuildingFade(group);
+          c.fade.begin([c, ...(c.details ?? [])]);
+          fading.add(c);
         }
       };
 
@@ -7726,10 +7673,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
       }
 
-      dirtyCutawayInsts.forEach((im) => {
-        im.instanceMatrix.needsUpdate = true;
-      });
-      dirtyCutawayInsts.clear();
     },
     triggerFootstepRipple(x: number, z: number) {
       (liquidMaterial.uniforms.uRipplePos.value as THREE.Vector2).set(x, z);
@@ -7824,35 +7767,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       lastDecorCullX = Number.NaN;
     },
     update(dt: number, time: number, playerX: number, playerZ: number, camZoom = 35) {
-      // Smoothly animate translucent ghost-fade opacity on any blocking instanced buildings (O(1) skip when idle!)
-      if (activeGhostCount > 0) {
-        let restoredAnyInst = false;
-        const ease = 1 - Math.exp(-dt * 12);
-        for (let i = 0; i < ghostPool.length; i++) {
-          const slot = ghostPool[i];
-          if (!slot.owner) continue;
-          slot.currentOpacity = THREE.MathUtils.lerp(slot.currentOpacity, slot.targetOpacity, ease);
-          slot.mat.opacity = slot.currentOpacity;
-          if (slot.targetOpacity >= 0.99 && slot.currentOpacity >= 0.96) {
-            const c = slot.owner;
-            cutawayDummy.position.set(c.x, c.h * 0.5, c.z);
-            cutawayDummy.rotation.set(0, 0, 0);
-            cutawayDummy.scale.set(c.w, c.h, c.d);
-            cutawayDummy.updateMatrix();
-            c.inst.setMatrixAt(c.index, cutawayDummy.matrix);
-            dirtyCutawayInsts.add(c.inst);
-            restoredAnyInst = true;
-            c.ghostSlot = -1;
-            slot.owner = null;
-            activeGhostCount = Math.max(0, activeGhostCount - 1);
-            slot.mesh.visible = false;
-          }
-        }
-        if (restoredAnyInst) {
-          dirtyCutawayInsts.forEach((im) => {
-            im.instanceMatrix.needsUpdate = true;
-          });
-          dirtyCutawayInsts.clear();
+      for (const lot of fading) {
+        if (lot.fade?.step(dt, lot.cut)) {
+          lot.fade = undefined;
+          fading.delete(lot);
         }
       }
       liquidMaterial.uniforms.uTime.value = time;
