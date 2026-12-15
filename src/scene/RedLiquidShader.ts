@@ -1,3 +1,5 @@
+import { CURB_SETBACK, DISTANCE_LIMIT, FOUNDATION, lotDistances } from './Sidewalks';
+import type { ColliderBox } from './ToronnoWorld';
 import * as THREE from 'three';
 import { STREETS } from '../data/worldMap';
 import { resolveAssetUrl } from '../utils/assetUrl';
@@ -15,6 +17,7 @@ export interface RedLiquidUniforms {
   uFlagstoneTex: THREE.IUniform<THREE.Texture>;
   uFlagstoneNormTex: THREE.IUniform<THREE.Texture>;
   uStreetLut: THREE.IUniform<THREE.Texture>;
+  uLots: THREE.IUniform<THREE.Texture>;
   uQuality: THREE.IUniform<number>;
 }
 
@@ -197,7 +200,7 @@ function getStreetLookupTexture(): THREE.DataTexture {
  * Renders 4 distinct historic Toronno street zones in 1 single draw call via a 16 KB
  * separable street-SDF lookup texture and real CC0 512px granite/flagstone PBR maps.
  */
-export function createRedLiquidMaterial(): THREE.ShaderMaterial {
+export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THREE.ShaderMaterial {
   const fallbackCobble = createSolidFallbackTexture(108, 99, 88);
   const fallbackCobbleNorm = createSolidFallbackTexture(128, 128, 255);
   const fallbackFlagstone = createSolidFallbackTexture(104, 100, 96);
@@ -216,6 +219,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
     uFlagstoneTex: { value: cachedTextures.get(FLAGSTONE_ALBEDO_URL) ?? fallbackFlagstone },
     uFlagstoneNormTex: { value: cachedTextures.get(FLAGSTONE_NORMAL_URL) ?? fallbackFlagstoneNorm },
     uStreetLut: { value: streetLut },
+    uLots: { value: lotDistances(lots) },
     uQuality: { value: 1.0 }
   };
 
@@ -243,7 +247,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
   wireTexture(FLAGSTONE_ALBEDO_URL, uniforms.uFlagstoneTex, fallbackFlagstone);
   wireTexture(FLAGSTONE_NORMAL_URL, uniforms.uFlagstoneNormTex, fallbackFlagstoneNorm);
 
-  return new THREE.ShaderMaterial({
+  const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -284,6 +288,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
       uniform sampler2D uFlagstoneTex;
       uniform sampler2D uFlagstoneNormTex;
       uniform sampler2D uStreetLut;
+      uniform sampler2D uLots;
       uniform float uQuality;
 
       varying vec3 vWorldPos;
@@ -342,11 +347,15 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           (1.0 - smoothstep(248.0, 289.0, dQueensParkSq));
 
         // 4 Urban Street Zones:
-        // (a) Raised dry-charcoal flagstone sidewalks (0.0..2.35m from curb)
+        // (a) Raised dry-charcoal flagstone sidewalks (0.0..2.86m from curb)
         // (b) Granite cobblestone roadways (< 0.0m)
         // (c) Worn stone crosswalk strips & streetcar granite railbed setts
-        // (d) Boulevard (broader) vs. standard avenue vs. tight Belgian-block alleys (> 2.35m)
-        float roadSdf = min(dxCurb, dzCurb);
+        // (d) Boulevard (broader) vs. standard avenue vs. tight Belgian-block alleys (> 2.86m)
+        // Bend the footway around a projecting building rather than continuing
+        // through its walls. Tram beds still take precedence below.
+        float lotGap = texture2D(uLots, vec2(ux, uz)).r * ${DISTANCE_LIMIT.toFixed(1)};
+        float roadSdf = max(min(dxCurb, dzCurb), ${CURB_SETBACK} - lotGap);
+        float apron = 1.0 - smoothstep(${FOUNDATION}, ${FOUNDATION + .14}, lotGap);
         float isRoadway = (1.0 - smoothstep(-0.05, 0.05, roadSdf)) * inCity;
         float isSidewalk = clamp(
           smoothstep(-0.04, 0.06, roadSdf) * (1.0 - smoothstep(2.58, 2.86, roadSdf)) * inCity * (1.0 - inQueensPark) +
@@ -354,6 +363,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           0.0,
           1.0
         );
+        isSidewalk *= 1.0 - apron;
         float isAlley = smoothstep(2.58, 2.88, roadSdf) * inCity * (1.0 - inQueensPark);
 
         // Bevelled granite curb edge (sidewalk lip) & crimson gutter channel (roadside edge)
@@ -385,7 +395,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
         float crosswalkMask =
           clamp(cwEwBand * cwEwStripe + cwNsBand * cwNsStripe, 0.0, 1.0) *
           inCity *
-          (1.0 - inQueensPark);
+          (1.0 - inQueensPark) * isRoadway;
 
         // Streetcar granite railbed setts & dark steel flangeway grooves
         float dTram = min(dTramX, dTramZ);
@@ -404,7 +414,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           (1.0 - inQueensPark);
 
         // Boulevard (broader stone pavers) vs. avenue vs. tight Belgian-block alley scale
-        // Note: road-to-alley scale transition sits completely underneath the 2.3m sidewalk!
+        // Note: road-to-alley scale transition sits completely underneath the 2.86m sidewalk!
         float cobbleFreq = mix(mix(0.17, 0.14, isBoulevard), 0.21, isAlley);
         vec2 cobbleUv = p * cobbleFreq;
         vec2 flagUv = p * 0.21;
@@ -564,6 +574,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           float edgeDist = max(abs(p.x) * (1.0 / 356.0), abs(p.y + 56.0) * (1.0 / 264.0));
           float edgeFade = smoothstep(0.92, 1.18, edgeDist);
           vec3 horizonFog = mix(vec3(0.08, 0.07, 0.14), vec3(0.56, 0.77, 0.92), uDaylight);
+          finalCol *= 1.0 - apron * .55;
           gl_FragColor = vec4(mix(finalCol, horizonFog, edgeFade), 1.0);
           return;
         }
@@ -820,8 +831,10 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
         vec3 horizonFog = mix(vec3(0.08, 0.07, 0.14), vec3(0.56, 0.77, 0.92), uDaylight);
         finalCol = mix(finalCol, horizonFog, edgeFade);
 
-        gl_FragColor = vec4(finalCol, 1.0);
+        gl_FragColor = vec4(finalCol * (1.0 - apron * .55), 1.0);
       }
     `
   });
+  material.addEventListener('dispose', () => uniforms.uLots.value.dispose());
+  return material;
 }

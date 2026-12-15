@@ -22,6 +22,7 @@ import {
   MODEL_SLOT_PATHS,
   optimizeLoadedModel
 } from '../src/scene/ModelRegistry';
+import { CURB_SETBACK, DISTANCE_LIMIT, FOUNDATION, trimKerb } from '../src/scene/Sidewalks';
 import { createRedLiquidMaterial } from '../src/scene/RedLiquidShader';
 import { EERIE_SFX_CATALOG } from '../src/audio/EerieSfxBank';
 import { GUITAR_SAMPLE_TRACKS } from '../src/audio/GuitarSampleDeck';
@@ -88,6 +89,44 @@ function stubCanvas2D(): void {
 }
 
 describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song & UX Regression Suite', () => {
+  it('bends the Kensing-Tome footway around the shop and wax foundry, including streamed lots', () => {
+    stubCanvas2D();
+    const world = createToronnoWorld();
+    const { data, width, height } = world.liquidMaterial.uniforms.uLots.value.image;
+    const distance = (x:number, z:number) => {
+      const col = Math.floor((x+360) * width/720);
+      const row = Math.floor((z+300) * height/450);
+      return data[row * width + col] * DISTANCE_LIMIT / 255;
+    };
+    const shop = world.bookstoreNodes.find(n => n.spec.id === 'book_kensington')!.spec;
+    const foundry = world.colliders.find(b => b.buildingId === 'wax_foundry')!;
+    // Spadina’s east pavement used to go straight through both west walls.
+    expect(distance(-49.75,shop.z)).toBeLessThan(FOUNDATION);
+    expect(distance(foundry.minX, -14)).toBeLessThan(FOUNDATION);
+    const gap = distance(foundry.minX - 1.15, -14);
+    expect(gap).toBeGreaterThan(FOUNDATION);
+    expect(gap).toBeLessThan(CURB_SETBACK);
+    for(const b of world.colliders) {
+      for(const x of [b.minX,b.maxX]) for(const z of [b.minZ,b.maxZ]) {
+        if(Math.abs(x)<359 && z>-299 && z<149 && distance(x,z)>FOUNDATION)
+          throw Error('Missing foundation at '+x+','+z);
+      }
+    }
+    const dispose = vi.spyOn(world.liquidMaterial.uniforms.uLots.value, 'dispose');
+    world.liquidMaterial.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it('splits a kerb when a building crosses its middle, on either axis', () => {
+    const lot = {minX:-1,maxX:1,minZ:-1,maxZ:1};
+    for (const ew of [true,false]) {
+      const pieces = trimKerb(-5,5,0,ew,.18,[lot]);
+      expect(pieces).toHaveLength(2);
+      expect(pieces[0][1]).toBeLessThan(-1 - CURB_SETBACK);
+      expect(pieces[1][0]).toBeGreaterThan(1 + CURB_SETBACK);
+    }
+  });
+
   it('leaves clear ground under chalk inscriptions and door markers',()=>{
     stubCanvas2D();
     const world=createToronnoWorld();
@@ -175,6 +214,12 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     for (let i=0; i<curbs.count; i++) {
       curbs.getMatrixAt(i,transform);
       box.copy(curbs.geometry.boundingBox!).applyMatrix4(transform);
+      for(const b of world.colliders) {
+        const dx = Math.max(0, b.minX-box.max.x, box.min.x-b.maxX);
+        const dz = Math.max(0, b.minZ-box.max.z, box.min.z-b.maxZ);
+        if(dx*dx+dz*dz < (CURB_SETBACK-.001)**2)
+          throw Error('Kerb intrudes on lot ' + JSON.stringify(b));
+      }
       for (const [axis, center] of [['x',-56],['z',24],['z',50],['z',112]] as const) {
         if (box.min[axis] < center+2.2 && box.max[axis] > center-2.2)
           throw Error('Curb intersects track at '+axis+'='+center);

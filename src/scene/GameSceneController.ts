@@ -5946,6 +5946,7 @@ export class GameSceneController {
       this.currentInterior = null;
     }
     this.pedestrians.dispose();
+    this.world.liquidMaterial.dispose();
     unregisterModelMixersInSubtree(this.scene);
     this.sound.stopThelemaChorus(0.1);
     this.sound.stopNpcGibberish();

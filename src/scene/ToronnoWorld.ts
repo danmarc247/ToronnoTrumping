@@ -1,3 +1,4 @@
+import { trimKerb } from './Sidewalks';
 import { makePricket, waxFlame, flameStrength } from './Candlelight';
 import { addCityGardens } from './CityGardens';
 import { EW_TRAM_CENTERS, NS_TRAM_CENTERS, railOffsets, TRAM_HEIGHT } from './TramRails';
@@ -531,14 +532,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   };
   const dayLimestoneTex = createDaytimeFacadeTexture('limestone');
   const dayBrickTex = createDaytimeFacadeTexture('brick');
-
-  // 1. RED LIQUID STREET PLANE (980 x 820 — extends 130m+ past all 4 expanded scenic borders into horizon fog!)
-  const liquidMaterial = createRedLiquidMaterial();
-  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(980, 820, 1, 1), liquidMaterial);
-  groundMesh.rotation.x = -Math.PI / 2;
-  groundMesh.position.set(0, 0, -76);
-  groundMesh.name = 'ground';
-  group.add(groundMesh);
 
   // 2. HERO ENTERABLE BUILDINGS (14 distinct Toronno architectural landmarks with bespoke facade materials!)
   const gothicMaterials: {
@@ -3831,71 +3824,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     return true;
   };
 
-  // (i) Raised Dry-Charcoal Flagstone Sidewalk Curbs (PavingStones138 CC0 PBR, flush with shader roadSdf = 0 curb edge!)
-  const curbWidth = 0.18;
-  const curbHeight = 0.075;
-  const sortedNsCoords = [...nsCoords].sort((a, b) => a.coord - b.coord);
-  const sortedEwCoords = [
-    ...ewCoords,
-    { coord: TORONTO_TRANSIT_CORRIDORS.unionRailZ, half: 3.6 }
-  ].sort((a, b) => a.coord - b.coord);
-  const curbTransforms: { x: number; z: number; rotY: number; len: number }[] = [];
-  for (const s of STREETS) {
-    const sideOffset = s.width / 2 + curbWidth / 2;
-    const crossList = s.axis === 'ew' ? sortedNsCoords : sortedEwCoords;
-    // Build exact continuous block intervals strictly between cross-street corners so crosswalks stay clear!
-    const spans: [number, number][] = [];
-    let cursor = s.start + 1.5;
-    for (let ci = 0; ci < crossList.length; ci++) {
-      const cr = crossList[ci];
-      const blockEnd = cr.coord - cr.half - 0.28;
-      if (blockEnd - cursor >= 3.2) {
-        spans.push([cursor, Math.min(blockEnd, s.end - 1.5)]);
-      }
-      cursor = Math.max(cursor, cr.coord + cr.half + 0.28);
-    }
-    if (s.end - 1.5 - cursor >= 3.2) {
-      spans.push([cursor, s.end - 1.5]);
-    }
-    for (let spIdx = 0; spIdx < spans.length; spIdx++) {
-      const [segStart, segEnd] = spans[spIdx];
-      const spanLen = segEnd - segStart;
-      const pieces = Math.max(1, Math.round(spanLen / 8.0));
-      const pieceStep = spanLen / pieces;
-      const pieceLen = Math.max(2.4, pieceStep - 0.08);
-      for (let pi = 0; pi < pieces; pi++) {
-        const pos = segStart + (pi + 0.5) * pieceStep;
-        for (const side of [-1, 1]) {
-          const cx = s.axis === 'ew' ? pos : s.coord + side * sideOffset;
-          const cz = s.axis === 'ew' ? s.coord + side * sideOffset : pos;
-          if (Math.hypot(cx - TREE_OF_LIFE_POS.x, cz - TREE_OF_LIFE_POS.z) < 17.2) continue;
-          const halfX = (s.axis === 'ew' ? pieceLen : curbWidth) * .5;
-          const halfZ = (s.axis === 'ns' ? pieceLen : curbWidth) * .5;
-          if (Math.abs(cx + 56) <= halfX + 2.2 ||
-              Math.abs(cz - 24) <= halfZ + 2.2 || Math.abs(cz - 50) <= halfZ + 2.2 ||
-              Math.abs(cz - TORONTO_TRANSIT_CORRIDORS.unionRailZ) <= halfZ + 2.6) continue;
-          if (overlapsAnyCollider(cx, cz, 0.45)) continue;
-          curbTransforms.push({ x: cx, z: cz, rotY: s.axis === 'ew' ? 0 : Math.PI / 2, len: pieceLen });
-        }
-      }
-    }
-  }
-  const curbInst = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1, curbHeight, curbWidth),
-    cobbleCurbMat,
-    curbTransforms.length
-  );
-  curbInst.name = "Kerbstones";
-  curbTransforms.forEach((c, idx) => {
-    dummy.position.set(c.x, curbHeight * 0.5, c.z);
-    dummy.rotation.set(0, c.rotY, 0);
-    dummy.scale.set(c.len, 1, 1);
-    dummy.updateMatrix();
-    curbInst.setMatrixAt(idx, dummy.matrix);
-  });
-  curbInst.instanceMatrix.needsUpdate = true;
-  group.add(curbInst);
-
   // (ii) Wrought-Iron & Timber Park Benches, (iii) Iconic Toronno Post-and-Ring Bike Stands, (iv) Glowing Newspaper Boxes, (v) Gothic Stone Bollards
   const benchSpecs: { x: number; z: number; rotY: number }[] = [];
   const bikeRingSpecs: { x: number; z: number; rotY: number }[] = [];
@@ -5563,6 +5491,86 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     node.collider.maxZ=node.z+node.maxHalfD;
     indexColliderBox(node.collider);
   }
+  // The ground and the raised stones must use the same complete lot list.
+  // 1. RED LIQUID STREET PLANE (980 x 820 — extends 130m+ past all 4 expanded scenic borders into horizon fog!)
+  const liquidMaterial = createRedLiquidMaterial(colliders);
+  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(980, 820, 1, 1), liquidMaterial);
+  groundMesh.rotation.x = -Math.PI / 2;
+  groundMesh.position.set(0, 0, -76);
+  groundMesh.name = 'ground';
+  group.add(groundMesh);
+
+  // (i) Raised Dry-Charcoal Flagstone Sidewalk Curbs (PavingStones138 CC0 PBR, flush with shader roadSdf = 0 curb edge!)
+  const curbWidth = 0.18;
+  const curbHeight = 0.075;
+  const sortedNsCoords = [...nsCoords].sort((a, b) => a.coord - b.coord);
+  const sortedEwCoords = [
+    ...ewCoords,
+    { coord: TORONTO_TRANSIT_CORRIDORS.unionRailZ, half: 3.6 }
+  ].sort((a, b) => a.coord - b.coord);
+  const curbTransforms: { x: number; z: number; rotY: number; len: number }[] = [];
+  for (const s of STREETS) {
+    const sideOffset = s.width / 2 + curbWidth / 2;
+    const crossList = s.axis === 'ew' ? sortedNsCoords : sortedEwCoords;
+    // Build exact continuous block intervals strictly between cross-street corners so crosswalks stay clear!
+    const spans: [number, number][] = [];
+    let cursor = s.start + 1.5;
+    for (let ci = 0; ci < crossList.length; ci++) {
+      const cr = crossList[ci];
+      const blockEnd = cr.coord - cr.half - 0.28;
+      if (Math.min(blockEnd, s.end - 1.5) - cursor >= 3.2) {
+        spans.push([cursor, Math.min(blockEnd, s.end - 1.5)]);
+      }
+      cursor = Math.max(cursor, cr.coord + cr.half + 0.28);
+    }
+    if (s.end - 1.5 - cursor >= 3.2) {
+      spans.push([cursor, s.end - 1.5]);
+    }
+    for (let spIdx = 0; spIdx < spans.length; spIdx++) {
+      const [segStart, segEnd] = spans[spIdx];
+      const spanLen = segEnd - segStart;
+      const pieces = Math.max(1, Math.round(spanLen / 8.0));
+      const pieceStep = spanLen / pieces;
+      const pieceLen = Math.max(2.4, pieceStep - 0.08);
+      for (let pi = 0; pi < pieces; pi++) {
+        const pos = segStart + (pi + 0.5) * pieceStep;
+        for (const side of [-1, 1]) {
+          const cx = s.axis === 'ew' ? pos : s.coord + side * sideOffset;
+          const cz = s.axis === 'ew' ? s.coord + side * sideOffset : pos;
+          if (Math.hypot(cx - TREE_OF_LIFE_POS.x, cz - TREE_OF_LIFE_POS.z) < 17.2) continue;
+          const halfX = (s.axis === 'ew' ? pieceLen : curbWidth) * .5;
+          const halfZ = (s.axis === 'ns' ? pieceLen : curbWidth) * .5;
+          if (Math.abs(cx + 56) <= halfX + 2.2 ||
+              Math.abs(cz - 24) <= halfZ + 2.2 || Math.abs(cz - 50) <= halfZ + 2.2 ||
+              Math.abs(cz - TORONTO_TRANSIT_CORRIDORS.unionRailZ) <= halfZ + 2.6) continue;
+          const ew = s.axis === 'ew';
+          const line = ew ? cz : cx;
+          const nearby = queryCollidersNear(cx, cz, pieceLen / 2 + 3);
+          for (const [left, right] of trimKerb(pos - pieceLen/2, pos + pieceLen/2, line, ew, curbWidth, nearby)) {
+            const middle = (left + right) / 2;
+            curbTransforms.push({ x: ew ? middle : line, z: ew ? line : middle,
+              rotY: ew ? 0 : Math.PI / 2, len: right - left });
+          }
+        }
+      }
+    }
+  }
+  const curbInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, curbHeight, curbWidth),
+    cobbleCurbMat,
+    curbTransforms.length
+  );
+  curbInst.name = "Kerbstones";
+  curbTransforms.forEach((c, idx) => {
+    dummy.position.set(c.x, curbHeight * 0.5, c.z);
+    dummy.rotation.set(0, c.rotY, 0);
+    dummy.scale.set(c.len, 1, 1);
+    dummy.updateMatrix();
+    curbInst.setMatrixAt(idx, dummy.matrix);
+  });
+  curbInst.instanceMatrix.needsUpdate = true;
+  group.add(curbInst);
+
   const reserved = doorPortals.map(p=>({x:p.doorX,z:p.doorZ,r:1.45}));
   for(const shop of [...bookstoreNodes,...produceNodes]){
     const circle=shop.mesh.children.find(o=>o.userData.entryCircle);
