@@ -187,7 +187,7 @@ describe('Firefox & Electron 100% Hosting Compatibility Suite', () => {
   });
 
   describe('User-Agent Detection & SaveState Defaults (Firefox vs Electron vs Chrome)', () => {
-    it('starts fresh games at High Gothic on Firefox and balanced medium tier on Electron and Chrome', () => {
+    it('starts fresh games at High Gothic on Firefox , Electron and Chrome', () => {
       setMockUserAgent(FIREFOX_UA);
       const ffState = createInitialSaveState();
       expect(ffState.settings.lowPerformanceMode).toBe(false);
@@ -197,14 +197,14 @@ describe('Firefox & Electron 100% Hosting Compatibility Suite', () => {
       setMockUserAgent(ELECTRON_UA);
       const electronState = createInitialSaveState();
       expect(electronState.settings.lowPerformanceMode).toBe(false);
-      expect(electronState.settings.textureQuality).toBe('medium');
-      expect(electronState.settings.detailQuality).toBe('medium');
+      expect(electronState.settings.textureQuality).toBe('high');
+      expect(electronState.settings.detailQuality).toBe('high');
 
       setMockUserAgent(CHROME_UA);
       const chromeState = createInitialSaveState();
       expect(chromeState.settings.lowPerformanceMode).toBe(false);
-      expect(chromeState.settings.textureQuality).toBe('medium');
-      expect(chromeState.settings.detailQuality).toBe('medium');
+      expect(chromeState.settings.textureQuality).toBe('high');
+      expect(chromeState.settings.detailQuality).toBe('high');
     });
 
     it('keeps saved Firefox graphics choices including the legacy low-performance flag', () => {

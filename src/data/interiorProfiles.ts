@@ -46,6 +46,12 @@ export interface BuildingInteriorProfile {
  * rug & tapestry palette, lighting tint, and unique combination of items.
  */
 export const BUILDING_INTERIOR_PROFILES: Record<BuildingId, BuildingInteriorProfile> = {
+  ordo_templi_orientis: {
+    buildingId:'ordo_templi_orientis', moodName:'Amber and ink',
+    carpetColor:0x321321, carpetBorderColor:0xb8863a, bannerColor:0x472640,
+    bannerTrimColor:0xdfa454, ambientTint:0x634269, candleGlowTint:0xffae65,
+    stainedGlassTint:0x95769c, wallAccentTint:0x8e6e82, furnitureTint:0x452a24, decorItems:[]
+  },
   sweatshop: {
     buildingId: 'sweatshop',
     moodName: 'Spadina Burnt-Amber & Rust Brick',

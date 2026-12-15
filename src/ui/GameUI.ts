@@ -1,3 +1,4 @@
+import { newReflectionDeck, portraits } from '../data/crowleyGallery';
 import {animalMusings,animalThoughtGap} from '../data/animalMusings';
 import {
   ASPECT_META,
@@ -16,7 +17,7 @@ import {
   TREE_OF_LIFE_POS,
   WORLD_BOUNDS,
   getBuildingById,
-  getBuildingDoorPosition,
+  ORDO, getBuildingDoorPosition,
   getDistrictAt
 } from '../data/worldMap';
 import { COLLECTIBLES } from '../data/collectibles';
@@ -661,6 +662,22 @@ export class GameUI {
   private thoughtFadeTimer: number | null = null;
   private thoughtClearTimer: number | null = null;
   private thoughtTypeTimer: number | null = null;
+  private galleryAnnounced = false;
+  private gallerySpeaking = false;
+  private readonly nextReflection = newReflectionDeck();
+
+  public reflectOnPortrait(index:number) {
+    const photo=portraits[index];
+    const room=this.store.state.currentBuildingId;
+    if (!photo || !room) return;
+    if (room===ORDO.id) {
+      this.gallerySpeaking=true;
+      this.showInnerThought(this.nextReflection());
+    } else if (room===photo.house) {
+      this.showInnerThought(photo.thought);
+    }
+  }
+
   private lastThoughtClearedAtMs = 0;
   private followupRevealTimers: number[] = [];
   private musingReplayIdx = 0;
@@ -1454,6 +1471,8 @@ export class GameUI {
     this.coalbucketChat = [];
     this.activeBickerId = null;
     this.activeRumorId = null;
+    this.gallerySpeaking=false;
+    this.galleryAnnounced=false;
     this.pinnedMapBuildingId = null;
     this.tomatoMiseryActive = false;
     this.tomatoMiseryCursor = 0;
@@ -2932,6 +2951,10 @@ export class GameUI {
     if (force) {
       this.clearInnerThoughtImmediate();
     }
+    if (this.store.state.currentBuildingId===ORDO.id) {
+      if (this.gallerySpeaking || force) this.showInnerThought(this.nextReflection());
+      return;
+    }
     if (this.store.state.phase === 'modern_toronto') {
       this.showInnerThought(DAYLIGHT_MUSINGS[this.daylightThoughtCursor++ % DAYLIGHT_MUSINGS.length]);
       return;
@@ -3289,6 +3312,10 @@ export class GameUI {
     this.thoughtClearTimer = window.setTimeout(() => {
       this.thoughtHost.innerHTML = '';
       this.lastThoughtClearedAtMs = Date.now();
+      if (this.gallerySpeaking && this.store.state.currentBuildingId===ORDO.id &&
+          !this.modal && !this.phoneOpen && this.store.state.phase!=='title') {
+        this.showInnerThought(this.nextReflection());
+      }
     }, holdMs + 2700);
   }
 
@@ -3681,6 +3708,13 @@ export class GameUI {
     );
 
     const majorCount = this.store.getMajorCollectedCount();
+    if (s.currentBuildingId!==ORDO.id) this.gallerySpeaking=false;
+    if (majorCount<22) this.galleryAnnounced=false;
+    else if (!this.galleryAnnounced && !overlayActive && !this.introZoomActive && !this.sixxerCinematicActive && !this.cinematicTourMode) {
+      this.galleryAnnounced=true;
+      this.pushToast('New secret quest · Ordo Templi Orientis',
+        'A door has opened on the south face of the Legislature at Queen’s Park. Find it under Whispers.', 'gold');
+    }
     const minorCount = this.store.getMinorCollectedCount();
     const totalCards = majorCount + minorCount;
     const unreadDisbar = this.store.getUnreadCoalbucketCount();
@@ -3724,6 +3758,7 @@ export class GameUI {
     }
 
     const renderedHtml = `
+      ${this.sixxerCinematicActive ? '<div class="drake-nameplate">6ixxer the Drake</div>' : ''}
       <div class="hud-top-left pointer-auto">
         <div class="hud-card hud-compact-card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -9038,7 +9073,8 @@ export class GameUI {
     const fogRevealed = Boolean(s.mapFogRevealed);
     const exploredPct = this.store.getExploredPercent();
     const exploredCells = s.exploredCells ?? [];
-    const allEnterableHouses = [...BUILDINGS, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES, ...CINEMA_BUILDINGS];
+    const landmarks = this.store.getMajorCollectedCount()>=22 ? [...BUILDINGS,ORDO] : BUILDINGS;
+    const allEnterableHouses = [...landmarks, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES, ...CINEMA_BUILDINGS];
     const discoveredHouses = allEnterableHouses.filter(b => {
       const door = getBuildingDoorPosition(b);
       return isExplored(b.x,b.z) || isExplored(door.x,door.z);
@@ -9048,7 +9084,7 @@ export class GameUI {
       ['parlours','Parlours',PARLOUR_BUILDINGS],
       ['cinemas','Cinemas',CINEMA_BUILDINGS],
       ['shops','Shops',BUILDINGS.filter(b => b.isShop || b.interiorTheme === 'dillon_shop')],
-      ['landmarks','Landmarks',BUILDINGS.filter(b => !b.isShop && b.interiorTheme !== 'dillon_shop')]
+      ['landmarks','Landmarks',landmarks.filter(b => !b.isShop && b.interiorTheme !== 'dillon_shop')]
     ] as const;
     const matches = buildingFilters.find(([id]) => id === this.mapListTab);
     const visibleHouses = this.mapListTab === 'houses' ? discoveredHouses :
@@ -9270,7 +9306,7 @@ export class GameUI {
 
                 ${special && isExplored(-14,118) ? `<text x="${toMapX(-14)}" y="${toMapY(118)}" data-action="teleport-coords" data-label="Lake Aleister Esplanade" data-x="-14" data-z="118" style="cursor:pointer" text-anchor="middle" font-size="12">⛵</text>` : ''}
                 <!-- Discovered Enterable Buildings (Double-Ringed Illuminated Sanctuary Seals) -->
-                ${[...BUILDINGS,...CINEMA_BUILDINGS].filter(b => visibleIds.has(b.id)).map((b) => {
+                ${[...landmarks,...CINEMA_BUILDINGS].filter(b => visibleIds.has(b.id)).map((b) => {
                   const bx = toMapX(b.x);
                   const by = toMapY(b.z);
                   return `<g style="cursor:pointer" data-action="teleport-coords" data-x="${getBuildingDoorPosition(b).x}" data-z="${getBuildingDoorPosition(b).z}">
@@ -9803,10 +9839,15 @@ export class GameUI {
           `
           : '';
       tabBody =
-        discovered.length === 0 && rapFeudStep === 0
+        discovered.length === 0 && rapFeudStep === 0 && this.store.getMajorCollectedCount()<22
           ? `<div class="item-card" style="color:var(--text-muted);font-style:italic;padding:18px;text-align:center">Nothing recorded yet. Some things in Toronno are only found by listening.</div>`
           : `
         <div style="display:flex;flex-direction:column;gap:8px;padding-right:4px">
+          ${this.store.getMajorCollectedCount()>=22 ? `<div class="item-card" style="border-left:3px solid #efb667">
+            <strong>Ordo Templi Orientis</strong>
+            <p>Queen’s Park · South door of the Legislature. Six portraits hang in an empty hall. Touch a frame and let Dillon think aloud.</p>
+            <button class="btn-secondary" data-action="guide-ordo">Show the way</button>
+          </div>` : ''}
           ${rapFeudCardHtml}
           ${discovered
             .map((sq) => {
@@ -10871,7 +10912,7 @@ export class GameUI {
           Click any house to enter it directly. Every house has its own color palette, items, and resident NPCs.
         </div>
         <div class="debug-grid">
-          ${BUILDINGS.map(
+          ${[ORDO,...BUILDINGS].map(
             (b) => `
             <button class="btn-secondary" style="text-align:left;border-left:4px solid ${esc(b.accentColor)};padding:8px 10px" data-action="debug-enter-building" data-building="${esc(b.id)}">
               <div style="font-weight:600;color:#f8efe0;font-size:0.86rem">${esc(b.name)}</div>
@@ -14378,6 +14419,11 @@ export class GameUI {
         this.lastSpokenSignature = '';
         this.render();
       }
+    } else if (action === 'guide-ordo' && this.store.getMajorCollectedCount()>=22) {
+      const door=getBuildingDoorPosition(ORDO);
+      this.scene.pointWayTo?.(door.x,door.z,ORDO.name,0xefb667);
+      this.modal=null;
+      this.render();
     } else if (action === 'track-secret-quest') {
       this.stopThelemaTracking();
       const secretId = (el.dataset.secret || null) as SecretQuestId | null;

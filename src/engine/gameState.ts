@@ -445,7 +445,8 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     phase: resolvedPhase,
     playerX,
     playerZ,
-    currentBuildingId,
+    currentBuildingId: currentBuildingId==='ordo_templi_orientis' && !MAJOR_ARCANA.every(card=>collectedSet.has(card.id))
+      ? null : currentBuildingId,
     collectedCardIds,
     activeQuestCardId,
     discoveredQuestCardIds: sanitizeUniqueStrings(
@@ -612,8 +613,7 @@ export type GameEvent =
 type Listener = (event: GameEvent) => void;
 
 export function createInitialSaveState(): SaveState {
-  const isFirefox = typeof navigator !== 'undefined' && navigator.userAgent.includes('Firefox');
-  const defaultTier: QualityTier = isFirefox ? 'high' : 'medium';
+  const defaultTier: QualityTier = 'high';
   return {
     version: 1,
     saveSchemaVersion: SAVE_SCHEMA_VERSION,
@@ -1615,7 +1615,8 @@ export class GameStore {
     this.emit({ type: 'state_changed' });
   }
 
-  public enterBuilding(buildingId: BuildingId): void {
+  public enterBuilding(buildingId: BuildingId, preview=false): void {
+    if (buildingId === 'ordo_templi_orientis' && !preview && this.getMajorCollectedCount() < 22) return;
     this.state.currentBuildingId = buildingId;
     this.saveToStorage();
     this.emit({ type: 'state_changed' });

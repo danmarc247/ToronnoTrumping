@@ -134,12 +134,12 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     const thelemaBtn = root.querySelector<HTMLButtonElement>('[data-action="debug-thelema-port"]');
     expect(thelemaBtn).not.toBeNull();
 
-    // Buildings tab lists all 14 sanctuaries + 8 historical parlours + 20 neighbourhood houses (42 total)
+    // The secret gallery comes first, followed by the regular destinations.
     root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="buildings"]')!.click();
     const bButtons = root.querySelectorAll('[data-action="debug-enter-building"]');
-    expect(bButtons.length).toBe(BUILDINGS.length + 8 + 20 + 2);
+    expect(bButtons.length).toBe(BUILDINGS.length + 8 + 20 + 2 + 1);
     (bButtons[0] as HTMLButtonElement).click();
-    expect(scene.enterBuildingScene).toHaveBeenCalledWith(BUILDINGS[0].id, true, undefined, true);
+    expect(scene.enterBuildingScene).toHaveBeenCalledWith('ordo_templi_orientis', true, undefined, true);
 
     // Re-open DEBUG -> Perf Stats tab shows live FPS & draw calls and toggles top perf pill
     root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')!.click();

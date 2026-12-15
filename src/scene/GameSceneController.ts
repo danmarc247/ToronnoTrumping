@@ -285,6 +285,7 @@ export interface SceneCallbacks {
   onInteractThelema?: () => void;
   onInteractPayphone?: (spotId: string) => void;
   onInteractMarginalia?: (marginaliaId: string) => void;
+  onPortrait?: (index:number) => void;
   onInteractSelfBook?: (bookId: string) => void;
   onInteractDillonBookstore?: () => void;
   onInteractLakeScatter?: () => void;
@@ -745,7 +746,7 @@ export class GameSceneController {
   // 6ixxer the Drake Citadel-rim zoom cinematic, golden illumination spotlight & perched hover easter-egg label
   private sixxerCinematicActive = false;
   private sixxerCinematicElapsed = 0;
-  private readonly sixxerCinematicDuration = 4.8;
+  private readonly sixxerCinematicDuration = 6.8;
   private sixxerCinematicOnComplete: (() => void) | null = null;
   private sixxerRimLight: THREE.PointLight | null = null;
   private sixxerRimHalo: THREE.Sprite | null = null;
@@ -1602,7 +1603,7 @@ export class GameSceneController {
           this.hasPendingSecondarySpawns = true;
         }
       }
-      w.group.visible = distSq <= actorRadiusSq;
+      w.group.visible = distSq <= actorRadiusSq && !w.ensureGlbAttached;
     }
     for (let i = 0; i < this.streetCollectibles.length; i++) {
       const c = this.streetCollectibles[i];
@@ -1637,7 +1638,8 @@ export class GameSceneController {
       const dp = this.world.doorPortals[i];
       const dx = dp.doorX - px;
       const dz = dp.doorZ - pz;
-      dp.mesh.visible = dx * dx + dz * dz <= housePortalSq;
+      dp.mesh.visible = dx * dx + dz * dz <= housePortalSq &&
+        (dp.building.id !== 'ordo_templi_orientis' || this.store.getMajorCollectedCount() >= 22);
     }
     for (let i = 0; i < this.world.bookstoreNodes.length; i++) {
       const b = this.world.bookstoreNodes[i];
@@ -2194,7 +2196,10 @@ export class GameSceneController {
     // Sixxer the Drake Citadel-rim intro swoop: zooms cleanly up to the top of The Citadel
     // to show him perched on the observation rim, holds briefly, then glides back down!
     if (this.sixxerCinematicActive && !this.currentInterior) {
-      const t = THREE.MathUtils.clamp(this.sixxerCinematicElapsed / this.sixxerCinematicDuration, 0, 1);
+      // Preserve the original travel curves and give the rim another two seconds.
+      const seconds = this.sixxerCinematicElapsed;
+      const t = seconds < 1.344 ? seconds/4.8 : seconds < 5.264
+        ? .28 + .4 * (seconds-1.344)/3.92 : Math.min(1,(seconds-2)/4.8);
       let env = 1;
       if (t < 0.28) {
         const u = t / 0.28;
@@ -2950,6 +2955,7 @@ export class GameSceneController {
   ): void {
     const building = getBuildingById(buildingId);
     if (!building) return;
+    if (buildingId === 'ordo_templi_orientis' && !bypassLock && this.store.getMajorCollectedCount()<22) return;
     if (buildingId === 'citadel' && !bypassLock && !this.store.isCitadelUnlocked()) {
       this.sound.playUiSelect();
       this.callbacks.onCitadelSealed?.();
@@ -3016,7 +3022,7 @@ export class GameSceneController {
         roomItems,
         this.world.glowTexture,
         cinemaOpts,
-        ownedBookCount
+        ownedBookCount, this.store.getMajorCollectedCount() >= 22
       );
       this.interiorNpcLabels = this.currentInterior.npcs.map((n) => ({
         id: `npc_${n.spec.id}`,
@@ -3054,7 +3060,7 @@ export class GameSceneController {
       this.callbacks.onOverlayTick?.([], 0, 6.2);
       this.snapCameraToPlayer();
 
-      this.store.enterBuilding(buildingId);
+      this.store.enterBuilding(buildingId,bypassLock);
       if (buildingId === 'thelema_lodge') {
         this.thelemaSim.beginVisit(performance.now() * 0.001);
         this.sound.setThelemaChorusIntensity(0);
@@ -3242,7 +3248,7 @@ export class GameSceneController {
       if (this.currentInterior.altarMesh.visible) {
         interactTargets.push(this.currentInterior.altarMesh);
       }
-      interactTargets.push(this.currentInterior.exitPortal);
+      interactTargets.push(...this.currentInterior.portraitFrames, this.currentInterior.exitPortal);
     } else {
       // Tighter distance-gate for hover (38m) vs click (54m) so raycasts never traverse distant GLB meshes!
       const px = this.player.group.position.x;
@@ -3335,7 +3341,7 @@ export class GameSceneController {
           if (c.group.visible && near(c.group.position.x, c.group.position.z)) interactTargets.push(c.group);
         }
         for (const gull of this.shorelineGulls) {
-          if (gull.group.visible && near(gull.group.position.x, gull.group.position.z)) {
+          if (gull.group.visible) {
             interactTargets.push(gull.group);
           }
         }
@@ -3408,6 +3414,14 @@ export class GameSceneController {
       }
     }
 
+    // A small screen-space allowance helps with distant, fast-moving wings.
+    // Direct hits on other interactive objects still take priority.
+    const gull=this.gullAt(e.clientX,e.clientY);
+    if(gull) {
+      this.isHoldingMove=false;
+      this.handleObjectClick(gull);
+      return;
+    }
     // 2. Classic Diablo-style click OR click-and-hold on ground to walk smoothly
     this.isHoldingMove = true;
     this.setMoveTargetFromPointer(e.clientX, e.clientY);
@@ -3426,12 +3440,16 @@ export class GameSceneController {
     // Zero-cost 1-point projection check for the perched Sixxer the Drake easter egg atop The Citadel!
     this.hoveringPerchedDrake = this.isPointerOverPerchedDrake(e.clientX, e.clientY);
 
+    if(this.gullAt(e.clientX,e.clientY)) {
+      this.renderer.domElement.style.cursor='pointer';
+      return;
+    }
     // Engine-tuned hover triangle-raycast throttle (0 disables on Firefox & Low Performance Mode!)
     const hoverMs = this.engineProfile.hoverRaycastMs;
     if (this.lowPerfMode || hoverMs <= 0) {
       if (this.hoveringPerchedDrake) {
         this.renderer.domElement.style.cursor = 'help';
-      } else if (this.renderer.domElement.style.cursor === 'help') {
+      } else if (['help','pointer'].includes(this.renderer.domElement.style.cursor)) {
         this.renderer.domElement.style.cursor = 'default';
       }
       return;
@@ -3449,6 +3467,25 @@ export class GameSceneController {
     const hitRoot = hits.length > 0 ? this.findInteractRoot(hits[0].object) : null;
     this.renderer.domElement.style.cursor = hitRoot ? 'pointer' : this.hoveringPerchedDrake ? 'help' : 'default';
   };
+
+  private readonly gullScreenPos = new THREE.Vector3();
+
+  private gullAt(clientX:number,clientY:number) {
+    if(this.currentInterior || !this.exteriorGroup.visible) return null;
+    const rect=this.canvasRect;
+    let nearest:THREE.Group|null=null;
+    let limit=16*16;
+    for(const {group} of this.shorelineGulls){
+      if(!group.visible) continue;
+      const p=group.getWorldPosition(this.gullScreenPos).project(this.camera);
+      if(Math.abs(p.z)>1 || Math.abs(p.x)>1 || Math.abs(p.y)>1) continue;
+      const dx=rect.left+(1+p.x)*.5*rect.width-clientX;
+      const dy=rect.top+(1-p.y)*.5*rect.height-clientY;
+      const d=dx*dx+dy*dy;
+      if(d<limit){nearest=group;limit=d;}
+    }
+    return nearest;
+  }
 
   private isPointerOverPerchedDrake(clientX: number, clientY: number): boolean {
     if (this.currentInterior || this.sixxerCinematicActive || this.treeRevealActive || this.spaceZoomActive) {
@@ -3495,6 +3532,10 @@ export class GameSceneController {
 
   private handleObjectClick(obj: THREE.Object3D): void {
     const type = obj.userData.interactType as string;
+    if (type === 'portrait') {
+      this.callbacks.onPortrait?.(obj.userData.index);
+      return;
+    }
     if (type === 'pedestrian') {
       this.sound.playNpcGibberish(obj.userData.voice, .72);
       return;
@@ -3718,7 +3759,7 @@ export class GameSceneController {
           return;
         }
       }
-      {
+      if (this.currentInterior.altarMesh.visible) {
         const ap = this.currentInterior.altarMesh.position;
         const dx = px - ap.x;
         const dz = pz - ap.z;
@@ -4481,18 +4522,7 @@ export class GameSceneController {
       const shrink = Math.max(0.02, 1 - p * 0.88);
       dv.entry.group.scale.set(shrink, Math.max(0.02, 1 - p * 0.94), shrink);
       dv.entry.group.position.y = p * 0.35;
-      dv.entry.group.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          const mat = (child as THREE.Mesh).material;
-          const mats = Array.isArray(mat) ? mat : [mat];
-          for (const m of mats) {
-            if (m && 'opacity' in m) {
-              m.transparent = true;
-              m.opacity = Math.max(0, 1 - p * 1.15);
-            }
-          }
-        }
-      });
+      // Never fade the shared clothing or ring materials of the whole cast.
       const attr = dv.points.geometry.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < attr.count; i++) {
         attr.setXYZ(
@@ -4511,18 +4541,6 @@ export class GameSceneController {
         dv.entry.group.position.set(dv.nextX, 0, dv.nextZ);
         dv.entry.spec.pos.x = dv.nextX;
         dv.entry.spec.pos.z = dv.nextZ;
-        dv.entry.group.traverse((child) => {
-          if ((child as THREE.Mesh).isMesh) {
-            const mat = (child as THREE.Mesh).material;
-            const mats = Array.isArray(mat) ? mat : [mat];
-            for (const m of mats) {
-              if (m && 'opacity' in m) {
-                m.opacity = 1;
-                m.transparent = false;
-              }
-            }
-          }
-        });
         this.exteriorGroup.remove(dv.points);
         dv.points.geometry.dispose();
         (dv.points.material as THREE.Material).dispose();
@@ -5035,6 +5053,7 @@ export class GameSceneController {
       if (
         this.interiorAltarLabel &&
         this.currentInterior.building.id !== 'thelema_lodge' &&
+        this.currentInterior.altarMesh.visible &&
         this.currentInterior.building.interiorTheme !== 'parlour' &&
         this.currentInterior.building.interiorTheme !== 'dillon_shop' &&
         this.currentInterior.building.interiorTheme !== 'bookstore_shop' &&

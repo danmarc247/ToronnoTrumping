@@ -75,7 +75,7 @@ function bootstrap(): void {
         ui?.triggerCritterEasterEgg(kind, index);
       },
       onInteractGull(musing) {
-        ui?.pushToast('Dillon · Lake Aleister', musing, 'info');
+        ui?.showInnerThought(musing);
       },
       onInteractCrow(nearestCatHint) {
         ui?.triggerCrowEasterEgg(nearestCatHint);
@@ -106,6 +106,9 @@ function bootstrap(): void {
       },
       onInteractMarginalia(marginaliaId) {
         ui?.openMarginalia(marginaliaId);
+      },
+      onPortrait(index) {
+        ui?.reflectOnPortrait(index);
       },
       onInteractSelfBook(bookId) {
         ui?.collectAndCelebrateSelfBook(bookId);

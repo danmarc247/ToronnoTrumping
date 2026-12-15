@@ -50,3 +50,18 @@ it('spaces animal thoughts by progress with a hard late-game limit',()=>{
   expect(new Set(animalMusings).size).toBe(24);
   expect([0,8,22,48,78].map(animalThoughtGap)).toEqual([15,12,10,8,8]);
 });
+
+it('accepts a close screen-space gull click only for a visible bird outdoors',()=>{
+ const camera=new THREE.OrthographicCamera(-50,50,50,-50,.1,200);
+ camera.position.z=100;
+ camera.updateMatrixWorld();
+ const group=new THREE.Group();
+ const scene=Object.assign(Object.create(GameSceneController.prototype),{
+  camera,canvasRect:{left:10,top:15,width:800,height:600},gullScreenPos:new THREE.Vector3(),
+  exteriorGroup:{visible:true},shorelineGulls:[{group}]
+ });
+ expect(scene.gullAt(423,315)).toBe(group);
+ expect(scene.gullAt(430,315)).toBeNull();
+ group.visible=false;
+ expect(scene.gullAt(410,315)).toBeNull();
+});

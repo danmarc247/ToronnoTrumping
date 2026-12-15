@@ -38,18 +38,6 @@ const sharedNpcSkinMat = new THREE.MeshLambertMaterial({ color: 0xd9c2a6 });
 // Zero-vertex geometry for invisible compatibility beacon stub (overhead floating diamonds removed!)
 const sharedEmptyBeaconGeo = new THREE.BufferGeometry();
 
-// Shared Wanderer geometries & discipline materials
-const sharedWandererRobeGeo = new THREE.ConeGeometry(0.58, 1.9, 8);
-const sharedWandererShoulderGeo = new THREE.CylinderGeometry(0.32, 0.46, 0.28, 8);
-const sharedWandererHeadGeo = new THREE.SphereGeometry(0.24, 8, 6);
-const sharedWandererHatGeo = new THREE.CylinderGeometry(0.24, 0.28, 0.42, 7);
-const sharedWandererFaceMat = new THREE.MeshBasicMaterial({ color: 0xe6d4be });
-const sharedWandererRobeMats = {
-  hypnotist: new THREE.MeshLambertMaterial({ color: 0x1a1528 }),
-  psychologist: new THREE.MeshLambertMaterial({ color: 0x1e1820 }),
-  philosopher: new THREE.MeshLambertMaterial({ color: 0x171d26 })
-};
-
 // Shared Collectible geometries & cached materials
 const sharedChickenMeatGeo = new THREE.SphereGeometry(0.26, 8, 6);
 const sharedChickenBoneGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6);
@@ -482,34 +470,22 @@ export interface WandererMeshEntry {
 export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture): WandererMeshEntry {
   const group = new THREE.Group();
 
-  const robeMat =
-    spec.discipline === 'hypnotist'
-      ? sharedWandererRobeMats.hypnotist
-      : spec.discipline === 'psychologist'
-        ? sharedWandererRobeMats.psychologist
-        : sharedWandererRobeMats.philosopher;
-  const accentMat = getCachedLambert(spec.accentHex);
-
   const bodyVisual = new THREE.Group();
-  // Compact 1-mesh silhouette placeholder until the real CC0 GLB attaches (cuts ~178 draw calls across 89 wanderers!)
-  const robe = new THREE.Mesh(sharedWandererRobeGeo, robeMat);
-  robe.position.y = 0.96;
-  bodyVisual.add(robe);
-
   const billionaireSpec = isBillionaireId(spec.id) ? getBillionaireById(spec.id) : undefined;
   const entry: WandererMeshEntry = { spec, group, beacon: createDetachedBeaconStub() };
   entry.ensureGlbAttached = () => {
     if (entry.actor) return;
-    if (spec.id === 'wanderer_non_fisherman') {
-      void tryAttachGlbModel('npc_non_fisherman', bodyVisual, {targetHeight:1.96, hideFallbackChildren:true});
-      return;
-    }
     entry.actor = makeActor({
       id:spec.id, gender:inferCharacterGender(spec.id, spec.name, spec.title),
       accent:spec.accentHex, hat:spec.discipline==='noble' ? 'tophat' : undefined
     });
-    bodyVisual.remove(robe);
     bodyVisual.add(entry.actor.mesh);
+    if (spec.id === 'wanderer_non_fisherman') {
+      const figure=new THREE.Group();
+      figure.add(entry.actor.mesh);
+      bodyVisual.add(figure);
+      void tryAttachGlbModel('npc_non_fisherman',figure,{targetHeight:1.96,hideFallbackChildren:true});
+    }
   };
 
   // Position Barnaby the Lakeside Non-Fisherman right on the southern lip of the cedar boardwalk

@@ -1,3 +1,5 @@
+import { carvedHearth } from './Hearth';
+import { portraits, portraitsFor } from '../data/crowleyGallery';
 import { ContactShadows } from './ContactShadows';
 import { bakeSurfaceLight } from './SurfaceLight';
 import {cinemaMarquee} from './CinemaMarquee';
@@ -56,6 +58,7 @@ export interface InteriorCinemaDirector {
 }
 
 export interface InteriorHandle {
+  portraitFrames: THREE.Group[];
   furnitureShadows: THREE.InstancedMesh;
   group: THREE.Group;
   building: BuildingSpec;
@@ -873,7 +876,8 @@ export function createInteriorScene(
   roomCollectibles: { item: CollectibleItem; spawnKey: string; index: number }[],
   glowTex: THREE.Texture,
   cinemaOpts?: { director: CinemaDirectorSpec; reel: CinemaCartoonReel },
-  ownedBookCount = 0
+  ownedBookCount = 0,
+  collectionMoved = false
 ): InteriorHandle {
   const group = new THREE.Group();
   const roomW = 24;
@@ -900,9 +904,11 @@ export function createInteriorScene(
     }
     return loading;
   };
+  let tendFire: ((time:number)=>void) | undefined;
   const palette = THEME_PALETTES[theme];
   const accent = new THREE.Color(building.accentColor);
-  const houseProfile = BUILDING_INTERIOR_PROFILES[building.id];
+  const gallery = building.id === 'ordo_templi_orientis';
+  const houseProfile = building.id === 'ordo_templi_orientis' ? undefined : BUILDING_INTERIOR_PROFILES[building.id];
 
   const roomActors: GothicActor[]=[];
   const candleFlames: THREE.Mesh[] = [];
@@ -1208,7 +1214,7 @@ export function createInteriorScene(
   }
 
   // 3. SINGLE WARM CENTRAL POINTLIGHT (Max 1 PointLight for locked 60fps on Firefox!)
-  const roomLight = new THREE.PointLight(0xffb45c, 25, 36, 1.2);
+  const roomLight = new THREE.PointLight(0xffb45c, gallery ? 14 : shaded ? 20 : 25, 36, 1.2);
   roomLight.position.set(0, 7.5, -1.2);
   group.add(roomLight);
 
@@ -1373,7 +1379,37 @@ export function createInteriorScene(
   // =========================================================================
   // 4. BESPOKE ARCHITECTURAL CHARACTER FOR ALL 14 INTERIOR THEMES
   // =========================================================================
-  if (theme === 'sweatshop') {
+  if (gallery) {
+    // Brass braziers alternate with the framed photographs along the back arcade.
+    for(const x of [-9,-3,3,9]) {
+      const holder=new THREE.Group();
+      holder.position.set(x,0,-7.95);
+      holder.userData.noBatch=true;
+      group.add(holder);
+      void tryAttachGlbModel('prop_gothic_torch',holder,{targetHeight:2.55});
+      const fire=new THREE.Mesh(waxFlame(),flameMat);
+      fire.scale.set(3.2,3.8,3.2);
+      fire.position.set(x,2.43,-7.95);
+      candleFlames.push(fire);
+      const glow=new THREE.Sprite(candleGlowMat);
+      glow.position.copy(fire.position);
+      glow.scale.set(3.2,3.2,1);
+      group.add(fire,glow);
+      contact(x,-7.95,1.8,1.6);
+    }
+    for (let i=0;i<10;i++) {
+      const theta=(i+.5)*Math.PI/5;
+      const map=createCrowleyFloorSigilTexture(getCrowleyFloorSigilIdByIndex(i),i%2?'#e6aa66':'#b997ea');
+      sharedCachedTextures.add(map);
+      const seal=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshBasicMaterial({
+        map, transparent:true, depthWrite:false, opacity:.7, blending:THREE.AdditiveBlending
+      }));
+      seal.name='Ordo floor seal';
+      seal.rotation.x=-Math.PI/2;
+      seal.position.set(8.7*Math.cos(theta),.035,6.1*Math.sin(theta)-.6);
+      group.add(seal);
+    }
+  } else if (theme === 'sweatshop') {
     // 6 Animated hectic sewing coworkers along left & right garment rows (central aisle open!)
     const workerRobeMat = fastLambert('Velvet001', 0x1a1726, 2, 2);
     const workerHeadMat = new THREE.MeshLambertMaterial({ color: 0xd9c2a6 });
@@ -2823,10 +2859,10 @@ export function createInteriorScene(
   } else if (theme === 'parlour') {
     // Warm drawing-room salon: fireplace mantle, framed portraits, bookcases,
     // soft area rugs, velvet lounge armchairs, low tea tables with teacups, and warm lamps.
-    const parlourFill = new THREE.HemisphereLight(0xfff1e6, 0x83748f, .74);
+    const parlourFill = new THREE.HemisphereLight(0xfff1e6, 0x83748f, .6);
     group.add(parlourFill);
     roomLight.color.setHex(0xffdbac);
-    roomLight.intensity = 15;
+    roomLight.intensity = 12.5;
 
     const velvetColor = houseProfile?.carpetColor ?? 0x6b2f26;
     const rugBorderColor = houseProfile?.carpetBorderColor ?? 0xe6c17d;
@@ -2920,11 +2956,8 @@ export function createInteriorScene(
     logB.rotation.z = Math.PI / 2;
     logB.rotation.y = -0.32;
     logB.position.set(0.18, 0.42, 0.14);
-    const hearthFireA = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 6), flameMat);
-    hearthFireA.position.set(-0.22, 0.78, 0.16);
-    const hearthFireB = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 6), new THREE.MeshBasicMaterial({ color: 0xff8c38 }));
-    hearthFireB.position.set(0.26, 0.72, 0.18);
-    candleFlames.push(hearthFireA, hearthFireB);
+    tendFire=carvedHearth(hearth,daisMat,goldTrimMat,ironMat);
+    contact(0,-8.56,6.3,2.8);
     const fireGlow = new THREE.Sprite(lampHaloMat);
     fireGlow.position.set(0, 0.92, 0.65);
     fireGlow.scale.set(3.4, 2.8, 1);
@@ -2934,6 +2967,12 @@ export function createInteriorScene(
     const clockDial = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 14), porcelainMat);
     clockDial.rotation.x = Math.PI / 2;
     clockDial.position.set(0, 3.22, 0.29);
+    for (const angle of [-.9,1.2]) {
+      const hand=new THREE.Mesh(new THREE.BoxGeometry(.016,.145,.014),ironMat);
+      hand.position.set(-Math.sin(angle)*.066,3.22+Math.cos(angle)*.066,.32);
+      hand.rotation.z=angle;
+      hearth.add(hand);
+    }
     for (const vx of [-1.65, 1.65]) {
       const vaseHolder = new THREE.Group();
       vaseHolder.position.set(vx, 2.93, 0.14);
@@ -2958,8 +2997,6 @@ export function createInteriorScene(
       fender,
       logA,
       logB,
-      hearthFireA,
-      hearthFireB,
       fireGlow,
       clockBody,
       clockDial
@@ -3164,7 +3201,7 @@ export function createInteriorScene(
   const altarMesh = new THREE.Group();
   altarMesh.position.set(0, 0, -5.8);
 
-  if (theme === 'parlour' || theme === 'dillon_shop' || theme === 'cinema') {
+  if (gallery || theme === 'parlour' || theme === 'dillon_shop' || theme === 'cinema') {
     altarMesh.visible = false;
     group.add(altarMesh);
   } else {
@@ -3375,7 +3412,7 @@ export function createInteriorScene(
     }
 
     // Soft house-colored mood glow tinting the sanctuary & side walls
-    const moodLight = new THREE.PointLight(houseProfile.ambientTint, theme === 'parlour' ? 1.85 : 1.35, 24, 1.5);
+    const moodLight = new THREE.PointLight(houseProfile.ambientTint, theme === 'parlour' ? 1.45 : theme === 'cinema' ? 1.35 : 1.1, 24, 1.5);
     moodLight.position.set(0, 5.8, -1.6);
     if (theme === 'parlour') {
       moodLight.position.set(0, 1.6, -roomD / 2 + 2.45);
@@ -3563,7 +3600,7 @@ export function createInteriorScene(
 
   // Place gothic interior furniture alcoves & altar-flanking candelabras in occult rooms (skipped in parlours, Dillon's bookshop, and enterable stores)
   if (
-    theme !== 'parlour' &&
+    !gallery && theme !== 'parlour' &&
     theme !== 'dillon_shop' &&
     theme !== 'bookstore_shop' &&
     theme !== 'produce_shop'
@@ -3675,7 +3712,7 @@ export function createInteriorScene(
         tall: false
       });
     }
-  } else {
+  } else if (!gallery) {
     // Place 2 tall antique pieces (bookshelf / gothic cabinet / grandfather clock) on back/side walls
     const tallCount = Math.min(2, tallAnchors.length, shuffledTallProps.length);
     for (let i = 0; i < tallCount; i++) {
@@ -4318,8 +4355,33 @@ export function createInteriorScene(
     ...(cinemaDirectorHandle ? [cinemaDirectorHandle.group] : []),
     ...collectibles.map((c) => c.mesh)
   ]);
+  const portraitFrames:THREE.Group[]=[];
+  const collection=portraitsFor(building.id,gallery || collectionMoved);
+  collection.forEach((photo,i)=>{
+    const frame=new THREE.Group();
+    frame.name=photo.file;
+    frame.userData={interactType:'portrait',index:portraits.indexOf(photo)};
+    const h=gallery?3.65:3.15, w=h*photo.ratio;
+    if (gallery) frame.position.set((i%3-1)*6,i<3?6.48:2.31,-9.43);
+    else {
+      frame.position.set(-11.37,5.97,4.35);
+      frame.rotation.y=Math.PI/2;
+    }
+    const texture=sharedPaintingLoader.load(resolvePublicAssetPath('textures/crowley/'+photo.file));
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.anisotropy=4;
+    localTextures.push(texture);
+    const print=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,color:0xe9d9c5}));
+    print.position.z=.13;
+    const mount=new THREE.Mesh(new THREE.BoxGeometry(w+.22,h+.22,.06),darkWoodMat);
+    mount.position.z=.088;
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(w+.39,h+.39,.1),goldTrimMat);
+    frame.add(rail,mount,print);
+    portraitFrames.push(frame);
+    group.add(frame);
+  });
   batchStaticSubtreeByMaterial(group, {
-    skipObject: (obj) => interiorDynamic.has(obj) || Boolean(obj.userData?.interactType)
+    skipObject: (obj) => obj.userData.noBatch || interiorDynamic.has(obj) || Boolean(obj.userData?.interactType)
   });
 
   group.add(shadows.mesh);
@@ -4338,6 +4400,7 @@ export function createInteriorScene(
   freezeStaticMatrices(group, (obj) => obj instanceof THREE.Bone || interiorDynamicTransforms.has(obj));
 
   return {
+    portraitFrames,
     furnitureShadows: shadows.mesh,
     group,
     building,
@@ -4387,6 +4450,7 @@ export function createInteriorScene(
         glowingTomatoHalo.scale.set(ts, ts, 1);
       }
 
+      tendFire?.(time);
       for (let i = 0; i < candleFlames.length; i++) {
         candleFlames[i].scale.y = restFlameScales[i].y * flameStrength(time, i * 1.7);
       }
@@ -4451,7 +4515,7 @@ export function createInteriorScene(
       group.remove(shadows.mesh);
       shadows.dispose();
       unregisterModelMixersInSubtree(group);
-      for (const npc of npcs) npc.actor?.mesh.geometry.dispose();
+      for (const npc of npcs) npc.actor?.dispose();
       const geos = new Set<THREE.BufferGeometry>();
       const mats = new Set<THREE.Material>();
       const protectedSharedRoots = new Set<THREE.Object3D>([

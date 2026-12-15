@@ -857,7 +857,17 @@ export const STORE_INTERIOR_BUILDINGS: BuildingSpec[] = [
   )
 ];
 
+// The existing Queen’s Park façade has a single late-game entrance.
+export const ORDO: BuildingSpec = {
+  id:'ordo_templi_orientis', name:'Ordo Templi Orientis', districtId:'queens_park',
+  torontoCounterpart:'Ontario Legislative Building', x:-20, z:-52, width:17, depth:9,
+  height:18.5, doorSide:'south', purpose:'A private exhibition of six portraits.',
+  interiorTheme:'crypt', accentColor:'#efb667', musicMode:'indoor_traditional',
+  ambientQuote:{text:'Six faces. One man. No audience.', author:'Dillon', source:'Queen’s Park'}
+};
+
 export function getBuildingById(id: string): BuildingSpec | undefined {
+  if (id === ORDO.id) return ORDO;
   return (
     BUILDINGS.find((b) => b.id === id) ??
     SPECIAL_BUILDINGS.find((b) => b.id === id) ??

@@ -19,7 +19,7 @@ import {
   STREETS,
   TREE_OF_LIFE_POS,
   WORLD_BOUNDS,
-  getBuildingDoorPosition,
+  ORDO, getBuildingDoorPosition,
   isPointOnStreet
 } from '../data/worldMap';
 import { SEPHIROTH } from '../data/qabalah';
@@ -1345,7 +1345,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   addCollider({ minX: -67.5, maxX: -48.5, minZ: 76.5, maxZ: 95.5 });
 
   // Keep the Gothic Legislature on its existing Queen’s Park parcel.
-  const legisGroup=architecture.build('queens_park_castle',17,9,18.5,'south',false);
+  const legisGroup=architecture.build('queens_park_castle',17,9,18.5,'south',true);
   legisGroup.name='Ontario Legislature';
   legisGroup.position.set(-20,0,-52);
   occluderMeshes.push(legisGroup);
@@ -5259,6 +5259,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   group.add(curbInst);
 
   // The actual marker is authoritative even when the shop shell is not streamed yet.
+  const ordoDoor = getBuildingDoorPosition(ORDO);
+  const ordoSeal = new THREE.Group();
+  ordoSeal.position.set(ordoDoor.x,.21,ordoDoor.z);
+  ordoSeal.userData = {interactType:'building', buildingId:ORDO.id};
+  ordoSeal.add(createAnimatedEntryCircle('sanctuary',3.35,.93));
+  ordoSeal.visible = false;
+  group.add(ordoSeal);
+  doorPortals.push({building:ORDO,mesh:ordoSeal,doorX:ordoDoor.x,doorZ:ordoDoor.z});
   const entrances = new Map(doorPortals.map(p => [p.building.id as string, { x:p.doorX, z:p.doorZ }]));
   for (const shop of [...bookstoreNodes,...produceNodes]) {
     const circle = shop.mesh.children.find(o => o.userData.entryCircle)!;
