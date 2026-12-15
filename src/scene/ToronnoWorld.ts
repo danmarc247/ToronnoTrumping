@@ -1,3 +1,4 @@
+import {railBed} from './RailBed';
 import {standingSeam} from './StandingSeam';
 import {createLakeSkiffs} from './LakeSkiffs';
 import {addPhoneBoxes} from './PhoneBox';
@@ -1448,33 +1449,26 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
   group.add(goTrain);
 
-  // Elevated Gothic Gardiner Stone/Iron Viaduct spanning the clear Lake Shore corridor (z = 106.5, strictly clear of ALL buildings & chalks!)
-  // Keep the paving courses at street scale across the entire elevated deck.
-  const deckGeo = new THREE.BoxGeometry(688,.9,4.4);
-  const deckUV=deckGeo.attributes.uv;
-  for(let i=8;i<deckUV.count;i++) deckUV.setX(i,deckUV.getX(i)*43);
+  // The waterfront's original stone piers support a single iron railway deck.
   const bridgeStone=new THREE.MeshLambertMaterial({
     map:architecture.slate, color:0x958ca0, emissive:0x8987a5,
     emissiveMap:architecture.slate, emissiveIntensity:.31
   });
-  const gardinerDeck = new THREE.Mesh(deckGeo,bridgeStone);
-  gardinerDeck.name='Gardiner slate deck';
-  gardinerDeck.position.set(0, TORONTO_TRANSIT_CORRIDORS.gardinerY, TORONTO_TRANSIT_CORRIDORS.gardinerZ);
-  group.add(gardinerDeck);
   const gardinerPierCoords: number[] = [];
   for (let gx = -340; gx <= 340; gx += 16) {
     // Keep piers strictly clear of all north-south cross-streets & Harbourfront sightlines
     if (Math.abs(gx - -14) < 8 || Math.abs(gx - 26) < 7) continue;
     gardinerPierCoords.push(gx);
   }
+  const pierHeight=unionRailY-1.37;
   const gardinerPierInst = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1.3, TORONTO_TRANSIT_CORRIDORS.gardinerY, 2.8),
+    new THREE.BoxGeometry(1.3, pierHeight, 2.8),
     bridgeStone,
     gardinerPierCoords.length
   );
   const gardinerDummy = new THREE.Object3D();
   gardinerPierCoords.forEach((gx, idx) => {
-    gardinerDummy.position.set(gx, TORONTO_TRANSIT_CORRIDORS.gardinerY / 2, TORONTO_TRANSIT_CORRIDORS.gardinerZ);
+    gardinerDummy.position.set(gx, pierHeight / 2, unionRailZ);
     gardinerDummy.updateMatrix();
     gardinerPierInst.setMatrixAt(idx, gardinerDummy.matrix);
   });
@@ -1484,15 +1478,17 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // The train and rail heads share a datum. Segment the viaduct so only
   // the span across Dillon's sightline fades, along with both rails.
   const spanCount=43;
-  const railDeck=new THREE.InstancedMesh(new THREE.BoxGeometry(16,.72,3.8), bridgeStone,spanCount);
+  const gauge=3.4*6000/27978;
+  const bed=railBed(gauge);
+  const railDeck=new THREE.InstancedMesh(bed.geometry,bed.material,spanCount);
   const railHeads=new THREE.InstancedMesh(new THREE.BoxGeometry(16,.13,.16),
     new THREE.MeshLambertMaterial({color:0xb1a8a2,emissive:0x322d3b}),spanCount*2);
   railDeck.name='Union viaduct';
   railHeads.name='Union rails';
   const matrix=new THREE.Matrix4();
-  const gauge=3.4*6000/27978;
   for(let i=0;i<spanCount;i++){
     const x=(i-21)*16;
+    railDeck.setColorAt(i,new THREE.Color([0xede4dc,0xdfddec,0xffeee0,0xe5e6ef,0xf6f1ef][i%5]));
     railDeck.setMatrixAt(i,matrix.makeTranslation(x,unionRailY-.49,unionRailZ));
     addCutawayInstance({inst:railDeck,index:i,x,z:unionRailZ,w:16,h:unionRailY,d:3.8,cut:false});
     for(let side=0;side<2;side++){
@@ -1501,9 +1497,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       addDetail({x,z:unionRailZ},railHeads,index);
     }
   }
-  // Cantilever from existing pier positions without adding obstacles to the pavement.
-  const brackets=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,.52,7.1),bridgeStone,gardinerPierCoords.length);
-  gardinerPierCoords.forEach((x,i)=>brackets.setMatrixAt(i,matrix.makeTranslation(x,unionRailY-1.11,unionRailZ-2.8)));
+  // A stone capital seats each girder directly over its pier.
+  const brackets=new THREE.InstancedMesh(new THREE.BoxGeometry(1.85,.52,3.6),bridgeStone,gardinerPierCoords.length);
+  gardinerPierCoords.forEach((x,i)=>brackets.setMatrixAt(i,matrix.makeTranslation(x,unionRailY-1.11,unionRailZ)));
   group.add(railDeck,railHeads,brackets);
 
   // (vi-c) Iconic Downtown Toronno Skyline Landmarks (monolith towers instanced in 3 draw calls + bespoke civic icons!)
@@ -1669,6 +1665,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const copperRoof = new THREE.Mesh(new THREE.ConeGeometry(lm.width * 0.56, 6.4, 4), patinaCopperMat);
       copperRoof.position.y = lm.height * 0.78 + 3.2;
       copperRoof.rotation.y = Math.PI / 4;
+      // Match the narrow hotel footprint instead of spanning the adjacent blocks.
+      copperRoof.scale.set((lm.width+.36)/(Math.SQRT2*lm.width*.56),1,(lm.depth+.36)/(Math.SQRT2*lm.width*.56));
       lmGroup.add(body, copperRoof);
     } else if (lm.style === 'island_lighthouse') {
       // Toronno Islands silhouette across Lake Aleister with candle beacon!
@@ -1700,7 +1698,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       // Compute true world-space AABB so extruded curved towers, podiums, and signs (e.g. City Hall's TORONNO sign)
       // can NEVER extend outside their collider box!
       lmGroup.updateMatrixWorld(true);
-      const lmBox = new THREE.Box3().setFromObject(lmGroup);
+      const lmBox = new THREE.Box3().setFromObject(lmGroup,true);
       const pad = 0.5;
       addCollider({
         minX: Math.min(lm.x - lm.width / 2 - pad, lmBox.min.x - pad),
@@ -1765,12 +1763,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   signAtlasTex.needsUpdate = true;
   const signAtlasMat = new THREE.MeshBasicMaterial({ map: signAtlasTex });
 
-  const signPostGeo = new THREE.CylinderGeometry(0.11, 0.14, 4.6, 6);
+  const plaqueY=4.35, plaqueHeight=.72;
+  const postHeight=plaqueY-plaqueHeight/2;
+  const signPostGeo = new THREE.CylinderGeometry(0.11, 0.14, postHeight, 6);
   const signHitGeo = new THREE.BoxGeometry(4.5, 5.0, 1.4);
   // Skip rendering invisible raycast-only hit boxes while keeping Mesh.raycast() 100% intact!
   const signHitMat = new THREE.MeshBasicMaterial({ visible: false });
   const signpostNodes: { label: string; x: number; z: number; mesh: THREE.Group }[] = [];
   const signpostPoleInst = new THREE.InstancedMesh(signPostGeo, darkObsidianMat, streetSignSpecs.length);
+  signpostPoleInst.name="Street sign posts";
   const signPoleDummy = new THREE.Object3D();
   for (let sIdx = 0; sIdx < streetSignSpecs.length; sIdx++) {
     const [rawX, rawZ, label] = streetSignSpecs[sIdx];
@@ -1798,7 +1799,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
       }
     }
-    signPoleDummy.position.set(sx, 2.3, sz);
+    signPoleDummy.position.set(sx, postHeight/2, sz);
     signPoleDummy.rotation.set(0, 0, 0);
     signPoleDummy.scale.set(1, 1, 1);
     signPoleDummy.updateMatrix();
@@ -1812,18 +1813,18 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const u1 = (col + 1) / atlasCols;
     const v1 = 1 - row / atlasRows;
     const v0 = 1 - (row + 1) / atlasRows;
-    const plaqueGeo = new THREE.BoxGeometry(4.1, 0.72, 0.12);
+    const plaqueGeo = new THREE.BoxGeometry(4.1, plaqueHeight, 0.12);
     const uvAttr = plaqueGeo.getAttribute('uv');
     for (let vi = 0; vi < uvAttr.count; vi++) {
       uvAttr.setXY(
         vi,
-        u0 + uvAttr.getX(vi) * (u1 - u0),
+        vi<16 ? u0+3/signAtlasCanvas.width : u0 + uvAttr.getX(vi) * (u1 - u0),
         v0 + uvAttr.getY(vi) * (v1 - v0)
       );
     }
     uvAttr.needsUpdate = true;
     const plaque = new THREE.Mesh(plaqueGeo, signAtlasMat);
-    plaque.position.set(0, 4.35, 0);
+    plaque.position.set(0, plaqueY, 0);
     // Invisible raycast-only hit box covering pole + plaque (zero GPU render cost because signHitMat.visible = false!)
     const signHit = new THREE.Mesh(signHitGeo, signHitMat);
     signHit.position.set(0, 2.4, 0);
@@ -3478,7 +3479,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
     return ewCoords.some((ew) => Math.abs(z - ew.coord) <= ew.half + margin);
   };
-  // Clear ALL streetcar tracks (501 Queen z=24, 504 King z=50, 510 Spadina x=-56) & GO Rail (z=112) of floor boxes, curbs, and benches!
+  // Clear ALL streetcar tracks (501 Queen z=24, 504 King z=50, 510 Spadina x=-56) & waterfront promenade of floor boxes, curbs, and benches!
   const isOnTransitTrack = (x: number, z: number, pad = 2.6): boolean => {
     // 501 Queen Streetcar (z = 24, x in [-214, 214])
     if (Math.abs(z - 24) < pad + 1.85 && x >= -216 && x <= 216) return true;
@@ -3486,8 +3487,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     if (Math.abs(z - 50) < pad + 1.85 && x >= -216 && x <= 216) return true;
     // 510 Spadina Streetcar (x = -56, z in [-60, 74])
     if (Math.abs(x - -56) < pad + 1.85 && z >= -62 && z <= 76) return true;
-    // Union GO Rail Train (z = 112, x in [-248, 248])
-    if (Math.abs(z - TORONTO_TRANSIT_CORRIDORS.unionRailZ) < pad + 2.35 && x >= -250 && x <= 250) return true;
+    // Union GO Rail Train
+    if (Math.abs(z - TORONTO_TRANSIT_CORRIDORS.waterfrontPromenadeZ) < pad + 2.35 && x >= -250 && x <= 250) return true;
     return false;
   };
 
@@ -3904,8 +3905,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const plinth = new THREE.Mesh(
     new THREE.CylinderGeometry(8.5, 10, .7, 10),
     new THREE.MeshStandardMaterial({
-      map: stoneMap, color: 0xb0a4bc, roughness: .56, metalness: .06,
-      emissiveMap: stoneMap, emissive: 0x9295c8, emissiveIntensity: .28
+      map: stoneMap, color: 0x91869e, roughness: .56, metalness: .06,
+      emissiveMap: stoneMap, emissive: 0x9295c8, emissiveIntensity: .18
     })
   );
   plinth.position.y = .35;
@@ -5152,7 +5153,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const sortedNsCoords = [...nsCoords].sort((a, b) => a.coord - b.coord);
   const sortedEwCoords = [
     ...ewCoords,
-    { coord: TORONTO_TRANSIT_CORRIDORS.unionRailZ, half: 3.6 }
+    { coord: TORONTO_TRANSIT_CORRIDORS.waterfrontPromenadeZ, half: 3.6 }
   ].sort((a, b) => a.coord - b.coord);
   const curbTransforms: { x: number; z: number; rotY: number; len: number }[] = [];
   for (const s of STREETS) {
@@ -5188,7 +5189,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           const halfZ = (s.axis === 'ns' ? pieceLen : curbWidth) * .5;
           if (Math.abs(cx + 56) <= halfX + 2.2 ||
               Math.abs(cz - 24) <= halfZ + 2.2 || Math.abs(cz - 50) <= halfZ + 2.2 ||
-              Math.abs(cz - TORONTO_TRANSIT_CORRIDORS.unionRailZ) <= halfZ + 2.6) continue;
+              Math.abs(cz - TORONTO_TRANSIT_CORRIDORS.waterfrontPromenadeZ) <= halfZ + 2.6) continue;
           const ew = s.axis === 'ew';
           const line = ew ? cz : cx;
           const nearby = queryCollidersNear(cx, cz, pieceLen / 2 + 3);
@@ -7088,8 +7089,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         architecture.daylight(isDay);
         skiffs.mesh.material.color.setHex(isDay ? 0xffffff : 0x9095b4);
         phoneBoxes.material.color.setHex(isDay ? 0xffffff : 0xa6adbf);
-        plinth.material.emissiveIntensity = isDay ? 0 : .28;
-        plinth.material.color.setHex(isDay ? 0xfff6e8 : 0xb0a4bc);
+        plinth.material.emissiveIntensity = isDay ? 0 : .18;
+        plinth.material.color.setHex(isDay ? 0xfff6e8 : 0x91869e);
         brass.color.setHex(isDay ? 0xd4a351 : 0xb89461);
         for (let i = 0; i < heroBuildingNodes.length; i++) applyGlbDaylightTint(heroBuildingNodes[i].group, isDay);
         for (let i = 0; i < extraHouseNodes.length; i++) applyGlbDaylightTint(extraHouseNodes[i].shell, isDay);

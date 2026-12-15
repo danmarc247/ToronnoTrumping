@@ -53,6 +53,16 @@ describe('Thelema gathering tracking', () => {
     expect(root.querySelector('#hud-thelema-bearing')?.textContent).toContain('12');
     root.querySelector<HTMLElement>('#hud-thelema-tracker [data-action="open-map"]')!.click();
     expect(root.querySelector('#map-tracked-thelema')).not.toBeNull();
+    const target=root.querySelector('.atlas-target')!.getAttribute('transform');
+    store.state.mapFogRevealed=true;
+    for(const tab of ['books','produce','special','houses']){
+      root.querySelector<HTMLElement>(`[data-action="map-list-tab"][data-tab="${tab}"]`)!.click();
+      expect(root.querySelectorAll('.atlas-ripple')).toHaveLength(1);
+      expect(root.querySelector('.atlas-target')!.getAttribute('transform')).toBe(target);
+      expect(Boolean(root.querySelector('svg rect[data-action="teleport-coords"]'))).toBe(tab==='books');
+      expect(Boolean(root.querySelector('svg circle[data-action="teleport-coords"]'))).toBe(tab==='produce');
+    }
+    store.state.mapFogRevealed=false;
 
     store.state.currentBuildingId = 'thelema_lodge';
     ui.render();

@@ -265,11 +265,14 @@ export const SLOP_TORONTO_LANDMARKS: TorontoTowerSpec[] = [
   }
 ];
 
+// Use one compressed waterfront viaduct on the original pier alignment.
+const waterfrontZ = 106.5;
 export const TORONTO_TRANSIT_CORRIDORS = {
   gardinerY: 5.4,
-  gardinerZ: 106.5,
-  unionRailZ: 112,
-  unionRailY: 4.85,
+  gardinerZ: waterfrontZ,
+  unionRailZ: waterfrontZ,
+  waterfrontPromenadeZ: 112, // preserve the original street-level clearance
+  unionRailY: 5.89,
   streetcarRoutes: [
     { id: '501_queen', label: '501 Queen', axis: 'ew' as const, coord: 24, min: -92, max: 96, speed: 6.2, color: 0x6b1422 },
     { id: '504_king', label: '504 King', axis: 'ew' as const, coord: 50, min: -92, max: 96, speed: -5.4, color: 0x7d1a2c },

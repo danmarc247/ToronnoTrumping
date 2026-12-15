@@ -1,3 +1,4 @@
+import {bindBooks} from './BookBindings';
 import * as THREE from 'three';
 import {resolveAssetUrl} from '../utils/assetUrl';
 import type {ModelSlotId} from './ModelRegistry';
@@ -40,7 +41,8 @@ export function furnishing(surface:'wood'|'cloth'|'metal'|'leather',hex:number,n
   const mat=new THREE.MeshLambertMaterial({
     name, color,
     map:surface==='wood'?grain!:surface==='cloth'?(cloth??=weave()):null,
-    emissive:color,emissiveIntensity:surface==='wood'?.065:surface==='cloth'?.105:.16,
+    emissiveMap:surface==='wood'?grain!:null,
+    emissive:color,emissiveIntensity:surface==='wood'?.31:surface==='cloth'?.105:.16,
     side:THREE.DoubleSide
   });
   materials.set(key,mat);
@@ -70,11 +72,6 @@ function project(source:THREE.BufferGeometry) {
 }
 
 const mapped=new WeakMap<THREE.Material,THREE.Material>();
-const books:Record<string,number>={
-  BookBurgundy:0xbe4853, BookObsidian:0x706278, BookEmerald:0x47907c,
-  BookMidnight:0x567eb4, BookOchre:0xd5994c
-};
-
 export function dressFurniture(root:THREE.Object3D) {
   root.traverse(node=>{
     if(!(node instanceof THREE.Mesh) || Array.isArray(node.material)) return;
@@ -94,8 +91,8 @@ export function dressFurniture(root:THREE.Object3D) {
       node.material=furnishing('metal',0x616173);
     } else if(/Pages|Thread|Wax/.test(name)) {
       node.material=furnishing('leather',0xe8cda5,name);
-    } else if(books[name]) {
-      node.material=furnishing('leather',books[name],name);
+    } else if(bindBooks(node,name)) {
+      return;
     } else if(src.map && src.emissive) {
       let mat=mapped.get(src);
       if(!mat){

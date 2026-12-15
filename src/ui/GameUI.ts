@@ -9016,7 +9016,7 @@ export class GameUI {
     const lakeLineY = toMapY(WORLD_BOUNDS.lakeStartZ);
     const osmTiles = getTorontoOsmTiles(520, 460);
     const thelemaSpot = this.scene.getActiveThelemaSpot();
-    const trackedThelemaSpot = this.trackingThelema ? this.getAnnouncedThelemaSpot() : null;
+    const trackedThelemaSpot = this.showQuestMapPins && this.trackingThelema ? this.getAnnouncedThelemaSpot() : null;
     const trackedThelemaDoor = trackedThelemaSpot
       ? this.scene.getThelemaDoorWorldPos?.() ?? trackedThelemaSpot
       : null;
@@ -9030,6 +9030,13 @@ export class GameUI {
     const discoveredProduce = PRODUCE_SHOPS.filter((ps) => isExplored(ps.x, ps.z));
     const discoveredWanderers = EXTRA_WANDERERS.filter((w) => isExplored(w.pos.x, w.pos.z));
 
+    const special = this.mapListTab === 'special';
+    const pulse = (x:number,y:number) => `<g class="atlas-target" transform="translate(${x} ${y})" pointer-events="none" fill="none">
+      <circle r="13" stroke="#1b0b22" stroke-width="3"/>
+      <circle r="13" stroke="#ffdf81" stroke-width="1.6"/>
+      <circle class="atlas-ripple" r="13" stroke="#fff3b3" stroke-width="2"/>
+      <path d="M0 -19v5 M0 19v-5 M-19 0h5 M19 0h-5" stroke="#fff5c3" stroke-width="2"/>
+    </g>`;
     const discoveredWardsCount = (s.discoveredDistrictIds ?? []).length;
     const isTreeVisibleOnMap = Boolean(s.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22);
     const zoom = this.mapZoomLevel;
@@ -9179,14 +9186,14 @@ export class GameUI {
 
                 <!-- Queen's Pentacle Park Tree of Life Circle (HIDDEN until the Tree has actually awakened!) -->
                 ${
-                  isTreeVisibleOnMap
+                  special && isTreeVisibleOnMap
                     ? `<circle cx="${toMapX(TREE_OF_LIFE_POS.x)}" cy="${toMapY(TREE_OF_LIFE_POS.z)}" r="13" fill="rgba(232,189,104,0.28)" stroke="#e8bd68" stroke-width="1.6" />
                        <text x="${toMapX(TREE_OF_LIFE_POS.x)}" y="${toMapY(TREE_OF_LIFE_POS.z) + 3}" fill="#ffe49e" font-size="7.5" text-anchor="middle">TREE</text>`
                     : ''
                 }
 
                 <!-- Discovered Wandering Philosophers, Psychologists & Hypnotists -->
-                ${discoveredWanderers.map((w) => {
+                ${(special ? discoveredWanderers : []).map((w) => {
                   const wx = toMapX(w.pos.x);
                   const wy = toMapY(w.pos.z);
                   const col = `#${w.accentHex.toString(16).padStart(6, '0')}`;
@@ -9194,14 +9201,14 @@ export class GameUI {
                 }).join('')}
 
                 <!-- Discovered Bookstores (Amber Squares) -->
-                ${discoveredBookstores.map((bs) => {
+                ${(this.mapListTab === 'books' ? discoveredBookstores : []).map((bs) => {
                   const bx = toMapX(bs.x);
                   const by = toMapY(bs.z);
                   return `<rect x="${bx - 3.5}" y="${by - 3.5}" width="7" height="7" fill="#ffbe6b" stroke="#09070d" stroke-width="1" style="cursor:pointer" data-action="teleport-coords" data-label="${esc(bs.name)}" data-x="${bs.x}" data-z="${bs.z + 4}"><title>📚 ${esc(bs.name)}</title></rect>`;
                 }).join('')}
 
                 <!-- Discovered Organic Produce Shops (Green Circles) -->
-                ${discoveredProduce.map((ps) => {
+                ${(this.mapListTab === 'produce' ? discoveredProduce : []).map((ps) => {
                   const px = toMapX(ps.x);
                   const py = toMapY(ps.z);
                   return `<circle cx="${px}" cy="${py}" r="4" fill="#7be396" stroke="#09070d" stroke-width="1" style="cursor:pointer" data-action="teleport-coords" data-x="${ps.x}" data-z="${ps.z + 4}"><title>🥬 ${esc(ps.name)}</title></circle>`;
@@ -9215,7 +9222,7 @@ export class GameUI {
                         <circle cx="${toMapX(trackedThelemaDoor.x)}" cy="${toMapY(trackedThelemaDoor.z)}" r="10" fill="rgba(245,197,66,0.3)" stroke="#f5c542" stroke-width="2.2" />
                         <text x="${toMapX(trackedThelemaDoor.x)}" y="${toMapY(trackedThelemaDoor.z) + 3}" fill="#fff" font-size="9" text-anchor="middle">🕯️</text>
                       </g>`
-                    : thelemaSpot && isExplored(thelemaSpot.x, thelemaSpot.z)
+                    : special && thelemaSpot && isExplored(thelemaSpot.x, thelemaSpot.z)
                     ? `<g style="cursor:pointer" data-action="teleport-coords" data-x="${thelemaSpot.x}" data-z="${thelemaSpot.z + 4}">
                         <circle cx="${toMapX(thelemaSpot.x)}" cy="${toMapY(thelemaSpot.z)}" r="9" fill="rgba(245,197,66,0.3)" stroke="#f5c542" stroke-width="1.8" />
                         <text x="${toMapX(thelemaSpot.x)}" y="${toMapY(thelemaSpot.z) + 3}" fill="#fff" font-size="8.5" text-anchor="middle">🍺</text>
@@ -9225,7 +9232,7 @@ export class GameUI {
 
                 <!-- The Immaculate Lady's Quiet Lantern Bench (if discovered) -->
                 ${
-                  isExplored(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z)
+                  special && isExplored(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z)
                     ? `<g style="cursor:pointer" data-action="teleport-coords" data-label="${esc(IMMACULATE_LADY_BENCH_POS.label)}" data-x="${IMMACULATE_LADY_BENCH_POS.x}" data-z="${IMMACULATE_LADY_BENCH_POS.z + 3}">
                         <circle cx="${toMapX(IMMACULATE_LADY_BENCH_POS.x)}" cy="${toMapY(IMMACULATE_LADY_BENCH_POS.z)}" r="6.5" fill="rgba(242,167,184,0.28)" stroke="#f2a7b8" stroke-width="1.5" />
                         <text x="${toMapX(IMMACULATE_LADY_BENCH_POS.x)}" y="${toMapY(IMMACULATE_LADY_BENCH_POS.z) + 3}" fill="#ffd4df" font-size="8" text-anchor="middle">🌹</text>
@@ -9233,8 +9240,9 @@ export class GameUI {
                     : ''
                 }
 
+                ${special && isExplored(-14,118) ? `<text x="${toMapX(-14)}" y="${toMapY(118)}" data-action="teleport-coords" data-label="Lake Aleister Esplanade" data-x="-14" data-z="118" style="cursor:pointer" text-anchor="middle" font-size="12">⛵</text>` : ''}
                 <!-- Discovered Enterable Buildings (Double-Ringed Illuminated Sanctuary Seals) -->
-                ${BUILDINGS.filter((b) => isExplored(b.x, b.z)).map((b) => {
+                ${(this.mapListTab === 'houses' ? [...BUILDINGS,...CINEMA_BUILDINGS] : []).filter((b) => isExplored(b.x, b.z)).map((b) => {
                   const bx = toMapX(b.x);
                   const by = toMapY(b.z);
                   return `<g style="cursor:pointer" data-action="teleport-coords" data-x="${getBuildingDoorPosition(b).x}" data-z="${getBuildingDoorPosition(b).z}">
@@ -9245,7 +9253,7 @@ export class GameUI {
                 }).join('')}
 
                 <!-- Discovered Historical Parlours (Triangles) -->
-                ${PARLOUR_BUILDINGS.filter((pb) => isExplored(pb.x, pb.z)).map((pb) => {
+                ${(this.mapListTab === 'houses' ? PARLOUR_BUILDINGS : []).filter((pb) => isExplored(pb.x, pb.z)).map((pb) => {
                   const bx = toMapX(pb.x);
                   const by = toMapY(pb.z);
                   const pDoor = getBuildingDoorPosition(pb);
@@ -9255,7 +9263,7 @@ export class GameUI {
                 }).join('')}
 
                 <!-- Discovered Neighbourhood Houses (Diamonds) -->
-                ${NEIGHBOURHOOD_HOUSES.filter((nh) => isExplored(nh.x, nh.z)).map((nh) => {
+                ${(this.mapListTab === 'houses' ? NEIGHBOURHOOD_HOUSES : []).filter((nh) => isExplored(nh.x, nh.z)).map((nh) => {
                   const bx = toMapX(nh.x);
                   const by = toMapY(nh.z);
                   const hDoor = getBuildingDoorPosition(nh);
@@ -9269,10 +9277,21 @@ export class GameUI {
                   if (!this.showQuestMapPins) return '';
                   const pins: string[] = [];
                   const actCard = s.activeQuestCardId ? this.store.cardMap.get(s.activeQuestCardId) : null;
-                  if (actCard) {
+                  const kind=s.trackedQuestKind ?? (actCard ? 'card' : 'secret');
+                  const activeSec = kind==='secret' && s.activeSecretQuestId ? getSecretQuestById(s.activeSecretQuestId) : null;
+                  const secretTracked = activeSec && this.store.getSecretQuestStatus(activeSec.id) !== 'completed';
+                  const pinned = this.pinnedMapBuildingId ? getBuildingById(this.pinnedMapBuildingId) : null;
+                  if (pinned) {
+                    const door=getBuildingDoorPosition(pinned);
+                    pins.push(pulse(toMapX(door.x),toMapY(door.z)));
+                  } else if (trackedThelemaDoor) {
+                    pins.push(pulse(toMapX(trackedThelemaDoor.x),toMapY(trackedThelemaDoor.z)));
+                  } else if (actCard && !secretTracked && kind!=='none') {
                     const bld = actCard.quest.locationType === 'building' ? getBuildingById(actCard.quest.locationId) : null;
-                    const qx = toMapX(bld ? bld.x : actCard.quest.x);
-                    const qy = toMapY(bld ? bld.z : actCard.quest.z);
+                    const target = bld ? getBuildingDoorPosition(bld) : actCard.quest;
+                    const qx = toMapX(target.x);
+                    const qy = toMapY(target.z);
+                    pins.push(pulse(qx,qy));
                     pins.push(`
                       <g>
                         <circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="12" fill="rgba(255,212,92,0.22)" stroke="#ffd45c" stroke-width="2" />
@@ -9280,28 +9299,19 @@ export class GameUI {
                       </g>
                     `);
                   }
-                  if (this.pinnedMapBuildingId) {
-                    const pb = getBuildingById(this.pinnedMapBuildingId);
-                    if (pb) {
-                      const px = toMapX(pb.x);
-                      const py = toMapY(pb.z);
-                      pins.push(`
-                        <g>
-                          <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="13" fill="rgba(125,216,255,0.24)" stroke="#7dd8ff" stroke-width="2.2" />
-                          <text x="${px.toFixed(1)}" y="${(py + 21).toFixed(1)}" fill="#a6e6ff" font-size="8.2" font-weight="700" text-anchor="middle">📍 ${esc(pb.name)}</text>
-                        </g>
-                      `);
-                    }
-                  }
-                  const activeSec = s.activeSecretQuestId ? getSecretQuestById(s.activeSecretQuestId) : null;
-                  if (activeSec && this.store.getSecretQuestStatus(activeSec.id) !== 'completed') {
+                  if (pinned) {
+                    const door=getBuildingDoorPosition(pinned);
+                    pins.push(`<text x="${toMapX(door.x)}" y="${toMapY(door.z)+25}" fill="#a6e6ff" font-size="8.2" font-weight="700" text-anchor="middle">📍 ${esc(pinned.name)}</text>`);
+                  } else if (!trackedThelemaDoor && secretTracked) {
                     const needsEnt =
                       Boolean(activeSec.worldEntity) &&
                       !(s.metSecretEntityIds ?? []).includes(activeSec.worldEntity!.id);
-                    const pos = needsEnt && activeSec.worldEntity ? activeSec.worldEntity.pos : activeSec.giverPos;
+                    const mouse = activeSec.id === MODEST_MOUSE_QUEST_ID ? this.scene.getQuestMouseWorldPos?.(MODEST_MOUSE_RAT_IDX) : null;
+                    const pos = mouse ?? (needsEnt && activeSec.worldEntity ? activeSec.worldEntity.pos : activeSec.giverPos);
                     const lbl = needsEnt && activeSec.worldEntity ? activeSec.worldEntity.name : activeSec.giverNpcName;
                     const sx = toMapX(pos.x);
                     const sy = toMapY(pos.z);
+                    pins.push(pulse(sx,sy));
                     pins.push(`
                       <g style="cursor:pointer" data-action="teleport-coords" data-label="${esc(lbl)}" data-x="${pos.x}" data-z="${pos.z + 3}">
                         <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="11" fill="${esc(activeSec.accentColor)}33" stroke="${esc(activeSec.accentColor)}" stroke-width="2" />

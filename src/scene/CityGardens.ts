@@ -52,6 +52,18 @@ function viable(poly:Point[]) {
   return Math.abs(area2)>=3 && Math.abs(area2)>.5*perimeter;
 }
 
+// Keep the centre of long, clipped lawns as a shorter planting bed.
+// Both the turf surface and every flower use the same trimmed footprint.
+function trimBed(poly:Point[]) {
+  const x=poly.map(p=>p[0]), z=poly.map(p=>p[1]);
+  const w=Math.max(...x)-Math.min(...x), d=Math.max(...z)-Math.min(...z);
+  if(Math.max(w,d)<=3*Math.min(w,d)) return poly;
+  const axis=w>d?0:1;
+  const mid=(Math.min(...(axis?z:x))+Math.max(...(axis?z:x)))/2;
+  const half=Math.min(w,d)*1.25;
+  return cut(cut(poly,axis,mid-half,1),axis,mid+half,-1);
+}
+
 function plots({x,z,rx,rz}: Bed,lots:readonly ColliderBox[]) {
   // The shader adds a paved circular promenade starting at 13m.
   if(x===TREE_OF_LIFE_POS.x && z===TREE_OF_LIFE_POS.z) {
@@ -86,7 +98,7 @@ function plots({x,z,rx,rz}: Bed,lots:readonly ColliderBox[]) {
         cut(middle,1,north,-1),cut(middle,1,south,1)];
     }).filter(p=>p.length>=3);
   }
-  return pieces.filter(viable);
+  return pieces.filter(viable).map(trimBed).filter(viable);
 }
 
 export function gardenGeometry(beds: Bed[],lots:readonly ColliderBox[]=[]) {

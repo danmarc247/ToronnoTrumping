@@ -38,7 +38,12 @@ it('dresses four parlour cupboards with shared wood grain, brass and readable bo
     holder.traverse(o=>{
       if(!(o instanceof THREE.Mesh)) return;
       if(o.material.name.startsWith('Book')||o.material.name==='ShelfBrass'){
-        expect(o.material.map).toBeNull();
+        if(o.material.name.startsWith('Book')){
+          expect(o.material.map).toBeInstanceOf(THREE.DataTexture);
+          expect(o.material.emissiveMap).toBe(o.material.map);
+          expect(o.geometry.attributes.position.count%24).toBe(0);
+          expect(Array.from(o.geometry.attributes.uv.array).every(Number.isFinite)).toBe(true);
+        } else expect(o.material.map).toBeNull();
         expect(o.material.emissive.r).toBeGreaterThan(0);
         books++;
       } else {

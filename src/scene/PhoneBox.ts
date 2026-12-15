@@ -28,14 +28,14 @@ function enamel() {
     inset.addColorStop(.75,'#0e071600'); inset.addColorStop(1,'#0e0716ce');
     c.fillStyle=inset;c.fillRect(0,64,256,416);
     for(const x of [0,48,193,248]) {
-      c.fillStyle='#540f1c';c.fillRect(x,64,11,416);
-      c.fillStyle='#94222a';c.fillRect(x,64,7,416);
+      c.fillStyle='#310d20';c.fillRect(x,64,11,416);
+      c.fillStyle='#62182c';c.fillRect(x,64,7,416);
     }
     for(let i=0;i<=8;i++){
       const y=64+51*i;
       c.fillStyle='#1f091959';c.fillRect(0,y+8,256,4);
-      c.fillStyle='#66111c';c.fillRect(0,y,256,8);
-      c.fillStyle='#b5443d';c.fillRect(0,y,256,2);
+      c.fillStyle='#45101d';c.fillRect(0,y,256,8);
+      c.fillStyle='#813540';c.fillRect(0,y,256,2);
     }
     c.fillStyle='#fff'; c.fillRect(0,480,256,32);
   }
@@ -67,7 +67,7 @@ export function addPhoneBoxes(group:THREE.Group,spots:readonly {x:number;z:numbe
         // Darken the foot and the overhang without adding a light per booth.
         const foot=.55+.45*Math.min(1,p[1]/.58);
         const eaves=1-.39*Math.max(0,(p[1]-1.56)/.46);
-        vertex(p,[0x322538,0xb11927,0xe6b767][material],shade*foot*eaves);
+        vertex(p,[0x322538,0x70182b,0xe6b767][material],shade*foot*eaves);
       }
     }
   });
@@ -88,12 +88,12 @@ export function addPhoneBoxes(group:THREE.Group,spots:readonly {x:number;z:numbe
     const shade=[.94,.64,.59,.79][side];
     panel(side===0?.305:.37,.143,1.8,side===0?.398:.435,0xffffff,shade,65,478);
     panel(.47,0,.082,.47,0x331523,shade);
-    panel(.47,1.986,.273,.47,0x941424,shade);
+    panel(.47,1.986,.273,.47,0x591529,shade);
     panel(.395,2.035,.162,.473,0xffe7ba,.87,2,54);
-    panel(.475,2.228,.034,.475,0xc83a36,shade);
+    panel(.475,2.228,.034,.475,0x893846,shade);
     let r=.47,y=2.26;
     for(const [next,h] of [[.42,2.327],[.28,2.405],[.115,2.437],[0,2.442]]) {
-      quad([rotate(-r,y,r),rotate(r,y,r),rotate(next,h,next),rotate(-next,h,next)],0xa51c2d,shade*.72+(h-2.26)*1.6);
+      quad([rotate(-r,y,r),rotate(r,y,r),rotate(next,h,next),rotate(-next,h,next)],0x65192e,shade*.72+(h-2.26)*1.6);
       r=next;y=h;
     }
   }

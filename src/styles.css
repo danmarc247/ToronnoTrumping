@@ -4052,3 +4052,15 @@ summary:focus-visible {
   .lantern-bench footer { display: grid; grid-template-columns: 1fr 1fr; }
   .lantern-bench footer .dialog-leave-btn:last-child:nth-child(3) { grid-column: span 2; width: 100%; }
 }
+
+.atlas-ripple {
+  transform-origin: 0 0;
+  animation: atlas-beacon 1.8s ease-out infinite;
+}
+@keyframes atlas-beacon {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(2.35); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-ripple { animation: none; transform: scale(1.45); opacity: .65; }
+}

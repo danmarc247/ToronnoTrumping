@@ -12,8 +12,25 @@ afterEach(()=>vi.restoreAllMocks());
 it('keeps street fixtures and their lights together and clear of buildings, thresholds and trains',()=>{
   vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
   const world=createToronnoWorld();
+  const clashes:string[]=[];
+  world.colliders.forEach((a,i)=>{
+    for(let j=0;j<i;j++){
+      const b=world.colliders[j];
+      if(a.maxX>b.minX && a.minX<b.maxX && a.maxZ>b.minZ && a.minZ<b.maxZ)
+        clashes.push([a.buildingId??i,b.buildingId??j,a.minX,a.minZ,b.minX,b.minZ].join(','));
+    }
+  });
+  expect(clashes).toEqual([]);
   const flames=world.group.getObjectByName('Wayside candle flames') as THREE.InstancedMesh;
   const pose=new THREE.Matrix4();
+  const poles=world.group.getObjectByName('Street sign posts') as THREE.InstancedMesh;
+  expect(poles.count).toBe(world.signpostNodes.length);
+  world.signpostNodes.forEach(({mesh},i)=>{
+    poles.getMatrixAt(i,pose);
+    const top=pose.elements[13]+(poles.geometry as THREE.CylinderGeometry).parameters.height/2;
+    const plaque=mesh.children[0] as THREE.Mesh<THREE.BoxGeometry>;
+    expect(top).toBeCloseTo(plaque.position.y-plaque.geometry.parameters.height/2);
+  });
   for(const [name,radius] of [['Streetlamp mantles',.45],['Wayside candle halos',.36]] as const) {
     const lights=world.group.getObjectByName(name) as THREE.Points;
     const pos=lights.geometry.attributes.position;

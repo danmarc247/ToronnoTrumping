@@ -267,6 +267,8 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     expect(train.position.y).toBeGreaterThan(4);
     const pose=new Matrix4();
     const deck=world.group.getObjectByName('Union viaduct') as InstanceType<typeof InstancedMesh>;
+    expect(world.group.getObjectByName('Gardiner slate deck')).toBeUndefined();
+    expect(train.position.z).toBe(106.5);
     const span=new Matrix4();
     expect(rails.count).toBe(deck.count*2);
     for(let i=0;i<rails.count;i++){
