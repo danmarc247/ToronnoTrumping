@@ -1,3 +1,4 @@
+import { createArchitecture } from './GothicArchitecture';
 import { BuildingFade, type BuildingPart } from './BuildingFade';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -921,6 +922,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     phase: number;
   }[] = [];
   const citadelTorchDummy = new THREE.Object3D();
+  const architecture=createArchitecture();
   const heroBuildingNodes: { group: THREE.Group; x: number; z: number }[] = [];
 
   for (const b of BUILDINGS) {
@@ -1440,89 +1442,19 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     doorPortals.push(doorPortalEntry);
 
     if (b.id !== 'citadel') {
-      // Every single enterable landmark gets its own unique, Toronto-matched ornate black gothic GLB!
-      const heroModelById: Partial<Record<BuildingSpec['id'], ModelSlotId>> = {
-        casa_loma: 'building_extra_6',           // Gothic Mansion / Castle
-        union_crypt: 'building_extra_16',        // Grand Obsidian Brick Hall
-        velvet_salon: 'building_extra_15',       // Nocturnal Gothic Corner Manor
-        miracle_chapel: 'building_extra_3',      // Old Stone Church
-        st_james_nave: 'building_extra_10',      // Nocturnal Gothic Cathedral
-        osgoode_hall: 'building_extra_13',       // Neoclassical Obsidian Grand Hall
-        rom_vault: 'building_gothic_1',          // Monumental Gothic Vault
-        philosopher_cloister: 'building_extra_8', // Ruined Gothic Abbey
-        distillery_crucible: 'building_extra_7', // Brick Textile Mill / Distillery Warehouse
-        wax_foundry: 'building_extra_14',        // Dark Forge & Chimney Foundry
-        sweatshop: 'building_extra_11',          // Victorian 4-Story Garment Loft Rowhouse
-        allan_glasshouse: 'building_haunted_house', // Victorian Gothic Conservatory Mansion
-        star_cistern: 'building_extra_5',        // Victorian Commercial Market Hall
-        thelema_lodge: 'building_dark_3'         // Nocturnal Gothic Lodge Hall
-      };
-      const heroScaleById: Partial<Record<BuildingSpec['id'], { targetHeight: number; maxExtent: number }>> = {
-        casa_loma: { targetHeight: 15.2, maxExtent: 17.4 },
-        union_crypt: { targetHeight: 13.4, maxExtent: 17.5 },
-        velvet_salon: { targetHeight: 12.6, maxExtent: 14.0 },
-        miracle_chapel: { targetHeight: 12.4, maxExtent: 13.5 },
-        st_james_nave: { targetHeight: 17.4, maxExtent: 18.8 },
-        osgoode_hall: { targetHeight: 13.6, maxExtent: 15.5 },
-        rom_vault: { targetHeight: 15.0, maxExtent: 16.8 },
-        philosopher_cloister: { targetHeight: 13.6, maxExtent: 15.0 },
-        distillery_crucible: { targetHeight: 12.8, maxExtent: 16.2 },
-        wax_foundry: { targetHeight: 11.8, maxExtent: 15.0 },
-        sweatshop: { targetHeight: 12.8, maxExtent: 14.2 },
-        allan_glasshouse: { targetHeight: 11.4, maxExtent: 15.8 },
-        star_cistern: { targetHeight: 11.4, maxExtent: 15.8 }
-      };
-      const heroSlot = heroModelById[b.id];
-      if (heroSlot) {
-        const heroScale = heroScaleById[b.id] ?? {
-          targetHeight: Math.max(11, Math.min(20, b.height * 0.92)),
-          maxExtent: Math.max(b.width, b.depth, 15)
-        };
-        void tryAttachGlbModel(heroSlot, bGroup, {
-          targetHeight: heroScale.targetHeight,
-          maxExtent: heroScale.maxExtent,
-          hideFallbackChildren: true
-        }).then((attached) => {
-          if (!attached) return;
-          // Measure the REAL loaded GLB bounding box so the entry circle sits snug at the real doorway!
-          bGroup.updateMatrixWorld(true);
-          const glbChild = bGroup.children.find((c) => c.userData.__isGlbModel);
-          if (!glbChild) return;
-          const realBox = new THREE.Box3().setFromObject(glbChild);
-          if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
-
-          // Tighten collider slightly around actual visible building footprint
-          bCollider.minX = realBox.min.x - 0.35;
-          bCollider.maxX = realBox.max.x + 0.35;
-          bCollider.minZ = realBox.min.z - 0.35;
-          bCollider.maxZ = realBox.max.z + 0.35;
-
-          const cx = (realBox.min.x + realBox.max.x) * 0.5;
-          const cz = (realBox.min.z + realBox.max.z) * 0.5;
-          const snugPad = b.id === 'union_crypt' ? 2.55 : 1.75;
-          let nx = doorPos.x;
-          let nz = doorPos.z;
-          if (b.doorSide === 'south') {
-            nx = cx;
-            nz = realBox.max.z + snugPad;
-          } else if (b.doorSide === 'north') {
-            nx = cx;
-            nz = realBox.min.z - snugPad;
-          } else if (b.doorSide === 'east') {
-            nx = realBox.max.x + snugPad;
-            nz = cz;
-          } else {
-            nx = realBox.min.x - snugPad;
-            nz = cz;
-          }
-          portalGroup.position.set(nx, 0.26, nz);
-          doorPortalEntry.doorX = nx;
-          doorPortalEntry.doorZ = nz;
-          if (activeBeaconBuildingId === b.id) {
-            questBeacon.position.set(nx, 0, nz);
-          }
-        });
-      }
+      // Preserve the city plan and the authored door side, including east/west lots.
+      const width=b.width*.81, depth=b.depth*.81;
+      bGroup.clear();
+      bGroup.add(architecture.build(b.id,width,depth,b.height,b.doorSide));
+      bCollider.minX=b.x-width*.5-.25;
+      bCollider.maxX=b.x+width*.5+.25;
+      bCollider.minZ=b.z-depth*.5-.25;
+      bCollider.maxZ=b.z+depth*.5+.25;
+      const eastWest=b.doorSide==='east'||b.doorSide==='west';
+      const sign=b.doorSide==='east'||b.doorSide==='south'?1:-1;
+      doorPortalEntry.doorX=b.x+(eastWest ? sign*(width*.5+1.85) : 0);
+      doorPortalEntry.doorZ=b.z+(eastWest ? 0 : sign*(depth*.5+1.85));
+      portalGroup.position.set(doorPortalEntry.doorX,.16,doorPortalEntry.doorZ);
     }
 
     bGroup.userData = { interactType: 'building', buildingId: b.id };
@@ -3526,7 +3458,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
     const lmGroup = new THREE.Group();
     lmGroup.position.set(placedX, 0, placedZ);
-    lmGroup.rotation.y = lm.rotY;
+    lmGroup.rotation.y = lm.rotY + (Math.abs(Math.round(placedX*13+placedZ*7))%4)*Math.PI/2;
     lmGroup.visible = false;
     group.add(lmGroup);
     occluderMeshes.push(lmGroup);
@@ -5177,44 +5109,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     fallbackKind: 'bookstore' | 'produce' = 'bookstore',
     entryCircle?: THREE.Object3D
   ): void => {
-    void tryAttachGlbModel(slot, visual, {
-      targetHeight,
-      maxExtent,
-      hideFallbackChildren: true
-    }).then((attached) => {
-      if (!attached) {
-        const fb =
-          fallbackKind === 'produce'
-            ? new THREE.Mesh(psStallGeo, produceMat)
-            : new THREE.Mesh(bsBodyGeo, bookWindowMat);
-        fb.position.y = fallbackKind === 'produce' ? 2.1 : 2.6;
-        visual.add(fb);
-        return;
-      }
-      root.updateMatrixWorld(true);
-      const glbChild = visual.children.find((c) => c.userData.__isGlbModel);
-      if (!glbChild) return;
-      if (isDaylightRegimeActive) {
-        applyGlbDaylightTint(glbChild, true);
-      }
-      const realBox = new THREE.Box3().setFromObject(glbChild);
-      if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
-      const cx = (realBox.min.x + realBox.max.x) * 0.5;
-      const cz = (realBox.min.z + realBox.max.z) * 0.5;
-      const halfW = Math.min(maxHalfW, (realBox.max.x - realBox.min.x) * 0.44);
-      const halfD = Math.min(maxHalfD, (realBox.max.z - realBox.min.z) * 0.44);
-      collider.minX = cx - halfW;
-      collider.maxX = cx + halfW;
-      collider.minZ = cz - halfD;
-      collider.maxZ = cz + halfD;
-      indexColliderBox(collider);
-      // Snap entry circle cleanly OUTWARD past the real GLB south facade so no storefront/apothecary ever cuts it off!
-      if (entryCircle) {
-        const localX = cx - root.position.x;
-        const localZ = Math.max(4.95, realBox.max.z - root.position.z + 2.25);
-        entryCircle.position.set(localX, 0.24, localZ);
-      }
-    });
+    const w=Math.min(maxExtent,2*maxHalfW),d=Math.min(maxExtent,2*maxHalfD);
+    visual.add(architecture.build(fallbackKind+root.position.x+'_'+root.position.z,w,d,targetHeight));
+    collider.minX=root.position.x-w/2;
+    collider.maxX=root.position.x+w/2;
+    collider.minZ=root.position.z-d/2;
+    collider.maxZ=root.position.z+d/2;
+    indexColliderBox(collider);
+    entryCircle?.position.set(0,.24,d/2+2.25);
   };
   let bsSlotIdx = 0;
   for (const bs of ALL_BOOKSTORES) {
@@ -5483,18 +5385,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const thelemaGroup = new THREE.Group();
   const thelemaTorchFlames: THREE.Mesh[] = [];
   const thelemaBuildingShell = new THREE.Group();
-  void tryAttachGlbModel('building_extra_13', thelemaBuildingShell, {
-    targetHeight: 11.4,
-    maxExtent: 10.6,
-    hideFallbackChildren: true
-  }).then((res) => {
-    if (!res) {
-      const thelemaFallbackBox = new THREE.Mesh(sharedHouseFallbackGeo, darkObsidianMat);
-      thelemaFallbackBox.scale.set(9.2, 10.4, 8.2);
-      thelemaFallbackBox.position.y = 5.2;
-      thelemaBuildingShell.add(thelemaFallbackBox);
-    }
-  });
+  thelemaBuildingShell.add(architecture.build('thelema',9.2,8.2,11.4));
   thelemaGroup.add(thelemaBuildingShell);
 
   const thelemaPortalAnchor = new THREE.Group();
@@ -5532,18 +5423,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const dillonBookstoreGroup = new THREE.Group();
   dillonBookstoreGroup.position.set(-66.5, 0, 62);
   const dillonShopShell = new THREE.Group();
-  void tryAttachGlbModel('building_extra_16', dillonShopShell, {
-    targetHeight: 9.4,
-    maxExtent: 8.6,
-    hideFallbackChildren: true
-  }).then((res) => {
-    if (!res) {
-      const dillonShopBody = new THREE.Mesh(sharedHouseFallbackGeo, darkObsidianMat);
-      dillonShopBody.scale.set(7.6, 8.6, 7.6);
-      dillonShopBody.position.y = 4.3;
-      dillonShopShell.add(dillonShopBody);
-    }
-  });
+  dillonShopShell.add(architecture.build('dillon_bookstore',7.6,7.6,9.4,'east'));
   const dillonWindowMat = new THREE.MeshBasicMaterial({
     color: 0xffcf7a,
     transparent: true,
@@ -5597,34 +5477,22 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     loaded: boolean;
   }[] = [];
 
-  const snapExtraHousePortal = (node: (typeof extraHouseNodes)[number]): void => {
+  function dressHouse(node:(typeof extraHouseNodes)[number]) {
+    const {doorSide,doorPortalEntry,portal,shell}=node;
+    shell.add(architecture.build(doorPortalEntry.building.id,node.width*.9,node.depth*.9,node.height,doorSide));
+    const ew=doorSide==='east'||doorSide==='west';
+    const dir=doorSide==='east'||doorSide==='south'?1:-1;
+    doorPortalEntry.doorX=node.x+(ew?dir*(node.width*.45+2.1):0);
+    doorPortalEntry.doorZ=node.z+(ew?0:dir*(node.depth*.45+2.1));
+    portal.position.set(doorPortalEntry.doorX,.24,doorPortalEntry.doorZ);
     node.group.updateMatrixWorld(true);
-    const glbChild = node.shell.children.find((c) => c.userData.__isGlbModel);
-    if (!glbChild) return;
-    const realBox = new THREE.Box3().setFromObject(glbChild);
-    if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
-    const cx = (realBox.min.x + realBox.max.x) * 0.5;
-    const cz = (realBox.min.z + realBox.max.z) * 0.5;
-    const pad = 2.25;
-    let nx = node.doorPortalEntry.doorX;
-    let nz = node.doorPortalEntry.doorZ;
-    if (node.doorSide === 'south') {
-      nx = cx;
-      nz = realBox.max.z + pad;
-    } else if (node.doorSide === 'north') {
-      nx = cx;
-      nz = realBox.min.z - pad;
-    } else if (node.doorSide === 'east') {
-      nx = realBox.max.x + pad;
-      nz = cz;
-    } else {
-      nx = realBox.min.x - pad;
-      nz = cz;
-    }
-    node.portal.position.set(nx, 0.24, nz);
-    node.doorPortalEntry.doorX = nx;
-    node.doorPortalEntry.doorZ = nz;
-  };
+  }
+
+  function dressOuterLot(node:(typeof outerDistrictGlbNodes)[number]) {
+    const size=node.collider.maxX-node.collider.minX;
+    node.group.add(architecture.build(node.slot+node.x+'_'+node.z,size,size*.94,node.targetHeight,'south',false));
+    node.group.updateMatrixWorld(true);
+  }
 
   const parlourSlots: ModelSlotId[] = [
     'building_extra_19',
@@ -5813,13 +5681,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
     const cShell = new THREE.Group();
     cShell.userData.noBatch = true;
-    cShell.add(cinemaBody, cornice);
-    void tryAttachGlbModel(cinemaSlots[cIdx % cinemaSlots.length], cShell, {
-      targetHeight: cb.height * 0.94,
-      maxExtent: Math.max(cb.width, cb.depth) * 1.0,
-      hideFallbackChildren: false
-    });
-    cGroup.add(cShell, marqueeCanopy, marqueeSign, posterL, posterR, doorRecess);
+    cShell.add(architecture.build(cb.id,cb.width*.94,cb.depth*.9,cb.height,cb.doorSide));
+    cGroup.add(cShell, marqueeCanopy, marqueeSign, posterL, posterR);
     group.add(cGroup);
     occluderMeshes.push(cGroup);
 
@@ -7543,6 +7406,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
         // Brighten dark nocturnal GLB houses, shops, cinemas & landmarks into crisp sunlit morning tones (and restore on night)
         isDaylightRegimeActive = isDay;
+        architecture.daylight(isDay);
         for (let i = 0; i < heroBuildingNodes.length; i++) applyGlbDaylightTint(heroBuildingNodes[i].group, isDay);
         for (let i = 0; i < extraHouseNodes.length; i++) applyGlbDaylightTint(extraHouseNodes[i].shell, isDay);
         for (let i = 0; i < bookstoreNodes.length; i++) applyGlbDaylightTint(bookstoreNodes[i].mesh, isDay);
@@ -7692,22 +7556,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         node.portal.visible = dSq <= rSq;
         if (!node.loaded && dSq <= rSq) {
           node.loaded = true;
-          void tryAttachGlbModel(node.slot, node.shell, {
-            targetHeight: node.targetHeight,
-            maxExtent: node.maxExtent,
-            hideFallbackChildren: true
-          }).then((attached) => {
-            if (!attached) {
-              const fallback = new THREE.Mesh(sharedHouseFallbackGeo, heritageBrickMat);
-              fallback.scale.set(node.width * 0.72, node.height * 0.72, node.depth * 0.72);
-              fallback.position.y = node.height * 0.36;
-              node.shell.add(fallback);
-            } else {
-              snapExtraHousePortal(node);
-              if (isDaylightRegimeActive) applyGlbDaylightTint(node.shell, true);
-            }
-            node.group.updateMatrixWorld(true);
-          });
+          dressHouse(node);
         }
       }
       for (let i = 0; i < lazyShopNodes.length; i++) {
@@ -7740,33 +7589,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         node.group.visible = inSight;
         if (!node.loaded && inSight) {
           node.loaded = true;
-          void tryAttachGlbModel(node.slot, node.group, {
-            targetHeight: node.targetHeight,
-            maxExtent: node.maxExtent,
-            hideFallbackChildren: true
-          }).then((attached) => {
-            if (!attached) return;
-            if (isDaylightRegimeActive) applyGlbDaylightTint(node.group, true);
-            node.group.updateMatrixWorld(true);
-            const glbChild = node.group.children.find((c) => c.userData.__isGlbModel);
-            if (!glbChild) return;
-            const realBox = new THREE.Box3().setFromObject(glbChild);
-            if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
-            const bx = (realBox.min.x + realBox.max.x) * 0.5;
-            const bz = (realBox.min.z + realBox.max.z) * 0.5;
-            const halfW = Math.min(5.2, (realBox.max.x - realBox.min.x) * 0.46);
-            const halfD = Math.min(5.2, (realBox.max.z - realBox.min.z) * 0.46);
-            node.collider.minX = bx - halfW;
-            node.collider.maxX = bx + halfW;
-            node.collider.minZ = bz - halfD;
-            node.collider.maxZ = bz + halfD;
-            indexColliderBox(node.collider);
-          });
+          dressOuterLot(node);
         }
       }
       lastDecorCullX = Number.NaN;
     },
     update(dt: number, time: number, playerX: number, playerZ: number, camZoom = 35) {
+      architecture.update(dt,playerX,playerZ);
       for (const lot of fading) {
         if (lot.fade?.step(dt, lot.cut)) {
           lot.fade = undefined;
@@ -7842,22 +7671,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
               }
               node.loaded = true;
               buildingSpawnsThisTick++;
-              void tryAttachGlbModel(node.slot, node.shell, {
-                targetHeight: node.targetHeight,
-                maxExtent: node.maxExtent,
-                hideFallbackChildren: true
-              }).then((attached) => {
-                if (!attached) {
-                  const fallback = new THREE.Mesh(sharedHouseFallbackGeo, heritageBrickMat);
-                  fallback.scale.set(node.width * 0.72, node.height * 0.72, node.depth * 0.72);
-                  fallback.position.y = node.height * 0.36;
-                  node.shell.add(fallback);
-                } else {
-                  snapExtraHousePortal(node);
-                  if (isDaylightRegimeActive) applyGlbDaylightTint(node.shell, true);
-                }
-                node.group.updateMatrixWorld(true);
-              });
+              dressHouse(node);
             }
           }
 
@@ -7921,28 +7735,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
               }
               node.loaded = true;
               buildingSpawnsThisTick++;
-              void tryAttachGlbModel(node.slot, node.group, {
-                targetHeight: node.targetHeight,
-                maxExtent: node.maxExtent,
-                hideFallbackChildren: true
-              }).then((attached) => {
-                if (!attached) return;
-                if (isDaylightRegimeActive) applyGlbDaylightTint(node.group, true);
-                node.group.updateMatrixWorld(true);
-                const glbChild = node.group.children.find((c) => c.userData.__isGlbModel);
-                if (!glbChild) return;
-                const realBox = new THREE.Box3().setFromObject(glbChild);
-                if (!Number.isFinite(realBox.min.x) || !Number.isFinite(realBox.max.x)) return;
-                const cx = (realBox.min.x + realBox.max.x) * 0.5;
-                const cz = (realBox.min.z + realBox.max.z) * 0.5;
-                const halfW = Math.min(5.2, (realBox.max.x - realBox.min.x) * 0.46);
-                const halfD = Math.min(5.2, (realBox.max.z - realBox.min.z) * 0.46);
-                node.collider.minX = cx - halfW;
-                node.collider.maxX = cx + halfW;
-                node.collider.minZ = cz - halfD;
-                node.collider.maxZ = cz + halfD;
-                indexColliderBox(node.collider);
-              });
+              dressOuterLot(node);
             }
           }
 

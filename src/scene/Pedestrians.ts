@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+import { TORONTO_TRANSIT_CORRIDORS } from '../data/slopTorontoSkyline';
+import { PLAYER_START_POS, STREETS } from '../data/worldMap';
+import { detectBrowserEngine } from './BrowserEngineProfile';
+import { makeActor, type GothicActor } from './GothicActor';
+import type { ColliderBox, ToronnoWorldHandle } from './ToronnoWorld';
+
+type Span = [start: number, end: number];
+type Route = {
+  eastWest: boolean;
+  side: number;
+  start: number;
+  end: number;
+  speed: number;
+  phase: number;
+  x: number;
+  z: number;
+  heading: number;
+  distance: number;
+  actor?: GothicActor;
+};
+
+const WALKER_CLEARANCE = 0.6;
+const VIEW_DISTANCE = 36;
+const ACCENTS = [0xb78855, 0x886ca2, 0x788d81, 0xae575e, 0x7294a4, 0xc3a777];
+const HATS = [undefined, 'hood', undefined, 'tophat', undefined, 'pointed'];
+const GENDERS = ['male', 'female', 'neutral'] as const;
+
+function createRoutes(colliders: readonly ColliderBox[]): Route[] {
+  const lanes: Route[][] = [];
+  let seed = 75221;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  }
+
+  for (const street of STREETS) {
+    const eastWest = street.axis === 'ew';
+    for (const direction of [-1, 1]) {
+      const side = street.coord + direction * (street.width / 2 + 0.8);
+      const blocked: Span[] = [];
+      for (const crossing of STREETS) {
+        if (crossing.axis === street.axis || side < crossing.start || side > crossing.end) continue;
+        const clearance = crossing.width / 2 + 1.65;
+        blocked.push([crossing.coord - clearance, crossing.coord + clearance]);
+      }
+      const rail = TORONTO_TRANSIT_CORRIDORS.unionRailZ;
+      if (!eastWest) blocked.push([rail - 4.25, rail + 4.25]);
+      if (eastWest && Math.abs(rail - side) < 4.25) continue;
+
+      for (const box of colliders) {
+        const [low, high] = eastWest ? [box.minZ, box.maxZ] : [box.minX, box.maxX];
+        if (side < low - WALKER_CLEARANCE || side > high + WALKER_CLEARANCE) continue;
+        const [start, end] = eastWest ? [box.minX, box.maxX] : [box.minZ, box.maxZ];
+        blocked.push([start - WALKER_CLEARANCE, end + WALKER_CLEARANCE]);
+      }
+      blocked.sort((a, b) => a[0] - b[0]);
+      const routes: Route[] = [];
+      lanes.push(routes);
+      let cursor = street.start + 2;
+      for (const [start, end] of [...blocked, [street.end - 2, street.end - 2] as Span]) {
+        const limit = Math.min(start, street.end - 2);
+        if (limit - cursor >= 4) {
+          const center = (cursor + limit) / 2;
+          const radius = Math.min((limit - cursor) / 2, 5 + random() * 6);
+          routes.push({
+            eastWest, side,
+            start: center - radius,
+            end: center + radius,
+            speed: 0.78 + random() * 0.52,
+            phase: random(),
+            x: eastWest ? center : side,
+            z: eastWest ? side : center,
+            heading: 0,
+            distance: Infinity
+          });
+        }
+        cursor = Math.max(cursor, end);
+      }
+    }
+  }
+
+  const startDistance = (route: Route) =>
+    Math.hypot(route.x - PLAYER_START_POS.x, route.z - PLAYER_START_POS.z);
+  const local = lanes.flat().filter(route => startDistance(route) < 27);
+  local.sort((a, b) => startDistance(a) - startDistance(b));
+  const routes = local.slice(0, 8);
+  for (const lane of lanes) {
+    const outer = lane.filter(route => startDistance(route) >= VIEW_DISTANCE + 11);
+    const count = Math.min(3, outer.length);
+    for (let i = 0; i < count; i++) {
+      routes.push(outer[Math.floor((i + 0.2 + random() * 0.6) * outer.length / count)]);
+    }
+  }
+  return routes;
+}
+
+function positionRoute(route: Route, elapsed: number) {
+  const length = route.end - route.start;
+  const phase = (elapsed * route.speed / length + route.phase * 2) % 2;
+  const forward = phase < 1;
+  const across = route.start + length * (forward ? phase : 2 - phase);
+  route.x = route.eastWest ? across : route.side;
+  route.z = route.eastWest ? route.side : across;
+  route.heading = route.eastWest ? (forward ? Math.PI / 2 : -Math.PI / 2) : (forward ? 0 : Math.PI);
+}
+
+function overlaps(x: number, z: number, box: ColliderBox) {
+  return x > box.minX - WALKER_CLEARANCE && x < box.maxX + WALKER_CLEARANCE
+    && z > box.minZ - WALKER_CLEARANCE && z < box.maxZ + WALKER_CLEARANCE;
+}
+
+export function createPedestrians(world: ToronnoWorldHandle) {
+  const group = new THREE.Group();
+  group.name = 'Ambient pedestrians';
+  const routes = createRoutes(world.colliders);
+  const actors: GothicActor[] = [];
+  const available: GothicActor[] = [];
+  let active: Route[] = [];
+  let elapsed = 0;
+  let nextSelection = 0;
+  let reducedBudget = detectBrowserEngine() === 'firefox';
+
+  function acquireActor() {
+    const free = available.pop();
+    if (free) return free;
+    const index = actors.length;
+    const actor = makeActor({
+      id: `townsperson-${index}`,
+      gender: GENDERS[index % GENDERS.length],
+      accent: ACCENTS[index % ACCENTS.length],
+      hat: HATS[index % HATS.length]
+    });
+    actor.mesh.scale.setScalar(0.87 + (index * 7 % 13) / 100);
+    actors.push(actor);
+    group.add(actor.mesh);
+    return actor;
+  }
+
+  return {
+    group,
+    setReducedMotionBudget(enabled: boolean) {
+      reducedBudget = enabled;
+      nextSelection = 0;
+    },
+    update(dt: number, time: number, px: number, pz: number) {
+      elapsed += dt;
+      const trams = world.getLiveTramColliders();
+      if (elapsed >= nextSelection) {
+        nextSelection = elapsed + 0.2;
+        for (const route of routes) {
+          positionRoute(route, elapsed);
+          route.distance = (route.x - px) ** 2 + (route.z - pz) ** 2;
+        }
+        // Keep existing actors a little longer at the culling boundary.
+        const radiusSquared = VIEW_DISTANCE ** 2;
+        const selected = routes.filter(route => route.distance < radiusSquared + (route.actor ? 220 : 0));
+        selected.sort((a, b) => a.distance - b.distance);
+        selected.length = Math.min(selected.length, reducedBudget ? 8 : 16);
+        for (const route of active) {
+          if (selected.includes(route) || !route.actor) continue;
+          route.actor.mesh.visible = false;
+          available.push(route.actor);
+          route.actor = undefined;
+        }
+        for (const route of selected) {
+          if (route.actor) continue;
+          route.actor = acquireActor();
+          route.actor.mesh.rotation.y = route.heading;
+        }
+        active = selected;
+      }
+
+      for (const route of active) {
+        const actor = route.actor;
+        if (!actor) continue;
+        positionRoute(route, elapsed);
+        actor.mesh.visible = !trams.some(tram => overlaps(route.x, route.z, tram));
+        if (!actor.mesh.visible) continue;
+        actor.mesh.position.set(route.x, 0.03, route.z);
+        const turn = route.heading - actor.mesh.rotation.y;
+        actor.mesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(dt * 9, 1);
+        actor.pose(time, dt, true);
+      }
+    },
+    dispose() {
+      for (const actor of actors) actor.dispose();
+      actors.length = 0;
+      available.length = 0;
+      active = [];
+      group.clear();
+      group.removeFromParent();
+    }
+  };
+}

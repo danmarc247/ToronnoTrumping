@@ -1,3 +1,4 @@
+import { createPedestrians } from './Pedestrians';
 import * as THREE from 'three';
 import { COLLECTIBLES } from '../data/collectibles';
 import { NPCS } from '../data/npcs';
@@ -316,6 +317,7 @@ export class GameSceneController {
   private fog: THREE.FogExp2;
 
   private world: ToronnoWorldHandle;
+  private pedestrians: ReturnType<typeof createPedestrians>;
   private orbitalLake: OrbitalLakeAleisterHandle;
   private thelemaSim = new ThelemaGatheringSim();
   private thelemaBubbleScratch: FloatingWorldLabel[] = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
@@ -880,6 +882,8 @@ export class GameSceneController {
     this.exteriorGroup = new ExteriorGroup();
     this.world = createToronnoWorld();
     this.exteriorGroup.add(this.world.group);
+    this.pedestrians=createPedestrians(this.world);
+    this.exteriorGroup.add(this.pedestrians.group);
     this.orbitalLake = createOrbitalLakeAleisterOverview();
     this.exteriorGroup.add(this.orbitalLake.group);
 
@@ -1371,6 +1375,7 @@ export class GameSceneController {
       this.detailQuality === 'low' ? 0.96 : this.detailQuality === 'medium' ? 1.0 : 1.12;
     const detailDecorScale =
       this.detailQuality === 'low' ? 0.96 : this.detailQuality === 'medium' ? 1.0 : 1.12;
+    this.pedestrians.setReducedMotionBudget(this.lowPerfMode || profile.engine === "firefox");
     this.world.setPerfProfile({
       lowPerf: this.lowPerfMode,
       houseCullDist: Math.round(profile.houseCullDist * detailHouseScale),
@@ -4064,6 +4069,7 @@ export class GameSceneController {
       const worldFocusZ = this.cinematicTourMode ? this.cinematicTourLookScratch.z : pz;
       const worldZoomArg = this.cinematicTourMode ? Math.max(this.camZoom, 58) : this.camZoom;
       this.world.update(dt, this.elapsed, worldFocusX, worldFocusZ, worldZoomArg);
+      if (ambientStepDt>0) this.pedestrians.update(ambientStepDt,this.elapsed,px,pz);
 
       // Live Tram & Union Rail Collision Detection (skip when Dillon is riding aboard a streetcar!)
       this.tramBumpCooldown = Math.max(0, this.tramBumpCooldown - dt);
@@ -5930,6 +5936,7 @@ export class GameSceneController {
       this.currentInterior.dispose();
       this.currentInterior = null;
     }
+    this.pedestrians.dispose();
     unregisterModelMixersInSubtree(this.scene);
     this.sound.stopThelemaChorus(0.1);
     this.sound.stopNpcGibberish();

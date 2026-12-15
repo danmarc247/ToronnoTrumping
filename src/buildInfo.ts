@@ -1,6 +1,6 @@
 /**
  * Monotonic build counter for Toronno Trumping.
- * Starts at 101 and increments by +1 on every commit.
+ * Animation experiment builds start at 201.
  */
-export const BUILD_NUMBER = 128;
+export const BUILD_NUMBER = 201;
 export const BUILD_LABEL = `Build ${BUILD_NUMBER}`;

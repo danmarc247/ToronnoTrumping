@@ -3,7 +3,7 @@ import { GameStore } from './engine/gameState';
 import { SoundEngine } from './audio/SoundEngine';
 import { GameSceneController, type SceneCallbacks } from './scene/GameSceneController';
 import { Fallback2DSceneController } from './scene/Fallback2DScene';
-import { preloadEssentialModels } from './scene/ModelRegistry';
+import { ESSENTIAL_PRELOAD_SLOTS, preloadEssentialModels } from './scene/ModelRegistry';
 import { GameUI } from './ui/GameUI';
 
 // Mark module boot so the index.html cache-bust watchdog knows the fresh bundle loaded cleanly.
@@ -184,7 +184,7 @@ function bootstrap(): void {
 
     ui = new GameUI(uiRoot, store, scene, sound);
     // Engage preload Start gate immediately before streaming essential assets
-    ui.setPreloadProgress(0, 108, false);
+    ui.setPreloadProgress(0, ESSENTIAL_PRELOAD_SLOTS.length, false);
     // Dismiss bare HTML boot curtain immediately so the player enters the animated Title Screen
     // with live preload progress while essential assets stream cleanly in a concurrency-6 pool!
     dismissPreloader();

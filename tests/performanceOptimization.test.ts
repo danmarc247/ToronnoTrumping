@@ -5,6 +5,8 @@ import fs from 'node:fs';
 // @ts-expect-error Node built-in module used in Vitest environment without @types/node
 import path from 'node:path';
 import * as THREE from 'three';
+import { PLAYER_START_POS, isPointOnStreet } from '../src/data/worldMap';
+import { createPedestrians } from '../src/scene/Pedestrians';
 import { createToronnoWorld } from '../src/scene/ToronnoWorld';
 import {
   createAmbientCritters,
@@ -86,6 +88,37 @@ function stubCanvas2D(): void {
 }
 
 describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song & UX Regression Suite', () => {
+  it('keeps a bounded crowd walking on clear pavement around the starting courtyard', () => {
+    stubCanvas2D();
+    const world = createToronnoWorld();
+    const crowd = createPedestrians(world);
+    const { x, z } = PLAYER_START_POS;
+    crowd.update(0, 0, x, z);
+    const visible = crowd.group.children.filter(actor => actor.visible);
+    expect(visible.length).toBeGreaterThanOrEqual(5);
+    expect(visible.length).toBeLessThanOrEqual(10);
+    const initial = visible.map(actor => actor.position.clone());
+    crowd.update(0.1, 0.1, x, z);
+    expect(visible.some((actor, index) => !actor.position.equals(initial[index]))).toBe(true);
+
+    for (let frame = 0; frame < 360; frame++) {
+      crowd.update(1 / 30, frame / 30, x, z);
+      for (const actor of crowd.group.children) {
+        if (!actor.visible) continue;
+        const { x: px, z: pz } = actor.position;
+        expect(isPointOnStreet(px, pz)).toBe(false);
+        expect(world.colliders.some(box => px > box.minX && px < box.maxX && pz > box.minZ && pz < box.maxZ))
+          .toBe(false);
+      }
+    }
+
+    crowd.setReducedMotionBudget(true);
+    crowd.update(0.25, 12.25, x, z);
+    expect(crowd.group.children.filter(actor => actor.visible).length).toBeLessThanOrEqual(8);
+    crowd.dispose();
+    expect(crowd.group.children).toHaveLength(0);
+  });
+
   it('enforces strict draw-call, geometry, and material budgets across the full nocturnal world', () => {
     stubCanvas2D();
     const t0 = performance.now();
