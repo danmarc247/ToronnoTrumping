@@ -1,3 +1,4 @@
+import {animalMusings,animalThoughtGap} from '../data/animalMusings';
 import {
   ASPECT_META,
   QABALAH_PATHS,
@@ -595,6 +596,8 @@ export class GameUI {
   private sighCounter = 0;
   private poultryMissionCursor = 0;
   private innerThoughtCursor = 0;
+  private animalCursor = 0;
+  private animalGap = 0;
   private daylightThoughtCursor = 0;
   private produceVisitCounter = 0;
   private tomatoMiseryActive = false;
@@ -2955,6 +2958,13 @@ export class GameUI {
       const fadeLine =
         TOBLERONNO_FADE_MUSINGS[this.tobleronnoMusingCursor % TOBLERONNO_FADE_MUSINGS.length];
       this.showInnerThought(fadeLine);
+      return;
+    }
+
+    if (!this.store.state.currentBuildingId &&
+        ++this.animalGap >= animalThoughtGap(this.store.state.collectedCardIds.length)) {
+      this.animalGap=0;
+      this.showInnerThought(animalMusings[this.animalCursor++ % animalMusings.length]);
       return;
     }
 
@@ -11234,7 +11244,7 @@ export class GameUI {
         CINEMA_DIRECTORS.length +
         1; // Arcane Rap Feud
       const totalMusings =
-        DAYLIGHT_MUSINGS.length +
+        DAYLIGHT_MUSINGS.length + animalMusings.length +
         DILLON_IDEAS_SHORT_MUSINGS.length +
         DILLON_HYPNOTISM_CROWLEY_MUSINGS.length +
         TOBLERONNO_POSITIVE_MUSINGS.length +

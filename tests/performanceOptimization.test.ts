@@ -775,3 +775,32 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     expect(applyGraphicsQuality).toHaveBeenCalledWith('high', 'low');
   });
 });
+
+it('keeps every streamed crown and border pine outside building footprints',async()=>{
+  stubCanvas2D();
+  const world=createToronnoWorld();
+  const seen=new Set<string>();
+  const pose=new THREE.Matrix4(),point=new THREE.Vector3();
+  const clashes:string[]=[];
+  for(let x=-320;x<=320;x+=160) for(let z=-240;z<=240;z+=120){
+    world.warmupArea(x,z,125);
+    await Promise.resolve();
+    world.group.traverse(o=>{
+      if(!(o instanceof THREE.InstancedMesh)) return;
+      if(o.material.map?.name!=='Fissured bark and moonlit leaves' && !o.name.endsWith('pines')) return;
+      const pos=o.geometry.attributes.position;
+      for(let i=0;i<o.count;i++){
+        o.getMatrixAt(i,pose);
+        const id=o.uuid+pose.elements[12]+','+pose.elements[14];
+        if(seen.has(id)) continue;
+        seen.add(id);
+        const bounds=new THREE.Box3();
+        for(let v=0;v<pos.count;v++) bounds.expandByPoint(point.fromBufferAttribute(pos,v).applyMatrix4(pose));
+        if(world.colliders.some(b=>bounds.max.x+.8>b.minX && bounds.min.x-.8<b.maxX &&
+          bounds.max.z+.8>b.minZ && bounds.min.z-.8<b.maxZ)) clashes.push(id);
+      }
+    });
+  }
+  expect(seen.size).toBeGreaterThan(220);
+  expect(clashes).toEqual([]);
+});

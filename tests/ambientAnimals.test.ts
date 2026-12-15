@@ -1,3 +1,4 @@
+import {animalThoughtGap,animalMusings} from '../src/data/animalMusings';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createAmbientCritters, createShorelineGulls, updateAmbientCritters } from '../src/scene/Characters';
@@ -20,7 +21,7 @@ describe('ambient animals', () => {
     expect(mouse.group.position.x).toBeGreaterThan(mousePosition.x);
   });
 
-  it('dispatches each of ten gull musings from a raycast hit and then cycles', () => {
+  it('dispatches each of sixteen gull musings from a raycast hit and then cycles', () => {
     const gull = createShorelineGulls(1)[0].group;
     gull.updateMatrixWorld(true);
     const position = gull.getWorldPosition(new THREE.Vector3());
@@ -38,9 +39,14 @@ describe('ambient animals', () => {
     });
     const target = controller.findInteractRoot(hit.object);
     expect(target).toBe(gull);
-    for (let i = 0; i < 11; i++) controller.handleObjectClick(target);
-    expect(new Set(lines).size).toBe(10);
-    expect(lines[10]).toBe(lines[0]);
-    expect(playLakeShoreGulls).toHaveBeenCalledTimes(11);
+    for (let i = 0; i < 17; i++) controller.handleObjectClick(target);
+    expect(new Set(lines).size).toBe(16);
+    expect(lines[16]).toBe(lines[0]);
+    expect(playLakeShoreGulls).toHaveBeenCalledTimes(17);
   });
+});
+
+it('spaces animal thoughts by progress with a hard late-game limit',()=>{
+  expect(new Set(animalMusings).size).toBe(24);
+  expect([0,8,22,48,78].map(animalThoughtGap)).toEqual([15,12,10,8,8]);
 });

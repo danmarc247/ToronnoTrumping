@@ -1977,6 +1977,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const tx = isl.x + t * (isl.rx * 0.22);
       const tz = isl.z + ((Math.abs(t) % 2) * 2.5 - 1.2);
       const th = 5.5 + (Math.abs(t * 7) % 5);
+      if(SLOP_TORONTO_LANDMARKS.some(l=>l.style==='island_lighthouse' && Math.hypot(tx-l.x,tz-l.z)<4)) continue;
       islandPinePositions.push([tx, th, tz, isl.h*.92]);
     }
   }
@@ -2175,13 +2176,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     map:treeAtlas(),alphaTest:.42,
     vertexColors:true, side:THREE.DoubleSide, emissive:0x142125, emissiveIntensity:.7
   });
+  // Measure the farthest leaf from the trunk once per species. The bounding
+  // disc remains conservative at any placement angle, including leaning trees.
+  const canopies=new Map<string,{geometry:THREE.BufferGeometry,spread:number}>();
+  function streetCanopy(slot:string) {
+    const cached=canopies.get(slot);
+    if(cached) return cached;
+    const geometry=buildStreetTree(slot);
+    const pos=geometry.attributes.position;
+    let radius=0;
+    for(let i=0;i<pos.count;i++) radius=Math.max(radius,Math.hypot(pos.getX(i),pos.getZ(i)));
+    const shape={geometry,spread:radius/geometry.boundingBox!.getSize(new THREE.Vector3()).y};
+    canopies.set(slot,shape);
+    return shape;
+  }
   async function decorTemplate(slot:ModelSlotId):Promise<StaticGlbInstancingTemplate|null> {
     if (slot === 'candle_var_3') {
       return {sizeX:.32,sizeY:1,sizeZ:.32,minY:0,
         parts:[{geometry:makePricket(),material:candleBodyMaterial,localMatrix:new THREE.Matrix4()}]};
     }
     if (!slot.startsWith('tree_')) return getStaticGlbInstancingTemplate(slot);
-    const geometry=buildStreetTree(slot);
+    const {geometry}=streetCanopy(slot);
     const size=geometry.boundingBox!.getSize(new THREE.Vector3());
     return {sizeX:size.x,sizeY:size.y,sizeZ:size.z,minY:0,
       parts:[{geometry,material:treeMaterial,localMatrix:new THREE.Matrix4()}]};
@@ -5772,9 +5787,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   for (let rz = -296; rz <= 132; rz += 7.4) {
     borderPineSpecs.push({ x: 364 + rand() * 14, y: 7 + rand() * 8, z: rz + (rand() - 0.5) * 2.5, h: 7 + rand() * 6 });
   }
-  const pines=new THREE.InstancedMesh(shorePine,pineFoliageMat,borderPineSpecs.length);
+  // The border towers have no gameplay colliders. Their crowns are 3.15 m
+  // wide in radius and the broadest pine boughs reach 2.7 m from the trunk.
+  const cliffTrees=borderPineSpecs.filter(p=>!watchtowerXs.some(x=>Math.hypot(x-p.x,p.z+302.5)<6.2));
+  const pines=new THREE.InstancedMesh(shorePine,pineFoliageMat,cliffTrees.length);
   pines.name='Escarpment pines';
-  borderPineSpecs.forEach((p, idx) => {
+  cliffTrees.forEach((p, idx) => {
     borderDummy.position.set(p.x,p.y,p.z);
     borderDummy.rotation.set(0,idx*.6,0);
     const breadth=.85+(idx%3)*.16;
@@ -6216,13 +6234,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     if(slot.startsWith('candle') || slot==='candelabra_gothic') return litCandles;
     return null;
   }
+  function fitCanopy(p:DecorPlacement,spread:number) {
+    // All lots have been placed by this point, including late-loading shops.
+    // Leave room for cornices, roof lips and the elevated railway.
+    let room=Math.abs(p.z-unionRailZ)-1.9;
+    for(const b of colliders) {
+      const dx=Math.max(0,b.minX-p.x,p.x-b.maxX);
+      const dz=Math.max(0,b.minZ-p.z,p.z-b.maxZ);
+      if(dx<room && dz<room) room=Math.max(dx,dz);
+    }
+    p.targetHeight=Math.min(p.targetHeight,(room-.85)/spread);
+    return p.targetHeight>=3.2;
+  }
   const byFixtureLast=[...decorSlotPools].sort((a,b)=>Number(!!fixtureKind(a.slot))-Number(!!fixtureKind(b.slot)));
   for(const pool of byFixtureLast) {
     const radius = pool.slot==='bench' ? 1.55 : pool.slot.startsWith('tree_') ? .68 :
       pool.slot==='prop_gothic_statue' ? 1.05 : pool.slot.startsWith('streetlamp') ? .45 : .36;
     const fixtures=fixtureKind(pool.slot);
+    const tree=pool.slot.startsWith('tree_') ? streetCanopy(pool.slot) : null;
     pool.placements = pool.placements.filter(placement => {
       const {x,z}=placement;
+      if(tree && !fitCanopy(placement,tree.spread)) return false;
       if(thresholds.some(p => (p.x-x)**2+(p.z-z)**2 < (1.45+radius)**2)) return false;
       if(fixtures) {
         if(overlapsAnyCollider(x,z,radius) || isOnTransitTrack(x,z,radius)) return false;

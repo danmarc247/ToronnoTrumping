@@ -1,3 +1,4 @@
+import {animalMusings} from '../data/animalMusings';
 import { createPedestrians, type QuietStretch } from './Pedestrians';
 import { distributeWildlife } from './Wildlife';
 import * as THREE from 'three';
@@ -251,6 +252,7 @@ export interface FloatingWorldLabel {
 }
 
 const GULL_MUSINGS = [
+  ...animalMusings.filter((_,index)=>index%4===3),
   'I still prefer crows. But look at that gull, taking the long way round Lake Aleister just because it can.',
   'A crow would remember my face. That gull has forgotten me twice in one lap. There’s freedom in that.',
   'Three turns over Lake Aleister without a single wingbeat. I’ve worn out two pairs of boots getting here.',
