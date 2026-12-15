@@ -705,7 +705,6 @@ const GRAPHICS_KEY = 'toronno.graphics.v1';
 
 export class GameStore {
   public shadowsEnabled = true;
-  public castShadows = false;
   public worldReflections = false;
 
   // Temporary showcase startup. Keep the saved preferences intact until the
@@ -716,7 +715,8 @@ export class GameStore {
     this.state.settings.textureQuality='high';
     this.state.settings.detailQuality='high';
     this.state.settings.lowPerformanceMode=false;
-    this.shadowsEnabled=this.castShadows=this.worldReflections=true;
+    this.shadowsEnabled = true;
+    this.worldReflections = false;
   }
 
   private readGraphics() {
@@ -732,7 +732,6 @@ export class GameStore {
       if (isQualityTier(prefs.detailQuality)) settings.detailQuality = prefs.detailQuality;
       if (typeof prefs.lowPerformanceMode === 'boolean') settings.lowPerformanceMode = prefs.lowPerformanceMode;
       if (isBrowserEngineMode(prefs.browserEngineMode)) settings.browserEngineMode = prefs.browserEngineMode;
-      if(typeof prefs.castShadows==='boolean') this.castShadows=prefs.castShadows;
       if(typeof prefs.worldReflections==='boolean') this.worldReflections=prefs.worldReflections;
       if (typeof prefs.shadows === 'boolean') this.shadowsEnabled = prefs.shadows;
     } catch { /* Storage can be unavailable in private windows. */ }
@@ -744,13 +743,13 @@ export class GameStore {
     try {
       localStorage.setItem(GRAPHICS_KEY, JSON.stringify({
         textureQuality, detailQuality, lowPerformanceMode, browserEngineMode, shadows:this.shadowsEnabled,
-        castShadows:this.castShadows, worldReflections:this.worldReflections
+        worldReflections:this.worldReflections
       }));
     } catch { /* Retain the current choices in memory. */ }
   }
 
-  public setWorldEffect(key:'castShadows'|'worldReflections',enabled:boolean) {
-    this[key]=enabled;
+  public setWorldReflections(enabled: boolean) {
+    this.worldReflections = enabled;
     this.rememberGraphics();
     this.emit({type:'state_changed'});
   }
@@ -2573,7 +2572,8 @@ export class GameStore {
       typeof lowPerformanceMode === 'boolean'
         ? lowPerformanceMode
         : textureQuality === 'low' && detailQuality === 'low';
-    if(nextLowPerf) this.shadowsEnabled=this.castShadows=this.worldReflections=false;
+    this.shadowsEnabled = !nextLowPerf && detailQuality !== 'low';
+    if (nextLowPerf) this.worldReflections = false;
     this.state.settings = {
       ...this.state.settings,
       textureQuality,

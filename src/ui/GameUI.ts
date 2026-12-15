@@ -1,3 +1,4 @@
+import { endingSeal } from './endingSeal';
 import { gatheringHint } from '../data/gatheringNights';
 import { newReflectionDeck, portraits } from '../data/crowleyGallery';
 import {animalMusings,animalThoughtGap} from '../data/animalMusings';
@@ -760,8 +761,6 @@ export class GameUI {
           if (!this.pendingMilestones.includes('tree_milestone')) {
             this.pendingMilestones.push('tree_milestone');
           }
-        } else if (!this.isHeadlessTestEnv() && typeof this.scene.playTreeAwakeningTour === 'function') {
-          this.startTreeAwakeningAerialSequence();
         } else {
           this.modal = { kind: 'tree_milestone', step: 0 };
         }
@@ -776,9 +775,7 @@ export class GameUI {
           'All seventy-eight cards are heavy in my coat now. Whenever I am ready, I can walk down to Lake Aleister Pier and scatter them into the water.'
         );
       } else if (ev.type === 'full_deck_finale') {
-        if (!this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
-          this.startDaylightEndingAerialSequence();
-        } else if (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') {
+        if (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') {
           if (!this.pendingMilestones.includes('ending_milestone')) {
             this.pendingMilestones.push('ending_milestone');
           }
@@ -1138,6 +1135,7 @@ export class GameUI {
     const beat = list[Math.max(0, Math.min(list.length - 1, beatIdx))];
     this.cinematicTourHost.innerHTML = `
       <div class="cinematic-tour-overlay ${mode === 'daylight' ? 'is-daylight' : ''}">
+        ${endingSeal(mode === 'tree' ? 'tree' : beatIdx === 0 ? 'lake' : 'sun')}
         <div class="cinematic-tour-kicker">${esc(beat.kicker)}</div>
         <div class="cinematic-tour-line">${esc(beat.line)}</div>
         ${beat.sub ? `<div class="cinematic-tour-sub">${esc(beat.sub)}</div>` : ''}
@@ -1372,14 +1370,6 @@ export class GameUI {
     this.lastModalClosedAtMs = Date.now();
     if (isReplacingWithMilestone) {
       const next = this.pendingMilestones.shift()!;
-      if (next === 'tree_milestone' && !this.isHeadlessTestEnv() && typeof this.scene.playTreeAwakeningTour === 'function') {
-        this.startTreeAwakeningAerialSequence();
-        return;
-      }
-      if (next === 'ending_milestone' && !this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
-        this.startDaylightEndingAerialSequence();
-        return;
-      }
       this.modal = { kind: next, step: 0 };
     } else {
       this.modal = null;
@@ -1788,6 +1778,7 @@ export class GameUI {
       if (sig === this.lastSpokenSignature) {
         // Critical fix: if a background re-render recreated the modal DOM, never leave Continue locked!
         if (actionBar) {
+          actionBar.inert = false;
           actionBar.classList.remove('milestone-actions-locked');
           actionBar.classList.add('milestone-actions-ready');
         }
@@ -1796,8 +1787,9 @@ export class GameUI {
       this.lastSpokenSignature = sig;
       this.stopNpcTypewriter();
 
-      if (this.isHeadlessTestEnv()) {
+      if (this.isHeadlessTestEnv() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         if (actionBar) {
+          actionBar.inert = false;
           actionBar.classList.remove('milestone-actions-locked');
           actionBar.classList.add('milestone-actions-ready');
         }
@@ -1812,6 +1804,7 @@ export class GameUI {
         el.style.transition = 'opacity 360ms ease';
       }
       if (actionBar) {
+        actionBar.inert = true;
         actionBar.classList.add('milestone-actions-locked');
         actionBar.classList.remove('milestone-actions-ready');
       }
@@ -1820,6 +1813,7 @@ export class GameUI {
         if (pIdx >= paraEls.length) {
           const unlockTimer = window.setTimeout(() => {
             if (actionBar && actionBar.isConnected) {
+              actionBar.inert = false;
               actionBar.classList.remove('milestone-actions-locked');
               actionBar.classList.add('milestone-actions-ready');
             }
@@ -5040,8 +5034,8 @@ export class GameUI {
     if (this.modal.kind === 'settings') return this.renderSettingsModal();
     if (this.modal.kind === 'debug') return this.renderDebugModal();
     if (this.modal.kind === 'card_reveal') return this.renderCardRevealModal(this.modal.card);
-    if (this.modal.kind === 'tree_milestone') return this.renderTreeMilestoneModal();
-    if (this.modal.kind === 'ending_milestone') return this.renderEndingMilestoneModal();
+    if (this.modal.kind === 'tree_milestone') return this.renderEndingPages(true, this.modal.step ?? 0);
+    if (this.modal.kind === 'ending_milestone') return this.renderEndingPages(false, this.modal.step ?? 0);
     return '';
   }
 
@@ -8974,7 +8968,7 @@ export class GameUI {
               return `
                 <div style="padding:11px 13px;border:1px solid rgba(255,210,90,0.62);border-radius:7px;background:linear-gradient(135deg,rgba(78,44,24,0.34),rgba(26,18,40,0.62));margin-bottom:12px">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                    <strong style="font-size:0.86rem;color:#ffe299">🌊 Safety Save — ${esc(preDawn.label)}</strong>
+                    <strong style="font-size:0.86rem;color:#ffe299">🌊 Safety Save — Lake Aleister Pier</strong>
                     <span style="font-size:0.7rem;color:#e6cfa2">${esc(new Date(preDawn.savedAt).toLocaleString())}</span>
                   </div>
                   <div style="font-size:0.76rem;color:#f4e8d2;margin:4px 0 8px">
@@ -10389,27 +10383,8 @@ export class GameUI {
       `;
     }
 
-    return `
-      <div class="modal-backdrop pointer-auto">
-        <div class="modal-box cinematic-milestone-box" style="max-width:560px;border-color:#ffd25a">
-          <div class="modal-header">
-            <div class="modal-title" style="color:#ffe299">🌊 Lake Aleister Pier</div>
-            <button class="modal-close" data-action="close-modal">✕</button>
-          </div>
-          <div class="modal-body">
-            <div class="rpg-dialog-card" style="border-left-color:#ffd25a;min-height:142px;display:flex;flex-direction:column;justify-content:center">
-              <div class="rpg-speaker-name" style="color:#ffd882"><span>${esc(speaker)}</span><span style="font-size:0.8rem;opacity:0.72">${step + 1} / 3</span></div>
-              <div class="rpg-dialog-line">
-                ${paras.map((p) => `<p class="cinematic-para">${esc(p)}</p>`).join('')}
-              </div>
-            </div>
-            <div data-milestone-actions class="milestone-actions-locked" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:16px">
-              ${actionsHtml}
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
+    return this.endingPage('Lake Aleister Pier', speaker, 'lake', step, 3,
+      paras.map(p => `<p class="cinematic-para">${esc(p)}</p>`).join(''), actionsHtml);
   }
 
   private getMetPeopleEntries(): Array<{ id: string; name: string; role: string; group: string; where: string }> {
@@ -10691,25 +10666,12 @@ export class GameUI {
   }
 
   private renderSettingsModal(): string {
-    const { musicVolume, sfxVolume, muted, lowPerformanceMode, textureQuality, detailQuality } =
-      this.store.state.settings;
-    const activeTex: QualityTier = textureQuality ?? (lowPerformanceMode ? 'low' : 'medium');
-    const activeDetail: QualityTier = detailQuality ?? (lowPerformanceMode ? 'low' : 'medium');
-    const activePreset =
-      activeTex === 'low' && activeDetail === 'low'
-        ? 'low-end'
-        : activeTex === 'medium' && activeDetail === 'medium'
-          ? 'balanced'
-          : activeTex === 'high' && activeDetail === 'high'
-            ? 'high-gothic'
-            : null;
-    const tierButtons = (action: string, active: QualityTier) =>
-      (['low', 'medium', 'high'] as const)
-        .map((tier) => {
-          const label = tier === 'low' ? 'Low' : tier === 'medium' ? 'Medium' : 'High';
-          return `<button class="${active === tier ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 9px;flex:1" data-action="${action}" data-tier="${tier}">${label}</button>`;
-        })
-        .join('');
+    const { musicVolume, sfxVolume, muted, detailQuality = 'high' } = this.store.state.settings;
+    const modes = [
+      ['low-end', 'low', 'Low', 'Shorter views, lighter textures and no shadows. Turns off reflections.'],
+      ['balanced', 'medium', 'Medium', 'Balanced detail and soft contact shadows. Recommended for smoother play.'],
+      ['high-gothic', 'high', 'High', 'Full textures, longer views, detailed water and soft contact shadows.']
+    ] as const;
     const fps = typeof this.scene.getFps === 'function' ? this.scene.getFps() : 60;
     return `
       <div class="modal-backdrop pointer-auto">
@@ -10717,7 +10679,7 @@ export class GameUI {
           <div class="modal-header">
             <div>
               <div class="modal-title">⚙️ Menu &amp; Options</div>
-              <div style="font-size:0.74rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:2px">${esc(BUILD_LABEL)} &nbsp;·&nbsp; ${this.store.state.phase === 'modern_toronto' ? '☀️' : '🕛'} ${esc(this.getCosmeticClock())}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:2px">${esc(BUILD_LABEL)}</div>
             </div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
@@ -10762,43 +10724,21 @@ export class GameUI {
               </div>
               <div class="settings-col">
                 <div class="settings-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
-                    <div>
-                      <div style="font-size:0.84rem;color:var(--gold)">⚡ Low Performance Mode</div>
-                      <div style="font-size:0.72rem;color:var(--text-muted)">Lighter rendering for Firefox &amp; older GPUs (~${fps} FPS)</div>
+                  <div class="visual-settings">
+                    <div class="visual-heading">Graphics <small>~${fps} FPS</small></div>
+                    <div role="group" aria-label="Graphics quality">
+                      ${modes.map(([preset,tier,label,description]) => `
+                        <button class="visual-mode" data-action="graphics-preset" data-preset="${preset}" aria-pressed="${detailQuality===tier}">
+                          <strong>${label}</strong><span>${description}</span>
+                        </button>`).join('')}
                     </div>
-                    <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-low-perf">${lowPerformanceMode ? '✓ ON' : 'OFF'}</button>
-                  </div>
-                  <div style="border-top:1px solid rgba(232,189,104,0.14);padding-top:8px;display:flex;flex-direction:column;gap:8px">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                      <span style="font-size:.84rem;color:var(--gold)">Contact shadows</span>
-                      <button class="btn-secondary" data-action="toggle-shadows" aria-pressed="${this.store.shadowsEnabled}">${this.store.shadowsEnabled ? 'ON' : 'OFF'}</button>
-                    </div>
-                    ${(['castShadows','worldReflections'] as const).map(key=>`
-                      <div style="display:flex;align-items:center;justify-content:space-between">
-                        <div style="font-size:.84rem;color:var(--gold)">
-                          <span id="${key}-label">${key==='castShadows'?'Dynamic shadows':'World reflections · streets and lake'}</span>
-                          ${key==='worldReflections' ? '<small id="reflections-warning" style="display:block;color:#ffbc83;margin-top:3px">⚠ Warning — May significantly reduce frame rate.</small>' : ''}
-                        </div>
-                        <button class="btn-secondary" data-action="${key}" aria-labelledby="${key}-label" ${key==='worldReflections'?'aria-describedby="reflections-warning"':''} aria-pressed="${this.store[key]}">${this.store[key]?'ON':'OFF'}</button>
-                      </div>`).join('')}
-                    <small>Shadows follow Dillon’s lantern at night and the sun by day. Changes apply across saves. Each launch starts on High with both effects on.</small>
-                    <div>
-                      <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
-                      <div style="display:flex;gap:6px">
-                        <button class="${activePreset === 'low-end' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="low-end">Low-End</button>
-                        <button class="${activePreset === 'balanced' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="balanced">Balanced</button>
-                        <button class="${activePreset === 'high-gothic' ? 'btn-primary' : 'btn-secondary'}" style="font-size:0.72rem;padding:4px 8px;flex:1" data-action="graphics-preset" data-preset="high-gothic">High Gothic</button>
+                    <div class="visual-heading">
+                      <div><span id="worldReflections-label">World reflections · streets and lake</span>
+                        <small id="reflections-warning">⚠ Warning — May significantly reduce frame rate.</small>
                       </div>
+                      <button class="btn-secondary" data-action="worldReflections" aria-labelledby="worldReflections-label" aria-describedby="reflections-warning" aria-pressed="${this.store.worldReflections}">${this.store.worldReflections?'ON':'OFF'}</button>
                     </div>
-                    <div>
-                      <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Textures &amp; Shader</div>
-                      <div style="display:flex;gap:6px">${tierButtons('set-texture-quality', activeTex)}</div>
-                    </div>
-                    <div>
-                      <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">World Detail &amp; Draw Distance</div>
-                      <div style="display:flex;gap:6px">${tierButtons('set-detail-quality', activeDetail)}</div>
-                    </div>
+                    <small>Each launch starts on High with reflections off.</small>
                     ${(() => {
                       const diag = typeof this.scene.getEngineDiagnostics === 'function' ? this.scene.getEngineDiagnostics() : null;
                       const activeEngineMode: BrowserEngineMode = this.store.state.settings.browserEngineMode ?? diag?.mode ?? 'auto';
@@ -11521,8 +11461,8 @@ export class GameUI {
           <button class="btn-primary" style="background:linear-gradient(135deg,#4f2e78,#c48b3b)" data-action="debug-unlock-citadel">🗼 Unlock &amp; Open The Citadel (Bypass 20 Cards)</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#664212,#c98a2e)" data-action="debug-all-22-majors">🌟 Trigger All 22 Greater Arcana (Tree Awakens!)</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#2a4f6d,#d98a2e)" data-action="debug-before-daytime-scatter">🌊 Lake Pier — Final Choice (78/78)</button>
-          <button class="btn-primary" style="background:linear-gradient(135deg,#8f2618,#e37c2d)" data-action="debug-ending-burn">🔥 Play True Ending (City Burns Into Light)</button>
-          <button class="btn-secondary" data-action="debug-ending-light">☀️ Jump Directly to Daylight Toronno</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#8f2618,#e37c2d)" data-action="debug-ending-burn">✦ Play True Ending</button>
+          <button class="btn-secondary" data-action="debug-ending-light">⏩ Jump to Epilogue</button>
           <button class="btn-secondary" data-action="debug-boost-resources">🍗 +25 Poultry, +$250 &amp; All 14 Miracles</button>
           <button class="btn-secondary" data-action="debug-add-all-books">📚 Add All Books in Game to Collection</button>
           <button class="btn-secondary" data-action="reset-save">🧹 Reset Progress to Fresh Night</button>
@@ -11535,7 +11475,7 @@ export class GameUI {
         </div>
         <div class="debug-grid">
           <button class="btn-primary" data-action="debug-thelema-port">🔥 Enter Toronno Thelema Meetup Hall</button>
-          <button class="btn-primary" style="background:linear-gradient(135deg,#664c22,#b5893a)" data-action="debug-enter-bookstore">☀️ Enter Dillon's Sunlit Bookshop</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#664c22,#b5893a)" data-action="debug-enter-bookstore">📚 Enter Dillon’s Bookshop</button>
           <button class="btn-secondary" data-action="debug-toggle-idle-orbit">🌀 Toggle Idle Orbit Camera (T)</button>
           <button class="btn-secondary" data-action="debug-toggle-map-fog">🗺️ Fog of Unknowing: ${s.mapFogRevealed ? 'LIFTED (All Visible)' : 'ACTIVE (Explore to Reveal)'}</button>
           <button class="btn-secondary" data-action="debug-cycle-weather">🌧️ Crossfade Weather (${esc(this.currentWeatherMode)})</button>
@@ -11647,134 +11587,48 @@ export class GameUI {
     `;
   }
 
-  private renderTreeMilestoneModal(): string {
-    const m = this.modal as Extract<ActiveModal, { kind: 'tree_milestone' }>;
-    const step = Math.max(0, Math.min(2, m.step ?? 0));
-
-    let beatHtml = '';
-    if (step === 0) {
-      beatHtml = `
-        <div class="rpg-dialog-card" style="border-left-color:#ffd25a">
-          <div class="rpg-speaker-name"><span>Queen's Park</span><span style="font-size:0.82rem;opacity:0.78">1 / 3</span></div>
-          <div class="rpg-dialog-line">
-            <p class="cinematic-para">With all twenty-two Great Arcana ascended from Atu XXI (The Universe) to Atu 0 (The Fool), the red flagstones of Queen's Park split apart.</p>
-            <p class="cinematic-para">A tall, luminous Tree of Life rises beside The Citadel — ten radiant Sephiroth joined by twenty-two blazing paths.</p>
-          </div>
-        </div>
-      `;
-    } else if (step === 1) {
-      beatHtml = `
-        <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
-          <div class="rpg-speaker-name"><span>Dillon</span><span style="font-size:0.82rem;opacity:0.78">2 / 3</span></div>
-          <div class="rpg-dialog-line" style="color:#f5dfc0">
-            <p class="cinematic-para">Dillon looks down at his wet wool socks, the blisters from sewing black wizard sleeves on Spadina, and the raw drumstick still in his pocket.</p>
-            <p class="cinematic-para">The Great Arcana light the sky, yet they do not mend a mortal life. To settle ordinary days, fifty-six Minor Arcana still wait across the Sephiroth.</p>
-            <p class="cinematic-para">Surely this is not the end — perhaps it is only the start. Because it is all about the start and the end.</p>
-          </div>
-        </div>
-      `;
-    } else {
-      beatHtml = `
-        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">3 / 3</div>
-        <div class="disbar-msg coalbucket">
-          <div class="disbar-author"><span>coalbucket#0418 (Disbar DM)</span><span>just now</span></div>
-          <div class="disbar-text">${this.formatParagraphsHtml(COALBUCKET_MILESTONE_MESSAGES.after22Majors, 2)}</div>
-        </div>
-      `;
-    }
-
+  private endingPage(title: string, speaker: string, seal: Parameters<typeof endingSeal>[0],
+    step: number, count: number, copy: string, actions: string): string {
     return `
-      <div class="modal-backdrop pointer-auto">
-        <div class="modal-box cinematic-milestone-box" style="max-width:740px;border-color:#ffd25a">
-          <div class="modal-header">
-            <div class="modal-title">🌳 THE TREE OF LIFE AWAKENS IN QUEEN'S PARK</div>
-          </div>
+      <div class="modal-backdrop pointer-auto fate-veil">
+        <section class="modal-box cinematic-milestone-box fate-card ending-card ending-${seal}"
+          role="dialog" aria-modal="true" aria-labelledby="ending-heading">
+          ${seal === 'lake' ? '<button class="modal-close" aria-label="Close" data-action="close-modal">✕</button>' : ''}
           <div class="modal-body">
-            ${beatHtml}
-            <div data-milestone-actions class="milestone-actions-locked" style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:space-between;align-items:center">
-              ${step > 0 ? `<button class="btn-secondary" data-action="milestone-prev">← Back</button>` : '<span></span>'}
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                ${
-                  step < 2
-                    ? `<button class="btn-primary" data-action="milestone-next">Continue →</button>`
-                    : `<button class="btn-primary" data-action="visit-tree">🌳 Watch the Tree Awaken in Queen's Park</button>
-                       <button class="btn-secondary" data-action="visit-tree">Continue Seeking the 56 Minors</button>`
-                }
-              </div>
-            </div>
+            ${endingSeal(seal)}
+            <div class="fate-kicker">${esc(title)}</div>
+            <h2 id="ending-heading">${esc(speaker)}</h2>
+            <div class="fate-copy">${copy}</div>
           </div>
-        </div>
-      </div>
-    `;
+          <div class="ending-progress">
+            <span>${step+1} / ${count}</span> ·
+            ${Array.from({length:count}, (_,i) => i===step ? '✦' : '◇').join('　')}
+          </div>
+          <footer data-milestone-actions class="milestone-actions-locked">${actions}</footer>
+        </section>
+      </div>`;
   }
 
-  private renderEndingMilestoneModal(): string {
-    const m = this.modal as Extract<ActiveModal, { kind: 'ending_milestone' }>;
-    const step = Math.max(0, Math.min(3, m.step ?? 0));
-
-    let beatHtml = '';
-    if (step === 0) {
-      beatHtml = `
-        <div class="rpg-dialog-card" style="border-left-color:var(--crimson)">
-          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.82rem;opacity:0.78">1 / 4</span></div>
-          <div class="rpg-dialog-line" style="color:#ffe2cc">
-            <p class="cinematic-para">You gathered all seventy-eight of them.</p>
-            <p class="cinematic-para">Every Trump from XXI to 0, every decan of Ruin and Worry, every Knight and Princess, and every lukewarm unfeathered chicken drumstick in Toronno.</p>
-          </div>
-        </div>
-      `;
-    } else if (step === 1) {
-      beatHtml = `
-        <div class="rpg-dialog-card" style="border-left-color:#e8bd68">
-          <div class="rpg-speaker-name"><span>An Admonition</span><span style="font-size:0.82rem;opacity:0.78">2 / 4</span></div>
-          <div class="rpg-dialog-line">
-            <p class="cinematic-para">Crowley warned that anyone who mistakes the map of the Universe for the territory gets scorched by the Aeon.</p>
-            <p class="cinematic-para">Knee-Ache asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and step back into the world.</p>
-          </div>
-        </div>
-      `;
-    } else if (step === 2) {
-      beatHtml = `
-        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">3 / 4</div>
-        <div class="disbar-msg coalbucket">
-          <div class="disbar-author"><span>coalbucket#0418 (Final Disbar DM)</span><span>THE FINAL VEIL</span></div>
-          <div class="disbar-text">${this.formatParagraphsHtml(COALBUCKET_MILESTONE_MESSAGES.after78All, 2)}</div>
-        </div>
-      `;
-    } else {
-      beatHtml = `
-        <div class="rpg-dialog-card" style="border-left-color:var(--gold)">
-          <div class="rpg-speaker-name"><span>The Final Veil</span><span style="font-size:0.82rem;opacity:0.78">4 / 4</span></div>
-          <div class="rpg-dialog-line" style="color:var(--gold)">
-            <p class="cinematic-para">Very well. The crimson night has nothing left to hide from you.</p>
-            <p class="cinematic-para">Stand still, let the last spell catch fire, and see what remains when the smoke clears.</p>
-          </div>
-        </div>
-      `;
-    }
-
-    return `
-      <div class="modal-backdrop pointer-auto">
-        <div class="modal-box cinematic-milestone-box" style="max-width:760px;border-color:var(--crimson)">
-          <div class="modal-header">
-            <div class="modal-title">🔥 ALL SEVENTY-EIGHT ARCANA COLLECTED: AN ADMONITION</div>
-          </div>
-          <div class="modal-body">
-            ${beatHtml}
-            <div data-milestone-actions class="milestone-actions-locked" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px">
-              ${step > 0 ? `<button class="btn-secondary" data-action="milestone-prev">← Back</button>` : '<span></span>'}
-              ${
-                step < 3
-                  ? `<button class="btn-primary" data-action="milestone-next">Continue →</button>`
-                  : `<button class="btn-primary" style="flex:1" data-action="trigger-burn-ending">
-                       🔥 Let the Crimson Night Burn
-                     </button>`
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
+  private renderEndingPages(tree: boolean, step: number): string {
+    const pages = tree ? [
+      ['Queen’s Park', "With all twenty-two Great Arcana ascended from Atu XXI (The Universe) to Atu 0 (The Fool), the red flagstones of Queen's Park split apart.", "A tall, luminous Tree of Life rises beside The Citadel — ten radiant Sephiroth joined by twenty-two blazing paths."],
+      ['Dillon', "Dillon looks down at his wet wool socks, the blisters from sewing black wizard sleeves on Spadina, and the raw drumstick still in his pocket.", "The Great Arcana light the sky, yet they do not mend a mortal life. To settle ordinary days, fifty-six Minor Arcana still wait across the Sephiroth.", "Surely this is not the end — perhaps it is only the start. Because it is all about the start and the end."],
+      ['coalbucket#0418 · Disbar', COALBUCKET_MILESTONE_MESSAGES.after22Majors]
+    ] : [
+      ['An Admonition', "You gathered all seventy-eight of them.", "Every Trump from XXI to 0, every decan of Ruin and Worry, every Knight and Princess, and every lukewarm unfeathered chicken drumstick in Toronno."],
+      ['The Warning', "Crowley warned that anyone who mistakes the map of the Universe for the territory gets scorched by the Aeon.", "Knee-Ache asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and step back into the world."],
+      ['coalbucket#0418 · Final Disbar DM', COALBUCKET_MILESTONE_MESSAGES.after78All],
+      ['The Final Veil', "Very well. The crimson night has nothing left to hide from you.", "Stand still, let the last spell catch fire, and see what remains when the smoke clears."]
+    ];
+    const [speaker, ...paragraphs] = pages[step];
+    const letter = step === 2;
+    const actions = (step ? '<button class="btn-secondary" data-action="milestone-prev">← Back</button>' : '') +
+      (step < pages.length - 1 ? '<button class="btn-primary" data-action="milestone-next">Continue →</button>'
+        : tree ? '<button class="btn-primary" data-action="visit-tree">Watch the Tree Awaken</button><button class="btn-secondary" data-action="visit-tree">Continue Seeking the 56 Minors</button>'
+        : '<button class="btn-primary" data-action="trigger-burn-ending">Let the Crimson Night Burn</button>');
+    return this.endingPage(tree ? "THE TREE OF LIFE AWAKENS IN QUEEN'S PARK" : 'ALL SEVENTY-EIGHT ARCANA COLLECTED',
+      speaker, letter ? 'letter' : tree ? 'tree' : 'fire', step, pages.length,
+      paragraphs.map(p => this.formatParagraphsHtml(p, 2)).join(''), actions);
   }
 
   // ===== EVENT DELEGATION =====
@@ -12047,9 +11901,7 @@ export class GameUI {
       action === 'phone-app' ||
       action === 'phone-home' ||
       action === 'tutorial-page' ||
-      action === 'graphics-preset' ||
-      action === 'set-texture-quality' ||
-      action === 'set-detail-quality'
+      action === 'graphics-preset'
     ) {
       this.sound.playUiSelect?.();
     } else if (
@@ -12776,7 +12628,7 @@ export class GameUI {
       if (this.store.loadPreDawnBackupSlot()) {
         this.cancelPendingTimers();
         if (titleSnapshotHtml) this.sound.setMode('silent');
-        this.pushToast('🌙 Returned to Last Midnight', 'Loaded the automatic Before Dawn safety savegame.', 'gold');
+        this.pushToast('🌙 Returned to Last Midnight', 'Loaded the automatic save from Lake Aleister Pier.', 'gold');
         this.applyLoadedStateToSceneAndAudio(titleSnapshotHtml || undefined);
       }
     } else if (action === 'delete-slot') {
@@ -13151,24 +13003,15 @@ export class GameUI {
       this.scene.teleportExterior(TREE_OF_LIFE_POS.x, TREE_OF_LIFE_POS.z + 16);
       this.store.debugTriggerAll22Majors();
       this.scene.syncProgressVisuals();
-      if (!this.isHeadlessTestEnv() && typeof this.scene.playTreeAwakeningTour === 'function') {
-        this.startTreeAwakeningAerialSequence();
-      } else {
-        this.sound.playRitualHum();
-        this.modal = { kind: 'tree_milestone', step: 0 };
-        this.render();
-      }
+      this.sound.playRitualHum();
+      this.modal = { kind: 'tree_milestone', step: 0 };
+      this.render();
     } else if (action === 'debug-ending-burn') {
       this.modal = null;
     this.openBookReaderId = null;
       this.store.debugTriggerTrueEnding(false);
       this.scene.syncProgressVisuals();
-      if (!this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
-        this.startDaylightEndingAerialSequence();
-      } else {
-        this.scene.startBurningFinale();
-        this.render();
-      }
+      this.render();
     } else if (action === 'debug-ending-light') {
       this.modal = null;
     this.openBookReaderId = null;
@@ -13670,50 +13513,14 @@ export class GameUI {
         this.pushToast('🧭 Following Professor Com-Pleted', `Walking toward ${lbl}.`, 'gold');
         this.render();
       }
-    } else if (action === 'castShadows' || action === 'worldReflections') {
-      this.store.setWorldEffect(action,!this.store[action]);
-      this.render();
-    } else if (action === 'toggle-shadows') {
-      this.store.setShadows(!this.store.shadowsEnabled);
-      this.render();
-    } else if (action === 'toggle-low-perf') {
-      const next = !this.store.state.settings.lowPerformanceMode;
-      this.store.setLowPerformanceMode(next);
-      this.scene.setLowPerformanceMode(next);
-      this.pushToast(
-        next ? 'Low Performance Mode ON' : 'Low Performance Mode OFF',
-        next ? 'Lowered detail and disabled shadows and reflections.' : 'Medium detail. You can enable shadows and reflections separately.',
-        'info'
-      );
+    } else if (action === 'worldReflections') {
+      this.store.setWorldReflections(!this.store.worldReflections);
       this.render();
     } else if (action === 'graphics-preset') {
-      const preset = el.dataset.preset ?? 'balanced';
-      const tier: QualityTier =
-        preset === 'low-end' ? 'low' : preset === 'high-gothic' ? 'high' : 'medium';
-      const lowPerf = preset === 'low-end';
-      this.store.updateGraphicsQuality(tier, tier, lowPerf);
-      this.scene.applyGraphicsQuality?.(tier, tier);
-      this.pushToast(
-        `Graphics: ${preset === 'low-end' ? 'Low-End' : preset === 'high-gothic' ? 'High Gothic' : 'Balanced'}`,
-        'Updated texture quality, shader detail, and draw distance.',
-        'info'
-      );
-      this.render();
-    } else if (action === 'set-texture-quality') {
-      const tier = (el.dataset.tier as QualityTier) || 'medium';
-      const detail: QualityTier =
-        this.store.state.settings.detailQuality ??
-        (this.store.state.settings.lowPerformanceMode ? 'low' : 'medium');
-      this.store.updateGraphicsQuality(tier, detail);
-      this.scene.applyGraphicsQuality?.(tier, detail);
-      this.render();
-    } else if (action === 'set-detail-quality') {
-      const tier = (el.dataset.tier as QualityTier) || 'medium';
-      const tex: QualityTier =
-        this.store.state.settings.textureQuality ??
-        (this.store.state.settings.lowPerformanceMode ? 'low' : 'medium');
-      this.store.updateGraphicsQuality(tex, tier);
-      this.scene.applyGraphicsQuality?.(tex, tier);
+      const tier: QualityTier = el.dataset.preset === 'low-end' ? 'low'
+        : el.dataset.preset === 'high-gothic' ? 'high' : 'medium';
+      this.store.updateGraphicsQuality(tier, tier);
+      this.scene.applyGraphicsQuality(tier, tier);
       this.render();
     } else if (action === 'set-browser-engine') {
       const mode = (el.dataset.engine as BrowserEngineMode) || 'auto';
@@ -14174,20 +13981,12 @@ export class GameUI {
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.48 });
       this.render();
     } else if (action === 'confirm-lake-scatter') {
-      const res = this.store.confirmScatterArcanaIntoLakeAleister();
-      if (res.ok) {
-        if (!this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
-          this.modal = null;
-    this.openBookReaderId = null;
-          this.startDaylightEndingAerialSequence();
-        } else {
-          this.render();
-        }
-      }
+      // full_deck_finale opens the first page. Only the last page starts the tour.
+      this.store.confirmScatterArcanaIntoLakeAleister();
     } else if (action === 'visit-tree') {
       this.modal = null;
     this.openBookReaderId = null;
-      if (!this.isHeadlessTestEnv() && typeof this.scene.playTreeAwakeningTour === 'function') {
+      if (typeof this.scene.playTreeAwakeningTour === 'function') {
         this.startTreeAwakeningAerialSequence();
       } else if (this.scene.playTreeAwakeningCinematic) {
         this.scene.playTreeAwakeningCinematic();
@@ -14199,7 +13998,7 @@ export class GameUI {
     } else if (action === 'trigger-burn-ending') {
       this.modal = null;
     this.openBookReaderId = null;
-      if (!this.isHeadlessTestEnv() && typeof this.scene.playDaylightEndingTour === 'function') {
+      if (typeof this.scene.playDaylightEndingTour === 'function') {
         this.startDaylightEndingAerialSequence();
       } else {
         this.scene.startBurningFinale();

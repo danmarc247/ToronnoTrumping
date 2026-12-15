@@ -37,7 +37,7 @@ function createMockScene(): GameSceneController {
     interactByLabel: vi.fn(),
     getActiveThelemaSpot: vi.fn(() => null),
     triggerThelemaGatheringNow: vi.fn(() => ({ name: 'Yonge & Dundas Neon Crosswalk', x: 36, z: -4 })),
-    setLowPerformanceMode: vi.fn(),
+    applyGraphicsQuality: vi.fn(),
     getFps: vi.fn(() => 60),
     dispose: vi.fn()
   } as unknown as GameSceneController;
@@ -150,6 +150,40 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(root.contains(settings)).toBe(true);
     settings.click();
     expect(root.contains(settings)).toBe(false);
+  });
+
+  it('plays each tour once after its pages and restores daylight after a reload', () => {
+    const {root, ui, store, scene} = setupStartedUI();
+    const tour = (beat?: (index: number) => void, finish?: () => void) => {
+      for (let i=0; i<4; i++) beat?.(i);
+      finish?.();
+    };
+    scene.playTreeAwakeningTour = vi.fn(tour);
+    scene.playDaylightEndingTour = vi.fn(tour);
+    const click = (action: string) => root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!.click();
+    store.debugTriggerAll22Majors();
+    Object.assign(ui,{modal:{kind:'card_reveal',card:store.majorCards[21]},pendingMilestones:['tree_milestone']});
+    ui.render();
+    root.querySelector<HTMLElement>('.modal-backdrop')!.click();
+    expect(root.querySelector('.ending-tree .ending-seal')).toBeTruthy();
+    click('milestone-next');
+    click('milestone-next');
+    expect(scene.playTreeAwakeningTour).not.toHaveBeenCalled();
+    click('visit-tree');
+    expect(scene.playTreeAwakeningTour).toHaveBeenCalledTimes(1);
+    store.state.collectedCardIds = store.allCards.map(c => c.id);
+    store.state.deckCompleteScatterReady = true;
+    ui.openLakeScatterConfirmation();
+    click('lake-scatter-next');
+    click('lake-scatter-next');
+    click('confirm-lake-scatter');
+    expect(root.querySelector('.ending-fire .ending-seal')).toBeTruthy();
+    for(let i=0;i<3;i++) click('milestone-next');
+    expect(scene.playDaylightEndingTour).not.toHaveBeenCalled();
+    click('trigger-burn-ending');
+    expect(scene.playDaylightEndingTour).toHaveBeenCalledTimes(1);
+    expect(store.state.phase).toBe('modern_toronto');
+    expect(new GameStore().loadFromStorage()?.phase).toBe('modern_toronto');
   });
 
   it('leaves the queued milestone locked after clicking outside a card reveal', () => {
@@ -504,28 +538,21 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     }
   });
 
-  it('toggles Low Performance Mode in Options Menu and calls scene.setLowPerformanceMode', () => {
+  it('groups lighting with detail while keeping reflections opt-in', () => {
     const { root, store, scene } = setupStartedUI();
-
-    root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
-    expect(root.textContent).toContain('Low Performance Mode');
-
     store.startHighGraphics();
-    const toggleBtn = () => root.querySelector<HTMLButtonElement>('[data-action="toggle-low-perf"]')!;
-    expect(Boolean(store.state.settings.lowPerformanceMode)).toBe(false);
-    expect(toggleBtn().textContent).toBe('OFF');
-
-    toggleBtn().click();
+    root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
+    const click = (selector: string) => root.querySelector<HTMLButtonElement>(selector)!.click();
+    expect(root.querySelectorAll('.visual-mode')).toHaveLength(3);
+    expect(root.querySelector('.settings-modal-wide')?.textContent).not.toMatch(/daylight|daytime|daybreak|sunlit|before dawn/i);
+    click('[data-action="worldReflections"]');
+    click('[data-preset="balanced"]');
+    expect([store.shadowsEnabled,store.worldReflections]).toEqual([true,true]);
+    click('[data-preset="low-end"]');
     expect(store.state.settings.lowPerformanceMode).toBe(true);
-    expect(scene.setLowPerformanceMode).toHaveBeenCalledWith(true);
-    for(const action of ['toggle-shadows','castShadows','worldReflections']){
-      expect(root.querySelector('[data-action="'+action+'"]')?.getAttribute('aria-pressed')).toBe('false');
-    }
-    expect(toggleBtn().textContent).toBe('✓ ON');
-
-    toggleBtn().click();
-    expect(store.state.settings.lowPerformanceMode).toBe(false);
-    expect(scene.setLowPerformanceMode).toHaveBeenLastCalledWith(false);
-    expect(toggleBtn().textContent).toBe('OFF');
+    expect([store.shadowsEnabled,store.worldReflections]).toEqual([false,false]);
+    click('[data-preset="high-gothic"]');
+    expect(scene.applyGraphicsQuality).toHaveBeenLastCalledWith('high','high');
+    expect([store.shadowsEnabled,store.worldReflections]).toEqual([true,false]);
   });
 });

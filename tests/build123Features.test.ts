@@ -117,7 +117,7 @@ describe('Build 123 — A.C. Epigraph, Shortcuts & Guide, Book/Arcana Paging, In
     // O toggles Menu & Options (with Guide inside!)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o' }));
     expect(root.textContent).toContain('Menu & Options');
-    expect(root.textContent).toContain('World Detail & Draw Distance');
+    expect(root.querySelectorAll('[data-action="graphics-preset"]')).toHaveLength(3);
 
     // Open Field Guide from Menu and verify shortcuts are listed WITHOUT any Debug shortcut mention
     root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();
@@ -127,6 +127,7 @@ describe('Build 123 — A.C. Epigraph, Shortcuts & Guide, Book/Arcana Paging, In
     expect(guideText).toContain('Toggle Quests');
     expect(guideText).toContain('Toggle Orbiting Camera');
     expect(guideText).not.toMatch(/\bdebug\b/i);
+    expect(guideText).not.toMatch(/daylight|daytime|daybreak|sunlit|before dawn/i);
 
     // Close modal, then Space triggers a new walking musing
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

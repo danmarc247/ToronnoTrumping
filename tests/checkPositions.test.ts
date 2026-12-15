@@ -52,10 +52,8 @@ it('keeps graphics choices across slots and resets without carrying story state'
  const store=new GameStore(createInitialSaveState());
  store.saveToSlot('slot_1');
  store.updateGraphicsQuality('high','medium');
- expect(store.castShadows).toBe(false);
  expect(store.worldReflections).toBe(false);
- store.setWorldEffect('castShadows',true);
- store.setWorldEffect('worldReflections',true);
+ store.setWorldReflections(true);
  store.setShadows(false);
  const restored=new GameStore();
  restored.loadFromSlot('slot_1');
@@ -63,7 +61,7 @@ it('keeps graphics choices across slots and resets without carrying story state'
  restored.resetGame();
  expect(restored.state.settings.textureQuality).toBe('high');
  expect(restored.state.settings.detailQuality).toBe('medium');
- expect(restored.castShadows && restored.worldReflections).toBe(true);
+ expect(restored.worldReflections).toBe(true);
  expect(restored.shadowsEnabled).toBe(false);
  vi.unstubAllGlobals();
 });
@@ -79,12 +77,13 @@ it('starts every launch at full quality and respects subsequent session changes 
    store.startHighGraphics();
    store.loadFromSlot('slot_1');
    expect(store.state.settings).toMatchObject({textureQuality:'high',detailQuality:'high',lowPerformanceMode:false});
-   expect(store.shadowsEnabled && store.castShadows && store.worldReflections).toBe(true);
-   store.setWorldEffect('worldReflections',false);
-   store.loadFromSlot('slot_1');
+   expect(store.shadowsEnabled).toBe(true);
    expect(store.worldReflections).toBe(false);
+   store.setWorldReflections(true);
+   store.loadFromSlot('slot_1');
+   expect(store.worldReflections).toBe(true);
    const next=new GameStore();
    next.startHighGraphics();
-   expect(next.worldReflections).toBe(true);
+   expect(next.worldReflections).toBe(false);
  }finally{vi.unstubAllGlobals();}
 });

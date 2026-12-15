@@ -833,7 +833,9 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
         vec3 horizonFog = mix(vec3(0.08, 0.07, 0.14), vec3(0.56, 0.77, 0.92), uDaylight);
         finalCol = mix(finalCol, horizonFog, edgeFade);
 
-        gl_FragColor = vec4(finalCol * (1.0 - apron * .34 - wallShade * .34), 1.0);
+        // Screen-stable, one-code-value dither smooths dark lamp and mist gradients.
+        float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+        gl_FragColor = vec4(finalCol * (1.0 - apron * .34 - wallShade * .34) + (grain - .5) / 255.0, 1.0);
       }
     `
   });

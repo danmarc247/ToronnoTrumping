@@ -2057,8 +2057,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     targetHeight: number;
     maxExtent?: number;
   }
+  type DecorSlot = ModelSlotId | TreeVarietySlot;
+  function isStreetTree(slot: DecorSlot): slot is TreeVarietySlot {
+    return slot.startsWith('tree_');
+  }
   interface DecorSlotPool {
-    slot: ModelSlotId;
+    slot: DecorSlot;
     placements: DecorPlacement[];
     loading: boolean;
     loaded: boolean;
@@ -2067,7 +2071,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     lastActiveCount: number;
     lastActiveHash: number;
   }
-  const decorPoolMap = new Map<ModelSlotId, DecorSlotPool>();
+  const decorPoolMap = new Map<DecorSlot, DecorSlotPool>();
   const decorSlotPools: DecorSlotPool[] = [];
   const decorPoolDummy = new THREE.Object3D();
   const decorPoolPartMat = new THREE.Matrix4();
@@ -2076,7 +2080,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   let lastDecorSyncZ = PLAYER_START_POS.z;
   let lastDecorSyncSq = 116 * 116;
 
-  const addDecorPlacement = (slot: ModelSlotId, placement: DecorPlacement): void => {
+  const addDecorPlacement = (slot: DecorSlot, placement: DecorPlacement): void => {
     let pool = decorPoolMap.get(slot);
     if (!pool) {
       pool = {
@@ -2211,12 +2215,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     canopies.set(slot,shape);
     return shape;
   }
-  async function decorTemplate(slot:ModelSlotId):Promise<StaticGlbInstancingTemplate|null> {
+  async function decorTemplate(slot:DecorSlot):Promise<StaticGlbInstancingTemplate|null> {
     if (slot === 'candle_var_3') {
       return {sizeX:.32,sizeY:1,sizeZ:.32,minY:0,
         parts:[{geometry:makePricket(),material:candleBodyMaterial,localMatrix:new THREE.Matrix4()}]};
     }
-    if (!slot.startsWith('tree_')) return getStaticGlbInstancingTemplate(slot);
+    if (!isStreetTree(slot)) return getStaticGlbInstancingTemplate(slot);
     const {geometry}=streetCanopy(slot);
     const size=geometry.boundingBox!.getSize(new THREE.Vector3());
     return {sizeX:size.x,sizeY:size.y,sizeZ:size.z,minY:0,
@@ -6262,7 +6266,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // Meshes, flames and light spills must agree on exactly the same placements.
   const allLampHalos:DecorPlacement[]=[];
   const litCandles:DecorPlacement[]=[];
-  function fixtureKind(slot:ModelSlotId) {
+  function fixtureKind(slot:DecorSlot) {
     if(slot.startsWith('streetlamp')) return allLampHalos;
     if(slot.startsWith('candle') || slot==='candelabra_gothic') return litCandles;
     return null;

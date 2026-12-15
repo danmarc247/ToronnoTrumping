@@ -3239,7 +3239,7 @@ summary:focus-visible {
 }
 
 .cinematic-tour-kicker {
-  font-family: var(--font-ui);
+  font-family: var(--font-sans);
   font-size: 0.76rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -4100,10 +4100,53 @@ summary:focus-visible {
 
 @starting-style { .world-label-pill { opacity:0 !important; } }
 .thelema-inworld-bar { width:max-content; gap:6px; }
-.thelema-inworld-bar strong { color:var(--gold); padding:0 .5rem; }
+.thelema-inworld-bar strong { color:var(--gold); padding:0 .5rem; font-size:1.04rem; }
+.thelema-inworld-bar strong, #thelema-live-feed .disbar-author strong {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: .03em;
+}
 .gathering-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
 .gathering-actions button,.thelema-inworld-bar button { padding:8px 12px; font-size:.8rem; letter-spacing:.06em; }
 @media(max-width:600px){
   .gathering-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .thelema-inworld-bar strong { display:none; }
+}
+
+.visual-settings { display: grid; gap: .65rem; }
+.visual-heading { display: flex; justify-content: space-between; align-items: center; gap: .6rem; color: var(--gold); }
+.visual-settings small { display: block; color: var(--text-muted); font-size: .75rem; }
+#reflections-warning { color: #ffbc83; margin-top: .2rem; }
+.visual-mode {
+  width: 100%; display: grid; grid-template-columns: 4.5rem 1fr; gap: .55rem;
+  padding: .65rem; align-items: center; text-align: left; cursor: pointer;
+  margin: .25rem 0; border-radius: .35rem; background: #100d18;
+  border: 1px solid #e8bd6838; color: var(--text-muted); font: .81rem/1.35 var(--font-sans);
+}
+.visual-mode strong { color: var(--gold); }
+.visual-mode:hover, .visual-mode:focus-visible { border-color: var(--gold); }
+.visual-mode[aria-pressed=true] { border-color: var(--gold); color: #ffefd2; background: #421524; box-shadow: inset 3px 0 var(--gold); }
+
+.fate-veil .ending-card { width: min(94vw, 44rem); --ink: #eac681; }
+.fate-veil .ending-tree { background: radial-gradient(ellipse at 50% 0, #243632, #100e19 68%); }
+.fate-veil .ending-fire { --ink: #ffab7b; background: radial-gradient(ellipse at 50% 0, #531b26, #150d16 68%); }
+.fate-veil .ending-lake { --ink: #a8d7e9; background: radial-gradient(ellipse at 50% 0, #18324a, #100e19 68%); }
+.ending-card .fate-copy p { margin: .6em 0; }
+.ending-card .fate-kicker { margin-top: .6em; text-wrap: balance; }
+.ending-card footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .6rem 5% 1.2rem; }
+.ending-card footer button { white-space: normal; font-size: .82rem; }
+.ending-progress { color: var(--ink); margin-top: .55rem; }
+.cinematic-tour-overlay .ending-seal { width: clamp(32px,6vh,54px); color: #f4d282; }
+@media (prefers-reduced-motion:no-preference) {
+  .ending-seal { animation: fate-reveal .6s ease-out both; }
+  .ending-seal > circle:nth-child(2) { animation: seal-orbit 48s linear infinite; }
+  .ending-card .fate-kicker, .cinematic-tour-kicker { animation: fate-reveal .5s .1s both; }
+  .ending-card h2, .cinematic-tour-line { animation: fate-reveal .65s .22s both; }
+}
+@keyframes seal-orbit { to { transform: rotate(360deg); } }
+@media (max-height:540px) {
+  .ending-card .modal-body { padding-top: .6rem; }
+  .ending-card footer { padding-bottom: .65rem; }
+  .cinematic-tour-overlay, .cinematic-tour-overlay.is-daylight { bottom: 3vh; padding: .6rem; }
+  .cinematic-tour-line, .cinematic-tour-sub { font-size: .95rem; line-height: 1.3; }
 }

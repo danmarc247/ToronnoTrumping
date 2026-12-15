@@ -682,7 +682,7 @@ function renderPhoneCallApp(store: GameStore, ps: PhoneAppsState): string {
     if (s.phase === 'modern_toronto') {
       headline = 'The Great Work Is Complete!';
       guidance =
-        'Ah, Dillon, my boy! Sunlit Toronno is yours. Stroll the bright avenues, visit your bookshop, read every volume in your Grimoire, or chase down any remaining secret quests with the locals.';
+        'Ah, Dillon, my boy! Toronno is yours. Stroll the avenues, visit your bookshop, read every volume in your Grimoire, or chase down any remaining secret quests with the locals.';
     } else if (s.phase === 'burning_finale' || store.getTotalCollectedCount() >= 78) {
       const pierX = -36;
       const pierZ = 132;

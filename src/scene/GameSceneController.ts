@@ -916,7 +916,7 @@ export class GameSceneController {
     this.renderer.toneMappingExposure = 1.24;
     // Eliminate synchronous WebGL getShaderParameter/getProgramParameter IPC stalls
     this.renderer.debug.checkShaderErrors = false;
-    // WorldEffects enables the shadow pass only when requested.
+    // Contact shadows use instancing and ground shading only.
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.autoUpdate = false;
     // One-shot GPU renderer / hardware-acceleration check (zero per-frame sync!)
@@ -1282,7 +1282,7 @@ export class GameSceneController {
       pixelRatio: Math.round(this.renderer.getPixelRatio() * 100) / 100,
       pixelRatioCap: this.engineProfile.pixelRatioCap,
       antialias: this.engineProfile.antialias,
-      shadowsEnabled: this.store.castShadows,
+      shadowsEnabled: this.store.shadowsEnabled,
       houseCullDist: this.engineProfile.houseCullDist,
       decorCullDist: this.engineProfile.decorCullDist,
       critterCullDist: 54,
@@ -4814,9 +4814,7 @@ export class GameSceneController {
     }
 
     this.updateShadows();
-    this.effects.update(this.renderer,this.scene,this.sunLight,this.currentInterior?.group,
-      px,pz,this.elapsed,this.store.castShadows,this.store.worldReflections,
-      this.store.state.phase==='modern_toronto'?undefined:this.player.lanternLight);
+    this.effects.update(this.scene, px, pz, this.store.worldReflections && !this.currentInterior);
     this.renderer.render(this.scene, this.camera);
 
     // Project floating labels in exact 1:1 lockstep with every rendered frame while moving/zooming/orbiting
@@ -6007,7 +6005,7 @@ export class GameSceneController {
     }
     this.fadeCurtain.remove();
     this.orbitalLake.dispose();
-    this.effects.update(this.renderer,this.scene,this.sunLight,undefined,0,0,0,false,false);
+    this.effects.update(this.scene, 0, 0, false);
     this.renderer.dispose();
     dom.remove();
   }

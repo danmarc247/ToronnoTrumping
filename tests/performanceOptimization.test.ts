@@ -762,17 +762,17 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     ui.render();
     (root.querySelector('[data-action="open-settings"]') as HTMLButtonElement).click();
     expect(root.querySelector('[data-action="graphics-preset"][data-preset="low-end"]')).not.toBeNull();
-    expect(root.querySelector('[data-action="set-texture-quality"][data-tier="low"]')).not.toBeNull();
-    expect(root.querySelector('[data-action="set-detail-quality"][data-tier="high"]')).not.toBeNull();
+    expect(root.querySelector('[data-action="graphics-preset"][data-preset="balanced"]')).not.toBeNull();
+    expect(root.querySelector('[data-action="graphics-preset"][data-preset="high-gothic"]')).not.toBeNull();
 
     (root.querySelector('[data-action="graphics-preset"][data-preset="low-end"]') as HTMLButtonElement).click();
     expect(store.state.settings.textureQuality).toBe('low');
     expect(store.state.settings.detailQuality).toBe('low');
     expect(applyGraphicsQuality).toHaveBeenCalledWith('low', 'low');
 
-    (root.querySelector('[data-action="set-texture-quality"][data-tier="high"]') as HTMLButtonElement).click();
+    (root.querySelector('[data-action="graphics-preset"][data-preset="high-gothic"]') as HTMLButtonElement).click();
     expect(store.state.settings.textureQuality).toBe('high');
-    expect(applyGraphicsQuality).toHaveBeenCalledWith('high', 'low');
+    expect(applyGraphicsQuality).toHaveBeenCalledWith('high', 'high');
   });
 });
 

@@ -148,16 +148,6 @@ export type ModelSlotId =
   | 'chicken_drumstick'
   | 'arcane_relic'
   | 'bench'
-  | 'tree_gothic'
-  | 'tree_1'
-  | 'tree_2'
-  | 'tree_3'
-  | 'tree_4'
-  | 'tree_5'
-  | 'tree_6'
-  | 'tree_7'
-  | 'beer_bottle'
-  | 'candle_stand'
   | 'candle_gothic'
   | 'candelabra_gothic'
   | 'candle_cluster_2'
@@ -320,16 +310,6 @@ export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   chicken_drumstick: '/models/chicken_drumstick.glb',
   arcane_relic: '/models/arcane_relic.glb',
   bench: '/models/bench.glb',
-  tree_gothic: '/models/tree_gothic.glb',
-  tree_1: '/models/tree_1.glb',
-  tree_2: '/models/tree_2.glb',
-  tree_3: '/models/tree_3.glb',
-  tree_4: '/models/tree_4.glb',
-  tree_5: '/models/tree_5.glb',
-  tree_6: '/models/tree_6.glb',
-  tree_7: '/models/tree_7.glb',
-  beer_bottle: '/models/beer_bottle.glb',
-  candle_stand: '/models/candle_stand.glb',
   candle_gothic: '/models/candle_gothic.glb',
   candelabra_gothic: '/models/candelabra_gothic.glb',
   candle_cluster_2: '/models/candle_cluster_2.glb',
@@ -502,16 +482,6 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   chicken_drumstick: { maxTriangles: 1800, maxTextureSize: 256 },
   arcane_relic: { maxTriangles: 2200, maxTextureSize: 256 },
   bench: { maxTriangles: 2000, maxTextureSize: 512 },
-  tree_gothic: { maxTriangles: 2600, maxTextureSize: 512 },
-  tree_1: { maxTriangles: 2600, maxTextureSize: 512 },
-  tree_2: { maxTriangles: 2600, maxTextureSize: 512 },
-  tree_3: { maxTriangles: 2600, maxTextureSize: 512 },
-  tree_4: { maxTriangles: 2600, maxTextureSize: 512 },
-  tree_5: { maxTriangles: 2600, maxTextureSize: 512 },
-  tree_6: { maxTriangles: 2600, maxTextureSize: 512 },
-  tree_7: { maxTriangles: 2600, maxTextureSize: 512 },
-  beer_bottle: { maxTriangles: 1000, maxTextureSize: 256 },
-  candle_stand: { maxTriangles: 1800, maxTextureSize: 512 },
   candle_gothic: { maxTriangles: 1800, maxTextureSize: 512 },
   candelabra_gothic: { maxTriangles: 1800, maxTextureSize: 512 },
   candle_cluster_2: { maxTriangles: 1800, maxTextureSize: 512 },
@@ -1772,7 +1742,6 @@ export const ESSENTIAL_PRELOAD_SLOTS: ModelSlotId[] = [
 export const DEFERRED_INTERIOR_SLOTS: ModelSlotId[] = [
   'interior_furniture',
   'interior_props_2',
-  'candle_stand',
   'interior_prop_bookshelf',
   'interior_prop_armchair',
   'interior_prop_clock',
