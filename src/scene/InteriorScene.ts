@@ -873,6 +873,12 @@ export function createInteriorScene(
   const roomW = 24;
   const roomD = 20;
   const wallH = 9.5;
+  // A continuous cap sits on the masonry. Only the cap owns the top surface.
+  const capH = .48;
+  const wallBodyH = wallH - capH;
+  const capDepth = .95;
+  const capInset = .12;
+  const sideStart = capInset + capDepth / 2;
   const theme = building.interiorTheme;
   const palette = THEME_PALETTES[theme];
   const accent = new THREE.Color(building.accentColor);
@@ -956,7 +962,7 @@ export function createInteriorScene(
   const sharedCandleGeo = new THREE.CylinderGeometry(0.08, 0.095, 0.52, 6);
   const sharedFlameGeo = waxFlame().translate(0,-.055,0);
   const sharedHolderGeo = new THREE.CylinderGeometry(0.16, 0.11, 0.12, 6);
-  const sharedPilasterGeo = new THREE.BoxGeometry(0.85, wallH, 0.85);
+  const sharedPilasterGeo = new THREE.BoxGeometry(0.85, wallBodyH, 0.85);
   const sharedSconceArmGeo = new THREE.BoxGeometry(0.14, 0.14, 0.52);
 
   const interiorFloorCandleSlots: ModelSlotId[] = [
@@ -1101,35 +1107,39 @@ export function createInteriorScene(
     normalScale: .34,
     emissiveHex:palette.wallTint,emissiveIntensity:.19
   });
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomW, wallH, 0.7), wallMat);
-  backWall.position.set(0, wallH / 2, -roomD / 2);
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.7, wallH, roomD), wallMat);
-  leftWall.position.set(-roomW / 2, wallH / 2, 0);
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.7, wallH, roomD), wallMat);
-  rightWall.position.set(roomW / 2, wallH / 2, 0);
-  group.add(backWall, leftWall, rightWall);
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomW+.7,wallBodyH,.7),wallMat);
+  backWall.position.set(0,wallBodyH/2,-roomD/2);
+  const sideWallGeo = new THREE.BoxGeometry(.7,wallBodyH,roomD-.35);
+  const leftWall = new THREE.Mesh(sideWallGeo,wallMat);
+  const rightWall = new THREE.Mesh(sideWallGeo,wallMat);
+  leftWall.position.set(-roomW/2,wallBodyH/2,.175);
+  rightWall.position.set(roomW/2,wallBodyH/2,.175);
+  group.add(backWall,leftWall,rightWall);
 
-  // Lower wainscoting dado & upper stone/timber cornice molding
-  const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(roomW - 0.7, 1.35, 0.18), wainscotMat);
-  backWainscot.position.set(0, 0.675, -roomD / 2 + 0.42);
-  const leftWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.35, roomD - 0.7), wainscotMat);
-  leftWainscot.position.set(-roomW / 2 + 0.42, 0.675, 0);
-  const rightWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.35, roomD - 0.7), wainscotMat);
-  rightWainscot.position.set(roomW / 2 - 0.42, 0.675, 0);
+  // Finish each side at the inside face of the rear run, including the dado.
+  const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(roomW-.7,1.35,.18),wainscotMat);
+  backWainscot.position.set(0,.675,-roomD/2+.42);
+  const dadoSideGeo = new THREE.BoxGeometry(.18,1.35,roomD-.51-.35);
+  const leftWainscot = new THREE.Mesh(dadoSideGeo,wainscotMat);
+  const rightWainscot = new THREE.Mesh(dadoSideGeo,wainscotMat);
+  leftWainscot.position.set(-roomW/2+.42,.675,.08);
+  rightWainscot.position.set(roomW/2-.42,.675,.08);
 
-  const backCornice = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.48, 0.95), stoneArchMat);
-  backCornice.position.set(0, wallH - 0.24, -roomD / 2 + 0.12);
-  const leftCornice = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.48, roomD), stoneArchMat);
-  leftCornice.position.set(-roomW / 2 + 0.12, wallH - 0.24, 0);
-  const rightCornice = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.48, roomD), stoneArchMat);
-  rightCornice.position.set(roomW / 2 - 0.12, wallH - 0.24, 0);
+  const capY=wallBodyH+capH/2;
+  const backCornice = new THREE.Mesh(new THREE.BoxGeometry(roomW+capDepth-2*capInset,capH,capDepth),stoneArchMat);
+  backCornice.position.set(0,capY,-roomD/2+capInset);
+  const capSideGeo = new THREE.BoxGeometry(capDepth,capH,roomD-sideStart);
+  const leftCornice = new THREE.Mesh(capSideGeo,stoneArchMat);
+  const rightCornice = new THREE.Mesh(capSideGeo,stoneArchMat);
+  leftCornice.position.set(-roomW/2+capInset,capY,sideStart/2);
+  rightCornice.position.set(roomW/2-capInset,capY,sideStart/2);
   group.add(backWainscot, leftWainscot, rightWainscot, backCornice, leftCornice, rightCornice);
 
   // Gothic pilasters & candle sconces along Back, Left, and Right walls (parlours use warm brass wall lamps)
   if (theme !== 'parlour') {
     for (let x = -9; x <= 9; x += 6) {
       const pil = new THREE.Mesh(sharedPilasterGeo, stoneArchMat);
-      pil.position.set(x, wallH / 2, -roomD / 2 + 0.55);
+      pil.position.set(x, wallBodyH / 2, -roomD / 2 + 0.55);
       group.add(pil);
 
       const arm = new THREE.Mesh(sharedSconceArmGeo, ironMat);
@@ -1140,7 +1150,7 @@ export function createInteriorScene(
     for (const side of [-1, 1]) {
       for (const z of [-5.5, 1.5]) {
         const pil = new THREE.Mesh(sharedPilasterGeo, stoneArchMat);
-        pil.position.set(side * (roomW / 2 - 0.55), wallH / 2, z);
+        pil.position.set(side * (roomW / 2 - 0.55), wallBodyH / 2, z);
         group.add(pil);
 
         const arm = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.14), ironMat);
@@ -2813,8 +2823,8 @@ export function createInteriorScene(
       group.add(bracket, shade, halo);
     };
     for (const wx of [-8.8, -3.4, 3.4, 8.8]) {
-      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.55, wallH, 0.45), mahoganyMat);
-      pil.position.set(wx, wallH / 2, -roomD / 2 + 0.48);
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.55, wallBodyH, 0.45), mahoganyMat);
+      pil.position.set(wx, wallBodyH / 2, -roomD / 2 + 0.48);
       group.add(pil);
       addWallLamp(wx, 3.65, -roomD / 2 + 0.85);
     }
