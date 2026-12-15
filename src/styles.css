@@ -3788,3 +3788,81 @@ summary:focus-visible {
     border-bottom: 1px solid rgba(92, 64, 30, 0.25);
   }
 }
+
+.conversation-replay-button {
+  margin-bottom: 10px;
+}
+
+.conversation-replay-topics > h2,
+.conversation-playback > h2 {
+  margin: 12px 0 4px;
+  color: var(--gold);
+  font-size: 1.1rem;
+}
+
+.conversation-replay-topics > p {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.conversation-replay-topic {
+  margin: 6px 0;
+  border: 1px solid rgba(232, 189, 104, 0.25);
+  border-radius: 6px;
+  background: rgba(232, 189, 104, 0.05);
+}
+
+.conversation-replay-topic > summary {
+  padding: 8px 10px;
+  color: var(--gold-soft);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.conversation-replay-topic > summary:hover,
+.conversation-replay-topic > summary:focus-visible {
+  background: rgba(232, 189, 104, 0.12);
+}
+
+.conversation-replay-transcript {
+  padding: 0 10px 8px;
+}
+
+.conversation-replay-turn {
+  margin: 8px 0 12px;
+  color: var(--text-main);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.conversation-replay-turn > strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--gold);
+  font-size: 0.8rem;
+}
+
+.conversation-replay-turn > p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.conversation-playback {
+  padding: 10px 0;
+}
+
+.conversation-playback-count {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.conversation-playback-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.conversation-replay-transcript > [data-action="archive-play"] {
+  margin-bottom: 6px;
+}

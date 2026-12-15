@@ -407,7 +407,7 @@ type ActiveModal =
   | { kind: 'tree_milestone'; step?: number }
   | { kind: 'ending_milestone'; step?: number };
 
-type DisbarView = 'coalbucket' | 'general-admonition' | 'occult-help-pls' | 'chicken-sightings' | 'sweatshop-venting';
+type DisbarView = 'archive' | 'coalbucket' | 'general-admonition' | 'occult-help-pls' | 'chicken-sightings' | 'sweatshop-venting';
 
 function esc(str: string): string {
   return str
@@ -521,6 +521,15 @@ export class GameUI {
   private phoneOpen = false;
   private phoneApp: PhoneApp = 'home';
   private disbarView: DisbarView = 'coalbucket';
+  private replayModal: ActiveModal | null = null;
+  private archivePlayback: {
+    scope: string;
+    title: string;
+    topicIndex: number;
+    turnIndex: number;
+    turns: { speaker: string; line: string; actorId: string }[];
+  } | null = null;
+  private archiveReturnView: DisbarView = 'coalbucket';
   private phoneState: PhoneAppsState = createInitialPhoneAppsState();
   private thelemapediaHost: HTMLDivElement | null = null;
   private thelemapediaHandle: ThelemapediaOverlayHandle | null = null;
@@ -772,6 +781,10 @@ export class GameUI {
         return;
       }
       if (k === 'escape') {
+        if (this.archivePlayback && this.root.querySelector('.conversation-playback')) {
+          this.exitArchivePlayback();
+          return;
+        }
         if (this.openBookReaderId) {
           this.closeBookReader();
           return;
@@ -1245,6 +1258,10 @@ export class GameUI {
   }
 
   private closeCurrentModal(): void {
+    if (this.modal && this.replayModal === this.modal) {
+      this.setConversationArchiveOpen(false);
+      return;
+    }
     this.revealedVoiceKey = null;
     this.activeRelationKey = null;
     this.openBookReaderId = null;
@@ -1376,6 +1393,9 @@ export class GameUI {
     this.phoneOpen = false;
     this.phoneApp = 'home';
     this.disbarView = 'coalbucket';
+    this.replayModal = null;
+    this.archivePlayback = null;
+    this.archiveReturnView = 'coalbucket';
     this.phoneState = createInitialPhoneAppsState();
     this.coalbucketChat = [];
     this.activeBickerId = null;
@@ -3762,18 +3782,28 @@ export class GameUI {
       ${this.modal ? this.renderModal() : ''}
       ${this.openBookReaderId ? this.renderOpenBookReaderOverlay() : ''}
     `;
+    const previousArchive = this.root.querySelector<HTMLElement>('[data-replay-scope]');
+    const openArchiveTopics = Array.from(previousArchive?.querySelectorAll('details') ?? [], (topic) => topic.open);
     const prevPhoneScreen = this.root.querySelector<HTMLElement>('.phone-screen');
     const prevPhoneScrollTop = prevPhoneScreen ? prevPhoneScreen.scrollTop : null;
     this.root.innerHTML = applyTofuHtml(renderedHtml, Boolean(s.settings.removeChickenReferences));
 
+    const nextArchive = this.root.querySelector<HTMLElement>('[data-replay-scope]');
+    if (previousArchive && nextArchive && nextArchive.dataset.replayScope === previousArchive.dataset.replayScope) {
+      nextArchive.querySelectorAll('details').forEach((topic, index) => {
+        topic.open = Boolean(openArchiveTopics[index]);
+      });
+      nextArchive.scrollTop = previousArchive.scrollTop;
+    }
     this.bindInteractiveEvents();
     this.startNpcTypewriterIfNeeded();
 
     const nextPhoneScreen = this.root.querySelector<HTMLElement>('.phone-screen');
     if (nextPhoneScreen && this.phoneOpen) {
-      if (this.pendingDisbarScrollToLatestCb) {
+      if (this.pendingDisbarScrollToLatestCb && this.phoneApp === 'disbar' && this.disbarView === 'coalbucket') {
         this.pendingDisbarScrollToLatestCb = false;
         const alignCb = () => {
+          if (this.phoneApp !== 'disbar' || this.disbarView !== 'coalbucket') return;
           const sc = this.root.querySelector<HTMLElement>('.phone-screen');
           const cbMsgs = sc?.querySelectorAll<HTMLElement>('.disbar-msg.coalbucket');
           const latestCb = cbMsgs && cbMsgs.length > 0 ? cbMsgs[cbMsgs.length - 1] : null;
@@ -3788,7 +3818,7 @@ export class GameUI {
         nextPhoneScreen.scrollTop = prevPhoneScrollTop;
       }
 
-      if (this.phoneApp === 'disbar' && !this.isHeadlessTestEnv()) {
+      if (this.phoneApp === 'disbar' && this.disbarView === 'coalbucket' && !this.isHeadlessTestEnv()) {
         const lastMsg = this.coalbucketChat[this.coalbucketChat.length - 1];
         if (lastMsg && lastMsg.author === 'dillon' && lastMsg.id !== this.lastTypedDisbarDillonId) {
           this.lastTypedDisbarDillonId = lastMsg.id;
@@ -4145,7 +4175,8 @@ export class GameUI {
         { id: 'general-admonition', label: '#admonition' },
         { id: 'occult-help-pls', label: '#occult-help' },
         { id: 'chicken-sightings', label: '#chickens' },
-        { id: 'sweatshop-venting', label: '#sweatshop' }
+        { id: 'sweatshop-venting', label: '#sweatshop' },
+        { id: 'archive', label: '#archive' }
       ];
 
       let feedHtml = '';
@@ -4278,6 +4309,9 @@ export class GameUI {
                            <button class="disbar-reply-btn" style="border-color:rgba(230,126,34,0.45);background:rgba(230,126,34,0.12)" data-action="zen-scold">🍵 Ask coalbucket what he sees right now</button>`
                         : ''
                     }
+                    <button class="disbar-reply-btn" data-action="disbar-channel" data-ch="archive">
+                      What would Coalbucket have said...?
+                    </button>
                     <button class="disbar-reply-btn" style="border-color:rgba(155,134,245,0.45);background:rgba(155,134,245,0.10);color:#dcd4ff" data-action="cb-bicker-start" data-bicker="${esc(b1.id)}">
                       ✦ ${esc(b1.triggerLabel)}
                     </button>
@@ -4306,6 +4340,8 @@ export class GameUI {
             `;
           })()}
         `;
+      } else if (this.disbarView === 'archive') {
+        feedHtml = this.renderCoalbucketArchive();
       } else {
         const allPosts = [...DISBAR_CHANNEL_POSTS, ...EXTRA_DISBAR_POSTS];
         const posts = allPosts.filter((p) => p.channel === this.disbarView).slice(0, 18);
@@ -4376,6 +4412,267 @@ export class GameUI {
     `;
   }
 
+  private setConversationArchiveOpen(open: boolean): void {
+    if (this.modal?.kind !== 'npc' && this.modal?.kind !== 'wanderer') return;
+    this.replayModal = open ? this.modal : null;
+    this.archivePlayback = null;
+    this.render();
+    this.root.querySelector<HTMLElement>(
+      open ? '[data-action="conversation-archive-back"]' : '[data-action="conversation-archive"]'
+    )?.focus();
+  }
+
+  private renderReplayTurn(speaker: string, line: string, actorId = ''): string {
+    if (!line) return '';
+    return `<div class="conversation-replay-turn" data-actor-id="${esc(actorId)}">
+      <strong>${esc(speaker)}</strong>
+      <p>${esc(line)}</p>
+    </div>`;
+  }
+
+  private renderReplayTopic(title: string, transcript: string, playable = true): string {
+    return `<details class="conversation-replay-topic">
+      <summary>${esc(title)}</summary>
+      <div class="conversation-replay-transcript">
+        ${playable ? '<button type="button" class="btn-secondary" data-action="archive-play">▶ Play conversation</button>' : ''}
+        ${transcript}
+      </div>
+    </details>`;
+  }
+
+  private renderArchivePlayback(scope: string): string {
+    const playback = this.archivePlayback;
+    if (!playback || playback.scope !== scope) return '';
+    const turn = playback.turns[playback.turnIndex];
+    const hasNext = playback.turnIndex < playback.turns.length - 1;
+    return `<section class="conversation-playback" aria-label="Conversation playback">
+      <h2 tabindex="-1">${esc(playback.title)}</h2>
+      <div aria-live="polite">
+        <div class="conversation-playback-count">${playback.turnIndex + 1} / ${playback.turns.length}</div>
+        ${this.renderReplayTurn(turn.speaker, turn.line)}
+      </div>
+      <div class="conversation-playback-controls">
+        <button type="button" class="btn-primary" data-action="archive-next"${hasNext ? '' : ' disabled'}>Next →</button>
+        <button type="button" class="btn-secondary" data-action="archive-restart">Restart</button>
+        <button type="button" class="btn-secondary" data-action="archive-exit">Exit replay</button>
+      </div>
+    </section>`;
+  }
+
+  private startArchivePlayback(button: HTMLElement): void {
+    const archive = button.closest<HTMLElement>('[data-replay-scope]');
+    const topic = button.closest<HTMLElement>('.conversation-replay-topic');
+    const scope = archive?.dataset.replayScope;
+    if (!archive || !topic || !scope) return;
+    const turns = Array.from(topic.querySelectorAll<HTMLElement>(':scope > .conversation-replay-transcript > .conversation-replay-turn'))
+      .map((turn) => ({
+        speaker: turn.querySelector('strong')?.textContent ?? '',
+        line: turn.querySelector('p')?.textContent ?? '',
+        actorId: turn.dataset.actorId ?? ''
+      }));
+    if (!turns.length) return;
+    this.archivePlayback = {
+      scope,
+      title: topic.querySelector('summary')?.textContent ?? '',
+      topicIndex: Array.from(archive.querySelectorAll('.conversation-replay-topic')).indexOf(topic),
+      turnIndex: 0,
+      turns
+    };
+    this.showArchiveTurn('start');
+  }
+
+  private showArchiveTurn(control: 'start' | 'archive-next' | 'archive-restart'): void {
+    const playback = this.archivePlayback;
+    if (!playback) return;
+    const turn = playback.turns[playback.turnIndex];
+    if (turn.actorId) this.scene.cueSpeech?.(turn.actorId, Math.max(1, Math.min(7, turn.line.length / 28)));
+    this.render();
+    const playbackRegion = this.root.querySelector<HTMLElement>('.conversation-playback');
+    if (!playbackRegion) return;
+    if (control === 'start') {
+      playbackRegion.querySelector<HTMLElement>('h2')?.focus();
+    } else {
+      const currentButton = playbackRegion.querySelector<HTMLButtonElement>(`[data-action="${control}"]`);
+      (currentButton?.disabled ? playbackRegion.querySelector<HTMLElement>('[data-action="archive-exit"]') : currentButton)?.focus();
+    }
+  }
+
+  private exitArchivePlayback(): void {
+    const playback = this.archivePlayback;
+    if (!playback) return;
+    this.archivePlayback = null;
+    const turn = playback.turns[playback.turnIndex];
+    if (turn.actorId) this.scene.cueSpeech?.(turn.actorId, 0);
+    this.render();
+    const archive = this.root.querySelector<HTMLElement>(`[data-replay-scope="${esc(playback.scope)}"]`);
+    const topic = archive?.querySelectorAll('details')[playback.topicIndex];
+    topic?.querySelector<HTMLElement>('[data-action="archive-play"]')?.focus();
+  }
+
+  private renderCoalbucketArchive(): string {
+    const quests = this.store.state.collectedCardIds.flatMap((id) => {
+      const card = this.store.cardMap.get(id);
+      const entry = card ? this.store.coalbucketMap.get(card.quest.coalbucketHintId) : undefined;
+      if (!card || !entry) return [];
+      const chosenReply = this.store.state.coalbucketRepliesChosen?.[entry.id];
+      const replies = entry.dillonReplies.map((reply, index) => this.renderReplayTopic(
+        index === chosenReply ? `${reply.label} (previous reply)` : reply.label,
+        this.renderReplayTurn('Dillon', reply.label) + this.renderReplayTurn('coalbucket', reply.coalbucketComeback)
+      )).join('');
+      return [this.renderReplayTopic(card.quest.questTitle,
+        this.renderReplayTurn('Dillon', entry.dillonOpener) +
+        this.renderReplayTurn('coalbucket', entry.coalbucketRant) + replies
+      )];
+    });
+    const collected = this.store.getCollectedSet();
+    const forumPosts = [...DISBAR_CHANNEL_POSTS, ...EXTRA_DISBAR_POSTS]
+      .filter((post) => !post.relatedCardId || collected.has(post.relatedCardId));
+    const channels = [...new Set(forumPosts.map((post) => post.channel))];
+    const channelArchive = channels.map((channel) => this.renderReplayTopic(
+      `#${channel}`,
+      forumPosts.filter((post) => post.channel === channel).map((post) => `
+        <div class="disbar-msg ${post.author === 'coalbucket' ? 'coalbucket' : ''}">
+          <div class="disbar-author"><span>${esc(post.author)} <small>[${esc(post.badge)}]</small></span><span>${esc(post.timestamp)}</span></div>
+          <div class="disbar-text">${esc(post.content)}</div>
+        </div>`).join(''),
+      false
+    )).join('');
+    return `<section class="conversation-replay" data-replay-scope="coalbucket">
+      <button type="button" class="btn-secondary" data-action="disbar-channel" data-ch="${this.archiveReturnView}">← Back to chat</button>
+      ${this.renderArchivePlayback('coalbucket')}
+      <div class="conversation-replay-topics"${this.archivePlayback?.scope === 'coalbucket' ? ' hidden' : ''}>
+      <h2>Completed quest archive</h2>
+      <p>Revisit Coalbucket’s hints and see how he would answer each reply.</p>
+      ${quests.length ? quests.join('') : '<p>Finish an Arcana quest to add its conversation here.</p>'}
+      <h2>Channel history</h2>
+      ${channelArchive}
+      </div>
+    </section>`;
+  }
+
+  private renderConversationArchive(modal: Extract<ActiveModal, { kind: 'npc' | 'wanderer' }>): string {
+    const entityId = modal.kind === 'npc' ? modal.npcId : modal.wandererId;
+    const npc = modal.kind === 'npc'
+      ? this.store.npcMap.get(entityId) ?? getIndoorResidentById(entityId) ?? getSalonNpcById(entityId)
+      : undefined;
+    const wanderer = modal.kind === 'wanderer'
+      ? EXTRA_WANDERERS.find((entry) => entry.id === entityId)
+      : undefined;
+    const entity = npc ?? wanderer;
+    if (!entity) return '';
+    const turn = (line: string) => this.renderReplayTurn(entity.name, line, entityId);
+    const dillon = (line: string) => this.renderReplayTurn('Dillon', line, 'dillon');
+    const topics = [this.renderReplayTopic('Greeting', turn(entity.greeting))];
+
+    if (this.store.state.phase === 'modern_toronto') {
+      const daytime = getDaytimeConversationForNpc(entityId, modal.daytimeCycle ?? 0);
+      topics.unshift(this.renderReplayTopic('Daytime small talk',
+        turn(daytime.greeting) + daytime.topics.map((topic) =>
+          this.renderReplayTopic(topic.label, turn(topic.npcLine) + dillon(topic.dillonReply))
+        ).join('')
+      ));
+    }
+
+    if (npc) {
+      topics.push(...npc.dialogueTopics.map((topic) => this.renderReplayTopic(
+        topic.label,
+        turn(topic.reply) + (topic.quote ? this.renderReplayTurn(topic.quote.author, topic.quote.text) : '')
+      )));
+      const exchanges = this.getNpcExchanges(entityId);
+      topics.push(...exchanges.map((exchange) => this.renderReplayTopic(
+        exchange.topicTag,
+        dillon(exchange.dillonSpeech) + turn(exchange.npcInterrupt) + dillon(exchange.dillonQuietNote)
+      )));
+      const fallback = INTERRUPTED_EXPLANATIONS[entityId];
+      if (!exchanges.length && fallback) {
+        topics.push(this.renderReplayTopic('Dillon’s explanation',
+          dillon(fallback.dillonStart) + turn(fallback.npcInterrupt) + dillon(fallback.dillonAfterthought)));
+      }
+    }
+
+    const noble = getNobleById(entityId);
+    if (noble && this.store.isNobleCompleted(entityId)) {
+      const stages = noble.stages.map((stage) => this.renderReplayTopic(stage.topicHeading,
+        turn(stage.nobleLeadIn) + stage.options.map((option) => this.renderReplayTopic(
+          option.label,
+          dillon(option.dillonLine) + turn(option.nobleReply) + dillon(option.dillonReaction)
+        )).join('')
+      )).join('');
+      topics.push(this.renderReplayTopic('Completed audience',
+        stages + turn(noble.rewardDialogue) + dillon(noble.rewardDillonLine)));
+    }
+
+    if (isBillionaireId(entityId)) {
+      const billionaire = getBillionaireById(entityId);
+      if (billionaire) {
+        topics.push(this.renderReplayTopic('Willpower lecture',
+          turn(billionaire.willpowerLecture) + dillon(billionaire.dillonReluctance)));
+        topics.push(...billionaire.rounds.slice(0, this.store.getBillionaireCompletions(entityId)).map((round) =>
+          this.renderReplayTopic(round.topicLabel, turn(round.prompt) + round.choices.map((choice) =>
+            this.renderReplayTopic(choice.label, turn(choice.billionaireReply) + dillon(choice.dillonAside))
+          ).join(''))));
+      }
+    } else if (entityId === ANDY_RYAN_WANDERER_ID) {
+      topics.push(...ANDY_RYAN_EXCHANGES.map((exchange) => this.renderReplayTopic(exchange.topicLabel,
+        turn(exchange.andyLecture) + dillon(exchange.dillonWeaselAttempt) +
+        turn(exchange.andyRelentlessCounter) + dillon(exchange.dillonOverwhelmedAside)
+      )));
+    } else if (entityId === NON_FISHERMAN_WANDERER_ID) {
+      topics.push(...Object.values(NON_FISHERMAN_NODES).map((node) => this.renderReplayTopic(
+        node.heading, turn(node.speech) + dillon(node.dillonAside)
+      )));
+    } else if (wanderer && !noble) {
+      topics.push(
+        this.renderReplayTopic(wanderer.relatedArcanaName, turn(wanderer.questNudge)),
+        this.renderReplayTopic('Their theory', turn(wanderer.ramblingTheory)),
+        this.renderReplayTopic('Challenge with Crowley',
+          dillon(wanderer.dillonAttempt) + turn(wanderer.interruption) + dillon(wanderer.dillonSigh))
+      );
+    }
+
+    if (entityId === HAIRY_MAGG_ID && this.store.getRapFeudStep() >= RAP_FEUD_COMPLETE_STEP) {
+      const drake = (line: string) => this.renderReplayTurn('6ixxer the Drake', line);
+      topics.push(this.renderReplayTopic('Arcane Rap Feud', drake(RAP_FEUD_OPENING_LINE) +
+        RAP_FEUD_ROUNDS.map((round) => this.renderReplayTopic(round.hairyClapbackTitle,
+          drake(round.drakeWeakDiss) + dillon(round.drakeDillonNote) +
+          turn(round.hairyClapbackBars.join('\n')) + dillon(round.hairyDillonNote) +
+          drake(round.drakeFlusteredReaction)
+        )).join('')));
+    }
+
+    const secret = getSecretQuestByGiverNpcId(entityId);
+    if (secret && this.store.getSecretQuestStatus(secret.id) === 'completed') {
+      topics.push(this.renderReplayTopic(secret.title,
+        turn(secret.introPitch) + dillon(secret.dillonAcceptLine) + turn(secret.inProgressReminder) +
+        turn(secret.completionRevelation) + dillon(secret.dillonCompletionLine)));
+    }
+
+    const collected = this.store.getCollectedSet();
+    for (const card of this.store.getCardsForNpc(entityId)) {
+      if (!collected.has(card.id)) continue;
+      const correct = card.quest.riddleChoices.find((choice) => choice.correct);
+      topics.push(this.renderReplayTopic(card.quest.questTitle,
+        turn(card.quest.ritualPrompt) + turn(card.quest.riddleQuestion) +
+        (correct ? dillon(correct.label) + turn(correct.response) : '') + dillon(card.personalInsight)));
+    }
+
+    return `<div class="dialog-bottom-backdrop pointer-auto">
+      <div class="dialog-bottom-box">
+        <div class="modal-header">
+          <div class="modal-title">${esc(entity.name)} · Conversation archive</div>
+          <button type="button" class="btn-secondary" data-action="conversation-archive-back">← Back to conversation</button>
+        </div>
+        <div class="modal-body conversation-replay" data-replay-scope="${esc(entityId)}">
+          ${this.renderArchivePlayback(entityId)}
+          <div class="conversation-replay-topics"${this.archivePlayback?.scope === entityId ? ' hidden' : ''}>
+            <p>Revisit conversation topics and completed quests.</p>
+            ${topics.join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
   // ===== MODALS =====
   private renderModal(): string {
     if (!this.modal) return '';
@@ -4383,8 +4680,12 @@ export class GameUI {
     if (this.modal.kind === 'grimoire') return this.renderGrimoireModal();
     if (this.modal.kind === 'relics') return this.renderRelicsModal();
     if (this.modal.kind === 'citadel_sealed') return this.renderCitadelSealedModal();
-    if (this.modal.kind === 'npc') return this.renderNpcModal();
-    if (this.modal.kind === 'wanderer') return this.renderWandererModal();
+    if (this.modal.kind === 'npc' || this.modal.kind === 'wanderer') {
+      if (this.replayModal === this.modal) return this.renderConversationArchive(this.modal);
+      const liveDialog = this.modal.kind === 'npc' ? this.renderNpcModal() : this.renderWandererModal();
+      return liveDialog.replace(/<div class="modal-body(?: [^"]*)?"[^>]*>/, (bodyTag) => `${bodyTag}
+        <button type="button" class="btn-secondary conversation-replay-button" data-action="conversation-archive">I forgot what we talked about...</button>`);
+    }
     if (this.modal.kind === 'secret_entity') return this.renderSecretEntityModal();
     if (this.modal.kind === 'quest_mouse') return this.renderQuestMouseModal();
     if (this.modal.kind === 'immaculate_lady') return this.renderImmaculateLadyModal();
@@ -11241,6 +11542,31 @@ export class GameUI {
   }
 
   private handleAction(action: string, el: HTMLElement): void {
+    if (action === 'archive-play') {
+      this.startArchivePlayback(el);
+      return;
+    }
+    if (action === 'archive-exit') {
+      this.exitArchivePlayback();
+      return;
+    }
+    if (action === 'archive-next' || action === 'archive-restart') {
+      const playback = this.archivePlayback;
+      if (!playback) return;
+      const previousTurn = playback.turns[playback.turnIndex];
+      playback.turnIndex = action === 'archive-restart'
+        ? 0
+        : Math.min(playback.turnIndex + 1, playback.turns.length - 1);
+      if (previousTurn.actorId && !playback.turns[playback.turnIndex].actorId) {
+        this.scene.cueSpeech?.(previousTurn.actorId, 0);
+      }
+      this.showArchiveTurn(action);
+      return;
+    }
+    if (action === 'conversation-archive' || action === 'conversation-archive-back') {
+      this.setConversationArchiveOpen(action === 'conversation-archive');
+      return;
+    }
     this.sound.unlock();
 
     if (action === 'close-phone' || action === 'dismiss-tutorial') {
@@ -12037,9 +12363,18 @@ export class GameUI {
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.64 });
       this.render();
     } else if (action === 'disbar-channel') {
-      this.disbarView = (el.dataset.ch as DisbarView) ?? 'coalbucket';
+      const nextView = (el.dataset.ch as DisbarView) ?? 'coalbucket';
+      if (nextView !== this.disbarView) this.archivePlayback = null;
+      if (nextView === 'archive' && this.disbarView !== 'archive') this.archiveReturnView = this.disbarView;
+      const archiveChanged = (nextView === 'archive') !== (this.disbarView === 'archive');
+      this.disbarView = nextView;
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
       this.render();
+      if (archiveChanged) {
+        const screen = this.root.querySelector<HTMLElement>('.phone-screen');
+        if (screen) screen.scrollTop = 0;
+        screen?.querySelector<HTMLElement>(`[data-action="disbar-channel"][data-ch="${nextView}"]`)?.focus();
+      }
     } else if (action === 'pester-coalbucket') {
       if (this.coalbucketTyping) return;
       const targetId = this.store.state.activeQuestCardId ?? this.store.getNextMajorArcana()?.id;

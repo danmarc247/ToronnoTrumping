@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SoundEngine } from '../src/audio/SoundEngine';
+import { DISBAR_CHANNEL_POSTS } from '../src/data/coalbucketMajor';
+import { EXTRA_DISBAR_POSTS } from '../src/data/disbarExpanded';
+import { EXTRA_WANDERERS } from '../src/data/extraWanderers';
+import { GameStore, createInitialSaveState } from '../src/engine/gameState';
+import type { GameSceneController } from '../src/scene/GameSceneController';
+import { GameUI } from '../src/ui/GameUI';
+
+function setup(...collectedCardIds: string[]) {
+  const root = document.createElement('div');
+  document.body.appendChild(root);
+  const state = createInitialSaveState();
+  state.phase = 'exploring_night';
+  state.collectedCardIds = collectedCardIds;
+  delete state.spokenNpcIds;
+  const store = new GameStore(state);
+  const cueSpeech = vi.fn();
+  const ui = new GameUI(
+    root,
+    store,
+    { getActiveThelemaSpot: () => null, syncProgressVisuals: vi.fn(), cueSpeech } as unknown as GameSceneController,
+    { unlock: vi.fn(), setMode: vi.fn(), playDisbarPing: vi.fn() } as unknown as SoundEngine
+  );
+  const click = (selector: string) => {
+    const control = root.querySelector<HTMLElement>(selector);
+    expect(control, selector).not.toBeNull();
+    control!.click();
+  };
+  return { root, store, ui, click, cueSpeech };
+}
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', {
+    getItem: vi.fn(() => null),
+    setItem: vi.fn(),
+    removeItem: vi.fn()
+  });
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+describe('conversation archives', () => {
+  it('lets an NPC and a wanderer replay dialogue without changing their live conversation or the save', () => {
+    const { root, store, ui, click } = setup('major_21');
+    const card = store.cardMap.get('major_21')!;
+    const npc = store.npcMap.get(card.quest.giverNpcId)!;
+    const wanderer = EXTRA_WANDERERS.find((entry) => entry.id === 'wanderer_mesmer_eyes')!;
+    ui.openNpc(npc.id);
+    click('[data-action="npc-stage"][data-stage="talk"]');
+    const beforeNpc = structuredClone(store.state);
+    const save = vi.mocked(localStorage.setItem);
+    save.mockClear();
+
+    click('[data-action="conversation-archive"]');
+    expect(root.querySelector('.conversation-replay')?.textContent).toContain(card.quest.questTitle);
+    expect(root.querySelector('.conversation-replay')?.textContent).toContain(npc.dialogueTopics[0].reply);
+    expect(root.querySelector('.conversation-replay [data-action^="npc-"]')).toBeNull();
+    click('[data-action="conversation-archive-back"]');
+    expect(root.querySelector('[data-action="npc-topic"]')).not.toBeNull();
+    expect(store.state).toEqual(beforeNpc);
+    expect(save).not.toHaveBeenCalled();
+
+    ui.openWanderer(wanderer.id);
+    const beforeWanderer = structuredClone(store.state);
+    save.mockClear();
+    click('[data-action="conversation-archive"]');
+    expect(root.querySelector('.conversation-replay')?.textContent).toContain(wanderer.relatedArcanaName);
+    click('[data-action="conversation-archive-back"]');
+    expect(store.state).toEqual(beforeWanderer);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('plays one spoken turn at a time with actor cues, restart, and exit', () => {
+    const { root, ui, click, cueSpeech } = setup();
+    const wanderer = EXTRA_WANDERERS.find((entry) => entry.id === 'wanderer_mesmer_eyes')!;
+    ui.openWanderer(wanderer.id);
+    click('[data-action="conversation-archive"]');
+    const topic = Array.from(root.querySelectorAll('details')).find((entry) =>
+      entry.querySelector('summary')?.textContent === 'Challenge with Crowley'
+    )!;
+    topic.open = true;
+    topic.querySelector<HTMLElement>('[data-action="archive-play"]')!.click();
+    expect(root.querySelector('.conversation-playback')?.textContent).toContain(wanderer.dillonAttempt);
+    expect(root.querySelector('.conversation-playback')?.textContent).not.toContain(wanderer.interruption);
+    expect(cueSpeech).toHaveBeenLastCalledWith('dillon', expect.any(Number));
+    click('[data-action="archive-next"]');
+    expect(root.querySelector('.conversation-playback')?.textContent).toContain(wanderer.interruption);
+    expect(cueSpeech).toHaveBeenLastCalledWith(wanderer.id, expect.any(Number));
+    click('[data-action="archive-restart"]');
+    expect(root.querySelector('.conversation-playback')?.textContent).toContain(wanderer.dillonAttempt);
+    click('[data-action="archive-exit"]');
+    expect(root.querySelector('.conversation-playback')).toBeNull();
+    expect(root.querySelectorAll('details[open]')).toHaveLength(1);
+  });
+
+  it('archives completed Coalbucket exchanges and offers every reply without writing a live message', () => {
+    const { root, store, click } = setup('major_21');
+    const card = store.cardMap.get('major_21')!;
+    const entry = store.coalbucketMap.get(card.quest.coalbucketHintId)!;
+    const unfinished = store.cardMap.get('major_20')!;
+    store.state.coalbucketRepliesChosen[entry.id] = 1;
+    store.discoverQuest(unfinished.id);
+    click('[data-action="toggle-phone"]');
+    click('[data-action="phone-app"][data-app="disbar"]');
+    const before = structuredClone(store.state);
+    const save = vi.mocked(localStorage.setItem);
+    save.mockClear();
+
+    click('.disbar-composer-more [data-ch="archive"]');
+    const archive = root.querySelector('.conversation-replay')!;
+    expect(archive.textContent).toContain(card.quest.questTitle);
+    expect(archive.textContent).not.toContain(unfinished.quest.questTitle);
+    expect(archive.textContent).toContain(entry.dillonOpener);
+    expect(archive.textContent).toContain('(previous reply)');
+    expect(archive.querySelector('[data-action="cb-reply"]')).toBeNull();
+    for (const reply of entry.dillonReplies) {
+      expect(archive.textContent).toContain(reply.label);
+      expect(archive.textContent).toContain(reply.coalbucketComeback.slice(0, 40));
+    }
+    const topic = archive.querySelector('details')!;
+    click('.conversation-replay-topics > details > summary');
+    expect(topic.open).toBe(true);
+    const allPosts = [...DISBAR_CHANNEL_POSTS, ...EXTRA_DISBAR_POSTS];
+    const visiblePosts = allPosts.filter((post) => !post.relatedCardId || post.relatedCardId === card.id);
+    expect(archive.querySelectorAll('.disbar-msg')).toHaveLength(visiblePosts.length);
+    expect(archive.textContent).toContain(visiblePosts.at(-1)!.content);
+    expect(archive.textContent).not.toContain(allPosts.find((post) => post.relatedCardId === unfinished.id)!.content);
+    click('.conversation-replay [data-ch="coalbucket"]');
+    expect(root.querySelector('.disbar-msg')).toBeNull();
+    expect(store.state).toEqual(before);
+    expect(save).not.toHaveBeenCalled();
+  });
+});
