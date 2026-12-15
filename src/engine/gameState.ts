@@ -466,6 +466,7 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
     miraclesPerformed: sanitizeUniqueStrings(p.miraclesPerformed, defaults.miraclesPerformed),
     ownedBookIds: sanitizeUniqueStrings(p.ownedBookIds, defaults.ownedBookIds),
     ownedProduceIds: sanitizeUniqueStrings(p.ownedProduceIds, defaults.ownedProduceIds),
+    gatheringVisits: clampNonNegInt(p.gatheringVisits,0),
     thelemaBeersDrunk: clampNonNegInt(p.thelemaBeersDrunk, defaults.thelemaBeersDrunk),
     bookstoresSighedAt: sanitizeUniqueStrings(p.bookstoresSighedAt, defaults.bookstoresSighedAt),
     candlesLitForImmaculateLady: clampNonNegInt(p.candlesLitForImmaculateLady, 0),
@@ -642,6 +643,7 @@ export function createInitialSaveState(): SaveState {
     ownedBookIds: [],
     ownedProduceIds: [],
     thelemaBeersDrunk: 0,
+    gatheringVisits: 0,
     bookstoresSighedAt: [],
     candlesLitForImmaculateLady: 0,
     immaculateLadyDevotionIdx: 0,
@@ -703,6 +705,8 @@ const GRAPHICS_KEY = 'toronno.graphics.v1';
 
 export class GameStore {
   public shadowsEnabled = true;
+  public castShadows = false;
+  public worldReflections = false;
 
   private readGraphics() {
     try {
@@ -713,6 +717,8 @@ export class GameStore {
       if (isQualityTier(prefs.detailQuality)) settings.detailQuality = prefs.detailQuality;
       if (typeof prefs.lowPerformanceMode === 'boolean') settings.lowPerformanceMode = prefs.lowPerformanceMode;
       if (isBrowserEngineMode(prefs.browserEngineMode)) settings.browserEngineMode = prefs.browserEngineMode;
+      if(typeof prefs.castShadows==='boolean') this.castShadows=prefs.castShadows;
+      if(typeof prefs.worldReflections==='boolean') this.worldReflections=prefs.worldReflections;
       if (typeof prefs.shadows === 'boolean') this.shadowsEnabled = prefs.shadows;
     } catch { /* Storage can be unavailable in private windows. */ }
   }
@@ -721,9 +727,16 @@ export class GameStore {
     const {textureQuality, detailQuality, lowPerformanceMode, browserEngineMode} = this.state.settings;
     try {
       localStorage.setItem(GRAPHICS_KEY, JSON.stringify({
-        textureQuality, detailQuality, lowPerformanceMode, browserEngineMode, shadows:this.shadowsEnabled
+        textureQuality, detailQuality, lowPerformanceMode, browserEngineMode, shadows:this.shadowsEnabled,
+        castShadows:this.castShadows, worldReflections:this.worldReflections
       }));
     } catch { /* Retain the current choices in memory. */ }
+  }
+
+  public setWorldEffect(key:'castShadows'|'worldReflections',enabled:boolean) {
+    this[key]=enabled;
+    this.rememberGraphics();
+    this.emit({type:'state_changed'});
   }
 
   public setShadows(enabled:boolean) {
@@ -1623,6 +1636,7 @@ export class GameStore {
   }
 
   public exitBuilding(): void {
+    if(this.state.currentBuildingId==='thelema_lodge') this.state.gatheringVisits++;
     this.state.currentBuildingId = null;
     this.saveToStorage();
     this.emit({ type: 'state_changed' });

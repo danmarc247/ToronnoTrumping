@@ -1,3 +1,4 @@
+import { gatheringThought } from './data/gatheringNights';
 import './styles.css';
 import { GameStore } from './engine/gameState';
 import { SoundEngine } from './audio/SoundEngine';
@@ -157,6 +158,10 @@ function bootstrap(): void {
       },
       onCitadelSealed() {
         ui?.openCitadelSealedNotice();
+      },
+      onGatheringExit(){
+        const thought=gatheringThought(store.state.gatheringVisits);
+        if(thought) ui?.showInnerThought(thought);
       },
       onExitBuilding() {
         ui?.render();

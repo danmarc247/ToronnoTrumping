@@ -70,6 +70,24 @@ function plots({x,z,rx,rz}: Bed,lots:readonly ColliderBox[]) {
     rx=Math.min(rx,13);
     rz=Math.min(rz,13);
   }
+  // A corner cut out of a small oval looks like a missing wedge. Fit the
+  // entire bed (and its flowers) inside the available pavement clearance.
+  if(Math.max(rx,rz)<=3){
+    let scale=1;
+    for(const lot of lots){
+      const dx=Math.max(0,lot.minX-setback-x,x-lot.maxX-setback);
+      const dz=Math.max(0,lot.minZ-setback-z,z-lot.maxZ-setback);
+      scale=Math.min(scale,Math.hypot(dx/rx,dz/rz));
+    }
+    while(scale>=.6 && !clearOfGardenSidewalks(x,z,Math.max(rx,rz)*scale+.02)) scale-=.05;
+    if(scale<.6) return [];
+    rx*=scale;
+    rz*=scale;
+    return [Array.from({length:32},(_,i):Point=>{
+      const a=i*Math.PI/16;
+      return [x+rx*Math.cos(a),z-rz*Math.sin(a)];
+    })];
+  }
   const count = rx > 4 ? 56 : 18;
   let pieces = [Array.from({length:count}, (_,i):Point => {
     const a = i * Math.PI * 2 / count;
@@ -151,7 +169,7 @@ export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z
   const beds:Bed[] = parks.map(p=>({x:p.x,z:p.z,rx:p.rx*.94,rz:p.rz*.94}));
   for(const {x,z} of yards) {
     if(!beds.some(p=>Math.hypot((x-p.x)/(p.rx+2.3),(z-p.z)/(p.rz+2.3))<1.1))
-      beds.push({x,z,rx:2.1,rz:1.75});
+      beds.push({x,z,rx:2.08+.12*Math.sin(x),rz:1.76+.14*Math.cos(z)});
   }
   const patches=beds.flatMap(b=>plots(b,lots));
   const map=texture('forest_ground_04_diff_1k.jpg');

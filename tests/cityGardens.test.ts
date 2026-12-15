@@ -76,3 +76,15 @@ describe('garden plots',()=>{
     expect(blocked.children.length).toBe(1);
   });
 });
+
+it('fits whole pocket beds beside foundation corners, or leaves the paving clear',()=>{
+  const bed={x:-4,z:10,rx:2.1,rz:1.75};
+  const plot=gardenGeometry([bed],[{minX:.6,maxX:3,minZ:13,maxZ:17}]);
+  const p=plot.attributes.position;
+  expect(p.count).toBe(65);
+  for(let i=1;i<=32;i++){
+    expect(p.getX(i)+p.getX(i+32)).toBeCloseTo(2*bed.x);
+    expect(p.getZ(i)+p.getZ(i+32)).toBeCloseTo(2*bed.z);
+  }
+  expect(gardenGeometry([bed],[{minX:-5,maxX:-3,minZ:9,maxZ:11}]).index!.count).toBe(0);
+});

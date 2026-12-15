@@ -1,3 +1,4 @@
+import { roomSurround } from './RoomSurround';
 import { carvedHearth } from './Hearth';
 import { portraits, portraitsFor } from '../data/crowleyGallery';
 import { ContactShadows } from './ContactShadows';
@@ -1096,7 +1097,8 @@ export function createInteriorScene(
     : new THREE.PlaneGeometry(roomW, roomD), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.name = 'interior_floor';
-  group.add(floorMesh);
+  const surround=roomSurround(building.id,roomW,roomD);
+  group.add(floorMesh,surround);
   // Narrow perimeter inlay leaves the central floor sigils and rugs unobstructed.
   for(const inset of [1.55,1.73]){
     for(const sign of [-1,1]){
@@ -1737,33 +1739,29 @@ export function createInteriorScene(
     addCandle(steleGroup, 0.7, 1.3, 0.45, 0.7, true);
     group.add(steleGroup);
 
-    // Angular glowing ROM Violet Crystal Shards in corners (veined amethyst Marble012 PBR!)
-    const crystalMat = pbrMat({
-      assetId: 'Marble012',
-      tintHex: 0x7964d9,
-      roughness: 0.24,
-      metalness: 0.32,
-      repeatX: 1,
-      repeatY: 2,
-      normalScale: 0.9,
-      emissiveHex: 0x3b2680,
-      emissiveIntensity: 0.58
-    });
-    const shardGeo = new THREE.ConeGeometry(0.55, 3.2, 5);
-    for (const [cx, cz, tilt] of [
-      [-10.2, -8.2, 0.24],
-      [10.2, -8.2, -0.24],
-      [-10.2, 6.6, 0.22],
-      [10.2, 6.6, -0.22]
-    ] as [number, number, number][]) {
-      const shard = new THREE.Mesh(shardGeo, crystalMat);
-      shard.position.set(cx, 1.45, cz);
-      shard.rotation.z = tilt;
-      const small = new THREE.Mesh(shardGeo, crystalMat);
-      small.scale.set(0.65, 0.65, 0.65);
-      small.position.set(cx - Math.sign(cx) * 0.55, 0.9, cz + 0.45);
-      small.rotation.z = -tilt * 0.8;
-      group.add(shard, small);
+    // Amethyst specimens in stepped bronze cups, with different cuts per corner.
+    const facets=[0x756098,0x536e9f,0x986595].map(color=>new THREE.MeshStandardMaterial({
+      color,flatShading:true,roughness:.29,metalness:.16,emissive:color,emissiveIntensity:.19
+    }));
+    for(const [i,[x,z]] of [[-10,-8],[10,-8],[-10,6.6],[10,6.6]].entries()){
+      const stand=new THREE.Group();
+      stand.position.set(x,0,z);
+      for(const [top,base,h,y] of [[.49,.62,.18,.09],[.35,.43,.48,.42],[.61,.34,.23,.77],[.64,.64,.06,.91]]){
+        const cup=new THREE.Mesh(new THREE.CylinderGeometry(top,base,h,12),copperMat);
+        cup.position.y=y;
+        stand.add(cup);
+      }
+      for(let j=0;j<5;j++){
+        const a=i+j*1.57, h=j===0?1.06+i*.08:.42+.28*Math.abs(Math.sin(a));
+        const cut=new THREE.LatheGeometry([
+          new THREE.Vector2(.16,0),new THREE.Vector2(.2,h*.67),new THREE.Vector2(0,h)
+        ],6);
+        const gem=new THREE.Mesh(cut,facets[(i+j)%3]);
+        gem.position.set(j?.32*Math.sin(a):0,.86,j?.32*Math.cos(a):0);
+        gem.rotation.set(j?.32:0,a,0,'YXZ');
+        stand.add(gem);
+      }
+      group.add(stand);
     }
   } else if (theme === 'crucible') {
     // Glowing Cast-Iron Alchemical Furnace Hearth (upgraded with PolyHaven CC0 prop_furnace_stove.glb!)
@@ -4419,6 +4417,7 @@ export function createInteriorScene(
       maxZ: roomD / 2 - 1.2
     },
     update(dt: number, time: number) {
+      surround.material.uniforms.time.value=time;
       for(const actor of roomActors){
         actor.pose(time,dt,false);
         if(actor.mesh.parent?.userData.isHecticSewer) {

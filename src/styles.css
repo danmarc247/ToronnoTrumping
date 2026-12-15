@@ -4097,3 +4097,13 @@ summary:focus-visible {
   0%,100% { opacity:0 }
   9%,89% { opacity:1 }
 }
+
+@starting-style { .world-label-pill { opacity:0 !important; } }
+.thelema-inworld-bar { width:max-content; gap:6px; }
+.thelema-inworld-bar strong { color:var(--gold); padding:0 .5rem; }
+.gathering-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.gathering-actions button,.thelema-inworld-bar button { padding:8px 12px; font-size:.8rem; letter-spacing:.06em; }
+@media(max-width:600px){
+  .gathering-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .thelema-inworld-bar strong { display:none; }
+}

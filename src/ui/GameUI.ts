@@ -1,3 +1,4 @@
+import { gatheringHint } from '../data/gatheringNights';
 import { newReflectionDeck, portraits } from '../data/crowleyGallery';
 import {animalMusings,animalThoughtGap} from '../data/animalMusings';
 import {
@@ -2275,19 +2276,18 @@ export class GameUI {
           nextIds.add(labels[i].id);
         }
         for (const [lid, pill] of this.activeLabelPills) {
-          if (!nextIds.has(lid) || !pill.isConnected) {
-            pill.remove();
-            this.activeLabelPills.delete(lid);
+          if (!pill.isConnected) this.activeLabelPills.delete(lid);
+          else if (!nextIds.has(lid) && !pill.disabled) {
+            pill.disabled=true;
+            pill.style.pointerEvents='none';
+            pill.style.opacity='0';
+            delete pill.dataset.lastOp;
+            window.setTimeout(()=>{
+              if(!pill.disabled || this.activeLabelPills.get(lid)!==pill) return;
+              pill.remove();
+              this.activeLabelPills.delete(lid);
+            },230);
           }
-        }
-        // Sweep any orphaned DOM nodes in labelsSlot that aren't tracked in activeLabelPills
-        if (labelsSlot.childElementCount > nextIds.size) {
-          Array.from(labelsSlot.children).forEach((child) => {
-            const lid = (child as HTMLElement).dataset?.lid ?? '';
-            if (!lid || !nextIds.has(lid) || this.activeLabelPills.get(lid) !== child) {
-              child.remove();
-            }
-          });
         }
 
         const seenThisFrame = this.seenLabelsScratch;
@@ -2334,6 +2334,8 @@ export class GameUI {
             btn.dataset.lastTf = tf;
             btn.style.transform = tf;
           }
+          btn.disabled=false;
+          btn.style.pointerEvents=(l.opacity??1)<.1?'none':'';
           const op = (l.opacity ?? 1).toFixed(2);
           if (btn.dataset.lastOp !== op) {
             btn.dataset.lastOp = op;
@@ -3368,7 +3370,7 @@ export class GameUI {
     this.sound.playBeerClink();
     this.pushToast(
       '🕯️ Unmarked Lantern-Lit Door',
-      `A low hum drifts from a lit doorway near ${spotName}.`,
+      `A low hum drifts from a lit doorway near ${spotName}. ${gatheringHint(this.store.state.gatheringVisits)}`,
       'info',
       {
         label: 'Track Toronno Thelema gathering',
@@ -3930,10 +3932,10 @@ export class GameUI {
       ${
         curBuilding?.id === 'thelema_lodge' && !this.modal
           ? `<div class="thelema-inworld-bar pointer-auto">
-               <span style="font-size:0.84rem;color:var(--gold-soft)">Click any acolyte in the room to listen or nudge them.</span>
-               <button class="btn-primary" style="font-size:0.84rem;padding:6px 14px" data-action="thelema-inworld-interject">🗣️ Say Something About Crowley</button>
-               <button class="btn-secondary" style="font-size:0.84rem;padding:6px 12px" data-action="thelema-inworld-copium-rehab">💊 Ask About “Copium Rehab”</button>
-               <button class="btn-secondary" style="font-size:0.84rem;padding:6px 12px" data-action="thelema-inworld-beer">🍺 Have a Beer (${s.thelemaBeersDrunk ?? 0})</button>
+               <strong>Dillon</strong>
+               <button class="btn-primary" data-action="thelema-inworld-interject">Discuss Crowley</button>
+               <button class="btn-secondary" data-action="thelema-inworld-copium-rehab">Copium rehab</button>
+               <button class="btn-secondary" data-action="thelema-inworld-beer">Beer · ${this.getThelemaSim().visitDrinks ?? 0}</button>
              </div>`
           : ''
       }
@@ -9012,16 +9014,16 @@ export class GameUI {
 
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="border-color:#f5c542;max-width:660px">
+        <div class="modal-box" style="border-color:#f5c542;max-width:780px">
           <div class="modal-header">
             <div>
               <div class="modal-title">🍺 Toronno Thelema Gathering</div>
-              <div style="font-size:0.78rem;color:var(--text-muted)">${esc(spotLabel)} | Darron, Dirron, Duroon, Dollon, Dellon, Dorron, Derron, and Dyrron</div>
+              <div style="font-size:0.78rem;color:var(--text-muted)">${esc(spotLabel)}</div>
             </div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
-            <div id="thelema-live-feed" style="display:flex;flex-direction:column;gap:8px;height:310px;overflow-y:auto;padding-right:4px">
+            <div id="thelema-live-feed" style="display:flex;flex-direction:column;gap:8px;height:clamp(110px,35vh,360px);overflow-y:auto;padding-right:4px">
               ${lines
                 .map(
                   (line) => `
@@ -9036,12 +9038,12 @@ export class GameUI {
                 .join('')}
             </div>
             ${m.beerMsg ? `<div class="disbar-msg coalbucket" style="margin-top:10px"><div class="disbar-text">${esc(m.beerMsg)}</div></div>` : ''}
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              <button class="btn-primary" style="font-size:0.84rem;padding:8px 14px" data-action="thelema-step-live">👂 Listen a moment longer</button>
-              <button class="btn-secondary" data-action="thelema-dillon-say">🗣️ Say something about Crowley</button>
-              <button class="btn-secondary" data-action="thelema-say-93">✦ Greet “93 93/93!”</button>
-              <button class="btn-secondary" data-action="thelema-copium-rehab">💊 Ask about “copium rehab”</button>
-              <button class="btn-secondary" data-action="thelema-beer">🍺 Have a beer (${this.store.state.thelemaBeersDrunk})</button>
+            <div class="gathering-actions">
+              <button class="btn-primary" style="font-size:0.84rem;padding:8px 14px" data-action="thelema-step-live">Listen</button>
+              <button class="btn-secondary" data-action="thelema-dillon-say">Discuss Crowley</button>
+              <button class="btn-secondary" data-action="thelema-say-93">Greet “93 93/93!”</button>
+              <button class="btn-secondary" data-action="thelema-copium-rehab">Copium rehab</button>
+              <button class="btn-secondary" data-action="thelema-beer">Have a beer (${sim.visitDrinks})</button>
               <button class="btn-secondary" data-action="close-modal">Walk Away</button>
             </div>
           </div>
@@ -9988,7 +9990,7 @@ export class GameUI {
               Lantern memories · ${candleKeepsakes.filter(k=>k.count<=(s.candlesLitForImmaculateLady??0)).length} / ${candleKeepsakes.length}<br/>
               ${candleKeepsakes.filter(k=>k.count<=(s.candlesLitForImmaculateLady??0)).map(k=>
                 `<details><summary>🕯️ ${k.count} · ${esc(k.title)}</summary><p>${esc(k.event)}</p><em>“${esc(k.thought)}”</em></details>`).join('')}
-              Toronno Thelema Gatherings attended: <strong>${s.thelemaBeersDrunk}</strong> beers endured<br/>
+              Toronno Thelema · ${s.gatheringVisits} visits · ${s.thelemaBeersDrunk} beers<br/>
               Click unlabeled black cats, mice, and crows for Egyptian whispers.
             </div>
           </div>
@@ -10748,7 +10750,12 @@ export class GameUI {
                       <span style="font-size:.84rem;color:var(--gold)">Contact shadows</span>
                       <button class="btn-secondary" data-action="toggle-shadows" aria-pressed="${this.store.shadowsEnabled}">${this.store.shadowsEnabled ? 'ON' : 'OFF'}</button>
                     </div>
-                    <small>Graphics choices apply to all saves in this browser.</small>
+                    ${(['castShadows','worldReflections'] as const).map(key=>`
+                      <div style="display:flex;align-items:center;justify-content:space-between">
+                        <span style="font-size:.84rem;color:var(--gold)">${key==='castShadows'?'Real cast shadows':'World reflections · streets and lake'}</span>
+                        <button class="btn-secondary" data-action="${key}" aria-pressed="${this.store[key]}">${this.store[key]?'ON':'OFF'}</button>
+                      </div>`).join('')}
+                    <small>Cast shadows and reflections add GPU work. Graphics choices apply to all saves in this browser.</small>
                     <div>
                       <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
                       <div style="display:flex;gap:6px">
@@ -13235,8 +13242,8 @@ export class GameUI {
       this.render();
     } else if (action === 'thelema-say-93' && this.modal?.kind === 'thelema') {
       const sim = this.getThelemaSim();
-      sim.addDillonLine('93! Do what thou wilt shall be the whole of the Law. 93 93/93!');
-      this.modal.beerMsg = 'All eight acolytes slam their mugs down in perfect unison: “93! 93 93/93! Love is the law, love under will!” (For once, nobody even looks confused.)';
+      sim.addDillonLine(sim.supperReply('93! Do what thou wilt shall be the whole of the Law. 93 93/93!',this.dillonThelemaCursor++));
+      this.modal.beerMsg=null;
       this.sound.playBeerClink();
       this.render();
       const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
@@ -13623,6 +13630,9 @@ export class GameUI {
         this.pushToast('🧭 Following Professor Com-Pleted', `Walking toward ${lbl}.`, 'gold');
         this.render();
       }
+    } else if (action === 'castShadows' || action === 'worldReflections') {
+      this.store.setWorldEffect(action,!this.store[action]);
+      this.render();
     } else if (action === 'toggle-shadows') {
       this.store.setShadows(!this.store.shadowsEnabled);
       this.render();
@@ -13945,7 +13955,16 @@ export class GameUI {
       const feed = this.root.querySelector<HTMLElement>('#thelema-live-feed');
       if (feed) feed.scrollTop = feed.scrollHeight;
     } else if (action === 'thelema-copium-rehab' && this.modal?.kind === 'thelema') {
-      const ex = this.getThelemaSim().askCopiumRehab();
+      const sim=this.getThelemaSim();
+      if(sim.visitDrinks>=3){
+        sim.addDillonLine(sim.supperReply('',this.dillonThelemaCursor++));
+        this.modal.beerMsg=null;
+        this.render();
+        const feed=this.root.querySelector('#thelema-live-feed');
+        if(feed) feed.scrollTop=feed.scrollHeight;
+        return;
+      }
+      const ex = sim.askCopiumRehab();
       this.modal.beerMsg = `Dillon (aside): ${ex.dillonAside}`;
       this.sound.playBeerClink();
       this.sound.playNpcGibberish?.(`thelema_${ex.acolyteSpeaker}`, 1.0);
@@ -13986,8 +14005,11 @@ export class GameUI {
       const res = this.store.drinkThelemaBeer();
       const retort=this.getThelemaSim().raiseGlass();
       this.sound.playBeerClink();
-      this.modal.beerMsg = retort ? `Dillon: “${retort}”` : res.message;
+      if(retort) this.getThelemaSim().addDillonLine(retort);
+      this.modal.beerMsg=retort?null:res.message;
       this.render();
+      const feed=this.root.querySelector('#thelema-live-feed');
+      if(feed) feed.scrollTop=feed.scrollHeight;
     } else if (action === 'open-thelemapedia') {
       this.openThelemapedia();
     } else if (action === 'thelema-inworld-interject') {
@@ -14003,6 +14025,10 @@ export class GameUI {
     } else if (action === 'thelema-inworld-copium-rehab') {
       const sim = this.getThelemaSim();
       const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : Date.now() * 0.001;
+      if(sim.visitDrinks>=3){
+        sim.triggerDillonInterjection(sim.supperReply('',this.dillonThelemaCursor++),nowSec);
+        return;
+      }
       const ex = sim.askCopiumRehab(nowSec);
       this.sound.playBeerClink();
       this.sound.playNpcGibberish?.(`thelema_${ex.acolyteSpeaker}`, 1.0);

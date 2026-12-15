@@ -376,6 +376,7 @@ export interface SaveState {
   ownedBookIds: string[];
   ownedProduceIds: string[];
   thelemaBeersDrunk: number;
+  gatheringVisits: number;
   bookstoresSighedAt: string[];
   candlesLitForImmaculateLady?: number;
   immaculateLadyDevotionIdx?: number;

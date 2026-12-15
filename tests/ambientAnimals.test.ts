@@ -65,3 +65,43 @@ it('accepts a close screen-space gull click only for a visible bird outdoors',()
  group.visible=false;
  expect(scene.gullAt(410,315)).toBeNull();
 });
+
+import {createAmbientCrows,updateAmbientCrows} from '../src/scene/Characters';
+import {VisitingCats} from '../src/scene/Wildlife';
+
+it('keeps every shoreline gull and the aerial crow flock moving above the perched birds',()=>{
+  const birds=[...createAmbientCrows(16,12),...createShorelineGulls(14)];
+  expect(birds.filter(b=>b.flying)).toHaveLength(30);
+  updateAmbientCrows(birds,1);
+  const from=birds.map(b=>b.group.position.clone());
+  updateAmbientCrows(birds,3);
+  birds.forEach((b,i)=>{
+    if(!b.flying) expect(b.group.position.y).toBeLessThan(1);
+    else {
+      expect(b.group.position.y).toBeGreaterThan(4);
+      expect(b.group.position.distanceTo(from[i])).toBeGreaterThan(1);
+    }
+  });
+});
+
+it('keeps visible sites empty and reuses up to four offscreen guest cats',()=>{
+  const animals=createAmbientCritters(4,1);
+  for(const a of animals){
+    expect(a.group.scale.x).toBe(1.2);
+    a.homeX=-200;
+  }
+  const parent=new THREE.Group(), camera=new THREE.PerspectiveCamera(60,1,.1,100);
+  const sites=Array.from({length:6},(_,i)=>({x:i*100,z:-22,side:0,start:0,end:1,eastWest:true}));
+  const guests=new VisitingCats(sites);
+  camera.updateMatrixWorld();
+  guests.tick(90,animals,parent,camera,0,0);
+  expect(parent.children).toHaveLength(0);
+  camera.rotation.y=Math.PI;
+  for(let i=0;i<6;i++){
+    camera.position.x=i*100;
+    camera.updateMatrixWorld();
+    guests.tick(90,animals,parent,camera,i*100,0);
+    expect(animals.some(c=>c.homeX===i*100)).toBe(true);
+  }
+  expect(parent.children).toHaveLength(4);
+});

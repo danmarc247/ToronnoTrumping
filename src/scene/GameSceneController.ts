@@ -1,8 +1,9 @@
+import { WorldEffects } from './WorldEffects';
 import { ContactShadows } from './ContactShadows';
 import { planWalk, advanceWalk } from './LocalWalk';
 import {animalMusings} from '../data/animalMusings';
 import { createPedestrians, type QuietStretch } from './Pedestrians';
-import { distributeWildlife } from './Wildlife';
+import { VisitingCats, distributeWildlife } from './Wildlife';
 import * as THREE from 'three';
 import { COLLECTIBLES } from '../data/collectibles';
 import { NPCS } from '../data/npcs';
@@ -299,6 +300,7 @@ export interface SceneCallbacks {
   onEnterBuilding: (buildingId: BuildingId) => void;
   onCitadelSealed?: () => void;
   onExitBuilding: () => void;
+  onGatheringExit?: () => void;
   onNearbyPrompt: (prompt: string | null) => void;
   onSpaceZoomComplete?: () => void;
   onTreeOrbitChange?: (active: boolean) => void;
@@ -334,6 +336,7 @@ export class GameSceneController {
   private camera: THREE.PerspectiveCamera;
   private ambientLight: THREE.AmbientLight;
   private hemiLight: THREE.HemisphereLight;
+  private readonly effects=new WorldEffects();
   private sunLight: THREE.DirectionalLight;
   private fog: THREE.FogExp2;
 
@@ -499,6 +502,7 @@ export class GameSceneController {
   private readonly localWalks = new WeakMap<THREE.Group,ReturnType<typeof planWalk>>();
   private wandererNpcs: WandererMeshEntry[] = [];
   private streetCollectibles: WorldCollectibleMesh[] = [];
+  private visitingCats: VisitingCats;
   private critters: AmbientCritter[] = [];
   private crows: AmbientCrow[] = [];
   private shorelineGulls: AmbientCrow[] = [];
@@ -911,13 +915,9 @@ export class GameSceneController {
     this.renderer.toneMappingExposure = 1.24;
     // Eliminate synchronous WebGL getShaderParameter/getProgramParameter IPC stalls
     this.renderer.debug.checkShaderErrors = false;
-    // Shadow pass disabled on startup & governed by active BrowserEngineProfile for locked 60fps!
+    // WorldEffects enables the shadow pass only when requested.
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.autoUpdate = false;
-    if (this.engineProfile.shadowsEnabled) {
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.autoUpdate = true;
-    }
     // One-shot GPU renderer / hardware-acceleration check (zero per-frame sync!)
     try {
       const gl = this.renderer.getContext();
@@ -997,7 +997,7 @@ export class GameSceneController {
       this.exteriorGroup.add(c.group);
     }
     this.crows = createAmbientCrows(16, 12);
-    distributeWildlife(quiet,this.critters,this.crows);
+    this.visitingCats=new VisitingCats(distributeWildlife(quiet,this.critters,this.crows));
     for (const crow of this.crows) {
       this.exteriorGroup.add(crow.group);
     }
@@ -1281,7 +1281,7 @@ export class GameSceneController {
       pixelRatio: Math.round(this.renderer.getPixelRatio() * 100) / 100,
       pixelRatioCap: this.engineProfile.pixelRatioCap,
       antialias: this.engineProfile.antialias,
-      shadowsEnabled: this.engineProfile.shadowsEnabled,
+      shadowsEnabled: this.store.castShadows,
       houseCullDist: this.engineProfile.houseCullDist,
       decorCullDist: this.engineProfile.decorCullDist,
       critterCullDist: this.engineProfile.critterCullDist,
@@ -1363,9 +1363,7 @@ export class GameSceneController {
     this.renderer.setPixelRatio(targetDpr);
     this.renderer.setSize(this.viewportW, this.viewportH);
     this.refreshCanvasRect();
-    this.renderer.shadowMap.enabled = profile.shadowsEnabled;
-    this.renderer.shadowMap.autoUpdate = profile.shadowsEnabled;
-    this.sunLight.castShadow = profile.shadowsEnabled;
+
 
     const uQualityUniform = this.world.liquidMaterial?.uniforms?.uQuality;
     if (uQualityUniform) {
@@ -3137,7 +3135,9 @@ export class GameSceneController {
         this.applyCameraTransform();
       }
 
+      const leavingHall=this.store.state.currentBuildingId==='thelema_lodge';
       this.store.exitBuilding();
+      if(leavingHall) this.callbacks.onGatheringExit?.();
       this.sound.stopThelemaChorus(0.55);
       this.sound.setMode(this.store.state.phase === 'modern_toronto' ? 'daytime_toronto' : 'streets');
       onDone?.();
@@ -4193,6 +4193,8 @@ export class GameSceneController {
       if (ambientStepDt > 0) {
         updateAmbientCrows(this.crows, this.elapsed);
         updateAmbientCrows(this.shorelineGulls, this.elapsed);
+        if(!this.currentInterior && !this.cinematicTourMode && this.camZoom<48)
+          this.visitingCats.tick(ambientStepDt,this.critters,this.exteriorGroup,this.camera,px,pz);
         updateAmbientCritters(this.critters, ambientStepDt, this.elapsed);
       }
 
@@ -4828,6 +4830,8 @@ export class GameSceneController {
     }
 
     this.updateShadows();
+    this.effects.update(this.renderer,this.scene,this.sunLight,this.currentInterior?.group,
+      px,pz,this.elapsed,this.store.castShadows,this.store.worldReflections);
     this.renderer.render(this.scene, this.camera);
 
     // Project floating labels in exact 1:1 lockstep with every rendered frame while moving/zooming/orbiting
@@ -4886,10 +4890,12 @@ export class GameSceneController {
     const distAlpha = Math.max(0, Math.min(1, (maxDist - dist) / 7));
     const edgeX = Math.min(sx + 20, w + 20 - sx) / 70;
     const edgeY = Math.min(sy - 20, h - 54 - sy) / 50;
-    const zoomFade = this.spaceZoomActive ? Math.max(0, Math.min(1, (48 - this.camZoom) / 11)) : 1;
+    const zoomFade = this.spaceZoomActive ? 1-THREE.MathUtils.smoothstep(this.camZoom,37,48)
+      : 1-THREE.MathUtils.smoothstep(this.camZoom,41,56);
+    if(zoomFade<=0) return;
     label.screenX = sx;
     label.screenY = sy;
-    label.opacity = Math.max(0.05, Math.min(1, distAlpha * Math.min(1, edgeX) * Math.min(1, edgeY) * zoomFade));
+    label.opacity = Math.max(0, Math.min(1, distAlpha * Math.min(1, edgeX) * Math.min(1, edgeY) * zoomFade));
     this.overlayLabelsBuf.push(label);
   }
 
@@ -6016,6 +6022,7 @@ export class GameSceneController {
     }
     this.fadeCurtain.remove();
     this.orbitalLake.dispose();
+    this.effects.update(this.renderer,this.scene,this.sunLight,undefined,0,0,0,false,false);
     this.renderer.dispose();
     dom.remove();
   }

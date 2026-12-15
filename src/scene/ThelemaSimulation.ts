@@ -1,3 +1,4 @@
+import { looseSpeech } from '../data/gatheringNights';
 import { THELEMA_NIGHT_TOPICS } from '../data/thelemaTopics';
 import { EXTRA_THELEMA_NIGHT_TOPICS } from '../data/thelemaExpanded';
 import { THELEMA_OVERTALK_VARIANTS } from '../data/thelemaVariants';
@@ -224,10 +225,23 @@ export class ThelemaGatheringSim {
   private lastFeedPushSec = 0;
   private visitCount = 0;
   private drinks = 0;
+  private ramble=0;
+  private exchangeIndex=Math.floor(Math.random()*6);
+  private exchangeBeat=0;
+  private readonly exchanges=[
+    ['Who left a circle of salt round my chair?', 'It was round the chips. You moved the chair.', 'Well, could somebody pass the vinegar through the veil?'],
+    ['I saw my double on the Queen car this morning.', 'Did your double see you too?', 'He pretended to be reading. That settled it.'],
+    ['We ought to keep minutes.', 'We did. You burnt them in the equinox rite.', 'I thought those were last month’s grievances.'],
+    ['The oracle says we must go west.', 'How far west are we talking?', 'Until somebody finds a pub that takes this many coats.'],
+    ['Somebody’s drawn a little door on the cellar wall.', 'Did they draw it in chalk?', 'It was chalk yesterday. Today it’s got a letterbox.'],
+    ['Whose turn is it to summon the treasurer?', 'I tried the bell, the incense and the holy names.', 'Try opening the till.']
+  ];
+  public get visitDrinks(){ return this.drinks; }
 
   public raiseGlass():string {
     this.drinks++;
     if(this.drinks<3) return '';
+    if(this.drinks>=7) return looseSpeech(this.drinks,this.ramble++);
     const retorts = [
       'I did hear you the first time, Darron. I was rather hoping you’d finished.',
       'Would you mind taking your elbow out of my beer? You can leave the rest of the sermon in it.',
@@ -239,6 +253,7 @@ export class ThelemaGatheringSim {
 
   public supperReply(original:string,turn:number) {
     if(this.drinks<3) return original;
+    if(this.drinks>=7) return looseSpeech(this.drinks,this.ramble++);
     const replies=this.drinks<5 ? [
       'I’m fairly sure Crowley meant us to read the second page as well.',
       'Do let me finish. You’ve interrupted me twice and I’ve only said “Aleister”.',
@@ -279,7 +294,10 @@ export class ThelemaGatheringSim {
   /** Called whenever Dillon walks into the 3D Toronno Thelema Meetup Hall. */
   public beginVisit(nowSec: number): void {
     this.visitCount += 1;
+    this.exchangeIndex=(this.exchangeIndex+1)%this.exchanges.length;
+    this.exchangeBeat=0;
     this.drinks=0;
+    this.ramble=Math.floor(Math.random()*6);
     this.visitStartSec = nowSec;
     this.dillonBubble = null;
     // Start quiet: each acolyte wakes up one by one after entry
@@ -322,6 +340,15 @@ export class ThelemaGatheringSim {
   }
 
   private nextLineFor(clock: WizardClock, nowSec?: number): string {
+    // Let a little conversation emerge between the unrelated remarks.
+    if(this.exchangeBeat<3 || Math.random()<.045){
+      if(this.exchangeBeat===3){
+        this.exchangeBeat=0;
+        this.exchangeIndex=(this.exchangeIndex+1)%this.exchanges.length;
+      }
+      const beat=this.exchanges[this.exchangeIndex][this.exchangeBeat++];
+      if(!this.recentTexts.includes(beat)) return this.rememberText(beat);
+    }
     const tier = typeof nowSec === 'number' ? this.getAbsurdityTier(nowSec) : Math.min(3, Math.max(0, this.visitCount - 1));
     // Rich variance: draw generously from BOTH the 700+ convoluted bank AND the expanded 68-line escalating absurd tiers without repeating!
     const useAbsurdProb = tier >= 2 ? 0.44 : tier === 1 ? 0.32 : 0.22;

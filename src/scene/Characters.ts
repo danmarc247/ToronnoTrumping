@@ -74,7 +74,8 @@ const sharedCatFurMats = [
   new THREE.MeshLambertMaterial({ color: 0x17141d }),
   new THREE.MeshLambertMaterial({ color: 0x1d1c26 })
 ];
-const sharedCatEyeMat = new THREE.MeshBasicMaterial({ color: 0xffd24c });
+const eyeShine=[0xffea83,0xafffc0,0xffac78,0xffdd94].map(color=>
+  new THREE.MeshBasicMaterial({color,toneMapped:false,name:'Eyeshine'}));
 const sharedRatFurMat = new THREE.MeshLambertMaterial({ color: 0x3d3533 });
 const sharedRatTailMat = new THREE.MeshLambertMaterial({ color: 0x8f6b6b });
 
@@ -649,11 +650,12 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
   ];
   // Clones share the baked buffers, but each face and tail can move independently.
   const catModels = new Map<THREE.Material, THREE.Group>();
-  const mouseModels = new Map<number, THREE.Group>();
+  const mouseModels = new Map<string, THREE.Group>();
   for (let i = 0; i < countCats + countRats; i++) {
     const isCat = i < countCats;
     const [hx, hz] = streetAnchors[i % streetAnchors.length];
     const group = new THREE.Group();
+    group.scale.setScalar(1.2);
     const visualRoot = new THREE.Group();
 
     const hitSphere = new THREE.Mesh(
@@ -694,9 +696,9 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
         const re = new THREE.Mesh(sharedCatEarGeo, mat);
         re.position.set(0.098, 0.72, 0.15);
         re.rotation.z = -0.22;
-        const ey1 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
+        const ey1 = new THREE.Mesh(sharedCatEyeGeo, eyeShine[i%2]);
         ey1.position.set(-0.058, 0.588, 0.285);
-        const ey2 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
+        const ey2 = new THREE.Mesh(sharedCatEyeGeo, eyeShine[i%2]);
         ey2.position.set(0.058, 0.588, 0.285);
         const tail = new THREE.Mesh(sharedCatTailGeo, mat);
         tail.userData.dynamic = true;
@@ -710,7 +712,7 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
         }
         const eyes = new THREE.Group();
         eyes.name='Eyes';
-        eyes.position.set(0,.018,.115);
+        eyes.position.set(0,.018,.129);
         ey1.position.set(-.058,0,0);
         ey2.position.set(.058,0,0);
         eyes.add(ey1,ey2);
@@ -744,7 +746,8 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       const isModestMouse = kindIdx === MODEST_MOUSE_RAT_IDX;
       const isNamedQuestMouse = !isModestMouse && Boolean(getQuestNamedMouseByRatIdx(kindIdx));
       const fallbackScale = isModestMouse ? 1.85 : isNamedQuestMouse ? 1.35 : 1.15;
-      const cached = mouseModels.get(fallbackScale);
+      const mouseKey=fallbackScale+'-'+kindIdx%2;
+      const cached = mouseModels.get(mouseKey);
       if (cached) visualRoot.copy(cached);
       else {
         const body = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
@@ -765,14 +768,14 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
           ear.position.set(side * 0.075 * fallbackScale, 0.245 * fallbackScale, 0.105 * fallbackScale);
           ear.scale.set(0.33 * fallbackScale, 0.36 * fallbackScale, 0.15 * fallbackScale);
           ear.rotation.z = -side * 0.4;
-          const eye = new THREE.Mesh(sharedCatEyeGeo, sharedCatFurMats[0]);
+          const eye = new THREE.Mesh(sharedCatEyeGeo, eyeShine[2+kindIdx%2]);
           eye.position.set(side * 0.065 * fallbackScale, 0.185 * fallbackScale, 0.231 * fallbackScale);
-          eye.scale.setScalar(0.5 * fallbackScale);
+          eye.scale.setScalar(0.78 * fallbackScale);
           visualRoot.add(ear, eye);
         }
         batchStaticSubtreeByMaterial(visualRoot, { skipObject: (o) => o === tail });
         tail.name='Tail';
-        mouseModels.set(fallbackScale,visualRoot);
+        mouseModels.set(mouseKey,visualRoot);
       }
       const tail = visualRoot.getObjectByName('Tail') as THREE.Mesh;
       group.add(visualRoot);

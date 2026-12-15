@@ -52,6 +52,10 @@ it('keeps graphics choices across slots and resets without carrying story state'
  const store=new GameStore(createInitialSaveState());
  store.saveToSlot('slot_1');
  store.updateGraphicsQuality('high','medium');
+ expect(store.castShadows).toBe(false);
+ expect(store.worldReflections).toBe(false);
+ store.setWorldEffect('castShadows',true);
+ store.setWorldEffect('worldReflections',true);
  store.setShadows(false);
  const restored=new GameStore();
  restored.loadFromSlot('slot_1');
@@ -59,6 +63,7 @@ it('keeps graphics choices across slots and resets without carrying story state'
  restored.resetGame();
  expect(restored.state.settings.textureQuality).toBe('high');
  expect(restored.state.settings.detailQuality).toBe('medium');
+ expect(restored.castShadows && restored.worldReflections).toBe(true);
  expect(restored.shadowsEnabled).toBe(false);
  vi.unstubAllGlobals();
 });
