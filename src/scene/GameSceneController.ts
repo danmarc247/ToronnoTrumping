@@ -4814,7 +4814,8 @@ export class GameSceneController {
 
     this.updateShadows();
     this.effects.update(this.renderer,this.scene,this.sunLight,this.currentInterior?.group,
-      px,pz,this.elapsed,this.store.castShadows,this.store.worldReflections);
+      px,pz,this.elapsed,this.store.castShadows,this.store.worldReflections,
+      this.store.state.phase==='modern_toronto'?undefined:this.player.lanternLight);
     this.renderer.render(this.scene, this.camera);
 
     // Project floating labels in exact 1:1 lockstep with every rendered frame while moving/zooming/orbiting

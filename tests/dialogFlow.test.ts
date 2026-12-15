@@ -473,6 +473,7 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
     expect(root.textContent).toContain('Low Performance Mode');
 
+    store.startHighGraphics();
     const toggleBtn = () => root.querySelector<HTMLButtonElement>('[data-action="toggle-low-perf"]')!;
     expect(Boolean(store.state.settings.lowPerformanceMode)).toBe(false);
     expect(toggleBtn().textContent).toBe('OFF');
@@ -480,6 +481,9 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     toggleBtn().click();
     expect(store.state.settings.lowPerformanceMode).toBe(true);
     expect(scene.setLowPerformanceMode).toHaveBeenCalledWith(true);
+    for(const action of ['toggle-shadows','castShadows','worldReflections']){
+      expect(root.querySelector('[data-action="'+action+'"]')?.getAttribute('aria-pressed')).toBe('false');
+    }
     expect(toggleBtn().textContent).toBe('✓ ON');
 
     toggleBtn().click();

@@ -23,10 +23,13 @@ export class WorldEffects {
   private mirror?:Reflector;
   private receiver?:THREE.Mesh<THREE.PlaneGeometry,THREE.ShadowMaterial>;
   private nextScan=0;
+  private source?:THREE.PointLight|THREE.DirectionalLight;
+  private nextShadow=0;
+  private lightPosition=new THREE.Vector3();
   private lastRoom?:THREE.Group;
 
   update(renderer:THREE.WebGLRenderer,scene:THREE.Scene,sun:THREE.DirectionalLight,
-    room:THREE.Group|undefined,x:number,z:number,time:number,cast:boolean,reflect:boolean){
+    room:THREE.Group|undefined,x:number,z:number,time:number,cast:boolean,reflect:boolean,lantern?:THREE.PointLight){
     if(reflect && !room){
       if(!this.mirror){
         this.mirror=wetReflection();
@@ -44,14 +47,35 @@ export class WorldEffects {
       this.releaseShadows(renderer,sun);
       return;
     }
-    if(!this.receiver){
+    const light=lantern??sun;
+    if(this.source!==light){
+      if(this.source) this.releaseShadows(renderer,sun);
+      this.source=light;
       renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-      renderer.shadowMap.enabled=renderer.shadowMap.autoUpdate=sun.castShadow=true;
-      sun.shadow.mapSize.set(2048,2048);
-      sun.shadow.normalBias=.035;
-      sun.shadow.bias=-.0003;
+      renderer.shadowMap.enabled=renderer.shadowMap.autoUpdate=light.castShadow=true;
+      const shadow=light.shadow;
+      const size=lantern?512:2048;
+      shadow.mapSize.set(size,size);
+      shadow.normalBias=lantern?.015:.035;
+      shadow.bias=lantern?-.001:-.0003;
+      shadow.camera.near=lantern?.32:.5;
+      shadow.camera.updateProjectionMatrix();
+      shadow.autoUpdate=!lantern;
+      this.nextShadow=0;
+    }
+    if(!this.receiver){
       this.receiver=new THREE.Mesh(new THREE.PlaneGeometry(54,54).rotateX(-Math.PI/2),
         new THREE.ShadowMaterial({opacity:.46,color:0x100b1b,depthWrite:false}));
+      if(lantern){
+        // The liquid ground is unlit. Limit its shadow overlay to the pool of
+        // lantern light, so silhouettes never extend across a whole block.
+        this.receiver.material.onBeforeCompile=shader=>{
+          shader.vertexShader='varying vec2 lampOffset;\n'+shader.vertexShader.replace(
+            '#include <begin_vertex>', '#include <begin_vertex>\n lampOffset=position.xz;');
+          shader.fragmentShader='varying vec2 lampOffset;\n'+shader.fragmentShader.replace(
+            '#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0-smoothstep(2.0,10.0,length(lampOffset));\n#include <tonemapping_fragment>');
+        };
+      }
       this.receiver.receiveShadow=true;
       this.receiver.renderOrder=-2;
       this.receiver.raycast=()=>{};
@@ -59,9 +83,19 @@ export class WorldEffects {
       this.nextScan=0;
     }
     this.receiver.visible=!room;
-    this.receiver.position.set(x,.023,z);
-    sun.position.set(x-45,75,z+40);
-    sun.target.position.set(x,0,z);
+    if(lantern){
+      lantern.getWorldPosition(this.lightPosition);
+      this.receiver.position.set(this.lightPosition.x,.023,this.lightPosition.z);
+      // A point shadow takes six views. Cap its cadence independently of FPS.
+      if(time>=this.nextShadow || this.lastRoom!==room){
+        lantern.shadow.needsUpdate=true;
+        this.nextShadow=time+1/30;
+      }
+    }else{
+      this.receiver.position.set(x,.023,z);
+      sun.position.set(x-45,75,z+40);
+      sun.target.position.set(x,0,z);
+    }
     if(time>=this.nextScan || this.lastRoom!==room){
       this.nextScan=time+1;
       this.lastRoom=room;
@@ -87,8 +121,12 @@ export class WorldEffects {
 
   private releaseShadows(renderer:THREE.WebGLRenderer,sun:THREE.DirectionalLight){
     renderer.shadowMap.enabled=renderer.shadowMap.autoUpdate=sun.castShadow=false;
-    sun.shadow.dispose();
-    sun.shadow.map=null;
+    if(this.source){
+      this.source.castShadow=false;
+      this.source.shadow.dispose();
+      this.source.shadow.map=null;
+      this.source=undefined;
+    }
     sun.target.removeFromParent();
     sun.target.position.setScalar(0);
     sun.target.updateMatrixWorld();

@@ -10753,12 +10753,12 @@ export class GameUI {
                     ${(['castShadows','worldReflections'] as const).map(key=>`
                       <div style="display:flex;align-items:center;justify-content:space-between">
                         <div style="font-size:.84rem;color:var(--gold)">
-                          <span id="${key}-label">${key==='castShadows'?'Real cast shadows':'World reflections · streets and lake'}</span>
+                          <span id="${key}-label">${key==='castShadows'?'Dynamic shadows':'World reflections · streets and lake'}</span>
                           ${key==='worldReflections' ? '<small id="reflections-warning" style="display:block;color:#ffbc83;margin-top:3px">⚠ Warning — May significantly reduce frame rate.</small>' : ''}
                         </div>
                         <button class="btn-secondary" data-action="${key}" aria-labelledby="${key}-label" ${key==='worldReflections'?'aria-describedby="reflections-warning"':''} aria-pressed="${this.store[key]}">${this.store[key]?'ON':'OFF'}</button>
                       </div>`).join('')}
-                    <small>Cast shadows and reflections add GPU work. Changes apply across saves. Each launch starts on High with both effects on.</small>
+                    <small>Shadows follow Dillon’s lantern at night and the sun by day. Changes apply across saves. Each launch starts on High with both effects on.</small>
                     <div>
                       <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
                       <div style="display:flex;gap:6px">
@@ -13644,8 +13644,8 @@ export class GameUI {
       this.store.setLowPerformanceMode(next);
       this.scene.setLowPerformanceMode(next);
       this.pushToast(
-        next ? 'Low Performance Mode ON' : 'Full Visual Quality ON',
-        next ? 'Lowered resolution and lighting load for smoother frames.' : 'Restored full detail.',
+        next ? 'Low Performance Mode ON' : 'Low Performance Mode OFF',
+        next ? 'Lowered detail and disabled shadows and reflections.' : 'Medium detail. You can enable shadows and reflections separately.',
         'info'
       );
       this.render();

@@ -2561,15 +2561,7 @@ export class GameStore {
 
   public setLowPerformanceMode(enabled: boolean): void {
     const tier: QualityTier = enabled ? 'low' : 'medium';
-    this.state.settings = {
-      ...this.state.settings,
-      lowPerformanceMode: enabled,
-      textureQuality: tier,
-      detailQuality: tier
-    };
-    this.rememberGraphics();
-    this.saveToStorage();
-    this.emit({ type: 'state_changed' });
+    this.updateGraphicsQuality(tier,tier,enabled);
   }
 
   public updateGraphicsQuality(
@@ -2581,6 +2573,7 @@ export class GameStore {
       typeof lowPerformanceMode === 'boolean'
         ? lowPerformanceMode
         : textureQuality === 'low' && detailQuality === 'low';
+    if(nextLowPerf) this.shadowsEnabled=this.castShadows=this.worldReflections=false;
     this.state.settings = {
       ...this.state.settings,
       textureQuality,
