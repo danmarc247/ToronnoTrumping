@@ -2125,6 +2125,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       im.count = activeCount;
       im.visible = activeCount > 0;
       if (activeCount > 0) {
+        // Only the compact visible prefix changes. Discard any queued range
+        // from a culled frame before scheduling this upload.
+        im.instanceMatrix.clearUpdateRanges();
+        im.instanceMatrix.addUpdateRange(0, activeCount * 16);
         im.instanceMatrix.needsUpdate = true;
         if (typeof im.computeBoundingSphere === 'function') {
           im.computeBoundingSphere();
@@ -2193,6 +2197,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         for (let pi = 0; pi < tpl.parts.length; pi++) {
           const part = tpl.parts[pi];
           const im = new THREE.InstancedMesh(part.geometry, part.material, pool.placements.length);
+          im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           im.castShadow = false;
           im.receiveShadow = false;
           im.count = 0;
@@ -3503,8 +3508,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const finNightTex = architecture.towerMap(false);
   const garmentNightTex = createNocturnalDistrictFacadeTexture('garment');
   const storefrontNightTex = createNocturnalDistrictFacadeTexture('storefront');
-  const victorianNightTex = architecture.rowhouseMap(false);
-  const districtSlate = architecture.rowhouseMap(true);
+  const victorianNightTex = architecture.rowhouses();
+  const districtSlate = architecture.slate;
   const districtRoofMat = new THREE.MeshLambertMaterial({
     map: districtSlate, emissiveMap: districtSlate, emissive: 0x7986b1, emissiveIntensity: .37
   });

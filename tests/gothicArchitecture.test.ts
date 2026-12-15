@@ -7,7 +7,9 @@ afterEach(()=>vi.unstubAllGlobals());
 describe('Gothic elevations',()=>{
   it('gives the Legislature separate stone and slate without repainting the cached palace',()=>{
     vi.stubGlobal('document',{createElement:()=>({getContext:()=>null})});
-    const finishes=createArchitecture().legislature();
+    const architecture=createArchitecture();
+    const finishes=architecture.legislature();
+    expect(finishes.roof.map).toBe(architecture.slate);
     const original=new THREE.Mesh(new THREE.BoxGeometry(),['stone','roof'].map(suffix=>
       new THREE.MeshLambertMaterial({name:'building_extra_6_'+suffix})));
     const copy=original.clone();

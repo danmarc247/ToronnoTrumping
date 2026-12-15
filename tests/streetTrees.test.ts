@@ -11,7 +11,7 @@ describe('street tree geometry',()=>{
       expect(bounds.min.y).toBe(0);
       expect(bounds.max.y).toBe(1);
       expect(bounds.max.x-bounds.min.x).toBeGreaterThan(.21);
-      expect(geometry.index!.count/3).toBeLessThanOrEqual(1600);
+      expect(geometry.index!.count/3).toBeLessThanOrEqual(1460);
       expect(position.count).toBe(normal.count);
       expect(position.count).toBe(color.count);
       expect(normal.getZ(0)).toBeGreaterThan(.5);

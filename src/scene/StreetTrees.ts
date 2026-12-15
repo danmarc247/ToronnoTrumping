@@ -141,9 +141,12 @@ export function buildStreetTree(slot:string):THREE.BufferGeometry {
       const forkRadius=reach*(evergreen?.84:.68);
       const fork=joint.clone().add(vector(Math.sin(forkAngle)*forkRadius,evergreen?lift*.55:.09,
         Math.cos(forkAngle)*forkRadius));
-      const bend=joint.clone().lerp(fork,.56);
-      wood([joint,bend,fork],[radius*.57,radius*.29,.0017],4);
+      // The fork is straight. One tapered segment keeps the same silhouette.
+      wood([joint,fork],[radius*.57,.0017],4);
+      // Advance the discarded ring's colour samples to preserve the canopy layout.
+      for(let j=0;j<4;j++) random();
       if(!foliage) {
+        const bend=joint.clone().lerp(fork,.56);
         const twig=fork.clone().add(vector(Math.sin(forkAngle+.63)*.08,.056,Math.cos(forkAngle+.63)*.08));
         wood([bend,twig],[radius*.23,.0012],4);
       }

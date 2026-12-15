@@ -164,6 +164,11 @@ export function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean) {
       c.drawImage(atlas,tile%4*256+3,Math.floor(tile/4)*256+3,250,250,x,y,w,h);
     if(roof) {
       for(let i=0;i<2;i++) stamp(2,i*256,0,256,256);
+      // Thin silver edges catch the moon. A cool shadow sits under each lap.
+      for(let y=0;y<256;y+=16) {
+        c.fillStyle='#10152e65'; c.fillRect(0,y,512,3);
+        c.fillStyle='#c1e5ff55'; c.fillRect(0,y+14,512,1);
+      }
     } else {
       for(let row=0;row<3;row++){
         const y=row*166;
@@ -196,7 +201,7 @@ export function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean) {
 
 // Both palace surfaces have tiled UVs. Give the sandstone a finer bond than
 // the former oversized masonry and keep the roof courses independent.
-export function legislatureFinishes(atlas:HTMLCanvasElement) {
+function legislatureFinishes(atlas:HTMLCanvasElement, slate:THREE.Texture) {
   const panel=document.createElement('canvas');
   panel.width=panel.height=512;
   const c=panel.getContext('2d');
@@ -204,12 +209,28 @@ export function legislatureFinishes(atlas:HTMLCanvasElement) {
     for(let i=0;i<3;i++) for(let j=0;j<3;j++)
       c.drawImage(atlas,259,3,250,250,i*171,j*171,171,171);
   }
+  // Break up the repeated stone with hairline mineral streaks and warm repairs.
+  // Bake them once, without an extra map or render pass.
+  if(c) {
+    for(let i=0;i<180;i++) {
+      const x=(i*173)%512,y=(i*i*31+i*47)%512;
+      c.fillStyle=i%3?'#3a273216':'#ffd2a420';
+      c.fillRect(x,y,1+i%4,6+i%23);
+    }
+    for(let row=0;row<24;row++) {
+      const y=Math.round(row*512/24);
+      c.fillStyle='#ffe4b944';
+      c.fillRect(0,y,512,1);
+      c.fillStyle='#24192a55';
+      c.fillRect(0,(y+511)%512,512,1);
+    }
+  }
   const stone=new THREE.CanvasTexture(panel);
   stone.name='Queen’s Park sandstone';
   stone.wrapS=stone.wrapT=THREE.RepeatWrapping;
   stone.colorSpace=THREE.SRGBColorSpace;
   stone.anisotropy=2;
-  const slate=rowhouseMap(atlas,true);
+
   const wall=new THREE.MeshLambertMaterial({name:'Legislature stone',side:THREE.DoubleSide,
     map:stone,color:0xffdbc1,emissiveMap:stone,emissive:0xd9b7ac,emissiveIntensity:.3});
   const roof=new THREE.MeshLambertMaterial({name:'Legislature slate',side:THREE.DoubleSide,
@@ -499,7 +520,8 @@ export function createArchitecture() {
     }
     return parent;
   }
-  return {build, legislature:()=>legislatureFinishes(canvas), rowhouseMap:(roof:boolean)=>rowhouseMap(canvas,roof), towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
+  const slate=rowhouseMap(canvas,true);
+  return {build, legislature:()=>legislatureFinishes(canvas,slate), slate, rowhouses:()=>rowhouseMap(canvas,false), towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
     update(dt:number,x:number,z:number) {
       for(const door of doors){
         const {leaf,world}=door;

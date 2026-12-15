@@ -150,6 +150,24 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     expect(problems).toEqual([]);
   });
 
+  it('uploads only the visible part of the tree buffers around Queen’s Park', async () => {
+    stubCanvas2D();
+    const world=createToronnoWorld();
+    world.warmupArea(-20,-34,40);
+    await Promise.resolve();
+    const trees=world.group.children.filter((node):node is THREE.InstancedMesh=>
+      node instanceof THREE.InstancedMesh && node.material.emissive?.getHex()===0x142125 && node.count>0);
+    expect(trees.length).toBeGreaterThan(0);
+    expect(trees.some(tree=>tree.count<tree.instanceMatrix.count)).toBe(true);
+    for(const tree of trees) {
+      expect(tree.instanceMatrix.usage).toBe(THREE.DynamicDrawUsage);
+      expect(tree.instanceMatrix.updateRanges).toEqual([{start:0,count:tree.count*16}]);
+    }
+    const versions=trees.map(tree=>tree.instanceMatrix.version);
+    world.warmupArea(-20,-34,40);
+    expect(trees.map(tree=>tree.instanceMatrix.version)).toEqual(versions);
+  });
+
   it('restores the rowhouse lancets and slate after daylight', () => {
     stubCanvas2D();
     const world=createToronnoWorld();
