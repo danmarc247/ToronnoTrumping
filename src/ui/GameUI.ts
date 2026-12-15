@@ -10755,7 +10755,7 @@ export class GameUI {
                         <span style="font-size:.84rem;color:var(--gold)">${key==='castShadows'?'Real cast shadows':'World reflections · streets and lake'}</span>
                         <button class="btn-secondary" data-action="${key}" aria-pressed="${this.store[key]}">${this.store[key]?'ON':'OFF'}</button>
                       </div>`).join('')}
-                    <small>Cast shadows and reflections add GPU work. Graphics choices apply to all saves in this browser.</small>
+                    <small>Cast shadows and reflections add GPU work. Changes apply across saves. Each launch starts on High with both effects on.</small>
                     <div>
                       <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
                       <div style="display:flex;gap:6px">

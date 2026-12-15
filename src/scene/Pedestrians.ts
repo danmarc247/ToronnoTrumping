@@ -3,7 +3,6 @@ import { EW_TRAM_CENTERS, NS_TRAM_CENTERS } from './TramRails';
 import { FOUNDATION } from './Sidewalks';
 import { THELEMA_MEETUP_BUILDINGS } from '../data/thelemaQuarrelLines';
 import { PLAYER_START_POS, STREETS } from '../data/worldMap';
-import { detectBrowserEngine } from './BrowserEngineProfile';
 import { makeActor, type GothicActor } from './GothicActor';
 import type { ColliderBox, ToronnoWorldHandle } from './ToronnoWorld';
 
@@ -165,7 +164,7 @@ export function createPedestrians(world: ToronnoWorldHandle, quiet?:QuietStretch
   let active: Route[] = [];
   let elapsed = 0;
   let nextSelection = 0;
-  let reducedBudget = detectBrowserEngine() === 'firefox';
+  let reducedBudget = false;
 
   function acquireActor() {
     const free = available.pop();
@@ -205,7 +204,7 @@ export function createPedestrians(world: ToronnoWorldHandle, quiet?:QuietStretch
         const selected = routes.filter(route => route.distance < radiusSquared + (route.actor ? 220 : 0));
         selected.sort((a, b) => a.distance - b.distance);
         const downtown = Math.abs(px) < 70 && pz > -64 && pz < 82;
-        const budget = downtown ? (reducedBudget ? 5 : 6) : (reducedBudget ? 2 : 3);
+        const budget = downtown ? (reducedBudget ? 4 : 6) : (reducedBudget ? 2 : 3);
         selected.length = Math.min(selected.length, budget);
         for (const route of active) {
           if (selected.includes(route) || !route.actor) continue;

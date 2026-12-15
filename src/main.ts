@@ -51,6 +51,7 @@ function bootstrap(): void {
 
     updatePreloader(20, 'Loading…');
     const store = new GameStore();
+    store.startHighGraphics();
     const sound = new SoundEngine();
     sound.setVolumes(
       store.state.settings.musicVolume,

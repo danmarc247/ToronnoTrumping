@@ -67,3 +67,24 @@ it('keeps graphics choices across slots and resets without carrying story state'
  expect(restored.shadowsEnabled).toBe(false);
  vi.unstubAllGlobals();
 });
+
+it('starts every launch at full quality and respects subsequent session changes across saves',()=>{
+ const values=new Map<string,string>();
+ vi.stubGlobal('localStorage',{getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>values.set(k,v)});
+ try{
+   const store=new GameStore(createInitialSaveState());
+   store.updateGraphicsQuality('low','low');
+   store.setShadows(false);
+   store.saveToSlot('slot_1');
+   store.startHighGraphics();
+   store.loadFromSlot('slot_1');
+   expect(store.state.settings).toMatchObject({textureQuality:'high',detailQuality:'high',lowPerformanceMode:false});
+   expect(store.shadowsEnabled && store.castShadows && store.worldReflections).toBe(true);
+   store.setWorldEffect('worldReflections',false);
+   store.loadFromSlot('slot_1');
+   expect(store.worldReflections).toBe(false);
+   const next=new GameStore();
+   next.startHighGraphics();
+   expect(next.worldReflections).toBe(true);
+ }finally{vi.unstubAllGlobals();}
+});

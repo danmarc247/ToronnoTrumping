@@ -708,7 +708,22 @@ export class GameStore {
   public castShadows = false;
   public worldReflections = false;
 
+  // Temporary showcase startup. Keep the saved preferences intact until the
+  // player changes a control, and keep the session preset through slot loads.
+  private showcaseGraphics=false;
+  public startHighGraphics(){
+    this.showcaseGraphics=true;
+    this.state.settings.textureQuality='high';
+    this.state.settings.detailQuality='high';
+    this.state.settings.lowPerformanceMode=false;
+    this.shadowsEnabled=this.castShadows=this.worldReflections=true;
+  }
+
   private readGraphics() {
+    if(this.showcaseGraphics){
+      this.startHighGraphics();
+      return;
+    }
     try {
       const prefs = JSON.parse(localStorage.getItem(GRAPHICS_KEY) ?? 'null');
       if (!prefs) return;
@@ -724,6 +739,7 @@ export class GameStore {
   }
 
   private rememberGraphics() {
+    this.showcaseGraphics=false;
     const {textureQuality, detailQuality, lowPerformanceMode, browserEngineMode} = this.state.settings;
     try {
       localStorage.setItem(GRAPHICS_KEY, JSON.stringify({

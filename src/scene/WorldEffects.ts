@@ -45,9 +45,9 @@ export class WorldEffects {
       return;
     }
     if(!this.receiver){
-      renderer.shadowMap.type=THREE.PCFShadowMap;
+      renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       renderer.shadowMap.enabled=renderer.shadowMap.autoUpdate=sun.castShadow=true;
-      sun.shadow.mapSize.set(1024,1024);
+      sun.shadow.mapSize.set(2048,2048);
       sun.shadow.normalBias=.035;
       sun.shadow.bias=-.0003;
       this.receiver=new THREE.Mesh(new THREE.PlaneGeometry(54,54).rotateX(-Math.PI/2),

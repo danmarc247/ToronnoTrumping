@@ -1284,7 +1284,7 @@ export class GameSceneController {
       shadowsEnabled: this.store.castShadows,
       houseCullDist: this.engineProfile.houseCullDist,
       decorCullDist: this.engineProfile.decorCullDist,
-      critterCullDist: this.engineProfile.critterCullDist,
+      critterCullDist: 54,
       ambientHz: this.engineProfile.ambientHz,
       maxTextureAnisotropy: this.engineProfile.maxTextureAnisotropy,
       cullExtraHouses: this.engineProfile.cullExtraHouses,
@@ -1414,18 +1414,11 @@ export class GameSceneController {
         this.detailQuality === 'low' ? 0.0080 : this.detailQuality === 'medium' ? 0.0074 : 0.0066;
     }
 
-    for (let i = 0; i < this.critters.length; i++) {
-      this.critters[i].group.visible = true;
-    }
-    for (let i = 0; i < this.crows.length; i++) {
-      this.crows[i].group.visible = this.isAmbientIndexEnabled(i);
-    }
-
     const detailHouseScale =
       this.detailQuality === 'low' ? 0.96 : this.detailQuality === 'medium' ? 1.0 : 1.12;
     const detailDecorScale =
       this.detailQuality === 'low' ? 0.96 : this.detailQuality === 'medium' ? 1.0 : 1.12;
-    this.pedestrians.setReducedMotionBudget(this.lowPerfMode || profile.engine === "firefox");
+    this.pedestrians.setReducedMotionBudget(this.detailQuality === 'low');
     this.world.setPerfProfile({
       lowPerf: this.lowPerfMode,
       houseCullDist: Math.round(profile.houseCullDist * detailHouseScale),
@@ -1437,12 +1430,6 @@ export class GameSceneController {
     this.cullCheckAccum = 99;
     this.overlayAccum = 99;
     this.updateDistanceCulling(this.player.group.position.x, this.player.group.position.z);
-  }
-
-  private isAmbientIndexEnabled(index: number): boolean {
-    if (this.detailQuality === 'low') return index % 2 === 0;
-    if (this.detailQuality === 'medium') return index % 10 < 7;
-    return true;
   }
 
   private isForceSpawnSecondaryActive(): boolean {
@@ -1563,12 +1550,12 @@ export class GameSceneController {
           : Math.min(76, radius);
     const actorRadiusSq = actorRadius * actorRadius;
     const actorStreamSq = (actorRadius + 14) * (actorRadius + 14);
-    const skyRadius = Math.min(radius + 26, profile.houseCullDist);
+    // All tiers retain the same flocks and animal sight lines.
+    const skyRadius = 92;
     const skyRadiusSq = skyRadius * skyRadius;
     const housePortalDist = profile.houseCullDist;
     const housePortalSq = housePortalDist * housePortalDist;
-    // Respect BrowserEngineProfile critterCullDist (44–52m, wider than entire viewport!) so nearby cats & mice are always visible while distant rigs stay culled!
-    const critterRadius = Math.min(actorRadius, Math.max(42, Math.min(54, profile.critterCullDist)));
+    const critterRadius = 54;
     const critterRadiusSq = critterRadius * critterRadius;
 
     for (let i = 0; i < this.streetNpcs.length; i++) {
@@ -1618,10 +1605,6 @@ export class GameSceneController {
     }
     for (let i = 0; i < this.crows.length; i++) {
       const c = this.crows[i];
-      if (!this.isAmbientIndexEnabled(i)) {
-        c.group.visible = false;
-        continue;
-      }
       const dx = c.centerX - px;
       const dz = c.centerZ - pz;
       c.group.visible = dx * dx + dz * dz <= skyRadiusSq;
