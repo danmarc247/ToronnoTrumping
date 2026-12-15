@@ -497,7 +497,7 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     const before=JSON.stringify([store.state.inventory,store.state.dollars,store.state.collectedCardIds]);
     const press=(action:string)=>root.querySelector<HTMLButtonElement>('.dialog-bottom-box [data-action="'+action+'"]')!.click();
     for(const [index,m] of [...ZEN_MASTERS].reverse().entries()){
-      expect(resolveStrangerWorldName(m.id,m.name,store.state.phase,false,'zen')).toBe('Zen master');
+      expect(resolveStrangerWorldName(m.id,m.name,store.state.phase,false,'zen')).toBe('Zen Master');
       for(const [i,[,reject]] of m.choices.entries()){
         ui.openWanderer(m.id);
         expect(store.hasSpokenToNpc(m.id)).toBe(true);

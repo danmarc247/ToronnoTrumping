@@ -12,6 +12,19 @@ afterEach(()=>vi.restoreAllMocks());
 it('keeps street fixtures and their lights together and clear of buildings, thresholds and trains',()=>{
   vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
   const world=createToronnoWorld();
+  const deck=world.group.getObjectByName('Cedar boardwalk') as THREE.Mesh<THREE.BoxGeometry,THREE.MeshLambertMaterial>;
+  const deckY=deck.position.y+deck.geometry.parameters.height/2;
+  expect(deckY).toBeCloseTo(.45);
+  expect(deck.material.isMeshLambertMaterial).toBe(true);
+  const pierLights=world.group.getObjectByName('Pier torch pools') as THREE.InstancedMesh;
+  expect(pierLights.count).toBe(30);
+  const lightPose=new THREE.Matrix4();
+  for(let i=0;i<pierLights.count;i++){
+    pierLights.getMatrixAt(i,lightPose);
+    expect(lightPose.elements[13]).toBeGreaterThan(deckY);
+    expect(lightPose.elements[14]).toBeCloseTo(152.5);
+  }
+  let deckPools=0;
   const clashes:string[]=[];
   world.colliders.forEach((a,i)=>{
     for(let j=0;j<i;j++){
@@ -43,11 +56,16 @@ it('keeps street fixtures and their lights together and clear of buildings, thre
         const mesh=world.group.getObjectByName(id) as THREE.InstancedMesh;
         for(let i=0;i<mesh.count;i++){
           mesh.getMatrixAt(i,pose);
+          if(pose.elements[14]===134.5){
+            expect(pose.elements[13]).toBeGreaterThan(deckY);
+            deckPools++;
+          }
           const key=pose.elements[12]+','+pose.elements[14];
           expect(lamps.has(key)).toBe(true);
           pools.add(key);
         }
       }
+      expect(deckPools).toBeGreaterThan(10);
       expect(pools.size).toBeGreaterThan(pos.count*.85);
     } else expect(flames.count).toBe(pos.count);
     for(let i=0;i<pos.count;i++) {

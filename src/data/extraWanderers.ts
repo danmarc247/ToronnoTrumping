@@ -1899,6 +1899,6 @@ export const EXTRA_WANDERERS: ExtraWanderer[] = [
 // includes them, so old hint pools and archive indices retain their order.
 export const STREET_WANDERERS = [
   ...EXTRA_WANDERERS,
-  ...ZEN_MASTERS.map(m=>({...m,title:'Zen master',discipline:'zen' as const}))
+  ...ZEN_MASTERS.map(m=>({...m,title:'Zen Master',discipline:'zen' as const}))
 ];
 export type StreetWanderer = typeof STREET_WANDERERS[number];

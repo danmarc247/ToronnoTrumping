@@ -104,7 +104,7 @@ export function resolveStrangerWorldName(
   hasSpoken: boolean,
   roleHint?: string
 ): string {
-  if (roleHint==='zen') return hasSpoken?nightName:'Zen master';
+  if (roleHint==='zen') return hasSpoken?nightName:'Zen Master';
   if (phase === 'modern_toronto') {
     return getDisplayNameForPhase(id, nightName, phase);
   }

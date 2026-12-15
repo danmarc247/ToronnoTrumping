@@ -1071,7 +1071,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
 
 /**
  * Coalbucket Zen Archive II
- * 55 authentic classical Chan & Zen master banter entries across 20 masters (220+ lines).
+ * 55 authentic classical Chan & Zen Master banter entries across 20 masters (220+ lines).
  * Coalbucket drops bare Zen quotes WITHOUT explaining them; Dillon immediately over-theorizes.
  */
 export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [

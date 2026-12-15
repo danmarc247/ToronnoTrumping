@@ -1863,16 +1863,29 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // Continuous walkable timber lakefront boardwalk & stone seawall footing along z = 134.2..138.6!
   const seawallBase = new THREE.Mesh(new THREE.BoxGeometry(718, 0.36, 4.4), cobbleCurbMat);
   seawallBase.position.set(0, 0.18, 136.4);
-  const seawallCoping = new THREE.Mesh(new THREE.BoxGeometry(720, 0.14, 4.6), pierWoodMat);
-  seawallCoping.position.set(0, 0.38, 136.4);
+  // The waterfront has its own tint so the lantern can bring out the grain
+  // without also brightening rooftop water tanks. Tile the long run at pier scale.
+  const deckTop = .45;
+  const cedarNight = 0xc49b79;
+  const deckWood = createFastAmbientCGLambert('WoodFloor040', cedarNight, 2, 4);
+  const copingGeo = new THREE.BoxGeometry(720, .14, 4.6);
+  const uv = copingGeo.attributes.uv;
+  for (let i=0; i<uv.count; i++) {
+    if (Math.abs(copingGeo.attributes.normal.getX(i)) < .5) uv.setX(i, uv.getX(i)*120);
+    uv.setY(i, uv.getY(i)*.3);
+  }
+  const seawallCoping = new THREE.Mesh(copingGeo, deckWood);
+  seawallCoping.name = 'Cedar boardwalk';
+  seawallCoping.position.set(0, deckTop - .07, 136.4);
   lakeBorderGroup.add(seawallBase, seawallCoping);
 
   // Extended wooden piers (WoodFloor040 PBR) with sturdy mooring bollards and real sculpted gothic torches — walkable out to z = 152.6!
   const pierXs = [-336, -288, -240, -192, -144, -96, -48, 0, 48, 96, 144, 192, 240, 288, 336];
-  const pierPlankGeo = new THREE.BoxGeometry(5.8, 0.44, 16);
+  const pierPlankGeo = new THREE.BoxGeometry(5.8, 0.44, 15.1);
   const pierPilingGeo = new THREE.CylinderGeometry(0.18, 0.22, 1.15, 10);
   const pierLanternGeo = new THREE.ConeGeometry(0.18, 0.48, 8);
-  const pierInst = new THREE.InstancedMesh(pierPlankGeo, pierWoodMat, pierXs.length);
+  const pierInst = new THREE.InstancedMesh(pierPlankGeo, deckWood, pierXs.length);
+  pierInst.name = 'Cedar piers';
   const pilingInst = new THREE.InstancedMesh(pierPilingGeo, pierWoodMat, pierXs.length * 4);
   const pierLanternInst = new THREE.InstancedMesh(
     pierLanternGeo,
@@ -1884,7 +1897,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   let pilingIdx = 0;
   let pierLanternIdx = 0;
   pierXs.forEach((px, idx) => {
-    southDummy.position.set(px, 0.23, 145.8);
+    southDummy.position.set(px, deckTop - .22, 146.25); // Butt against the deck at z=138.7.
     southDummy.rotation.set(0, 0, 0);
     southDummy.scale.set(1, 1, 1);
     southDummy.updateMatrix();
@@ -2348,7 +2361,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   outerLampPositions.forEach(([lx, lz], idx) => {
     addDecorPlacement(idx % 2 === 0 ? 'streetlamp' : 'streetlamp_2', {
       x: lx,
-      y: 0,
+      y: lz === 134.5 ? deckTop : 0,
       z: lz,
       rotY: (idx % 4) * (Math.PI * 0.5),
       targetHeight: [4.25, 4.65, 5, 5.35, 4.8][idx % 5]
@@ -6320,14 +6333,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   const lampHaloCoords = new Float32Array(allLampHalos.length * 3);
   const lampHaloColors = new Float32Array(allLampHalos.length * 3);
-  const steadyPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
-  const flickerPools: Array<{ x: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
+  const steadyPools: Array<{ x: number; y: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
+  const flickerPools: Array<{ x: number; y: number; z: number; rx: number; rz: number; rot: number; color: THREE.Color }> = [];
   const tmpLampCol = new THREE.Color();
   for (let i = 0; i < allLampHalos.length; i++) {
-    const {x:lx,z:lz,targetHeight} = allLampHalos[i];
+    const {x:lx,y,z:lz,targetHeight} = allLampHalos[i];
     const mood = pickStreetLampMood(lx, lz);
     lampHaloCoords[i * 3] = lx;
-    lampHaloCoords[i * 3 + 1] = targetHeight * .93;
+    lampHaloCoords[i * 3 + 1] = y + targetHeight * .93;
     lampHaloCoords[i * 3 + 2] = lz;
     tmpLampCol.setHex(mood.hex).multiplyScalar(Math.min(1.15, mood.bright));
     lampHaloColors[i * 3] = tmpLampCol.r;
@@ -6335,7 +6348,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     lampHaloColors[i * 3 + 2] = tmpLampCol.b;
     if (mood.radiusX > 1) {
       const poolCol = new THREE.Color(mood.hex).multiplyScalar(mood.bright);
-      const entry = { x: lx, z: lz, rx: mood.radiusX, rz: mood.radiusZ, rot: mood.rot, color: poolCol };
+      const entry = { x: lx, y, z: lz, rx: mood.radiusX, rz: mood.radiusZ, rot: mood.rot, color: poolCol };
       if (mood.flickers) flickerPools.push(entry);
       else steadyPools.push(entry);
     }
@@ -6376,7 +6389,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const poolDummy = new THREE.Object3D();
   for (let i = 0; i < steadyPools.length; i++) {
     const p = steadyPools[i];
-    poolDummy.position.set(p.x, poolY, p.z);
+    poolDummy.position.set(p.x, Math.max(poolY, p.y + .025), p.z);
     poolDummy.rotation.set(0, p.rot, 0);
     poolDummy.scale.set(p.rx, 1, p.rz);
     poolDummy.updateMatrix();
@@ -6401,7 +6414,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   flickerPoolInst.name = 'Flickering lamp pools';
   for (let i = 0; i < flickerPools.length; i++) {
     const p = flickerPools[i];
-    poolDummy.position.set(p.x, poolY, p.z);
+    poolDummy.position.set(p.x, Math.max(poolY, p.y + .025), p.z);
     poolDummy.rotation.set(0, p.rot, 0);
     poolDummy.scale.set(p.rx * 1.1, 1, p.rz * 1.1);
     poolDummy.updateMatrix();
@@ -6412,6 +6425,19 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   if (flickerPoolInst.instanceColor) flickerPoolInst.instanceColor.needsUpdate = true;
   flickerPoolInst.frustumCulled = false;
   group.add(flickerPoolInst);
+
+  // The two flames on each pier share the street flicker, without point lights.
+  const torchPools = new THREE.InstancedMesh(poolPlaneGeo, flickerPoolMat, pierTorchAnchors.length);
+  torchPools.name = 'Pier torch pools';
+  pierTorchAnchors.forEach(([x,z],i) => {
+    poolDummy.position.set(x, deckTop + .025, z);
+    poolDummy.rotation.set(0,0,0);
+    poolDummy.scale.set(6.6,1,7.8);
+    poolDummy.updateMatrix();
+    torchPools.setMatrixAt(i, poolDummy.matrix);
+    torchPools.setColorAt(i, tmpLampCol.setHex(i%2 ? 0xffb35d : 0xffc079));
+  });
+  lakeBorderGroup.add(torchPools);
 
   // Subtle warm amber flame glow points hovering cleanly at each ornate candle's wick height (1 draw call total!)
   const candleGroup = new THREE.Group();
@@ -6969,6 +6995,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
       const isDay = daylight01 > 0.55;
       candleGroup.visible = daylight01 < 0.7;
+      torchPools.visible = daylight01 < .7;
       lampHaloPoints.visible = daylight01 < 0.7;
       borderBeaconsGroup.visible = daylight01 < 0.65;
       sigilGroup.visible = daylight01 < 0.6;
@@ -7106,6 +7133,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         slateRoofMat.color.setHex(isDay ? 0x8b99ad : 0x242034);
         cobbleCurbMat.color.setHex(isDay ? 0xd8d4c8 : 0x5c616e);
         escarpmentRockMat.color.setHex(isDay ? 0xaab0a2 : 0x241f31);
+        deckWood.color.setHex(isDay ? 0xd2b48c : cedarNight);
         pierWoodMat.color.setHex(isDay ? 0xd2b48c : 0x3b261c);
         chimneyBrickMat.color.setHex(isDay ? 0xd3c1b1 : 0x9c8287);
         chimneyBrickMat.emissiveIntensity = isDay ? 0 : 1;
@@ -7724,6 +7752,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         }
         const nightFactor = Math.max(0, 1 - currentDaylight * 1.15);
         const showStreetPools = nightFactor > 0.02;
+        torchPools.visible = showStreetPools;
         lampHaloPoints.visible = showStreetPools;
         steadyPoolInst.visible = showStreetPools;
         flickerPoolInst.visible = showStreetPools && flickerPools.length > 0;

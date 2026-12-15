@@ -38,7 +38,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
       ['The four wisdoms, the four elements, then the five Buddhas round the centre. I’ve put the centre twice—','Spread your drawing on the pavement. Watch the snow settle on the ink and on the blank spaces. Where is the centre now?'],
       ['Then to escape the cold I must enter a state of perfect—','When the cold comes, let it freeze you through. When the heat comes, swelter in it. Now take your hands out. I’ve been waiting to shake one.']
     ],
-    choices:[['Offer him the coat','It fits you. Why give me your measurements?'],['Ask for a warmer country','You’ve sewn the thermometer into the lining.'],['Quote Coalbucket','A fake internet Zen master on Disbar can’t feel your fingers. Stop lending him your hands.']],
+    choices:[['Offer him the coat','It fits you. Why give me your measurements?'],['Ask for a warmer country','You’ve sewn the thermometer into the lining.'],['Quote Coalbucket','A fake internet Zen Master on Disbar can’t feel your fingers. Stop lending him your hands.']],
     farewell:'Young Man stands at the far eastern end of Law-Rence. He can say all that in considerably fewer words.'
   },
   {
@@ -52,7 +52,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
       ['Yogācāra starts with eight consciousnesses. The sixth becomes discerning wisdom, which would let me distinguish—','You walked right into it.'],
       ['I had the five Buddhas in order a minute ago. Akṣobhya, Amitābha, er, was the third one—','Ask the sole of your boot. It’s had direct contact.']
     ],
-    choices:[['Call it a metaphor','Then lick it.'],['Consult Disbar','Quit listening to fake internet Zen masters. Coalbucket can’t even smell you from there.'],['Demand a cleaner answer','Buy a brush.']],
+    choices:[['Call it a metaphor','Then lick it.'],['Consult Disbar','Quit listening to fake internet Zen Masters. Coalbucket can’t even smell you from there.'],['Demand a cleaner answer','Buy a brush.']],
     farewell:'Go west to Daven-Port. Liar Man Ping has a bucket. Don’t put your foot in his drinking water.'
   },
   {
@@ -80,7 +80,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
       ['But earth, water, fire and air must have a ground. The five Buddhas must have a fifth, or a first, or—','Put your foot down.'],
       ['I’ve lost the thread entirely. If I put my foot down, which direction is the way of the Buddhas—','There. Where you let go of body and mind.']
     ],
-    choices:[['Keep the first answer','The child’s crying again.'],['Keep the second answer','You’ve made another Buddha.'],['Send both to Coalbucket','Leave the fake Zen masters on Disbar alone. Who was asking before you typed?']],
+    choices:[['Keep the first answer','The child’s crying again.'],['Keep the second answer','You’ve made another Buddha.'],['Send both to Coalbucket','Leave the fake Zen Masters on Disbar alone. Who was asking before you typed?']],
     farewell:'Joe Shoe is up at the northwest end of Law-Rence. Ask him which way you came.'
   }
 ];

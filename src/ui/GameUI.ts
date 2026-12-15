@@ -19,7 +19,7 @@ import {
   TREE_OF_LIFE_POS,
   WORLD_BOUNDS,
   getBuildingById,
-  ORDO, getBuildingDoorPosition,
+  ORDO, SPECIAL_BUILDINGS, getBuildingDoorPosition,
   getDistrictAt
 } from '../data/worldMap';
 import { COLLECTIBLES } from '../data/collectibles';
@@ -254,7 +254,7 @@ import type { ToronnoWeatherMode } from '../scene/ToronnoWorld';
 import { getJokesForSignpost } from '../data/signpostHistoryJokes';
 import { TORONTO_OSM_ROADS, getTorontoOsmTiles, latLonToMapXY } from '../data/torontoOSM';
 import { renderTarotCardSVG, renderTreeOfLifeSVG } from './tarotRenderer';
-import { ThelemaGatheringSim } from '../scene/ThelemaSimulation';
+import { ThelemaGatheringSim, THELEMA_WIZARDS } from '../scene/ThelemaSimulation';
 import { SAVE_SLOT_IDS, getCosmeticToronnoTime, type GameStore, type SaveSlotId } from '../engine/gameState';
 import { getDebugNpcRealName } from '../data/debugRealNames';
 import { getRelationshipOpinionsForNpc } from '../data/npcRelationships';
@@ -1385,7 +1385,7 @@ export class GameUI {
       this.pendingDisbarScrollToLatestCb=true;
       this.coalbucketChat.push({
         id:'zen-dillon',author:'dillon',
-        text:'I walked the whole edge of Toronno. Five Zen masters. I couldn’t get a single one to hear me out about Thelema. What did I miss?'
+        text:'I walked the whole edge of Toronno. Five Zen Masters. I couldn’t get a single one to hear me out about Thelema. What did I miss?'
       });
       this.pushCoalbucketDelayed({id:'zen-coalbucket',author:'coalbucket',explanation:'',
         text:'You should’ve just stayed with Ewk instead.'});
@@ -9281,7 +9281,7 @@ export class GameUI {
                   const wx = toMapX(w.pos.x);
                   const wy = toMapY(w.pos.z);
                   const col = `#${w.accentHex.toString(16).padStart(6, '0')}`;
-                  return `<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="2.6" fill="${col}" stroke="#09070d" stroke-width="0.7" opacity="0.88"><title>${esc(w.discipline==='zen' && !this.store.hasSpokenToNpc(w.id)?'Zen master':w.name)} (${esc(w.district)})</title></circle>`;
+                  return `<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="2.6" fill="${col}" stroke="#09070d" stroke-width="0.7" opacity="0.88"><title>${esc(w.discipline==='zen' && !this.store.hasSpokenToNpc(w.id)?'Zen Master':w.name)} (${esc(w.district)})</title></circle>`;
                 }).join('')}
 
                 <!-- Discovered Bookstores (Amber Squares) -->
@@ -10413,7 +10413,7 @@ export class GameUI {
     for (const w of STREET_WANDERERS) {
       if (!spokenSet.has(w.id) || seen.has(w.id)) continue;
       seen.add(w.id);
-      const group = w.discipline==='zen'?'Zen masters':isBillionaireId(w.id)
+      const group = w.discipline==='zen'?'Zen Masters':isBillionaireId(w.id)
         ? 'Billionaires'
         : w.id === MYHAT_MYCANDY_ID
           ? 'Super-Rare Oracle'
@@ -10800,6 +10800,17 @@ export class GameUI {
   }
 
   private renderDebugModal(): string {
+    const roleIcon = (symbol: string) => `<span class="debug-role-icon" aria-hidden="true">${symbol}</span>`;
+    const wandererIcon = (w: typeof STREET_WANDERERS[number]) => {
+      if (w.id === MYHAT_MYCANDY_ID) return '🕊️';
+      if (w.id === ANDY_RYAN_WANDERER_ID) return '🔑';
+      if (w.id === NON_FISHERMAN_WANDERER_ID) return '🎣';
+      if (isBillionaireId(w.id)) return '💰';
+      if (isNobleId(w.id)) return '👑';
+      return { zen:'🧘', philosopher:'🦉', psychologist:'🧠', hypnotist:'🌀', musician:'🎸', noble:'👑' }[w.discipline];
+    };
+    const secretIcon = (id: string) => id === 'secret_drake' ? '🐉' : id === 'secret_ice_prince' ? '⛸️' : '🐗';
+
     const m = this.modal as Extract<ActiveModal, { kind: 'debug' }>;
     const s = this.store.state;
     const majorCount = this.store.getMajorCollectedCount();
@@ -11029,7 +11040,7 @@ export class GameUI {
           ? '<span style="color:#7be396;font-size:0.72rem;margin-left:6px">✓ Met</span>'
           : '<span style="color:var(--text-muted);font-size:0.72rem;margin-left:6px">Unmet</span>';
       const realNameBadge = (id: string) => {
-        const real = getDebugNpcRealName(id);
+        const real = zenMaster(id)?.model ?? getDebugNpcRealName(id);
         return real
           ? `<span style="color:#9ad8ff;font-size:0.72rem;margin-left:6px;padding:1px 6px;border-radius:4px;background:rgba(120,185,255,0.12);border:1px solid rgba(120,185,255,0.26)">Real: ${esc(real)}</span>`
           : '';
@@ -11063,7 +11074,7 @@ export class GameUI {
                 (w) => `
               <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <div>
-                  <strong style="color:#f8ebd2;font-size:0.84rem">${esc(w.name)}</strong>${realNameBadge(w.id)}${metBadge(w.id)}
+                  <strong style="color:#f8ebd2;font-size:0.84rem">${roleIcon(wandererIcon(w))}${esc(w.name)}</strong>${realNameBadge(w.id)}${metBadge(w.id)}
                   <div style="font-size:0.74rem;color:var(--text-muted)">${esc(w.title)} · ${esc(w.district)} (${w.pos.x}, ${w.pos.z})</div>
                 </div>
                 <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-jump-wanderer" data-wanderer="${esc(w.id)}">🧭 Jump &amp; Talk</button>
@@ -11098,7 +11109,7 @@ export class GameUI {
                 (dir) => `
                 <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div>
-                    <strong style="color:${esc(dir.accentColor)};font-size:0.84rem">🎬 ${esc(dir.name)}</strong>${realNameBadge(dir.id)}${metBadge(dir.id)}
+                    <strong style="color:${esc(dir.accentColor)};font-size:0.84rem">${roleIcon('🎬')}${esc(dir.name)}</strong>${realNameBadge(dir.id)}${metBadge(dir.id)}
                     <div style="font-size:0.74rem;color:var(--text-muted)">${esc(dir.title)}</div>
                   </div>
                   <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-enter-cinema-director" data-cinema="${esc(dir.homeCinemaId)}" data-director="${esc(dir.id)}">🎬 Enter Cinema</button>
@@ -11117,10 +11128,13 @@ export class GameUI {
                 (se) => `
                 <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div>
-                    <strong style="color:#ffe4a8;font-size:0.84rem">${esc(se.name)}</strong>${realNameBadge(se.id)}${metBadge(se.id)}
+                    <strong style="color:#ffe4a8;font-size:0.84rem">${roleIcon(secretIcon(se.id))}${esc(se.name)}</strong>${realNameBadge(se.id)}${metBadge(se.id)}
                     <div style="font-size:0.74rem;color:var(--text-muted)">${esc(se.subtitle)} · ${esc(se.locationLabel)} (${se.pos.x}, ${se.pos.z})</div>
                   </div>
-                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-teleport-secret-entity" data-entity="${esc(se.id)}">🧭 Jump</button>
+                  <div>
+                    <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-teleport-secret-entity" data-entity="${esc(se.id)}">🧭 Jump</button>
+                    <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-jump-secret-entity" data-secret="${esc(se.questId)}">✨ Spawn &amp; Jump</button>
+                  </div>
                 </div>
               `
               ).join('')}
@@ -11136,8 +11150,8 @@ export class GameUI {
                   (bs) => `
                 <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div>
-                    <strong style="color:#ffe4a8;font-size:0.84rem">📚 ${esc(bs.name)}</strong>
-                    <div style="font-size:0.74rem;color:var(--text-muted)">Bookshop Clerk · ${esc(getDistrictAt(bs.x, bs.z).name)} (${bs.x}, ${bs.z})</div>
+                    <strong style="color:#ffe4a8;font-size:0.84rem">${roleIcon('📚')}${esc(bs.name)}</strong>
+                    <div style="font-size:0.74rem;color:var(--text-muted)">${esc(BOOKSTORE_CHARACTERS[bs.id]?.ownerName ?? "Bookshop Clerk")} · ${esc(getDistrictAt(bs.x, bs.z).name)} (${bs.x}, ${bs.z})</div>
                   </div>
                   <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-open-bookstore" data-bookstore="${esc(bs.id)}">📚 Open Shop</button>
                 </div>
@@ -11148,8 +11162,8 @@ export class GameUI {
                 (ps) => `
                 <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div>
-                    <strong style="color:#b8f0c0;font-size:0.84rem">🥬 ${esc(ps.name)}</strong>
-                    <div style="font-size:0.74rem;color:var(--text-muted)">Produce Clerk · ${esc(getDistrictAt(ps.x, ps.z).name)} (${ps.x}, ${ps.z})</div>
+                    <strong style="color:#b8f0c0;font-size:0.84rem">${roleIcon('🥬')}${esc(ps.name)}</strong>
+                    <div style="font-size:0.74rem;color:var(--text-muted)">${esc(ps.clerkName)} · ${esc(getDistrictAt(ps.x, ps.z).name)} (${ps.x}, ${ps.z})</div>
                   </div>
                   <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-open-produce" data-produce="${esc(ps.id)}">🥬 Open Shop</button>
                 </div>
@@ -11158,7 +11172,7 @@ export class GameUI {
             </div>
           </details>
 
-          ${renderWandererGroup('Zen masters','#b8cdbb',STREET_WANDERERS.filter(w=>w.discipline==='zen'))}
+          ${renderWandererGroup('🧘 Zen Masters','#b8cdbb',STREET_WANDERERS.filter(w=>w.discipline==='zen'))}
           ${renderWandererGroup('🦉 Philosophers', '#d5c2ff', philosophers)}
           ${renderWandererGroup('🧠 Psychologists', '#9ad4ff', psychologists)}
           ${renderWandererGroup('🌀 Hypnotists & Magnetists', '#8fe8e0', hypnotists)}
@@ -11172,7 +11186,7 @@ export class GameUI {
                   return `
                     <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                       <div>
-                        <strong style="color:#ffe4a8;font-size:0.84rem">${esc(n.name)}</strong>${realNameBadge(n.id)}${metBadge(n.id)}
+                        <strong style="color:#ffe4a8;font-size:0.84rem">${roleIcon('🃏')}${esc(n.name)}</strong>${realNameBadge(n.id)}${metBadge(n.id)}
                         <div style="font-size:0.74rem;color:var(--text-muted)">${esc(n.archetype)} · ${esc(loc)}</div>
                       </div>
                       <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-open-npc" data-npc="${esc(n.id)}">💬 Talk</button>
@@ -11192,7 +11206,7 @@ export class GameUI {
                   return `
                     <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                       <div>
-                        <strong style="color:#e6f7f5;font-size:0.84rem">${esc(r.name)}</strong>${realNameBadge(r.id)}${metBadge(r.id)}
+                        <strong style="color:#e6f7f5;font-size:0.84rem">${roleIcon(CROWLEY_SALON_NPCS.some(sn=>sn.id===r.id) ? '🏛️' : '🏠')}${esc(r.name)}</strong>${realNameBadge(r.id)}${metBadge(r.id)}
                         <div style="font-size:0.74rem;color:var(--text-muted)">${esc(bName)}</div>
                       </div>
                       <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-enter-building" data-building="${esc(r.buildingId)}">🏠 Enter</button>
@@ -11204,20 +11218,9 @@ export class GameUI {
           </details>
 
           <details class="lore-disclosure" style="margin-bottom:4px">
-            <summary style="color:#ffb878;font-weight:600">✨ Secret World Entities (${SECRET_WORLD_ENTITIES.length})</summary>
-            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">
-              ${SECRET_WORLD_ENTITIES.map(
-                (se) => `
-                <div class="item-card" style="padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                  <div>
-                    <strong style="color:#ffe299;font-size:0.84rem">✦ ${esc(se.name)}</strong>${metBadge(se.id)}
-                    <div style="font-size:0.74rem;color:var(--text-muted)">${esc(se.subtitle)} (${se.pos.x}, ${se.pos.z})</div>
-                  </div>
-                  <button class="btn-secondary" style="font-size:0.74rem;padding:4px 9px" data-action="debug-jump-secret-entity" data-secret="${esc(se.questId)}">✨ Spawn &amp; Jump</button>
-                </div>
-              `
-              ).join('')}
-            </div>
+            <summary style="color:#ffb878;font-weight:600">🍺 Toronno Thelema (${THELEMA_WIZARDS.length})</summary>
+            ${THELEMA_WIZARDS.map(w => `<div class="item-card"><strong>${roleIcon('🍺')}${esc(w.name)}</strong></div>`).join('')}
+            <button class="btn-secondary" data-action="debug-thelema-port">Enter Gathering</button>
           </details>
         </div>
       `;
@@ -11231,7 +11234,7 @@ export class GameUI {
         allCoreNpcs.reduce((sum, n) => sum + 1 + n.dialogueTopics.length + this.getNpcExchanges(n.id).length * 3, 0) +
         INDOOR_RESIDENTS.reduce((sum, r) => sum + 1 + r.dialogueTopics.length * 2, 0) +
         CROWLEY_SALON_NPCS.reduce((sum, sn) => sum + 1 + sn.dialogueTopics.length * 2, 0) +
-        EXTRA_WANDERERS.length * 5 +
+        EXTRA_WANDERERS.length * 5 + ZEN_MASTERS.reduce((n, m) => n + 2 + 2 * (m.turns.length + m.choices.length), 0) +
         BILLIONAIRE_SPECS.reduce((sum, b) => sum + b.rounds.length * 4, 0) +
         NOBLE_SPECS.reduce((sum, nb) => sum + nb.stages.length * 4, 0) +
         CINEMA_DIRECTORS.reduce((sum, d) => sum + d.stages.length * 4, 0) +
@@ -11246,14 +11249,13 @@ export class GameUI {
         CINEMA_BUILDINGS.length +
         allBookstoresList.length +
         PRODUCE_SHOPS.length +
-        1;
-      const totalChars =
-        allCoreNpcs.length +
-        INDOOR_RESIDENTS.length +
-        CROWLEY_SALON_NPCS.length +
-        EXTRA_WANDERERS.length +
-        CINEMA_DIRECTORS.length +
-        SECRET_WORLD_ENTITIES.length;
+        SPECIAL_BUILDINGS.length + 1; // Ordo Templi Orientis
+      // Count persistent roles once. Special wanderer groups already belong to STREET_WANDERERS.
+      const totalChars = new Set([
+        ...allCoreNpcs, ...INDOOR_RESIDENTS, ...CROWLEY_SALON_NPCS, ...STREET_WANDERERS,
+        ...CINEMA_DIRECTORS, ...SECRET_WORLD_ENTITIES, ...THELEMA_WIZARDS,
+        ...allBookstoresList, ...PRODUCE_SHOPS
+      ].map(person => person.id)).size;
 
       // Exact live book census by rarity across all bookstore, lexicon, director, Dillon self-written, billionaire & secret collections
       const allShopBooks = [
@@ -11296,11 +11298,11 @@ export class GameUI {
 
       bodyHtml = `
         <div class="debug-stat-grid" style="margin-bottom:12px">
-          <div class="debug-stat-card"><div class="debug-stat-label">Total Characters &amp; NPCs</div><div class="debug-stat-value">${totalChars}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Named World NPCs</div><div class="debug-stat-value">${totalChars}</div></div>
           <div class="debug-stat-card"><div class="debug-stat-label">Total Quests &amp; Arcs</div><div class="debug-stat-value">${totalQuestArcs}</div></div>
           <div class="debug-stat-card"><div class="debug-stat-label">Buildings &amp; Shops</div><div class="debug-stat-value">${totalHouses}</div></div>
           <div class="debug-stat-card"><div class="debug-stat-label">Total Books &amp; Folios</div><div class="debug-stat-value">${totalBooksAll}</div></div>
-          <div class="debug-stat-card"><div class="debug-stat-label">Dialogue Lines &amp; Beats</div><div class="debug-stat-value">${totalDialogEntries.toLocaleString()}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Estimated Dialogue Beats</div><div class="debug-stat-value">${totalDialogEntries.toLocaleString()}</div></div>
           <div class="debug-stat-card"><div class="debug-stat-label">Guitar Tracks / SFX</div><div class="debug-stat-value">${GUITAR_SAMPLE_TRACKS.length} / ${sfxEntries.length + 6}</div></div>
         </div>
 
@@ -11311,9 +11313,12 @@ export class GameUI {
               <strong style="color:#ffd882">👥 Characters (${totalChars})</strong>
               <div>• Core Arcana Keepers: <strong>${allCoreNpcs.length}</strong></div>
               <div>• House Residents &amp; Salon: <strong>${INDOOR_RESIDENTS.length}</strong> + <strong>${CROWLEY_SALON_NPCS.length}</strong></div>
-              <div>• Wanderers (Phil / Psych / Hypno / Mus): <strong>${EXTRA_WANDERERS.length}</strong></div>
-              <div>• Billionaires / Nobles / Directors: <strong>${BILLIONAIRE_SPECS.length}</strong> / <strong>${NOBLE_SPECS.length}</strong> / <strong>${CINEMA_DIRECTORS.length}</strong></div>
-              <div>• Rare Entities + Oracle: <strong>${SECRET_WORLD_ENTITIES.length}</strong> + <strong>1</strong></div>
+              <div>• Street Wanderers: <strong>${STREET_WANDERERS.length}</strong> (includes ${ZEN_MASTERS.length} Zen Masters, nobles, billionaires and the Oracle)</div>
+              <div>• Film Directors: <strong>${CINEMA_DIRECTORS.length}</strong></div>
+              <div>• Rare Entities: <strong>${SECRET_WORLD_ENTITIES.length}</strong></div>
+              <div>• Shopkeepers: <strong>${allBookstoresList.length + PRODUCE_SHOPS.length}</strong></div>
+              <div>• Toronno Thelema: <strong>${THELEMA_WIZARDS.length}</strong></div>
+              <small>Excludes random pedestrians and phone-only contacts.</small>
             </div>
             <div class="item-card" style="padding:8px 10px">
               <strong style="color:#9ad4ff">🗺️ Quests &amp; Arcs (${totalQuestArcs})</strong>
@@ -11324,7 +11329,7 @@ export class GameUI {
             </div>
             <div class="item-card" style="padding:8px 10px">
               <strong style="color:#8be8a8">🏛️ Buildings &amp; Shops (${totalHouses})</strong>
-              <div>• Core Sanctuaries: <strong>${BUILDINGS.length}</strong> (+ Dillon’s Bookshop)</div>
+              <div>• Core Sanctuaries: <strong>${BUILDINGS.length}</strong> (+ ${SPECIAL_BUILDINGS.length} special venues and Ordo Templi Orientis)</div>
               <div>• Bookstores / Produce Shops: <strong>${allBookstoresList.length}</strong> / <strong>${PRODUCE_SHOPS.length}</strong></div>
               <div>• Parlours / Houses / Cinemas: <strong>${PARLOUR_BUILDINGS.length}</strong> / <strong>${NEIGHBOURHOOD_HOUSES.length}</strong> / <strong>${CINEMA_BUILDINGS.length}</strong></div>
             </div>
@@ -11337,7 +11342,7 @@ export class GameUI {
             </div>
             <div class="item-card" style="padding:8px 10px">
               <strong style="color:#ffb878">💬 Conversations &amp; World Text</strong>
-              <div>• Spoken Dialogue Beats: <strong>${totalDialogEntries.toLocaleString()}</strong></div>
+              <div>• Estimated Dialogue Beats: <strong>${totalDialogEntries.toLocaleString()}</strong></div>
               <div>• Dillon Inner Musings: <strong>${totalMusings}</strong></div>
               <div>• Alley Chalk / Payphones: <strong>${ALLEY_MARGINALIA.length}</strong> / <strong>${PAYPHONE_SPOTS.length}</strong></div>
               <div>• Phone Feeds (Y / Finster / Disbar): <strong>${Y_APP_BARKS.length}</strong> / <strong>${FINSTERGRAM_POSTS.length}</strong> / <strong>${COALBUCKET_ENTRIES.length}</strong></div>
@@ -11378,7 +11383,7 @@ export class GameUI {
         </details>
 
         <details class="lore-disclosure" style="margin-bottom:8px">
-          <summary style="color:#ffd882;font-weight:600">💬 All Dialogues Grouped by Character (${totalChars} Characters + Coalbucket)</summary>
+          <summary style="color:#ffd882;font-weight:600">💬 Dialogue Samples by Character</summary>
           <div style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;margin-top:8px;padding-right:4px">
             <div style="font-size:0.82rem;color:#7fd4c8;text-transform:uppercase;letter-spacing:0.06em">Core Arcana NPCs (${allCoreNpcs.length})</div>
             ${allCoreNpcs
@@ -11387,7 +11392,7 @@ export class GameUI {
                 const loc = n.buildingId ? (getBuildingById(n.buildingId)?.name ?? n.buildingId) : `${getDistrictAt(n.x, n.z).name} (${n.x}, ${n.z})`;
                 return `
                   <details class="item-card" style="padding:7px 10px">
-                    <summary style="cursor:pointer;font-size:0.88rem;color:#ffe4a8"><strong>${esc(n.name)}</strong> — <span style="color:var(--text-muted)">${esc(loc)} (${n.dialogueTopics.length} topics, ${exs.length} exchanges)</span></summary>
+                    <summary style="cursor:pointer;font-size:0.88rem;color:#ffe4a8"><strong>${roleIcon('🃏')}${esc(n.name)}</strong> — <span style="color:var(--text-muted)">${esc(loc)} (${n.dialogueTopics.length} topics, ${exs.length} exchanges)</span></summary>
                     <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
                       <div><strong>Greeting:</strong> ${esc(n.greeting)}</div>
                       ${n.dialogueTopics.map((tp) => `<div style="margin-top:4px"><em>• ${esc(tp.label)}:</em> ${esc(tp.reply)}</div>`).join('')}
@@ -11403,7 +11408,7 @@ export class GameUI {
               const bName = getBuildingById(r.buildingId)?.name ?? r.buildingId;
               return `
                 <details class="item-card" style="padding:7px 10px">
-                  <summary style="cursor:pointer;font-size:0.88rem;color:#f5e4c4"><strong>${esc(r.name)}</strong> — <span style="color:var(--text-muted)">${esc(bName)} (${r.dialogueTopics.length} topics)</span></summary>
+                  <summary style="cursor:pointer;font-size:0.88rem;color:#f5e4c4"><strong>${roleIcon(CROWLEY_SALON_NPCS.some(sn=>sn.id===r.id) ? '🏛️' : '🏠')}${esc(r.name)}</strong> — <span style="color:var(--text-muted)">${esc(bName)} (${r.dialogueTopics.length} topics)</span></summary>
                   <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
                     <div><strong>Greeting:</strong> ${esc(r.greeting)}</div>
                     ${r.dialogueTopics.map((tp) => `<div style="margin-top:4px"><em>• ${esc(tp.label)}:</em> ${esc(tp.reply)}</div>`).join('')}
@@ -11418,7 +11423,7 @@ export class GameUI {
               const bName = getBuildingById(sn.buildingId)?.name ?? sn.buildingId;
               return `
                 <details class="item-card" style="padding:7px 10px">
-                  <summary style="cursor:pointer;font-size:0.88rem;color:#d6f5ef"><strong>${esc(sn.name)}</strong> (${esc(sn.historicalName)}) — <span style="color:var(--text-muted)">${esc(bName)}</span></summary>
+                  <summary style="cursor:pointer;font-size:0.88rem;color:#d6f5ef"><strong>${roleIcon('🏛️')}${esc(sn.name)}</strong> (${esc(sn.historicalName)}) — <span style="color:var(--text-muted)">${esc(bName)}</span></summary>
                   <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
                     <div><strong>Greeting:</strong> ${esc(sn.greeting)}</div>
                     ${sn.dialogueTopics.map((tp) => `<div style="margin-top:4px"><em>• ${esc(tp.label)}:</em> ${esc(tp.reply)}</div>`).join('')}
@@ -11428,14 +11433,16 @@ export class GameUI {
               `;
             }).join('')}
 
-            <div style="font-size:0.82rem;color:#c9b4f5;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">Wandering Philosophers, Psychologists &amp; Hypnotists (${EXTRA_WANDERERS.length})</div>
-            ${EXTRA_WANDERERS.map((w) => `
+            <div style="font-size:0.82rem;color:#c9b4f5;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">Street Wanderers (${STREET_WANDERERS.length})</div>
+            ${STREET_WANDERERS.map((w) => `
               <details class="item-card" style="padding:7px 10px">
-                <summary style="cursor:pointer;font-size:0.88rem;color:#e4d9ff"><strong>${esc(w.name)}</strong> — <span style="color:var(--text-muted)">${esc(w.district)} (${w.pos.x}, ${w.pos.z})</span></summary>
+                <summary style="cursor:pointer;font-size:0.88rem;color:#e4d9ff"><strong>${roleIcon(wandererIcon(w))}${esc(w.name)}</strong> — <span style="color:var(--text-muted)">${esc(w.district)} (${w.pos.x}, ${w.pos.z})</span></summary>
                 <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
                   <div><strong>Greeting:</strong> ${esc(w.greeting)}</div>
-                  <div style="margin-top:4px"><strong>Hint:</strong> ${esc(w.questNudge)}</div>
-                  <div style="margin-top:4px"><strong>Theory:</strong> ${esc(w.ramblingTheory)}</div>
+                  ${w.discipline === 'zen'
+                    ? `<div>Zen Master · ${esc(w.model)}</div>`
+                    : `<div style="margin-top:4px"><strong>Hint:</strong> ${esc(w.questNudge)}</div>
+                       <div style="margin-top:4px"><strong>Theory:</strong> ${esc(w.ramblingTheory)}</div>`}
                   <div style="margin-top:6px"><button class="btn-secondary" style="font-size:0.76rem;padding:4px 9px" data-action="debug-jump-wanderer" data-wanderer="${esc(w.id)}">🧭 Jump to ${esc(w.name)}</button></div>
                 </div>
               </details>

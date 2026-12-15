@@ -180,7 +180,7 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
     synopsis:
       'Dillon’s crisp polemic against turning liberating Zen dialogues into a miserable courtroom where Ewk plays judge, bailiff, and stenographer simultaneously.',
     introText:
-      'Actual Zen masters pointed at oak trees, laughed at themselves, and shared tea with fools. Ewk treats every Zen record like a legal deposition designed to prove that everyone else in the room is illiterate. No wonder the whole subreddit feels like a fluorescent DMV at midnight.',
+      'Actual Zen Masters pointed at oak trees, laughed at themselves, and shared tea with fools. Ewk treats every Zen record like a legal deposition designed to prove that everyone else in the room is illiterate. No wonder the whole subreddit feels like a fluorescent DMV at midnight.',
     quote: {
       text: 'If your reading of Joshu makes you meaner, louder, and lonelier every year, you have read the ink and missed the tree.',
       author: 'Dillon',

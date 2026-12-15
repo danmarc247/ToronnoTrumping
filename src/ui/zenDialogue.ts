@@ -16,7 +16,7 @@ export function zenDialogue(master:ZenMaster,step:number,choice:number|undefined
     <div class="dialog-bottom-box" style="border-color:${accent}">
       <div class="modal-header">
         <div><div class="modal-title" style="color:${accent}">${master.name}</div>
-          <div style="font-size:.86rem;color:var(--text-muted)">Zen master · ${master.district}</div>
+          <div style="font-size:.86rem;color:var(--text-muted)">Zen Master · ${master.district}</div>
         </div>
         <button class="modal-close" data-action="close-modal" aria-label="Leave">✕</button>
       </div>

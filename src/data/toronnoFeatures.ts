@@ -1782,7 +1782,7 @@ export const TAROT_PULL_DOMAINS: TarotPullDomains = {
     'One bowl of leek broth beats forty tarot pulls. Go eat before your stomach lectures me.',
     'Fine, dream about your little bookshop, just stop walking into lampposts while you read your screen.',
     'Mu! That is my entire commentary on your phone app. Now breathe like a normal mammal.',
-    'A real Zen master does not wait for an app to tell him his feet are cold. Keep moving.',
+    'A real Zen Master does not wait for an app to tell him his feet are cold. Keep moving.',
     'Enough mysticism for ten minutes, Dummkopf. Look at the nice wet bricks and enjoy your walk.'
   ]
 };

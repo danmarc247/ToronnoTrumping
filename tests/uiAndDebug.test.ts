@@ -137,6 +137,14 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="npcs"]')!.click();
     expect(root.querySelectorAll('[data-action="debug-jump-wanderer"][data-wanderer^="zen_"]')).toHaveLength(5);
 
+    const roster = root.querySelectorAll('.lore-disclosure .item-card strong .debug-role-icon');
+    expect(roster).toHaveLength(222);
+    expect([...roster].filter(icon => icon.textContent === '🧘')).toHaveLength(5);
+    expect(root.textContent).toContain('Zen Masters (5)');
+    root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="stats"]')!.click();
+    expect(root.querySelector('.debug-stat-value')?.textContent).toBe(String(roster.length));
+    expect(root.textContent).toContain('5 Zen Masters');
+
     // The secret gallery comes first, followed by the regular destinations.
     root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="buildings"]')!.click();
     const bButtons = root.querySelectorAll('[data-action="debug-enter-building"]');
