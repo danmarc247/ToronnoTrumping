@@ -15,21 +15,27 @@ function enamel() {
     c.fillStyle='#301523'; c.font='bold 34px serif'; c.textAlign='center';
     c.fillText('TELEPHONE',128,40,232);
     const glass=c.createLinearGradient(0,64,80,480);
-    glass.addColorStop(0,'#efac61'); glass.addColorStop(.24,'#976356');
+    glass.addColorStop(0,'#542c2c'); glass.addColorStop(.11,'#cc8b52'); glass.addColorStop(.29,'#79504a');
     glass.addColorStop(.53,'#392c42'); glass.addColorStop(1,'#171829');
     c.fillStyle=glass; c.fillRect(0,64,256,416);
     // Shadow of the coin box and receiver behind the panes.
     c.fillStyle='#221929'; c.fillRect(65,201,97,128);
     c.fillRect(48,220,12,74); c.fillRect(40,209,26,22); c.fillRect(40,285,26,22);
     c.fillStyle='#a18c7b'; c.fillRect(82,222,60,8);
+    // Recess the panes beneath the iron glazing bars in the shared atlas.
+    const inset=c.createLinearGradient(0,0,256,0);
+    inset.addColorStop(0,'#0e0716bf'); inset.addColorStop(.18,'#0e071600');
+    inset.addColorStop(.75,'#0e071600'); inset.addColorStop(1,'#0e0716ce');
+    c.fillStyle=inset;c.fillRect(0,64,256,416);
     for(const x of [0,48,193,248]) {
       c.fillStyle='#540f1c';c.fillRect(x,64,11,416);
-      c.fillStyle='#b72931';c.fillRect(x,64,7,416);
+      c.fillStyle='#94222a';c.fillRect(x,64,7,416);
     }
     for(let i=0;i<=8;i++){
       const y=64+51*i;
+      c.fillStyle='#1f091959';c.fillRect(0,y+8,256,4);
       c.fillStyle='#66111c';c.fillRect(0,y,256,8);
-      c.fillStyle='#df5142';c.fillRect(0,y,256,2);
+      c.fillStyle='#b5443d';c.fillRect(0,y,256,2);
     }
     c.fillStyle='#fff'; c.fillRect(0,480,256,32);
   }
@@ -58,7 +64,10 @@ export function addPhoneBoxes(group:THREE.Group,spots:readonly {x:number;z:numbe
       const shade=.68+.24*normal.y+.13*normal.z-.09*normal.x;
       for(const p of [a,b,c]) {
         index.push(pos.length/3);
-        vertex(p,[0x38283b,0xc51c28,0xffcb70][material],shade);
+        // Darken the foot and the overhang without adding a light per booth.
+        const foot=.55+.45*Math.min(1,p[1]/.58);
+        const eaves=1-.39*Math.max(0,(p[1]-1.56)/.46);
+        vertex(p,[0x322538,0xb11927,0xe6b767][material],shade*foot*eaves);
       }
     }
   });
@@ -76,15 +85,15 @@ export function addPhoneBoxes(group:THREE.Group,spots:readonly {x:number;z:numbe
     function panel(w:number,y:number,h:number,z:number,hex:number,shade:number,top?:number,bottom?:number) {
       quad([rotate(-w,y,z),rotate(w,y,z),rotate(w,y+h,z),rotate(-w,y+h,z)],hex,shade,top,bottom);
     }
-    const shade=[1,.72,.68,.85][side];
+    const shade=[.94,.64,.59,.79][side];
     panel(side===0?.305:.37,.143,1.8,side===0?.398:.435,0xffffff,shade,65,478);
     panel(.47,0,.082,.47,0x331523,shade);
-    panel(.47,1.986,.273,.47,0xab1623,shade);
-    panel(.395,2.035,.162,.473,0xffe7ba,1,2,54);
-    panel(.475,2.228,.034,.475,0xe83930,shade);
+    panel(.47,1.986,.273,.47,0x941424,shade);
+    panel(.395,2.035,.162,.473,0xffe7ba,.87,2,54);
+    panel(.475,2.228,.034,.475,0xc83a36,shade);
     let r=.47,y=2.26;
     for(const [next,h] of [[.42,2.327],[.28,2.405],[.115,2.437],[0,2.442]]) {
-      quad([rotate(-r,y,r),rotate(r,y,r),rotate(next,h,next),rotate(-next,h,next)],0xbc202e,shade+(h-2.26)*.65);
+      quad([rotate(-r,y,r),rotate(r,y,r),rotate(next,h,next),rotate(-next,h,next)],0xa51c2d,shade*.72+(h-2.26)*1.6);
       r=next;y=h;
     }
   }

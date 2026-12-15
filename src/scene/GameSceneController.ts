@@ -4272,7 +4272,7 @@ export class GameSceneController {
             const ddz = pz - sp.z;
             if (ddx * ddx + ddz * ddz < 324) {
               this.payphoneRingCooldown = 22;
-              this.sound.playPayphoneRing?.(0.2);
+              this.sound.playPayphoneRing?.(0.17);
               break;
             }
           }
