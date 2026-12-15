@@ -333,6 +333,7 @@ describe('Build 124 features & fixes', () => {
       expect(startBtn).not.toBeNull();
       startBtn!.click();
       expect(root.textContent).toContain('All Save Slots Are Full');
+      expect(root.querySelectorAll('.occupied-slots .item-card')).toHaveLength(6);
 
       // Clicking Overwrite & Start New Game cleanly enters the game!
       const confirmBtn = root.querySelector<HTMLButtonElement>('[data-action="confirm-new-game-slot"]');

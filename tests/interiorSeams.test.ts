@@ -26,6 +26,7 @@ it('shades the floor perimeter and warms the parlour beside the hearth',()=>{
   const room=createInteriorScene({...BUILDINGS[0],interiorTheme:'parlour'},[],[],glow);
   const floor=room.group.getObjectByName('interior_floor') as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshStandardMaterial>;
   expect(floor.material.vertexColors).toBe(true);
+  expect(room.furnitureShadows.count).toBeGreaterThanOrEqual(6);
   const c=floor.geometry.attributes.color;
   const centre=Math.floor(c.count/2),hearth=floor.geometry.parameters.widthSegments/2;
   expect(c.getX(0)).toBeLessThan(c.getX(centre));

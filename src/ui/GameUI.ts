@@ -10703,6 +10703,11 @@ export class GameUI {
                     <button class="btn-secondary" style="font-size:0.76rem;min-width:74px" data-action="toggle-low-perf">${lowPerformanceMode ? '✓ ON' : 'OFF'}</button>
                   </div>
                   <div style="border-top:1px solid rgba(232,189,104,0.14);padding-top:8px;display:flex;flex-direction:column;gap:8px">
+                    <div style="display:flex;align-items:center;justify-content:space-between">
+                      <span style="font-size:.84rem;color:var(--gold)">Contact shadows</span>
+                      <button class="btn-secondary" data-action="toggle-shadows" aria-pressed="${this.store.shadowsEnabled}">${this.store.shadowsEnabled ? 'ON' : 'OFF'}</button>
+                    </div>
+                    <small>Graphics choices apply to all saves in this browser.</small>
                     <div>
                       <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">Quick Preset</div>
                       <div style="display:flex;gap:6px">
@@ -13577,6 +13582,9 @@ export class GameUI {
         this.pushToast('🧭 Following Professor Com-Pleted', `Walking toward ${lbl}.`, 'gold');
         this.render();
       }
+    } else if (action === 'toggle-shadows') {
+      this.store.setShadows(!this.store.shadowsEnabled);
+      this.render();
     } else if (action === 'toggle-low-perf') {
       const next = !this.store.state.settings.lowPerformanceMode;
       this.store.setLowPerformanceMode(next);

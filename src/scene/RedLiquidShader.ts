@@ -18,6 +18,7 @@ export interface RedLiquidUniforms {
   uFlagstoneTex: THREE.IUniform<THREE.Texture>;
   uFlagstoneNormTex: THREE.IUniform<THREE.Texture>;
   uStreetLut: THREE.IUniform<THREE.Texture>;
+  uShadows: THREE.IUniform<number>;
   uLots: THREE.IUniform<THREE.Texture>;
   uQuality: THREE.IUniform<number>;
 }
@@ -220,6 +221,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
     uFlagstoneTex: { value: cachedTextures.get(FLAGSTONE_ALBEDO_URL) ?? fallbackFlagstone },
     uFlagstoneNormTex: { value: cachedTextures.get(FLAGSTONE_NORMAL_URL) ?? fallbackFlagstoneNorm },
     uStreetLut: { value: streetLut },
+    uShadows: { value: 1 },
     uLots: { value: lotDistances(lots) },
     uQuality: { value: 1.0 }
   };
@@ -289,6 +291,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
       uniform sampler2D uFlagstoneTex;
       uniform sampler2D uFlagstoneNormTex;
       uniform sampler2D uStreetLut;
+      uniform float uShadows;
       uniform sampler2D uLots;
       uniform float uQuality;
 
@@ -366,6 +369,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
           1.0
         );
         isSidewalk *= 1.0 - apron;
+        float wallShade = uShadows * (1.0 - smoothstep(.15, 2.1, lotGap));
         float isAlley = smoothstep(2.58, 2.88, roadSdf) * inCity * (1.0 - inQueensPark);
 
         // Bevelled granite curb edge (sidewalk lip) & crimson gutter channel (roadside edge)
@@ -574,7 +578,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
           float edgeDist = max(abs(p.x) * (1.0 / 356.0), abs(p.y + 56.0) * (1.0 / 264.0));
           float edgeFade = smoothstep(0.92, 1.18, edgeDist);
           vec3 horizonFog = mix(vec3(0.08, 0.07, 0.14), vec3(0.56, 0.77, 0.92), uDaylight);
-          finalCol *= 1.0 - apron * .55;
+          finalCol *= 1.0 - apron * .34 - wallShade * .34;
           gl_FragColor = vec4(mix(finalCol, horizonFog, edgeFade), 1.0);
           return;
         }
@@ -829,7 +833,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
         vec3 horizonFog = mix(vec3(0.08, 0.07, 0.14), vec3(0.56, 0.77, 0.92), uDaylight);
         finalCol = mix(finalCol, horizonFog, edgeFade);
 
-        gl_FragColor = vec4(finalCol * (1.0 - apron * .55), 1.0);
+        gl_FragColor = vec4(finalCol * (1.0 - apron * .34 - wallShade * .34), 1.0);
       }
     `
   });

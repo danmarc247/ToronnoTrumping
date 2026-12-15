@@ -1709,7 +1709,7 @@ const BASE_EXTRA_WANDERERS: ExtraWanderer[] = [
     discipline: 'musician',
     parodyOf: 'Rush',
     district: 'River-Veil & Dan-Fourth Overlook',
-    pos: { x: 150, z: -62 },
+    pos: { x: 150, z: -60.4 },
     accentHex: 0xe85a4f,
     relatedArcanaId: 'major_10',
     relatedArcanaName: 'Fortune',

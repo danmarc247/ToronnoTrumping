@@ -1,3 +1,4 @@
+import { ContactShadows } from './ContactShadows';
 import { bakeSurfaceLight } from './SurfaceLight';
 import {cinemaMarquee} from './CinemaMarquee';
 import { waxFlame, flameStrength } from './Candlelight';
@@ -55,6 +56,7 @@ export interface InteriorCinemaDirector {
 }
 
 export interface InteriorHandle {
+  furnitureShadows: THREE.InstancedMesh;
   group: THREE.Group;
   building: BuildingSpec;
   floorMesh: THREE.Mesh;
@@ -876,6 +878,9 @@ export function createInteriorScene(
   const group = new THREE.Group();
   const roomW = 24;
   const roomD = 20;
+  const shadows = new ContactShadows(128);
+  const contact = (x:number,z:number,w:number,d:number) =>
+    shadows.add(x,z,Math.min(w,roomW-2*Math.abs(x)),Math.min(d,roomD-2*Math.abs(z)));
   const wallH = 9.5;
   // A continuous cap sits on the masonry. Only the cap owns the top surface.
   const capH = .48;
@@ -1077,7 +1082,7 @@ export function createInteriorScene(
     metalness: timberFloor ? 0 : palette.floorAsset === 'Marble012' ? 0.16 : 0.1,
     repeatX: palette.floorAsset==='Marble012'?3:4,
     repeatY: 3,
-    normalScale: timberFloor ? .35 : .56,
+    normalScale: shaded ? (timberFloor ? .48 : .62) : .56,
     emissiveHex: timberFloor ? 0x56434a : palette.floorTint, emissiveIntensity: .13
   });
   const floorMesh = new THREE.Mesh(shaded
@@ -1139,7 +1144,7 @@ export function createInteriorScene(
     metalness: 0.1,
     repeatX: 4,
     repeatY: 2,
-    normalScale: .34,
+    normalScale: shaded ? .48 : .34,
     emissiveHex:palette.wallTint,emissiveIntensity:.19
   });
   const backWall = new THREE.Mesh(shaded
@@ -1303,6 +1308,7 @@ export function createInteriorScene(
   const ladderRungGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.72, 5);
 
   function buildBookshelf(bx: number, bz: number, rotY: number, withLadder: boolean, seed: number): void {
+    contact(bx,bz,Math.abs(Math.sin(rotY))>.5?5:2,Math.abs(Math.sin(rotY))>.5?2:5);
     const shelf = new THREE.Group();
     shelf.position.set(bx, 0, bz);
     shelf.rotation.y = rotY;
@@ -1397,6 +1403,7 @@ export function createInteriorScene(
 
         const stationHolder = new THREE.Group();
         stationHolder.position.set(tx, 0, tz);
+    contact(tx,tz,3.6,2.8);
         stationHolder.userData.noBatch = true;
         const table = new THREE.Mesh(tableGeo, planksMat);
         table.position.set(0, 0.54, 0);
@@ -1754,6 +1761,7 @@ export function createInteriorScene(
     const buildAlembic = (ax: number, az: number, mirrorX: number) => {
       const benchHolder = new THREE.Group();
       benchHolder.position.set(ax, 0, az);
+    contact(ax,az,3.4,2.2);
       benchHolder.userData.noBatch = true;
       const bench = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 1.6), planksMat);
       bench.position.set(0, 0.575, 0);
@@ -1848,6 +1856,7 @@ export function createInteriorScene(
       const sz = 2.2;
       const setteeHolder = new THREE.Group();
       setteeHolder.position.set(sx, 0, sz);
+    contact(sx,sz,3.8,2.2);
       setteeHolder.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
       setteeHolder.userData.noBatch = true;
       const seat = new THREE.Mesh(setteeBaseGeo, crimsonVelvetMat);
@@ -1994,6 +2003,7 @@ export function createInteriorScene(
     for (const side of [-1, 1]) {
       const pewHolder = new THREE.Group();
       pewHolder.position.set(side * 8.8, 0, 2.8);
+    contact(side*8.8,2.8,4,2);
       // interior_prop_pew faces -Z at rotY=0 -> -PI/2 faces +X (inward from left), +PI/2 faces -X (inward from right)
       pewHolder.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2;
       pewHolder.userData.noBatch = true;
@@ -2155,6 +2165,7 @@ export function createInteriorScene(
         const px = side * 7.6;
         const pewHolder = new THREE.Group();
         pewHolder.position.set(px, 0, pz);
+    contact(px,pz,4,2);
         pewHolder.userData.noBatch = true;
         const base = new THREE.Mesh(pewBaseGeo, stoneArchMat);
         base.position.set(0, 0.31, 0);
@@ -2357,6 +2368,7 @@ export function createInteriorScene(
     // Antique apothecary pedestal counter topped with real brass goblet & lantern GLBs
     const counterHolder = new THREE.Group();
     counterHolder.position.set(-7.8, 0, -4.4);
+    contact(-7.8,-4.4,4.6,2.8);
     counterHolder.rotation.y = Math.PI / 2;
     counterHolder.userData.noBatch = true;
     const counter = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 2.2), planksMat);
@@ -3008,6 +3020,7 @@ export function createInteriorScene(
 
     // Helper: Plush velvet lounge armchair (upgraded with real interior_prop_armchair.glb!)
     const addVelvetArmchair = (ax: number, az: number, rotY: number): void => {
+    contact(ax,az,2.4,2.4);
       const chair = new THREE.Group();
       chair.position.set(ax, 0, az);
       chair.rotation.y = rotY;
@@ -3042,6 +3055,7 @@ export function createInteriorScene(
 
     // Helper: Low round mahogany tea table with porcelain teapot, teacups, biscuits & warm table lamp
     const addTeaTable = (tx: number, tz: number): void => {
+    contact(tx,tz,3.8,3.8);
       const tbl = new THREE.Group();
       tbl.position.set(tx, 0, tz);
       const baseFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 0.12, 12), darkWoodMat);
@@ -3632,6 +3646,7 @@ export function createInteriorScene(
     const jitterZ = (propRng() - 0.5) * 0.24;
     const jitterYaw = (propRng() - 0.5) * 0.16;
     holder.position.set(anchor.x + jitterX, 0, anchor.z + jitterZ);
+    contact(holder.position.x,holder.position.z,2.8,2.1);
     holder.rotation.y = anchor.rotY + jitterYaw;
     holder.userData.noBatch = true;
     group.add(holder);
@@ -4307,6 +4322,7 @@ export function createInteriorScene(
     skipObject: (obj) => interiorDynamic.has(obj) || Boolean(obj.userData?.interactType)
   });
 
+  group.add(shadows.mesh);
   // Freeze static matrices on interior architecture (leaves animated flames, props, exit halo, NPCs & collectibles dynamic!)
   const interiorDynamicTransforms = new Set<THREE.Object3D>([
     exitPortal,
@@ -4322,6 +4338,7 @@ export function createInteriorScene(
   freezeStaticMatrices(group, (obj) => obj instanceof THREE.Bone || interiorDynamicTransforms.has(obj));
 
   return {
+    furnitureShadows: shadows.mesh,
     group,
     building,
     floorMesh,
@@ -4431,6 +4448,8 @@ export function createInteriorScene(
         }
         cinemaVideoEl = null;
       }
+      group.remove(shadows.mesh);
+      shadows.dispose();
       unregisterModelMixersInSubtree(group);
       for (const npc of npcs) npc.actor?.mesh.geometry.dispose();
       const geos = new Set<THREE.BufferGeometry>();

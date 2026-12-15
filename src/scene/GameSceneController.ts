@@ -1,3 +1,5 @@
+import { ContactShadows } from './ContactShadows';
+import { planWalk, advanceWalk } from './LocalWalk';
 import {animalMusings} from '../data/animalMusings';
 import { createPedestrians, type QuietStretch } from './Pedestrians';
 import { distributeWildlife } from './Wildlife';
@@ -374,19 +376,17 @@ export class GameSceneController {
   private poseActors(entries: (NpcMeshEntry | WandererMeshEntry)[], dt: number, speaker: string, blocked: boolean): void {
     for (const entry of entries) {
       if (!entry.group.visible || !entry.actor) continue;
-      const walking = !blocked && !this.npcTurnTargets.has(entry.group) &&
-        ((entry === this.silentBuskerEntry && this.elapsed%10<3.6) ||
-          (entry === this.oscarWildCardEntry && this.elapsed%13<4.2));
-      if(walking && entry===this.silentBuskerEntry) {
-        this.silentBuskerAngle+=dt*.64;
-        const a=this.silentBuskerAngle;
-        entry.group.position.set(entry.spec.x+1.6*Math.cos(a),0,entry.spec.z+1.6*Math.sin(a));
-        entry.group.rotation.y=-a;
-      } else if(walking && entry===this.oscarWildCardEntry) {
-        this.oscarWildCardAngle+=dt*.59;
-        const a=this.oscarWildCardAngle;
-        entry.group.position.set(entry.spec.pos.x+2.25*Math.cos(a),0,entry.spec.pos.z+1.75*Math.sin(a));
-        entry.group.rotation.y=Math.atan2(-2.25*Math.sin(a),1.75*Math.cos(a));
+      let walking = false;
+      const {group,spec} = entry;
+      if (!this.currentInterior && !blocked && speaker !== spec.id && !this.npcTurnTargets.has(group) &&
+          !isBillionaireId(spec.id) &&
+          Math.hypot(group.position.x-this.player.group.position.x,group.position.z-this.player.group.position.z)>1.65) {
+        let path = this.localWalks.get(group);
+        if (path === undefined) {
+          path = planWalk(this.world,spec.id,group.position.x,group.position.z);
+          this.localWalks.set(group,path);
+        }
+        if (path) walking = advanceWalk(path,group,dt);
       }
       entry.actor.pose(this.elapsed, dt, walking, Number(entry.spec.id === speaker));
     }
@@ -457,10 +457,45 @@ export class GameSceneController {
   private player: PlayerAvatar;
   private exteriorGroup: THREE.Group;
   private streetNpcs: NpcMeshEntry[] = [];
-  private silentBuskerEntry: NpcMeshEntry | null = null;
-  private silentBuskerAngle = 0;
-  private oscarWildCardEntry: WandererMeshEntry | null = null;
-  private oscarWildCardAngle = 0;
+  private readonly actorShadows = new ContactShadows(192,true);
+
+  private shadowActor(actor:THREE.Object3D, size=1.65) {
+    if (!actor.visible) return;
+    const {x,z}=actor.position;
+    const player=this.player.group.position;
+    if ((player.x-x)**2+(player.z-z)**2>60*60) return;
+    let y=.05;
+    if (!this.currentInterior) {
+      y=this.getWalkSurfaceY(x,z)+.085;
+      if ((x-TREE_OF_LIFE_POS.x)**2+(z-TREE_OF_LIFE_POS.z)**2 < 8.4**2) y=.73;
+      if ((x-63.75)**2+(z+25.75)**2 < 3.18**2) y=.31;
+    }
+    this.actorShadows.add(x,z,size,size*.84,y);
+  }
+
+  private updateShadows() {
+    const enabled=this.store.shadowsEnabled;
+    const room=this.currentInterior;
+    const shadows=this.actorShadows;
+    shadows.mesh.visible=enabled;
+    this.world.liquidMaterial.uniforms.uShadows.value=Number(enabled);
+    if(room) room.furnitureShadows.visible=enabled;
+    if(!enabled) return;
+    shadows.mesh.count=0;
+    if(this.ridingTramIndex===null) this.shadowActor(this.player.group);
+    for (const npc of room?.npcs ?? this.streetNpcs)
+      this.shadowActor(npc.group,npc.spec.hatStyle==='dragon'?3:1.65);
+    if(room){
+      if(room.thelemaWizards) for(const w of room.thelemaWizards) this.shadowActor(w.group);
+      if(room.cinemaDirector) this.shadowActor(room.cinemaDirector.group);
+    } else {
+      for(const w of this.wandererNpcs) this.shadowActor(w.group);
+      for(const actor of this.pedestrians.group.children) this.shadowActor(actor,1.35);
+    }
+    if(shadows.mesh.count) shadows.upload();
+  }
+
+  private readonly localWalks = new WeakMap<THREE.Group,ReturnType<typeof planWalk>>();
   private wandererNpcs: WandererMeshEntry[] = [];
   private streetCollectibles: WorldCollectibleMesh[] = [];
   private critters: AmbientCritter[] = [];
@@ -930,13 +965,6 @@ export class GameSceneController {
         entry.group.position.set(npc.x, 0, npc.z);
         this.exteriorGroup.add(entry.group);
         this.streetNpcs.push(entry);
-        if (
-          npc.id === 'npc_silent_busker' ||
-          npc.id === 'npc_kether_child' ||
-          npc.name.toLowerCase().includes('silent busker')
-        ) {
-          this.silentBuskerEntry = entry;
-        }
       }
     }
 
@@ -951,9 +979,6 @@ export class GameSceneController {
       }
       this.exteriorGroup.add(entry.group);
       this.wandererNpcs.push(entry);
-      if (w.id === 'wanderer_oscar_wild_card') {
-        this.oscarWildCardEntry = entry;
-      }
       if (w.id === 'wanderer_myhat_mycandy') {
         const myhatSpot = this.store.getMyhatCurrentSpot();
         entry.group.position.set(myhatSpot.x, 0, myhatSpot.z);
@@ -985,7 +1010,7 @@ export class GameSceneController {
     // Create Dillon the Acolyte
     this.player = createDillonAvatar(this.world.glowTexture);
     this.player.group.position.set(this.store.state.playerX, 0, this.store.state.playerZ);
-    this.scene.add(this.player.group);
+    this.scene.add(this.player.group,this.actorShadows.mesh);
 
     // Pre-build persistent exterior FloatingWorldLabel descriptors (zero per-frame label/string allocations!)
     // Hide NPC titles on floating nameplates; titles appear only inside dialogue.
@@ -1549,8 +1574,8 @@ export class GameSceneController {
 
     for (let i = 0; i < this.streetNpcs.length; i++) {
       const n = this.streetNpcs[i];
-      const dx = n.spec.x - px;
-      const dz = n.spec.z - pz;
+      const dx = n.group.position.x - px;
+      const dz = n.group.position.z - pz;
       n.group.visible = dx * dx + dz * dz <= actorRadiusSq;
     }
     this.hasPendingSecondarySpawns = false;
@@ -4784,6 +4809,7 @@ export class GameSceneController {
       }
     }
 
+    this.updateShadows();
     this.renderer.render(this.scene, this.camera);
 
     // Project floating labels in exact 1:1 lockstep with every rendered frame while moving/zooming/orbiting
@@ -5943,6 +5969,7 @@ export class GameSceneController {
       this.currentInterior.dispose();
       this.currentInterior = null;
     }
+    this.actorShadows.dispose();
     this.pedestrians.dispose();
     this.world.liquidMaterial.dispose();
     unregisterModelMixersInSubtree(this.scene);

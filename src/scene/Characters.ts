@@ -20,33 +20,6 @@ export interface PlayerAvatar {
 }
 
 // ===== SHARED GEOMETRY & MATERIAL POOLS (Slashes GPU VAO/VBO & shader program overhead!) =====
-function createSoftShadowTexture(): THREE.Texture | null {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 31);
-  g.addColorStop(0, 'rgba(5, 2, 10, 0.52)');
-  g.addColorStop(0.55, 'rgba(5, 2, 10, 0.22)');
-  g.addColorStop(1, 'rgba(5, 2, 10, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  return tex;
-}
-const sharedShadowTex = createSoftShadowTexture();
-const sharedShadowGeo = new THREE.PlaneGeometry(1.38, 1.38);
-const sharedShadowMat = new THREE.MeshBasicMaterial({
-  map: sharedShadowTex ?? undefined,
-  color: 0x050208,
-  transparent: true,
-  opacity: sharedShadowTex ? 0.85 : 0.28,
-  depthWrite: false
-});
-
 // Skip GPU rendering for invisible raycast-only hit spheres while keeping Mesh.raycast() 100% intact!
 // Eliminates 50-70+ wasted transparent draw calls per frame across cats, mice, crows, and gulls.
 const sharedInvisibleHitMat = new THREE.MeshBasicMaterial({
@@ -232,19 +205,8 @@ function getCachedGlowSpriteMat(
   return m;
 }
 
-function createContactShadow(scale = 1.0): THREE.Mesh {
-  const m = new THREE.Mesh(sharedShadowGeo, sharedShadowMat);
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.015;
-  m.scale.setScalar(scale);
-  m.matrixAutoUpdate = false;
-  m.updateMatrix();
-  return m;
-}
-
 export function createDillonAvatar(glowTex?: THREE.Texture): PlayerAvatar {
   const group = new THREE.Group();
-  group.add(createContactShadow(1.05));
 
   const actor = makeActor({id:'dillon', gender:'male', accent:0xffc367});
   group.add(actor.mesh);
@@ -436,7 +398,6 @@ function createDetachedBeaconStub(): THREE.Mesh {
 
 export function createNpcMesh(spec: NpcSpec, glowTex?: THREE.Texture): NpcMeshEntry {
   const group = new THREE.Group();
-  group.add(createContactShadow(spec.hatStyle === 'dragon' ? 1.65 : 1.05));
   const robeMat = getCachedLambert(spec.robeColor);
   const accentMat = getCachedAccentLambert(spec.accentColor);
 
@@ -520,7 +481,6 @@ export interface WandererMeshEntry {
 
 export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture): WandererMeshEntry {
   const group = new THREE.Group();
-  group.add(createContactShadow(0.95));
 
   const robeMat =
     spec.discipline === 'hypnotist'

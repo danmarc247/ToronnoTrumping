@@ -699,7 +699,39 @@ export function createInitialSaveState(): SaveState {
   };
 }
 
+const GRAPHICS_KEY = 'toronno.graphics.v1';
+
 export class GameStore {
+  public shadowsEnabled = true;
+
+  private readGraphics() {
+    try {
+      const prefs = JSON.parse(localStorage.getItem(GRAPHICS_KEY) ?? 'null');
+      if (!prefs) return;
+      const settings = this.state.settings;
+      if (isQualityTier(prefs.textureQuality)) settings.textureQuality = prefs.textureQuality;
+      if (isQualityTier(prefs.detailQuality)) settings.detailQuality = prefs.detailQuality;
+      if (typeof prefs.lowPerformanceMode === 'boolean') settings.lowPerformanceMode = prefs.lowPerformanceMode;
+      if (isBrowserEngineMode(prefs.browserEngineMode)) settings.browserEngineMode = prefs.browserEngineMode;
+      if (typeof prefs.shadows === 'boolean') this.shadowsEnabled = prefs.shadows;
+    } catch { /* Storage can be unavailable in private windows. */ }
+  }
+
+  private rememberGraphics() {
+    const {textureQuality, detailQuality, lowPerformanceMode, browserEngineMode} = this.state.settings;
+    try {
+      localStorage.setItem(GRAPHICS_KEY, JSON.stringify({
+        textureQuality, detailQuality, lowPerformanceMode, browserEngineMode, shadows:this.shadowsEnabled
+      }));
+    } catch { /* Retain the current choices in memory. */ }
+  }
+
+  public setShadows(enabled:boolean) {
+    this.shadowsEnabled = enabled;
+    this.rememberGraphics();
+    this.emit({type:'state_changed'});
+  }
+
   public state: SaveState;
   private listeners = new Set<Listener>();
 
@@ -726,6 +758,7 @@ export class GameStore {
       const saved = this.loadFromStorage();
       this.state = saved ? { ...saved, phase: 'title' } : createInitialSaveState();
     }
+    this.readGraphics();
   }
 
   public subscribe(listener: Listener): () => void {
@@ -866,6 +899,7 @@ export class GameStore {
     const normalized = normalizeSaveState(rec.state);
     if (!normalized) return false;
     this.state = normalized;
+    this.readGraphics();
     this.state.activeSaveSlotId = slotId;
     this.state.phase = this.resolveActivePhase(this.state);
     this.saveToStorage();
@@ -935,6 +969,7 @@ export class GameStore {
     const normalized = normalizeSaveState(rec.state);
     if (!normalized) return false;
     this.state = normalized;
+    this.readGraphics();
     this.state.endingSeen = false;
     this.state.phase = this.getMajorCollectedCount() >= 22 || this.state.treeAwakenedSeen
       ? 'tree_awakened'
@@ -985,6 +1020,7 @@ export class GameStore {
         return { ok: false, message: 'This JSON file is not a valid Toronno Trumping savegame.' };
       }
       this.state = normalized;
+      this.readGraphics();
       this.state.phase = this.resolveActivePhase(this.state);
       this.saveToStorage();
       this.emit({ type: 'state_changed' });
@@ -1029,6 +1065,7 @@ export class GameStore {
       if (!saved) return false;
     }
     this.state = saved;
+    this.readGraphics();
     this.state.phase = this.resolveActivePhase(this.state);
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
@@ -1136,6 +1173,7 @@ export class GameStore {
     const plan = this.getNewGameSlotPlan();
     const chosenSlot = slotId ?? plan.emptySlotId ?? plan.oldestSlotId;
     this.state = createInitialSaveState();
+    this.readGraphics();
     this.state.phase = 'exploring_night';
     this.state.activeSaveSlotId = chosenSlot;
     this.saveToSlot(chosenSlot);
@@ -1144,6 +1182,7 @@ export class GameStore {
 
   public resetGame(): void {
     this.state = createInitialSaveState();
+    this.readGraphics();
     this.state.phase = 'exploring_night';
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
@@ -2497,6 +2536,7 @@ export class GameStore {
       textureQuality: tier,
       detailQuality: tier
     };
+    this.rememberGraphics();
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
   }
@@ -2516,6 +2556,7 @@ export class GameStore {
       detailQuality,
       lowPerformanceMode: nextLowPerf
     };
+    this.rememberGraphics();
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
   }
@@ -2526,6 +2567,7 @@ export class GameStore {
       ...this.state.settings,
       browserEngineMode: nextMode
     };
+    this.rememberGraphics();
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
   }
