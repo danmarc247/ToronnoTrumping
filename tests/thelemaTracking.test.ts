@@ -24,7 +24,7 @@ describe('Thelema gathering tracking', () => {
     initial.trackedQuestKind = 'card';
     const store = new GameStore(initial);
     const spot = THELEMA_MEETUP_BUILDINGS[0];
-    const door = { x: spot.x + 5.4, z: spot.z };
+    const door = { x: spot.x + 6.3, z: spot.z };
     const getActiveThelemaSpot = vi.fn(() => spot as typeof spot | null);
     const setThelemaTracking = vi.fn();
     const ui = new GameUI(root, store, {
@@ -85,7 +85,7 @@ it('points the world beacon at each gathering entrance and restores the previous
     wayfinderTarget: { x: 7, z: 12 }
   });
   for (const [doorSide, x, z] of [
-    ['north', 0, -5.4], ['east', 5.4, 0], ['south', 0, 5.4], ['west', -5.4, 0]
+    ['north', 0, -6.3], ['east', 6.3, 0], ['south', 0, 6.3], ['west', -6.3, 0]
   ]) {
     scene.activeThelemaSpot = { x: 0, z: 0, doorSide };
     scene.setThelemaTracking(true);

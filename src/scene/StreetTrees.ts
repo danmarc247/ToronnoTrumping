@@ -30,6 +30,11 @@ export function buildStreetTree(slot:string):THREE.BufferGeometry {
   const evergreen=spruce || cypress;
   const bark=species.bark.map(color=>new THREE.Color(color));
   const foliage=species.leaves?.map(color=>new THREE.Color(color));
+  // Keep silver-green and copper tips distinct under the cool nighttime fill.
+  if(foliage) {
+    foliage[1].multiplyScalar(1.32);
+    foliage[2].multiplyScalar(1.7);
+  }
   let seed=761+(slot.charCodeAt(slot.length-1) || 0);
   function random() {
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -89,6 +94,17 @@ export function buildStreetTree(slot:string):THREE.BufferGeometry {
     const upper=start+1, lower=upper+count;
     const underside=vertex(origin.x,origin.y-height*(curtain?.6:.33),origin.z,foliage[0]);
     connect(lower,upper,count);
+    // Break the smooth perimeter with pointed sprays, hanging low on willows.
+    // Reuse the skirt vertices to leave the more detailed birches under budget.
+    for(let i=0;i<count;i+=birch?7:2) {
+      const a=lower+i, b=lower+(i+1)%count;
+      const angle=phase+(i+.5)*TAU/count+.18;
+      const length=width*(1.12+.32*edge[i]);
+      const tip=vertex(origin.x+Math.sin(angle)*length,
+        origin.y-height*(curtain?1.12:evergreen?.57:.38),
+        origin.z+Math.cos(angle)*length*depthScale,foliage[i%3===0?2:1]);
+      indices.push(a,tip,b);
+    }
     for(let side=0;side<count;side++) {
       const next=(side+1)%count;
       indices.push(ridge,upper+side,upper+next,underside,lower+next,lower+side);

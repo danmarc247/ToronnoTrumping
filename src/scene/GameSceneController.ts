@@ -21,7 +21,7 @@ import { isBillionaireId } from '../data/billionairesNpcs';
 import { getDisplayNameForPhase } from '../data/daytimeMundaneDialogues';
 import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
 import {
-  THELEMA_MEETUP_BUILDINGS,
+  THELEMA_MEETUP_BUILDINGS, gatheringDoor,
   type ThelemaMeetupBuildingSpot
 } from '../data/thelemaQuarrelLines';
 import {
@@ -5336,12 +5336,7 @@ export class GameSceneController {
   }
 
   public getThelemaDoorWorldPos(): { x: number; z: number } {
-    const s = this.activeThelemaSpot;
-    if (!s) return { x: 26, z: 15.4 };
-    if (s.doorSide === 'north') return { x: s.x, z: s.z - 5.4 };
-    if (s.doorSide === 'east') return { x: s.x + 5.4, z: s.z };
-    if (s.doorSide === 'west') return { x: s.x - 5.4, z: s.z };
-    return { x: s.x, z: s.z + 5.4 };
+    return gatheringDoor(this.activeThelemaSpot ?? THELEMA_MEETUP_BUILDINGS[0]);
   }
 
   public getActiveThelemaSpot(): ThelemaMeetupBuildingSpot | null {
@@ -5712,6 +5707,10 @@ export class GameSceneController {
       for (let i = 0; i < nearOccluders.length; i++) {
         const obj = nearOccluders[i];
         if (!obj.visible) continue;
+        if (obj.userData.refreshBounds) {
+          this.occluderBoxCache.delete(obj);
+          obj.userData.refreshBounds=false;
+        }
         let cached = this.occluderBoxCache.get(obj);
         // Count visible mesh descendants ONLY (excludes hidden fallbacks, glow sprites, and portal rings!)
         let visibleMeshCount = 0;

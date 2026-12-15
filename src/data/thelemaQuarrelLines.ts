@@ -34,6 +34,14 @@ export const THELEMA_WIZARD_NAMES: readonly ThelemaWizardName[] = [
   'Dyrron'
 ] as const;
 
+// The shell extends 4.1 m from the centre. Leave the full landing clear
+// for its steps, animated ring and two torches whichever way it faces.
+export function gatheringDoor({x,z,doorSide}: Pick<ThelemaMeetupBuildingSpot,'x'|'z'|'doorSide'>) {
+  const offset = 6.3;
+  return {x:x+(doorSide==='east'?offset:doorSide==='west'?-offset:0),
+          z:z+(doorSide==='south'?offset:doorSide==='north'?-offset:0)};
+}
+
 export const THELEMA_MEETUP_BUILDINGS: ThelemaMeetupBuildingSpot[] = [
   {
     id: 'thelema_queen_yonge',

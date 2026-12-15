@@ -152,6 +152,48 @@ export function towerWindows(atlas: HTMLCanvasElement, slender: boolean) {
   return map;
 }
 
+// Bake detail once for the older instanced houses. Keep the existing lot and
+// cutaway geometry, with one texture lookup per surface even on distant blocks.
+export function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean) {
+  const panel=document.createElement('canvas');
+  panel.width=512;
+  panel.height=roof?256:512;
+  const c=panel.getContext('2d');
+  if(c) {
+    const stamp=(tile:number,x:number,y:number,w:number,h:number)=>
+      c.drawImage(atlas,tile%4*256+3,Math.floor(tile/4)*256+3,250,250,x,y,w,h);
+    if(roof) {
+      for(let i=0;i<2;i++) stamp(2,i*256,0,256,256);
+    } else {
+      for(let row=0;row<3;row++){
+        const y=row*166;
+        for(let bay=0;bay<3;bay++){
+          const x=bay*170;
+          stamp(0,x,y,172,166);
+          const lit=bay===[2,0,1][row];
+          stamp((row===1?8:4)+Number(!lit),x+39,y+18,94,126);
+          c.fillStyle='#251f32';
+          c.fillRect(x+32,y+144,108,8);
+          c.fillStyle='#b9a49a';
+          c.fillRect(x+30,y+141,110,5);
+        }
+        c.fillStyle='#95808a';
+        c.fillRect(0,y,512,6);
+        c.fillStyle='#261e2d';
+        c.fillRect(0,y+6,512,5);
+      }
+      stamp(1,0,498,512,14);
+      for(const x of [0,492]) stamp(1,x,0,20,512);
+    }
+  }
+  const map=new THREE.CanvasTexture(panel);
+  map.name=roof?'Moonlit slate':'Victorian lancets';
+  map.colorSpace=THREE.SRGBColorSpace;
+  map.anisotropy=2;
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  return map;
+}
+
 export function createArchitecture() {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=1024;
@@ -226,6 +268,50 @@ export function createArchitecture() {
       return mesh;
     }
     const half=w*.5, front=d*.5;
+    const residential=!shop && !chapel && !mill && w>=6 && d>=4;
+    const roofProfile=residential && (style===0 || style===3 || style===4);
+    const loggia= residential && style===0 && level>1.9;
+    const oriel= residential && style===4 && level>1.9;
+    function facade(tile:number,color:number,light:number,left:number,right:number,bottom:number,top:number,z:number) {
+      face(tile,color,light,[left,bottom,z],[right,bottom,z],[right,top,z],[left,top,z]);
+    }
+    function recessedBay(left:number,right:number,bottom:number,top:number) {
+      const z=front-.31, back=front-.82, x=(left+right)/2;
+      if(oriel) {
+        const radius=(right-left)*.29, outer=radius*.69;
+        const low=bottom+.42, high=top-.34, inset=front-.54;
+        facade(1,masonry,.56,left,right,bottom,top,back);
+        facade(10,0xffffff,.91,x-outer,x+outer,low,high,front-.05);
+        face(11,0xffffff,.76,[x-radius,low,inset],[x-outer,low,front-.05],[x-outer,high,front-.05],[x-radius,high,inset]);
+        face(11,0xffffff,.70,[x+outer,low,front-.05],[x+radius,low,inset],[x+radius,high,inset],[x+outer,high,front-.05]);
+        for(const sign of [-1,1]) {
+          box(x+sign*outer,low,front-.102,.072,high-low,.095,stone);
+          box(x+sign*radius,low,inset,.062,high-low,.07,stone);
+        }
+        box(x,low-.14,front-.29,2*radius+.14,.14,.56,stone,3);
+        box(x,high-.03,front-.28,2*radius+.17,.13,.54,trim,3);
+        return;
+      }
+      const width=(right-left)*.86, radius=width*.5, spring=top-level*.43;
+      const base=bottom+.39, peak=top-.16;
+      facade(15,0x231e30,.61,left,right,bottom,top,back);
+      facade(8,0xffffff,.91,x-radius*.79,x+radius*.79,base,spring+.22,back+.015);
+      facade(1,masonry,.58,left,right,bottom,base,z);
+      facade(1,masonry,.58,left,x-radius,base,top,z);
+      facade(1,masonry,.58,x+radius,right,base,top,z);
+      const curve=(u:number):Point=>[x+radius*u,spring+(peak-spring)*(1-Math.abs(u)**1.68),z];
+      for(let j=0;j<12;j++) {
+        const a=curve(j/6-1), b=curve((j+1)/6-1);
+        face(1,masonry,.58,a,b,[b[0],top,z],[a[0],top,z]);
+        face(3,stone,.95,a,b,[b[0],b[1]+.105,z+.06],[a[0],a[1]+.105,z+.06]);
+      }
+      for(const sign of [-1,1]) {
+        box(x+sign*radius,base,z-.12,.105,spring-base,.24,stone,1);
+        box(x+sign*radius,base-.07,z-.13,.19,.075,.29,trim,3);
+      }
+      box(x,base+.24,z+.045,width,.06,.065,trim);
+      for(let j=0;j<5;j++)box(x+width*(j/4-.5),base,z+.045,.032,.24,.051,stone);
+    }
     for(let s=0;s<4;s++){
       const span=s%2?d:w, offset=s%2?half:front;
       const bays=Math.max(3,2*Math.floor(span/5.6)+1),a=span/bays;
@@ -235,6 +321,10 @@ export function createArchitecture() {
         const l=-span*.5+j*a,r=l+a;
         for(let i=0;i<floors;i++){
           const y=i*level,t=y+level;
+          if(s===0 && i===1 && (loggia || oriel) && Math.abs(j-(bays-1)/2)<=(loggia?1:0)) {
+            recessedBay(l,r,y,t);
+            continue;
+          }
           face(style%3===0?1:0,masonry,light,p(l,y),p(r,y),p(r,t),p(l,t));
           if(i===0 && s===0 && j===(bays-1)/2)continue;
           const inset=a*(mill?.09:chapel?.16:style===3?.12:.21);
@@ -251,13 +341,14 @@ export function createArchitecture() {
     box(0,eave,0,w+.48,.24,d+.48,stone,3);
     // Broken mansard or pitched roof with projecting ridge.
     const top=mill?eave+1.1:height+(chapel?1.5:0), ridge=mill?half*.9:style%2?.02:half*.56;
-    const k=front+.23, y=eave+.24;
+    const k=roofProfile?front-.31:front+.23, y=eave+.24;
+    const roofFront=roofProfile?k:front;
     for(let s of [-1,1]){
       const x=s*(half+.23),r=s*ridge;
-      face(2,slate,s>0?.96:.61,[x,y,s*k],[x,y,-s*k],[r,top,-s*front],[r,top,s*front]);
-      face(2,slate,s>0?.81:.47,[-x,y,s*k],[x,y,s*k],[r,top,s*front],[-r,top,s*front]);
+      face(2,slate,s>0?.96:.61,[x,y,s*k],[x,y,-s*k],[r,top,-s*roofFront],[r,top,s*roofFront]);
+      face(2,slate,s>0?.81:.47,[-x,y,s*k],[x,y,s*k],[r,top,s*roofFront],[-r,top,s*roofFront]);
     }
-    box(0,top-.03,0,2*ridge+.09,.12,d+.12,slate,2);
+    box(0,top-.03,0,2*ridge+.09,.12,roofProfile?2*k+.08:d+.12,slate,2);
     for(const s of [-1,1]){
       const x=s*(half-.44);
       box(x,.31,0,.4,eave-.15,d+.2,stone,1);
@@ -268,17 +359,46 @@ export function createArchitecture() {
         box(x,h,-.19*d,.92,.19,1.11,trim);
       }
     }
-    if(!shop && !chapel && !mill && style===3) {
-      // Stepped Dutch gable with a recessed attic lancet.
-      const rise = Math.max(.45, top-eave);
-      for(let j=0;j<5;j++) {
-        const span = w*(.88-.16*j);
-        box(0,eave+j*rise/5,front+.05,span,rise/5+.08,.28,masonry,0);
-        box(0,eave+(j+1)*rise/5,front+.05,span+.16,.12,.38,stone,1);
+    if(roofProfile) {
+      const rise=Math.max(.65,top-eave);
+      const z=front-.14;
+      if(style===3) {
+        for(let j=0;j<6;j++) {
+          const span=w*(.94-.142*j);
+          box(0,eave+j*rise/6,z-.09,span,rise/6+.08,.31,masonry,0);
+          box(0,eave+(j+1)*rise/6,z-.09,span+.11,.12,.43,stone,1);
+        }
+        const q=Math.min(.59,rise*.23);
+        facade(5,0xffffff,.83,-q,q,eave+.3,eave+.3+q*2,z+.085);
+      } else if(style===0) {
+        // Bell-gable shoulders curl in before flaring at the cap.
+        const offsets=[.9,.83,.62,.47,.41,.38,.32,.23,.08];
+        for(let j=0;j<offsets.length-1;j++) {
+          const low=eave+j*rise/8, high=eave+(j+1)*rise/8;
+          const a=offsets[j]*half,b=offsets[j+1]*half;
+          face(0,masonry,.63,[-a,low,z],[a,low,z],[b,high,z],[-b,high,z]);
+          for(const sign of [-1,1]) {
+            const x1=sign*a,x2=sign*b;
+            const insideLow:Point=[x1,low,z+.05], outsideLow:Point=[x1+sign*.09,low,z+.05];
+            const insideHigh:Point=[x2,high,z+.05], outsideHigh:Point=[x2+sign*.09,high,z+.05];
+            if(sign===1) face(3,stone,.95,insideLow,outsideLow,outsideHigh,insideHigh);
+            else face(3,stone,.95,outsideLow,insideLow,insideHigh,outsideHigh);
+          }
+        }
+        box(0,top,z-.09,.41,.14,.38,stone,3);
+        const q=Math.min(.49,rise*.21);
+        facade(8,0xffffff,.92,-q,q,eave+.27,eave+.27+q*2,z+.012);
+      } else {
+        for(const x of [-w*.29,0,w*.29]) {
+          const r=Math.min(w*.09,.86), base=eave+.25, peak=base+Math.max(.66,Math.min(rise*.77,1.9));
+          facade(1,masonry,.62,x-r,x+r,base,peak-.41,z);
+          face(3,stone,.94,[x-r-.06,peak-.41,z],[x+r+.06,peak-.41,z],[x,peak,z]);
+          facade(9,0xffffff,.89,x-r*.7,x+r*.7,base+.08,peak-.43,z+.027);
+          face(2,slate,1,[x,peak,z],[x+r+.08,peak-.42,z],[x+r+.08,peak-.42,z-.68],[x,peak,z-.68]);
+          face(2,slate,.75,[x-r-.08,peak-.42,z],[x,peak,z],[x,peak,z-.68],[x-r-.08,peak-.42,z-.68]);
+          box(x,base-.069,z-.06,2*r+.12,.075,.24,stone,3);
+        }
       }
-      const q=Math.min(.52,rise*.23);
-      face(5,0xffffff,.75,[-q,eave+.15,front+.21],[q,eave+.15,front+.21],
-        [q,eave+.15+2*q,front+.21],[-q,eave+.15+2*q,front+.21]);
     } else if(!shop && !tower && style===2) {
       for(let i=0;i<9;i++)box((i-4)*w/9,eave+.19,front,w/16,.52,.45,stone,1);
     }
@@ -315,14 +435,14 @@ export function createArchitecture() {
         face(15,i%3===0?0xffab55:i%3===1?0x91cfef:0xaf4057,1,[0,cy,front+.29],arc(R,a),arc(R,b));
         face(1,stone,.95,arc(R,a),arc(R+.19,a),arc(R+.19,b),arc(R,b));
       }
-    } else {
+    } else if(!loggia && !oriel) {
       const railW=Math.min(w*.54,5);
       box(0,level+.08,front+.35,railW,.18,.86,stone,3);
       box(0,level+1.04,front+.73,railW,.085,.09,trim);
       for(let i=0;i<15;i++) box(railW*(i/14-.5),level+.23,front+.73,.051,.83,.052,0x322c40);
     }
     // Entry, stone voussoirs and fanlight on the declared door side.
-    for(let i=0;i<3;i++)box(0,.12*i,front+.54-.14*i,2.52-i*.18,.12,1.15-.28*i,stone,1);
+    for(let i=0;i<3;i++)box(0,.12*i,front+.38-.1*i,2.52-i*.18,.12,.8-.2*i,stone,1);
     box(0,.34,front+.056,1.98,2.43,.14,0x120e1c);
     for(const s of [-1,1]){
       box(s*.98,.33,front+.16,.23,2.28,.38,stone,1);
@@ -347,7 +467,7 @@ export function createArchitecture() {
     }
     return parent;
   }
-  return {build, towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
+  return {build, rowhouseMap:(roof:boolean)=>rowhouseMap(canvas,roof), towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
     update(dt:number,x:number,z:number) {
       for(const door of doors){
         const {leaf,world}=door;

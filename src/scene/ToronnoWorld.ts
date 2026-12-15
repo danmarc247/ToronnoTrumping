@@ -1,3 +1,4 @@
+import { addPeriodBuilding } from './PeriodBuildings';
 import { trimKerb } from './Sidewalks';
 import { makePricket, waxFlame, flameStrength } from './Candlelight';
 import { addCityGardens, clearOfGardenSidewalks, GARDEN_HEIGHT } from './CityGardens';
@@ -47,7 +48,7 @@ import { COLLECTIBLES } from '../data/collectibles';
 import { EXTRA_WANDERERS } from '../data/extraWanderers';
 import { MYHAT_SPAWN_SPOTS } from '../data/myhatMycandy';
 import { IMMACULATE_LADY_BENCH_POS } from '../data/immaculateLady';
-import { THELEMA_MEETUP_BUILDINGS } from '../data/thelemaQuarrelLines';
+import { THELEMA_MEETUP_BUILDINGS, gatheringDoor } from '../data/thelemaQuarrelLines';
 import {
   createBookstoreFacadeTexture,
   createCandleGlowTexture,
@@ -800,7 +801,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   ): THREE.Mesh => {
     const mesh = new THREE.Mesh(sharedEntryCircleGeo, getEntryCircleMat(kind));
     mesh.rotation.x = -Math.PI / 2;
-    diameter=Math.min(diameter,2.38);
+    // At peak pulse, leave room for the bottom stair (.78m) plus a visible gap.
+    const shortLanding = kind === 'bookstore' || kind === 'produce';
+    diameter = Math.min(diameter, shortLanding ? 1.86 : 2.12);
     mesh.userData.entryCircle=true;
     mesh.userData.dynamic=true;
     mesh.scale.set(diameter, diameter, 1);
@@ -3497,7 +3500,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const finNightTex = architecture.towerMap(false);
   const garmentNightTex = createNocturnalDistrictFacadeTexture('garment');
   const storefrontNightTex = createNocturnalDistrictFacadeTexture('storefront');
-  const victorianNightTex = createNocturnalDistrictFacadeTexture('victorian');
+  const victorianNightTex = architecture.rowhouseMap(false);
+  const districtSlate = architecture.rowhouseMap(true);
+  const districtRoofMat = new THREE.MeshLambertMaterial({
+    map: districtSlate, emissiveMap: districtSlate, emissive: 0x7986b1, emissiveIntensity: .37
+  });
   const industrialNightTex = createNocturnalDistrictFacadeTexture('industrial');
   const limestoneNightTex = createNocturnalDistrictFacadeTexture('limestone');
 
@@ -3523,9 +3530,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     emissiveIntensity: 0.42
   });
   const victorianHouseMat = new THREE.MeshLambertMaterial({
-    color: 0x797188,
+    color: 0xd3cce4,
     map: victorianNightTex,
-    emissive: 0xdca86c,
+    emissive: 0xf3dbbc,
     emissiveMap: victorianNightTex,
     emissiveIntensity: 0.36
   });
@@ -3547,7 +3554,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     { mat: finTowerMat, nightMap: finNightTex, dayMap: modernTex, nightColorHex: 0x74728f, dayColorHex: 0xf4f9ff, nightEmissiveIntensity: 0.44 },
     { mat: garmentLoftMat, nightMap: garmentNightTex, dayMap: dayBrickTex, nightColorHex: 0xd6c6be, dayColorHex: 0xfff5ec, nightEmissiveIntensity: 0.4 },
     { mat: storefrontMat, nightMap: storefrontNightTex, dayMap: dayLimestoneTex, nightColorHex: 0x7b707c, dayColorHex: 0xfffaf0, nightEmissiveIntensity: 0.42 },
-    { mat: victorianHouseMat, nightMap: victorianNightTex, dayMap: dayBrickTex, nightColorHex: 0x797188, dayColorHex: 0xfef4ec, nightEmissiveIntensity: 0.36 },
+    { mat: victorianHouseMat, nightMap: victorianNightTex, dayMap: dayBrickTex, nightColorHex: 0xd3cce4, dayColorHex: 0xfef4ec, nightEmissiveIntensity: 0.36 },
     { mat: industrialMillMat, nightMap: industrialNightTex, dayMap: dayBrickTex, nightColorHex: 0xd2bab0, dayColorHex: 0xf8eee4, nightEmissiveIntensity: 0.34 },
     { mat: limestoneBlockMat, nightMap: limestoneNightTex, dayMap: dayLimestoneTex, nightColorHex: 0x79748d, dayColorHex: 0xffffff, nightEmissiveIntensity: 0.4 }
   );
@@ -3654,7 +3661,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Family 3 Detail: Kensington / Queen / Dundas Narrow Storefront Steep Mansard Slate Roofs (with varied roof tints!)
   const storeSpecs = cityBlocksByFamily.storefront;
-  const storeMansardInst = new THREE.InstancedMesh(blockMansardGeo, slateRoofMat, Math.max(1, storeSpecs.length));
+  const storeMansardInst = new THREE.InstancedMesh(blockMansardGeo, districtRoofMat, Math.max(1, storeSpecs.length));
   storeMansardInst.count = storeSpecs.length;
   storeSpecs.forEach((b, i) => {
     dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
@@ -3673,7 +3680,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const vicSpecs = cityBlocksByFamily.victorian;
   const indSpecs = cityBlocksByFamily.industrial;
   const gableRoofBlocks = [...vicSpecs.filter((b) => b.useGableRoof), ...indSpecs.filter((b) => b.useGableRoof)];
-  const indRoofInst = new THREE.InstancedMesh(blockGablePrismGeo, slateRoofMat, Math.max(1, gableRoofBlocks.length));
+  const indRoofInst = new THREE.InstancedMesh(blockGablePrismGeo, districtRoofMat, Math.max(1, gableRoofBlocks.length));
   indRoofInst.count = gableRoofBlocks.length;
   gableRoofBlocks.forEach((b, i) => {
     const ridgeAlongX = b.w > b.d;
@@ -3694,7 +3701,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Non-gable Victorians & Industrial halls get varied steep hipped/pitched slate roofs + occasional gothic corner turrets!
   const hippedVicBlocks = [...vicSpecs.filter((b) => !b.useGableRoof), ...indSpecs.filter((b) => !b.useGableRoof)];
-  const vicRoofInst = new THREE.InstancedMesh(blockPitchedGeo, slateRoofMat, Math.max(1, hippedVicBlocks.length));
+  const vicRoofInst = new THREE.InstancedMesh(blockPitchedGeo, districtRoofMat, Math.max(1, hippedVicBlocks.length));
   vicRoofInst.count = hippedVicBlocks.length;
   hippedVicBlocks.forEach((b, i) => {
     dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
@@ -5222,7 +5229,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   function dressOuterLot(node:(typeof outerDistrictGlbNodes)[number]) {
     const size=node.collider.maxX-node.collider.minX;
-    node.group.add(architecture.build(node.slot+node.x+'_'+node.z,size,size*.94,node.targetHeight,'south',false));
+    const build = () => architecture.build(node.slot+node.x+'_'+node.z,size,size*.94,node.targetHeight,'south',false);
+    const index = outerDistrictGlbNodes.indexOf(node);
+    if (index % 3 === 0 && addPeriodBuilding(node.group, index / 3, size, node.targetHeight, build)) return;
+    node.group.add(build());
     node.group.updateMatrixWorld(true);
   }
 
@@ -5573,7 +5583,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
   entrances.set('dillon_bookstore', {x:dillonBookstoreGroup.position.x+dillonPortalRing.position.x,
     z:dillonBookstoreGroup.position.z+dillonPortalRing.position.z});
-  const reserved = Array.from(entrances.values(), p => ({...p, r:1.45}));
+  const thresholds = [...entrances.values(), ...THELEMA_MEETUP_BUILDINGS.map(gatheringDoor)];
+  const reserved = thresholds.map(p => ({...p,r:1.45}));
   const freeChalkSpot=(x:number,z:number,r:number)=>{
     if(overlapsAnyCollider(x,z,r+.23) || isOnTransitTrack(x,z,r))return false;
     if(reserved.some(o=>(o.x-x)**2+(o.z-z)**2<(o.r+r+.2)**2))return false;
@@ -5675,6 +5686,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   });
   chalkInst.instanceMatrix.needsUpdate = true;
   group.add(chalkInst);
+
+  // Decorative sigils yield to doorways, chalk and other active markers.
+  [...sigilGroup.children].forEach(plane => {
+    let radius = plane.scale.x / 2;
+    for (const p of reserved) {
+      radius = Math.min(radius, Math.hypot(plane.position.x-p.x,plane.position.z-p.z)-p.r-.2);
+    }
+    if (radius < 1.2) plane.removeFromParent();
+    else plane.scale.set(radius*2,radius*2,1);
+  });
 
   const parkTurfMat = addCityGardens(group, [
     ...TORONTO_PARK_ZONES,
@@ -6542,12 +6563,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   function avoid(x:number, z:number, radius:number) {
     pedestrianProps.push({minX:x-radius, maxX:x+radius, minZ:z-radius, maxZ:z+radius});
   }
-  const thresholds = Array.from(entrances.values());
-  for (const spot of THELEMA_MEETUP_BUILDINGS) {
-    const {x,z,doorSide} = spot;
-    thresholds.push({x:x+(doorSide==='east'?5.4:doorSide==='west'?-5.4:0),
-      z:z+(doorSide==='south'?5.4:doorSide==='north'?-5.4:0)});
-  }
   for(const pool of decorSlotPools) {
     const radius = pool.slot==='bench' ? 1.55 : pool.slot.startsWith('tree_') ? .68 :
       pool.slot==='prop_gothic_statue' ? 1.05 : pool.slot.startsWith('streetlamp') ? .45 : .36;
@@ -7067,19 +7082,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     setThelemaGathering(x: number, z: number, visible: boolean, doorSide: BuildingSpec['doorSide'] = 'south') {
       thelemaGroup.position.set(x, 0, z);
       thelemaGroup.visible = visible;
-      if (doorSide === 'north') {
-        thelemaPortalAnchor.position.set(0, 0, -5.4);
-        thelemaPortalAnchor.rotation.y = Math.PI;
-      } else if (doorSide === 'east') {
-        thelemaPortalAnchor.position.set(5.4, 0, 0);
-        thelemaPortalAnchor.rotation.y = Math.PI / 2;
-      } else if (doorSide === 'west') {
-        thelemaPortalAnchor.position.set(-5.4, 0, 0);
-        thelemaPortalAnchor.rotation.y = -Math.PI / 2;
-      } else {
-        thelemaPortalAnchor.position.set(0, 0, 5.4);
-        thelemaPortalAnchor.rotation.y = 0;
-      }
+      const door = gatheringDoor({x:0,z:0,doorSide});
+      thelemaPortalAnchor.position.set(door.x,0,door.z);
+      thelemaPortalAnchor.rotation.y = Math.atan2(door.x,door.z);
       thelemaBuildingShell.rotation.y=thelemaPortalAnchor.rotation.y;
     },
     setBurnAndDaylight(burn01: number, daylight01: number) {
@@ -7231,6 +7236,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         // Brighten all dark nocturnal stone, roof, curb, pier, park, iron, shop, cinema & transit textures to crisp sunlit daytime palettes!
         citadelObsidianMat.color.setHex(isDay ? 0xd9e0ea : 0x2a2638);
         darkObsidianMat.color.setHex(isDay ? 0xcfd6e0 : 0x2a2638);
+        districtRoofMat.emissiveIntensity = isDay ? 0 : .37;
         slateRoofMat.color.setHex(isDay ? 0x8b99ad : 0x242034);
         cobbleCurbMat.color.setHex(isDay ? 0xd8d4c8 : 0x5c616e);
         escarpmentRockMat.color.setHex(isDay ? 0xaab0a2 : 0x241f31);

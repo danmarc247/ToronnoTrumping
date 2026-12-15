@@ -35,7 +35,6 @@ import { NPCS } from '../src/data/npcs';
 import { EXTRA_WANDERERS } from '../src/data/extraWanderers';
 import { GameStore } from '../src/engine/gameState';
 import { GameUI } from '../src/ui/GameUI';
-import type { GameSceneController } from '../src/scene/GameSceneController';
 import type { SoundEngine } from '../src/audio/SoundEngine';
 
 function stubCanvas2D(): void {
@@ -151,6 +150,27 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     expect(problems).toEqual([]);
   });
 
+  it('restores the rowhouse lancets and slate after daylight', () => {
+    stubCanvas2D();
+    const world=createToronnoWorld();
+    const materials=new Map<string, THREE.MeshLambertMaterial>();
+    world.group.traverse(node=>{
+      if(node instanceof THREE.InstancedMesh && node.material.map?.name)
+        materials.set(node.material.map.name,node.material);
+    });
+    const walls=materials.get('Victorian lancets')!;
+    const roof=materials.get('Moonlit slate')!;
+    const night=walls.map;
+    expect(night!.image.width).toBe(512);
+    expect(roof.map!.colorSpace).toBe(THREE.SRGBColorSpace);
+    world.setBurnAndDaylight(0,1);
+    expect(walls.map).not.toBe(night);
+    expect(roof.emissiveIntensity).toBe(0);
+    world.setBurnAndDaylight(0,0);
+    expect(walls.map).toBe(night);
+    expect(roof.emissiveIntensity).toBeGreaterThan(0);
+  });
+
   it('retains the Tree’s textured pillars and root grain through the daylight transition', () => {
     stubCanvas2D();
     const world = createToronnoWorld();
@@ -224,7 +244,15 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
       visit(n-width);
       visit(n+width);
     }
+    const points=[...targets,...world.marginaliaNodes.map(n=>[n.item.id,n.mesh.position] as const)];
     const blocked:string[]=[];
+    for (let i=0;i<points.length;i++){
+      const [id,p] = points[i];
+      for(const [other,q] of points.slice(i+1)) {
+        const d=Math.hypot(p.x-q.x,p.z-q.z);
+        if(d<2.5)blocked.push(id+' overlaps '+other+' '+d);
+      }
+    }
     for(const [id,p] of targets) {
       if(grid[index(p.x,p.z)]!==2)blocked.push(id+' '+JSON.stringify(p));
     }
