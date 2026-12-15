@@ -5,6 +5,20 @@ import {createArchitecture} from '../src/scene/GothicArchitecture';
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('Gothic elevations',()=>{
+  it('gives the Legislature separate stone and slate without repainting the cached palace',()=>{
+    vi.stubGlobal('document',{createElement:()=>({getContext:()=>null})});
+    const finishes=createArchitecture().legislature();
+    const original=new THREE.Mesh(new THREE.BoxGeometry(),['stone','roof'].map(suffix=>
+      new THREE.MeshLambertMaterial({name:'building_extra_6_'+suffix})));
+    const copy=original.clone();
+    finishes.apply(copy);
+    expect(copy.material[0]).toBe(finishes.wall);
+    expect(copy.material[1]).toBe(finishes.roof);
+    expect(finishes.wall.map).not.toBe(finishes.roof.map);
+    expect(original.material[0].map).toBeNull();
+    expect(original.material[1].map).toBeNull();
+  });
+
   it('keeps the pulsing book circle clear of all three steps',()=>{
     vi.stubGlobal('document',{createElement:()=>({getContext:()=>null})});
     const shop=createArchitecture().build('bookstore',8.4,6.8,10);

@@ -194,6 +194,38 @@ export function rowhouseMap(atlas:HTMLCanvasElement, roof:boolean) {
   return map;
 }
 
+// Both palace surfaces have tiled UVs. Give the sandstone a finer bond than
+// the former oversized masonry and keep the roof courses independent.
+export function legislatureFinishes(atlas:HTMLCanvasElement) {
+  const panel=document.createElement('canvas');
+  panel.width=panel.height=512;
+  const c=panel.getContext('2d');
+  if(c) {
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++)
+      c.drawImage(atlas,259,3,250,250,i*171,j*171,171,171);
+  }
+  const stone=new THREE.CanvasTexture(panel);
+  stone.name='Queen’s Park sandstone';
+  stone.wrapS=stone.wrapT=THREE.RepeatWrapping;
+  stone.colorSpace=THREE.SRGBColorSpace;
+  stone.anisotropy=2;
+  const slate=rowhouseMap(atlas,true);
+  const wall=new THREE.MeshLambertMaterial({name:'Legislature stone',side:THREE.DoubleSide,
+    map:stone,color:0xffdbc1,emissiveMap:stone,emissive:0xd9b7ac,emissiveIntensity:.3});
+  const roof=new THREE.MeshLambertMaterial({name:'Legislature slate',side:THREE.DoubleSide,
+    map:slate,color:0x84a8b3,emissiveMap:slate,emissive:0x789db4,emissiveIntensity:.24});
+  function apply(root:THREE.Object3D) {
+    // Replace material references only on this clone. ModelRegistry owns the originals.
+    const finish=(m:THREE.Material)=>m.name==='building_extra_6_roof'?roof:
+      m.name==='building_extra_6_stone'?wall:m;
+    root.traverse(node=>{
+      if(node instanceof THREE.Mesh)
+        node.material=Array.isArray(node.material)?node.material.map(finish):finish(node.material);
+    });
+  }
+  return {wall,roof,apply};
+}
+
 export function createArchitecture() {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=1024;
@@ -467,7 +499,7 @@ export function createArchitecture() {
     }
     return parent;
   }
-  return {build, rowhouseMap:(roof:boolean)=>rowhouseMap(canvas,roof), towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
+  return {build, legislature:()=>legislatureFinishes(canvas), rowhouseMap:(roof:boolean)=>rowhouseMap(canvas,roof), towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
     update(dt:number,x:number,z:number) {
       for(const door of doors){
         const {leaf,world}=door;

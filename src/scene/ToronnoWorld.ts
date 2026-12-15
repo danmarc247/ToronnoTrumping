@@ -647,7 +647,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const sharedSconceArmGeo = new THREE.BoxGeometry(0.14, 0.42, 0.35);
   const sharedPortalRingGeo = new THREE.RingGeometry(1.18, 1.32, 36);
   const sharedEntryCircleGeo = new THREE.PlaneGeometry(1, 1);
-  const sharedHouseFallbackGeo = new THREE.BoxGeometry(1, 1, 1);
+
 
   type EntryCircleKind = 'sanctuary' | 'bookstore' | 'produce' | 'parlour' | 'house' | 'thelema';
   const entryCircleMatCache = new Map<EntryCircleKind, THREE.MeshBasicMaterial>();
@@ -1338,17 +1338,20 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const legisGroup = new THREE.Group();
   legisGroup.position.set(-20, 0, -52);
   legisGroup.userData.noBatch = true;
+  legisGroup.name='Ontario Legislature';
+  const legislature=architecture.legislature();
+  for(const mat of [legislature.wall,legislature.roof]) {
+    gothicMaterials.push({mat,nightMap:mat.map!,dayMap:mat.map!,
+      nightColorHex:mat.color.getHex(),dayColorHex:mat===legislature.wall?0xffdec6:0x8db6bc,
+      nightEmissiveIntensity:mat.emissiveIntensity});
+  }
   void tryAttachGlbModel('building_extra_6', legisGroup, {
     targetHeight: 18.5,
     maxExtent: 19.5,
     hideFallbackChildren: true
   }).then((res) => {
-    if (!res) {
-      const legisBody = new THREE.Mesh(sharedHouseFallbackGeo, cathedralMat);
-      legisBody.scale.set(16, 12, 7.5);
-      legisBody.position.y = 6;
-      legisGroup.add(legisBody);
-    }
+    if (res) legislature.apply(legisGroup);
+    else legisGroup.add(architecture.build('legislature',16,7.5,15,'south',false));
   });
   group.add(legisGroup);
   addCollider({ minX: -28.5, maxX: -11.5, minZ: -56.5, maxZ: -47.5 });
