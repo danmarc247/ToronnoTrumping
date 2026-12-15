@@ -1588,6 +1588,8 @@ export class GameUI {
         }
         const stepMs = Math.max(24, Math.min(44, Math.round(1280 / Math.max(8, words.length))));
         const estDur = Math.min(1.65, Math.max(0.42, (words.length * stepMs) / 1000));
+        if (isDillonVoice || (isNpcSpokenFollowup && npcSpeakerId && !npcIsSilentMime))
+          this.scene.cueSpeech?.(isDillonVoice ? 'dillon' : npcSpeakerId!, estDur);
         if (isDillonVoice) {
           this.sound.playDillonGibberish?.(estDur);
         } else if (isNpcSpokenFollowup && npcSpeakerId && !npcIsSilentMime) {
@@ -1828,6 +1830,7 @@ export class GameUI {
       // Brisk natural game speech cadence (~10-11ms/char, capped ~1.45s; slightly fuller cadence for Hairy Magg's 6-bar freestyle)
       const maxDurSec = speakerId === HAIRY_MAGG_ID ? 1.95 : 1.45;
       const durSec = Math.min(maxDurSec, Math.max(0.36, fullText.length * 0.0115));
+      if (!isSilentMimeDirector) this.scene.cueSpeech?.(primaryIsDillon ? 'dillon' : speakerId, durSec);
       if (primaryIsDillon) {
         this.sound.playDillonGibberish?.(durSec);
       } else if (isSilentMimeDirector) {

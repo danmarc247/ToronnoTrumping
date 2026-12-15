@@ -4361,6 +4361,7 @@ export function createInteriorScene(
         cinemaVideoEl = null;
       }
       unregisterModelMixersInSubtree(group);
+      for (const npc of npcs) npc.actor?.mesh.geometry.dispose();
       const geos = new Set<THREE.BufferGeometry>();
       const mats = new Set<THREE.Material>();
       const protectedSharedRoots = new Set<THREE.Object3D>([

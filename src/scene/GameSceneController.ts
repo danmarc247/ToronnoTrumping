@@ -344,6 +344,22 @@ export class GameSceneController {
   private wayfinderTarget: { x: number; z: number; label: string; accentHex: number } | null = null;
   private wayfinderPulse = 0;
   // Smooth NPC turn-toward-Dillon animation map (rotates clicked NPCs cleanly toward player)
+  private speaker = '';
+  private speechEnd = 0;
+  public cueSpeech(id: string, duration: number): void {
+    this.speaker = id;
+    this.speechEnd = this.elapsed + duration;
+  }
+
+  private poseActors(entries: (NpcMeshEntry | WandererMeshEntry)[], dt: number, speaker: string, blocked: boolean): void {
+    for (const entry of entries) {
+      if (!entry.group.visible || !entry.actor) continue;
+      const walking = !blocked && !this.npcTurnTargets.has(entry.group) &&
+        (entry === this.silentBuskerEntry || entry === this.oscarWildCardEntry);
+      entry.actor.pose(this.elapsed, dt, walking, Number(entry.spec.id === speaker));
+    }
+  }
+
   private npcTurnTargets = new Map<THREE.Object3D, number>();
   private dillonBookstoreLabel: FloatingWorldLabel = {
     id: 'lbl_dillon_bookstore',
@@ -1724,6 +1740,7 @@ export class GameSceneController {
 
   public setDialogZoom(active: boolean): void {
     this.dialogZoomActive = active;
+    if (!active) this.speaker = "";
   }
 
   private getBaseCameraFar(): number {
@@ -3989,7 +4006,23 @@ export class GameSceneController {
     }
 
     // Update avatars, world, critters, crows, skeletal GLB mixers, interiors
-    this.player.update(dt, isMoving, this.elapsed);
+    const speaker = this.dialogZoomActive && this.elapsed < this.speechEnd ? this.speaker : '';
+    this.player.update(dt, isMoving, this.elapsed, Number(speaker === 'dillon'));
+    // Smoothly turn any recently clicked NPC/wanderer/acolyte toward Dillon
+    if (this.npcTurnTargets.size > 0) {
+      const turnRate = Math.min(1, dt * 8.5);
+      this.npcTurnTargets.forEach((targetRot, obj) => {
+        let delta = targetRot - obj.rotation.y;
+        while (delta > Math.PI) delta -= Math.PI * 2;
+        while (delta < -Math.PI) delta += Math.PI * 2;
+        obj.rotation.y += delta * turnRate;
+        if (Math.abs(delta) < 0.025) {
+          obj.rotation.y = targetRot;
+          this.npcTurnTargets.delete(obj);
+        }
+      });
+    }
+
 
     // Engine-tuned ambient animation cadence (Chrome/WebKit 30Hz, Firefox 24Hz, Electron 60Hz)
     const ambientHz = this.engineProfile.ambientHz;
@@ -4003,6 +4036,11 @@ export class GameSceneController {
       } else {
         ambientStepDt = 0;
       }
+    }
+    const actorDt = this.dialogZoomActive ? dt : ambientStepDt;
+    if (actorDt > 0) {
+      this.poseActors(this.currentInterior?.npcs ?? this.streetNpcs, actorDt, speaker, uiBlocking);
+      if (!this.currentInterior) this.poseActors(this.wandererNpcs, actorDt, speaker, uiBlocking);
     }
     updateAllModelMixers(dt, ambientHz < 55 ? ambientStepDt : undefined, px, pz);
 
@@ -4077,21 +4115,6 @@ export class GameSceneController {
         if (!n.group.visible) continue;
         n.beacon.rotation.y = this.elapsed * 1.8;
         n.beacon.position.y = 3.35 + Math.sin(this.elapsed * 3 + n.spec.x) * 0.16;
-      }
-
-      // Smoothly turn any recently clicked NPC/wanderer/acolyte toward Dillon
-      if (this.npcTurnTargets.size > 0) {
-        const turnRate = Math.min(1, dt * 8.5);
-        this.npcTurnTargets.forEach((targetRot, obj) => {
-          let delta = targetRot - obj.rotation.y;
-          while (delta > Math.PI) delta -= Math.PI * 2;
-          while (delta < -Math.PI) delta += Math.PI * 2;
-          obj.rotation.y += delta * turnRate;
-          if (Math.abs(delta) < 0.025) {
-            obj.rotation.y = targetRot;
-            this.npcTurnTargets.delete(obj);
-          }
-        });
       }
 
       // 3D Golden Wayfinder Compass Arrow orbiting Dillon's feet pointing straight toward tracked target

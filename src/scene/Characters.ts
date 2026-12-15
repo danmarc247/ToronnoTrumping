@@ -1,3 +1,4 @@
+import { makeActor, type GothicActor } from './GothicActor';
 import * as THREE from 'three';
 import type { CollectibleItem, NpcSpec } from '../types/game';
 import type { ExtraWanderer } from '../data/extraWanderers';
@@ -9,13 +10,13 @@ import { MODEST_MOUSE_RAT_IDX, getQuestNamedMouseByRatIdx } from '../data/modest
 
 export interface PlayerAvatar {
   group: THREE.Group;
-  shroud: THREE.Mesh;
+  actor: GothicActor;
   lanternLight: THREE.PointLight;
   lanternFlame: THREE.Mesh;
   haloSprite: THREE.Sprite;
-  walkPhase: number;
+
   setDaytimeMode: (daytime: boolean) => void;
-  update: (dt: number, isMoving: boolean, time: number) => void;
+  update: (dt: number, isMoving: boolean, time: number, talk?: number) => void;
 }
 
 // ===== SHARED GEOMETRY & MATERIAL POOLS (Slashes GPU VAO/VBO & shader program overhead!) =====
@@ -239,85 +240,12 @@ export function createDillonAvatar(glowTex?: THREE.Texture): PlayerAvatar {
   const group = new THREE.Group();
   group.add(createContactShadow(1.05));
 
-  // Dark obsidian acolyte shroud (articulated gothic humanoid silhouette + automatic /models/dillon.glb hot-swap!)
-  const bodyRoot = new THREE.Group();
-  const shroudMat = new THREE.MeshLambertMaterial({ color: 0x0e0c16 });
-  const capeTrimMat = new THREE.MeshStandardMaterial({ color: 0x6b1420, roughness: 0.7 });
-  const goldStoleMat = new THREE.MeshStandardMaterial({ color: 0xd4a853, roughness: 0.45, metalness: 0.55 });
-
-  // Lower draped cloak
-  const shroud = new THREE.Mesh(new THREE.ConeGeometry(0.66, 1.55, 12), shroudMat);
-  shroud.position.y = 0.85;
-  shroud.userData.dynamic = true;
-  bodyRoot.add(shroud);
-
-  // Inner scarlet hem trim (subtle Thelemic lining)
-  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.63, 0.045, 6, 16), capeTrimMat);
-  trim.rotation.x = Math.PI / 2;
-  trim.position.y = 0.08;
-  bodyRoot.add(trim);
-
-  // Fitted torso coat & embroidered acolyte stole
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 0.78, 10), shroudMat);
-  torso.position.y = 1.38;
-  const stoleGeo = new THREE.BoxGeometry(0.09, 1.05, 0.06);
-  const stoleL = new THREE.Mesh(stoleGeo, goldStoleMat);
-  stoleL.position.set(-0.14, 1.18, 0.34);
-  const stoleR = new THREE.Mesh(stoleGeo, goldStoleMat);
-  stoleR.position.set(0.14, 1.18, 0.34);
-  bodyRoot.add(torso, stoleL, stoleR);
-
-  // Layered shoulders mantle & trailing gothic cape
-  const mantle = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.58, 0.42, 10), shroudMat);
-  mantle.position.y = 1.66;
-  const backCape = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.35, 0.12), shroudMat);
-  backCape.position.set(0, 1.02, -0.34);
-  backCape.rotation.x = 0.16;
-  bodyRoot.add(mantle, backCape);
-
-  // Articulated left & right cloak sleeves
-  const armGeo = new THREE.CylinderGeometry(0.11, 0.15, 0.68, 8);
-  const leftArm = new THREE.Mesh(armGeo, shroudMat);
-  leftArm.position.set(-0.44, 1.32, 0.04);
-  leftArm.rotation.z = 0.18;
-  const rightArm = new THREE.Mesh(armGeo, shroudMat);
-  rightArm.position.set(0.44, 1.36, 0.14);
-  rightArm.rotation.z = -0.22;
-  rightArm.rotation.x = -0.35;
-  bodyRoot.add(leftArm, rightArm);
-
-  // Deep pointed gothic cowl/hood
-  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.78, 10), shroudMat);
-  hood.position.set(0, 2.15, -0.05);
-  hood.rotation.x = -0.18;
-  bodyRoot.add(hood);
-
-  // Shadowed face void + tiny solemn glowing eyes
-  const faceVoid = new THREE.Mesh(
-    new THREE.SphereGeometry(0.24, 9, 7),
-    getCachedBasic(0x040406)
-  );
-  faceVoid.position.set(0, 1.94, 0.06);
-  bodyRoot.add(faceVoid);
-
-  const eyeGeo = new THREE.SphereGeometry(0.032, 6, 5);
-  const eyeMat = getCachedBasic(0xffe4a8);
-  const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-  leftEye.position.set(-0.075, 1.96, 0.26);
-  const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-  rightEye.position.set(0.075, 1.96, 0.26);
-  bodyRoot.add(leftEye, rightEye);
-
-  // Batch static procedural sub-parts of Dillon (keeping animated shroud intact)
-  batchStaticSubtreeByMaterial(bodyRoot, { skipObject: (o) => o === shroud });
-
-  group.add(bodyRoot);
-  // Automatically upgrades Dillon to the user's Fab.com /models/dillon.glb model if present!
-  void tryAttachGlbModel('dillon', bodyRoot, { targetHeight: 2.05, hideFallbackChildren: true });
+  const actor = makeActor({id:'dillon', gender:'male', accent:0xffc367});
+  group.add(actor.mesh);
 
   // Handheld brass candle-lantern (automatically upgraded to PolyHaven CC0 prop_lantern.glb!)
   const lanternGroup = new THREE.Group();
-  lanternGroup.position.set(0.5, 1.14, 0.34);
+  lanternGroup.position.set(0, -.352, -.197);
 
   const lanternBody = new THREE.Group();
   lanternBody.userData.noBatch = true;
@@ -351,37 +279,22 @@ export function createDillonAvatar(glowTex?: THREE.Texture): PlayerAvatar {
   lanternLight.position.set(0, 0.3, 0);
   lanternGroup.add(lanternLight);
 
-  group.add(lanternGroup);
-
-  let walkPhase = 0;
-
+  actor.hand.add(lanternGroup);
   return {
     group,
-    shroud,
+    actor,
     lanternLight,
     lanternFlame,
     haloSprite,
-    walkPhase,
+
     setDaytimeMode(daytime: boolean) {
-      shroudMat.color.setHex(daytime ? 0x2f3b4a : 0x0b0a10);
       lanternLight.intensity = daytime ? 0.5 : 6.2;
       haloSprite.visible = !daytime;
     },
-    update(dt: number, isMoving: boolean, time: number) {
-      // Keep Dillon's root & contact shadow firmly planted at y = 0; only subtly stride bodyRoot!
+    update(dt: number, isMoving: boolean, time: number, talk?: number) {
       group.position.y = 0;
-      if (isMoving) {
-        walkPhase += dt * 9.5;
-        bodyRoot.position.y = Math.abs(Math.sin(walkPhase)) * 0.045;
-        bodyRoot.rotation.z = Math.sin(walkPhase) * 0.032;
-        shroud.rotation.z = Math.sin(walkPhase) * 0.045;
-        lanternGroup.rotation.z = Math.sin(walkPhase) * 0.16;
-      } else {
-        bodyRoot.position.y = THREE.MathUtils.lerp(bodyRoot.position.y, 0, Math.min(1, dt * 10));
-        bodyRoot.rotation.z = THREE.MathUtils.lerp(bodyRoot.rotation.z, 0, Math.min(1, dt * 10));
-        shroud.rotation.z = THREE.MathUtils.lerp(shroud.rotation.z, 0, Math.min(1, dt * 8));
-        lanternGroup.rotation.z = Math.sin(time * 1.8) * 0.04;
-      }
+      actor.pose(time, dt, isMoving, talk);
+      lanternGroup.rotation.x = 1.53 + .06 * Math.sin(time * (isMoving ? 10 : 2));
       const flicker = 0.92 + Math.sin(time * 11.3) * 0.05 + Math.sin(time * 23.7) * 0.03;
       lanternFlame.scale.setScalar(flicker);
       if (haloSprite.visible) {
@@ -396,42 +309,10 @@ export interface NpcMeshEntry {
   group: THREE.Group;
   beacon: THREE.Mesh;
   footRing?: THREE.Mesh;
+  actor?: GothicActor;
 }
 
 type CharacterGender = 'female' | 'male' | 'neutral';
-
-// Gender-segregated GLB pools so female characters ONLY receive feminine models
-// and male characters NEVER receive feminine models (npc_variant_9, 10, 15, npc_countess).
-const FEMININE_NPC_SLOTS: readonly ModelSlotId[] = [
-  'npc_variant_9',  // Medieval Witch
-  'npc_variant_10', // Female Sorceress / Priestess
-  'npc_variant_15', // Gothic Lady / Victorian Noblewoman
-];
-const FEMININE_SLOT_SET = new Set<ModelSlotId>([
-  'npc_countess',
-  ...FEMININE_NPC_SLOTS,
-]);
-const MASCULINE_NPC_SLOTS: readonly ModelSlotId[] = [
-  'npc_variant_2',  // Old Wizard with Staff
-  'npc_variant_3',  // Bearded Greek Philosopher
-  'npc_variant_4',  // Stage Magician
-  'npc_variant_5',  // Medieval Monk
-  'npc_variant_6',  // Black Cassock Priest
-  'npc_variant_8',  // Professor / Scholar
-  'npc_variant_13', // Gothic Night-Watchman / Iron Sentinel
-  'npc_variant_16', // Male Antiquarian / Traveller
-  'npc_variant_17', // Victorian Male Scholar
-  'npc_variant_18', // Harbourfront Tricorne Mystic
-  'acolyte_wizard',
-];
-const NEUTRAL_NPC_SLOTS: readonly ModelSlotId[] = [
-  'npc_variant_1',  // Hooded Necromancer
-  'npc_variant_7',  // Masked Plague Doctor / Alchemist
-  'npc_variant_11', // Hooded Nocturnal Mystic
-  'npc_variant_12', // Robed Arcane Scholar
-  'npc_variant_14', // Cloaked Nocturnal Merchant
-  'npc_gothic_2',
-];
 
 const EXPLICIT_FEMALE_IDS = new Set<string>([
   // Main NPCs
@@ -541,35 +422,6 @@ function inferCharacterGender(
   return 'male';
 }
 
-function enforceGenderSlot(
-  candidate: ModelSlotId,
-  gender: CharacterGender,
-  id: string,
-  hash: number
-): ModelSlotId {
-  // npc_countess is reserved exclusively for Madame Babalon
-  if (id === 'npc_babalon' || id === 'babalon') {
-    return 'npc_countess';
-  }
-  if (gender === 'female') {
-    if (candidate !== 'npc_countess' && FEMININE_SLOT_SET.has(candidate)) {
-      return candidate;
-    }
-    return FEMININE_NPC_SLOTS[hash % FEMININE_NPC_SLOTS.length];
-  }
-  if (gender === 'neutral') {
-    if (FEMININE_SLOT_SET.has(candidate)) {
-      return NEUTRAL_NPC_SLOTS[hash % NEUTRAL_NPC_SLOTS.length];
-    }
-    return candidate;
-  }
-  // Male character: never assign feminine or countess models
-  if (FEMININE_SLOT_SET.has(candidate)) {
-    return MASCULINE_NPC_SLOTS[hash % MASCULINE_NPC_SLOTS.length];
-  }
-  return candidate;
-}
-
 function createDetachedBeaconStub(): THREE.Mesh {
   const stub = new THREE.Mesh(sharedEmptyBeaconGeo, sharedInvisibleHitMat);
   stub.visible = false;
@@ -583,6 +435,7 @@ export function createNpcMesh(spec: NpcSpec, glowTex?: THREE.Texture): NpcMeshEn
   const accentMat = getCachedAccentLambert(spec.accentColor);
 
   let footRing: THREE.Mesh;
+  let actor: GothicActor | undefined;
 
   if (spec.hatStyle === 'dragon') {
     const dragonRoot = new THREE.Group();
@@ -618,144 +471,11 @@ export function createNpcMesh(spec: NpcSpec, glowTex?: THREE.Texture): NpcMeshEn
     footRing.updateMatrix();
     group.add(footRing);
   } else {
-    // Articulated humanoid gothic sculpture + automatic Fab.com /models/npc_*.glb hot-swap!
-    const npcVisualRoot = new THREE.Group();
-    const robe = new THREE.Mesh(sharedNpcRobeGeo, robeMat);
-    robe.position.y = 0.85;
-    const torso = new THREE.Mesh(sharedNpcTorsoGeo, robeMat);
-    torso.position.y = 1.44;
-    const sash = new THREE.Mesh(sharedNpcSashGeo, accentMat);
-    sash.rotation.x = Math.PI / 2;
-    sash.position.y = 1.18;
-    const shoulderCap = new THREE.Mesh(sharedNpcShoulderGeo, accentMat);
-    shoulderCap.position.y = 1.72;
-    const lArm = new THREE.Mesh(sharedNpcArmGeo, robeMat);
-    lArm.position.set(-0.42, 1.36, 0.05);
-    lArm.rotation.z = 0.2;
-    const rArm = new THREE.Mesh(sharedNpcArmGeo, robeMat);
-    rArm.position.set(0.42, 1.38, 0.08);
-    rArm.rotation.z = -0.22;
-    const staff = new THREE.Mesh(sharedNpcStaffGeo, accentMat);
-    staff.position.set(0.56, 1.15, 0.2);
-    npcVisualRoot.add(robe, torso, sash, shoulderCap, lArm, rArm, staff);
-
-    const head = new THREE.Mesh(sharedNpcHeadGeo, sharedNpcSkinMat);
-    head.position.y = 2.02;
-    npcVisualRoot.add(head);
-
-    if (spec.hatStyle === 'pointed') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 10), accentMat);
-      brim.position.y = 2.24;
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.95, 9), robeMat);
-      tip.position.y = 2.7;
-      npcVisualRoot.add(brim, tip);
-    } else if (spec.hatStyle === 'tophat') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.05, 10), robeMat);
-      brim.position.y = 2.24;
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.28, 0.65, 10), robeMat);
-      top.position.y = 2.58;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.1, 10), accentMat);
-      band.position.y = 2.34;
-      npcVisualRoot.add(brim, top, band);
-    } else if (spec.hatStyle === 'nemes') {
-      const nemes = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.56, 0.62, 6), accentMat);
-      nemes.position.y = 2.08;
-      npcVisualRoot.add(nemes);
-    } else if (spec.hatStyle === 'crown' || spec.hatStyle === 'mitre') {
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.38, 8), accentMat);
-      crown.position.y = 2.42;
-      npcVisualRoot.add(crown);
-    } else if (spec.hatStyle === 'horns') {
-      const hornGeo = new THREE.ConeGeometry(0.09, 0.52, 6);
-      const lh = new THREE.Mesh(hornGeo, accentMat);
-      lh.position.set(-0.22, 2.42, 0);
-      lh.rotation.z = 0.45;
-      const rh = new THREE.Mesh(hornGeo, accentMat);
-      rh.position.set(0.22, 2.42, 0);
-      rh.rotation.z = -0.45;
-      npcVisualRoot.add(lh, rh);
-    } else {
-      const hood = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.65, 8), accentMat);
-      hood.position.y = 2.22;
-      npcVisualRoot.add(hood);
-    }
-
-    // Collapse ~10 procedural sub-meshes per NPC down to 2–3 static draw calls!
-    batchStaticSubtreeByMaterial(npcVisualRoot);
-    group.add(npcVisualRoot);
-
-    // Curated, gender-accurate NPC model slot mapping:
-    // - npc_countess is kept RARE and assigned ONLY to Madame Babalon!
-    // - Feminine models (9, 10, 15) go ONLY to female characters; male characters NEVER receive feminine models.
-    const explicitNpcSlotMap: Record<string, ModelSlotId> = {
-      npc_babalon: 'npc_countess',
-      babalon: 'npc_countess',
-      npc_foreman: 'npc_variant_6', // Priest in Black Cassock (stern obsidian foreman)
-      npc_tahuti: 'npc_variant_12', // Robed Arcane Scholar / Occult Mage with Staff & Grimoire
-      npc_mesmer: 'npc_variant_4', // Stage Magician (tophat & cape mesmerist)
-      npc_zarathustra: 'npc_variant_3', // Ancient Greek Philosopher (bearded sage)
-      npc_quack: 'npc_variant_8', // Professor / Scholar (psychologist)
-      npc_brenda: 'npc_variant_15', // Gothic Lady / Victorian Noblewoman
-      npc_maat: 'npc_variant_10', // Female Sorceress / Priestess (Justice Ma'at, goddess of Adjustment)
-      npc_vespera: 'npc_variant_9', // Medieval Witch (pointed hat & dark cloak)
-      npc_barnaby: 'npc_variant_18', // Harbourfront Tricorne Mystic / Barker
-      npc_friar_vau: 'npc_variant_5', // Medieval Monk in Robe (hooded friar)
-      npc_tzaddi: 'npc_variant_2', // Old Wizard with Staff
-      npc_daleth: 'npc_variant_10', // Female Sorceress / Priestess
-      npc_hanged_porter: 'npc_variant_11', // Hooded Nocturnal Mystic / Cloaked Traveller
-      npc_nuit_keeper: 'npc_variant_10', // Priestess of Nuit at St. Lawrence Star-Cistern
-      npc_alchemist_twins: 'npc_variant_7', // Masked Plague Doctor / Alchemist (Orphic Twins)
-      npc_shiva_broker: 'npc_variant_14', // Cloaked Nocturnal Merchant / Broker
-      npc_charioteer: 'npc_variant_16', // Nocturnal Cloaked Antiquarian / Conductor
-      npc_kether_child: 'npc_gothic_3', // Mysterious hooded gothic wanderer
-      // Explicit gender fixes for indoor residents & salon guests whose data entries had mismatched slots
-      salon_orage: 'npc_variant_17', // Alfred Richard Orage (male editor)
-      resident_crypt_marta: 'npc_variant_15', // Marta Lost-Luggage
-      resident_wax_mira: 'npc_variant_15', // Mira Lodestone
-      resident_crucible_vespa: 'npc_variant_9', // Vespa Retort
-      resident_cistern_thalassa: 'npc_variant_10', // Thalassa Mirror-Pool
-      resident_rom_selene: 'npc_variant_15', // Selene Vitrine-Guard
-      resident_chapel_marina: 'npc_variant_15', // Marina Votive-Flame
-    };
-
-    const gender = inferCharacterGender(spec.id, spec.name, spec.title, spec.archetype);
-    const hash = spec.id.split('').reduce((acc, ch, idx) => acc + ch.charCodeAt(0) * (idx + 1), 0);
-    const customSlot = (spec as NpcSpec & { modelSlot?: ModelSlotId }).modelSlot;
-
-    const rawCandidate: ModelSlotId =
-      explicitNpcSlotMap[spec.id] ??
-      customSlot ??
-      (gender === 'female'
-        ? spec.archetype === 'witch'
-          ? 'npc_variant_9'
-          : FEMININE_NPC_SLOTS[hash % FEMININE_NPC_SLOTS.length]
-        : gender === 'neutral'
-          ? NEUTRAL_NPC_SLOTS[hash % NEUTRAL_NPC_SLOTS.length]
-          : spec.archetype === 'philosopher'
-            ? (hash % 2 === 0 ? 'npc_variant_3' : 'npc_variant_17')
-            : spec.archetype === 'psychologist'
-              ? (hash % 2 === 0 ? 'npc_variant_8' : 'npc_variant_16')
-              : spec.archetype === 'wizard' || spec.archetype === 'magus'
-                ? (hash % 2 === 0 ? 'npc_variant_2' : 'npc_variant_12')
-                : spec.archetype === 'wonder_doctor' || spec.archetype === 'quack'
-                  ? (hash % 2 === 0 ? 'npc_variant_4' : 'npc_variant_14')
-                  : spec.hatStyle === 'hood'
-                    ? (hash % 2 === 0 ? 'npc_variant_1' : 'npc_variant_11')
-                    : MASCULINE_NPC_SLOTS[hash % MASCULINE_NPC_SLOTS.length]);
-
-    const chosenSlot = enforceGenderSlot(rawCandidate, gender, spec.id, hash);
-    const hasTallHeadgear =
-      chosenSlot === 'acolyte_wizard' ||
-      chosenSlot === 'npc_variant_2' ||
-      chosenSlot === 'npc_variant_4' ||
-      chosenSlot === 'npc_variant_9' ||
-      chosenSlot === 'npc_variant_12' ||
-      chosenSlot === 'npc_variant_18';
-    void tryAttachGlbModel(chosenSlot, npcVisualRoot, {
-      targetHeight: hasTallHeadgear ? 2.15 : 2.0,
-      hideFallbackChildren: true,
-      tintMode: chosenSlot === 'acolyte_wizard' ? 'black_acolyte' : 'default'
+    actor = makeActor({
+      id: spec.id, gender: inferCharacterGender(spec.id, spec.name, spec.title, spec.archetype),
+      accent: spec.accentColor, coat: spec.robeColor, hat: spec.hatStyle
     });
+    group.add(actor.mesh);
     // Subtle colored ground aura ring matching this NPC's robe/accent color (replaces clunky overhead diamond!)
     footRing = new THREE.Mesh(
       sharedNpcFootRingGeo,
@@ -780,7 +500,7 @@ export function createNpcMesh(spec: NpcSpec, glowTex?: THREE.Texture): NpcMeshEn
   const beacon = createDetachedBeaconStub();
 
   group.userData = { interactType: 'npc', npcId: spec.id };
-  return { spec, group, beacon, footRing };
+  return { spec, group, beacon, footRing, actor };
 }
 
 export interface WandererMeshEntry {
@@ -788,6 +508,7 @@ export interface WandererMeshEntry {
   group: THREE.Group;
   beacon: THREE.Mesh;
   footRing?: THREE.Mesh;
+  actor?: GothicActor;
   ensureGlbAttached?: () => void;
 }
 
@@ -809,152 +530,20 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
   robe.position.y = 0.96;
   bodyVisual.add(robe);
 
-  // Distribute diverse, gender-accurate low-poly occult/wizard/philosopher/magician/monk/scholar variants
-  // across ALL Extra & Expanded Wanderers (npc_countess excluded; feminine models ONLY for female wanderers!).
-  const explicitWandererSlotMap: Record<string, ModelSlotId> = {
-    // Warped Toronno Musician NPCs (dedicated distinct CC0 GLB models!)
-    wanderer_neil_old: 'musician_neil_old',
-    wanderer_hurry: 'musician_hurry',
-    wanderer_glenn_ghoul: 'musician_glenn_ghoul',
-    wanderer_the_workds: 'musician_workds',
-    wanderer_hairy_magg: 'npc_hairy_magg',
-    wanderer_oscar_wild_card: 'npc_gothic_3', // Outdoor roaming runner (pauses & turns on talk, resumes roaming after dialog!)
-    wanderer_non_fisherman: 'npc_non_fisherman',
-    wanderer_andy_ryan: 'npc_variant_17',
-    // Toronno Noble NPCs (4 distinct CC0 standing aristocratic GLBs; strictly static standing posture!)
-    wanderer_barron_oborma: 'npc_noble_1',   // Formal Aristocrat / Baron / Orator
-    wanderer_count_tromped: 'npc_noble_2',   // Gilded Count / Lord / Suit Noble
-    wanderer_knight_cannydie: 'npc_noble_3', // High-Knight / Armored Royal Sovereign
-    wanderer_viscount_nixxit: 'npc_noble_2', // Gilded Count / Lord / Suit Noble
-    wanderer_earl_hedge: 'npc_noble_4',      // Country Esquire / Gentle Statesman
-    wanderer_lord_regent: 'npc_noble_1',     // Formal Aristocrat / Baron / Orator
-    wanderer_marques_klingon: 'npc_noble_3', // High-Knight / Armored Royal Sovereign
-    wanderer_esquire_carver: 'npc_noble_4',  // Country Esquire / Gentle Statesman
-    wanderer_myhat_mycandy: 'npc_myhat_mycandy', // Super-Rare Wandering Oracle of Stillness (standing ascetic)
-    // Female wanderers (strictly feminine GLBs: 9, 10, 15)
-    wanderer_melanie_cline_line: 'npc_variant_15', // Gothic Lady / Psychoanalyst
-    wanderer_hypatia_high_path: 'npc_variant_10', // Female Sorceress / Philosopher
-    wanderer_hannah_ar_endt: 'npc_variant_15', // Gothic Lady / Philosopher
-    wanderer_simone_de_bow_voir: 'npc_variant_10', // Female Existentialist Philosopher
-    wanderer_helena_blab_at_sky: 'npc_variant_9', // Gothic Mystic / Theosophist
-    wanderer_mary_shell_key: 'npc_variant_9', // Gothic Novelist / Witchy Stitch-Scribe
-    wanderer_ada_love_lattice: 'npc_variant_15', // Victorian Noblewoman Mathematician
-    wanderer_marie_cur_eye: 'npc_variant_10', // Luminous Kiln-Assayer
-    wanderer_virginia_woof: 'npc_variant_15', // Victorian / Edwardian Literary Lady
-    wanderer_frida_kah_lo: 'npc_variant_10', // Cobalt-Shawl Painter
-    wanderer_emily_dick_in_son: 'npc_variant_15', // White-Shawl Poet
-    // Male wanderers (strictly masculine / neutral GLBs)
-    wanderer_mesmer_eyes: 'npc_variant_18', // Harbourfront Tricorne Mystic / Mesmerist
-    wanderer_puysegourd: 'npc_variant_4', // Stage Magician
-    wanderer_du_pot_kettle: 'npc_variant_11', // Hooded Nocturnal Mystic
-    wanderer_abbe_far_near: 'npc_variant_5', // Medieval Monk
-    wanderer_diogenes_di_no_genes: 'npc_variant_3', // Ancient Greek Philosopher
-    wanderer_heraclitus_here_a_light: 'npc_variant_3', // Ancient Greek Philosopher
-    wanderer_plotinus_plod: 'npc_variant_12', // Robed Arcane Scholar
-    wanderer_plato_play_dough: 'npc_variant_3', // Ancient Greek Philosopher
-    wanderer_aristotle_airy_stroll: 'npc_variant_17', // Victorian Scholar
-    wanderer_marcus_or_really_us: 'npc_variant_13', // Gothic Iron Sentinel / Stoic
-    wanderer_lao_tzu_too: 'npc_variant_2', // Old Sage with Staff
-    wanderer_eliphas_levy_tax: 'npc_variant_12', // Robed Arcane Scholar / Ceremonial Magus
-    wanderer_paracelsus_pair_o_cells: 'npc_variant_7', // Renaissance Alchemist
-    wanderer_soren_kierke_gourd: 'npc_variant_6', // Priest in Black Cassock
-    wanderer_sigmund_frayed: 'npc_variant_8', // Professor / Scholar
-    wanderer_carl_hung_up: 'npc_variant_16', // Nocturnal Cloaked Antiquarian / Analyst
-    wanderer_friedrich_knee_ache: 'npc_variant_11', // Hooded Nocturnal Mystic
-    wanderer_socrates_sock_rates: 'npc_variant_3', // Ancient Greek Philosopher
-    wanderer_karl_marx_down: 'npc_variant_2', // Bearded Sage / Theorist
-    wanderer_ivan_pav_loaf: 'npc_variant_8', // Professor / Psychologist
-    wanderer_abraham_mas_low: 'npc_variant_17', // Victorian Humanist Scholar
-    wanderer_john_lock_smith: 'npc_variant_14', // Cloaked Merchant / Enlightenment Thinker
-    wanderer_thomas_hob_goblin: 'npc_variant_13', // Iron Leviathan Sentinel
-    wanderer_niccolo_machi_velvet: 'npc_variant_14', // Cloaked Florentine Strategist
-    wanderer_jean_jacques_rou_socks: 'npc_variant_16', // Wandering Naturalist / Traveller
-    wanderer_voltaire_volt_air: 'npc_variant_18', // Sharp-Witted Tricorne Satirist
-    wanderer_jean_pia_jet: 'npc_variant_7', // Swiss Developmental Psychologist
-  };
-
-  // Masculine / neutral standing pools (strictly static standing models — NEVER animated Run/ActionPose meshes!)
-  const masculineDisciplinePools: Record<ExtraWanderer['discipline'], ModelSlotId[]> = {
-    hypnotist: [
-      'npc_variant_4',  // Stage Magician
-      'npc_variant_11', // Hooded Nocturnal Mystic
-      'npc_variant_12', // Robed Arcane Scholar
-      'npc_variant_14', // Cloaked Merchant / Apothecary
-      'npc_variant_18', // Tricorne Mystic / Sea Captain
-      'npc_variant_7',  // Masked Plague Doctor
-      'npc_variant_6',  // Black Cassock Priest
-      'npc_variant_5',  // Medieval Monk
-      'npc_variant_1',  // Hooded Necromancer
-      'npc_gothic_2',
-    ],
-    psychologist: [
-      'npc_variant_8',  // Professor / Scholar
-      'npc_variant_16', // Nocturnal Cloaked Antiquarian
-      'npc_variant_17', // Victorian Male Scholar
-      'npc_variant_7',  // Masked Plague Doctor
-      'npc_variant_4',  // Stage Magician
-      'npc_variant_6',  // Black Cassock Priest
-      'npc_variant_2',  // Old Wizard with Staff
-      'npc_variant_14', // Cloaked Merchant
-      'npc_gothic_2',
-    ],
-    philosopher: [
-      'npc_variant_3',  // Ancient Greek Philosopher
-      'npc_variant_11', // Hooded Nocturnal Mystic
-      'npc_variant_12', // Robed Arcane Scholar
-      'npc_variant_13', // Gothic Night-Watchman / Stoic Sentinel
-      'npc_variant_16', // Nocturnal Cloaked Traveller
-      'npc_variant_17', // Victorian Male Scholar
-      'npc_variant_18', // Tricorne Mystic
-      'npc_variant_8',  // Professor / Scholar
-      'npc_variant_5',  // Medieval Monk
-      'npc_variant_2',  // Old Wizard with Staff
-      'npc_variant_6',  // Black Cassock Priest
-      'npc_variant_1',  // Hooded Necromancer
-      'acolyte_wizard',
-      'npc_gothic_2',
-    ],
-    musician: [
-      'musician_neil_old',
-      'musician_hurry',
-      'musician_glenn_ghoul',
-      'musician_workds',
-      'npc_hairy_magg',
-    ],
-    noble: [
-      'npc_noble_1',
-      'npc_noble_2',
-      'npc_noble_3',
-      'npc_noble_4',
-    ],
-  };
-
-  const gender = inferCharacterGender(spec.id, spec.name, spec.title);
-  const hash = spec.id.split('').reduce((a, c, i) => a + c.charCodeAt(0) * (i + 1), 0);
-  const pool = gender === 'female' ? FEMININE_NPC_SLOTS : masculineDisciplinePools[spec.discipline];
   const billionaireSpec = isBillionaireId(spec.id) ? getBillionaireById(spec.id) : undefined;
-  const rawSlot =
-    explicitWandererSlotMap[spec.id] ??
-    (billionaireSpec?.preferredModelSlot as ModelSlotId | undefined) ??
-    pool[hash % pool.length];
-  const slot = enforceGenderSlot(rawSlot, gender, spec.id, hash);
-  const hasTallHeadgear =
-    slot === 'acolyte_wizard' ||
-    slot === 'npc_variant_2' ||
-    slot === 'npc_variant_4' ||
-    slot === 'npc_variant_9' ||
-    slot === 'npc_variant_12' ||
-    slot === 'npc_variant_18' ||
-    slot === 'npc_noble_4';
-  let glbAttached = false;
-  const ensureGlbAttached = (): void => {
-    if (glbAttached) return;
-    glbAttached = true;
-    void tryAttachGlbModel(slot, bodyVisual, {
-      targetHeight: hasTallHeadgear ? 2.1 : 1.96,
-      hideFallbackChildren: true,
-      tintMode: slot === 'acolyte_wizard' ? 'black_acolyte' : 'default'
+  const entry: WandererMeshEntry = { spec, group, beacon: createDetachedBeaconStub() };
+  entry.ensureGlbAttached = () => {
+    if (entry.actor) return;
+    if (spec.id === 'wanderer_non_fisherman') {
+      void tryAttachGlbModel('npc_non_fisherman', bodyVisual, {targetHeight:1.96, hideFallbackChildren:true});
+      return;
+    }
+    entry.actor = makeActor({
+      id:spec.id, gender:inferCharacterGender(spec.id, spec.name, spec.title),
+      accent:spec.accentHex, hat:spec.discipline==='noble' ? 'tophat' : undefined
     });
+    bodyVisual.remove(robe);
+    bodyVisual.add(entry.actor.mesh);
   };
 
   // Position Barnaby the Lakeside Non-Fisherman right on the southern lip of the cedar boardwalk
@@ -996,7 +585,7 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
   footRing.matrixAutoUpdate = false;
   footRing.updateMatrix();
 
-  const beacon = createDetachedBeaconStub();
+  entry.footRing = footRing;
 
   group.add(bodyVisual, footRing);
   void glowTex;
@@ -1007,7 +596,7 @@ export function createWandererMesh(spec: ExtraWanderer, glowTex?: THREE.Texture)
   }
   group.position.set(spec.pos.x, 0, spec.pos.z);
   group.userData = { interactType: 'wanderer', wandererId: spec.id };
-  return { spec, group, beacon, footRing, ensureGlbAttached };
+  return entry;
 }
 
 export interface WorldCollectibleMesh {
