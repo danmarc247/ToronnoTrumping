@@ -184,6 +184,7 @@ export function resolveTramCollisions(
   let hitTram: LiveTramCollider | null = null;
 
   for (const tram of trams) {
+    if (tram.elevated) continue;
     if (
       x + playerRadius > tram.minX &&
       x - playerRadius < tram.maxX &&
@@ -902,9 +903,9 @@ export class GameSceneController {
     this.camera = new THREE.PerspectiveCamera(42, aspect, 0.5, 420);
 
     // Moody chiaroscuro twilight + angled moonlight so streetlamp pools & shadows contrast richly (zero shadow pass!)
-    this.ambientLight = new THREE.AmbientLight(0x493865, 1.05);
-    this.hemiLight = new THREE.HemisphereLight(0x7378ae, 0x5c1e39, 0.92);
-    this.sunLight = new THREE.DirectionalLight(0xa2c8ee, 1.28);
+    this.ambientLight = new THREE.AmbientLight(0x493865, .57);
+    this.hemiLight = new THREE.HemisphereLight(0x7378ae, 0x5c1e39, .61);
+    this.sunLight = new THREE.DirectionalLight(0xa2c8ee, .94);
     this.sunLight.position.set(-45, 75, 40);
     this.sunLight.castShadow = false;
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
@@ -3743,11 +3744,11 @@ export class GameSceneController {
       this.detailQuality === 'low' ? 0.0098 : this.detailQuality === 'medium' ? 0.0076 : 0.0066;
     this.fog.density = THREE.MathUtils.lerp(nightFog, 0.0028, daylight);
 
-    this.ambientLight.intensity = THREE.MathUtils.lerp(1.05, 1.85, daylight);
+    this.ambientLight.intensity = THREE.MathUtils.lerp(.57, 1.85, daylight);
     this.ambientLight.color.setHex(daylight > 0.5 ? 0xdbeeff : 0x493865);
-    this.sunLight.intensity = THREE.MathUtils.lerp(1.28, 2.4, daylight);
+    this.sunLight.intensity = THREE.MathUtils.lerp(.94, 2.4, daylight);
     this.sunLight.color.setHex(daylight > 0.5 ? 0xfff5dc : 0xa2c8ee);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.92, 1.35, daylight);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(.61, 1.35, daylight);
   }
 
   private static readonly LAKE_PIER_XS = [-336, -288, -240, -192, -144, -96, -48, 0, 48, 96, 144, 192, 240, 288, 336];
@@ -4086,6 +4087,7 @@ export class GameSceneController {
         let overlapsAnyTram = false;
         for (let i = 0; i < liveTrams.length; i++) {
           const tram = liveTrams[i];
+          if (tram.elevated) continue;
           if (
             px + r > tram.minX &&
             px - r < tram.maxX &&

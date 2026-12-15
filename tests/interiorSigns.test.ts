@@ -8,7 +8,7 @@ import {cinemaMarquee,marqueeLines} from '../src/scene/CinemaMarquee';
 
 afterEach(()=>vi.restoreAllMocks());
 
-it('wraps all titles beside the curtain and within the side wall',()=>{
+it('wraps all titles between the left-wall sconces and away from the screen',()=>{
   vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
   for(const reel of CINEMA_CARTOON_REELS) {
     const lines=marqueeLines(reel.title);
@@ -16,9 +16,11 @@ it('wraps all titles beside the curtain and within the side wall',()=>{
     expect(lines.join(' ')).toBe(reel.title);
     const sign=cinemaMarquee(reel);
     const bounds=new THREE.Box3().setFromObject(sign);
-    expect(bounds.min.x).toBeGreaterThan(7.355);
-    expect(bounds.max.x).toBeLessThan(11.65);
-    expect(sign.position.z).toBe(-8.85);
+    expect(bounds.min.x).toBeGreaterThan(-11.65);
+    expect(bounds.max.x).toBeLessThan(-10);
+    expect(bounds.min.z).toBeGreaterThan(-5);
+    expect(bounds.max.z).toBeLessThan(1);
+    expect(sign.getWorldDirection(new THREE.Vector3()).x).toBeGreaterThan(.9);
   }
 });
 

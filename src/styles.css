@@ -2102,7 +2102,7 @@ summary:focus-visible {
 .dialog-bottom-box {
   --menu-inset: clamp(12px, 3vw, 22px);
   min-width: 0;
-  width: min(880px, 95vw);
+  width: min(1040px, 95vw);
   min-height: min(236px, 68vh);
   max-height: min(68vh, 630px);
   display: flex;
@@ -3986,4 +3986,69 @@ summary:focus-visible {
 @media (max-height: 480px) {
   .dialog-bottom-box.pier-dialog { max-height: 88dvh; }
   .pier-dialog .modal-header { padding-block: 4px; }
+}
+
+.modal-backdrop.fate-veil {
+  background: radial-gradient(ellipse at center, #281426a8, #05030bea 76%);
+}
+.fate-veil .fate-card {
+  --ink: #eaab93;
+  position: relative;
+  text-align: center;
+  width: min(94vw, 39rem);
+  max-height: 90dvh;
+  background: radial-gradient(ellipse at 50% 0, #39202b, #140e19 64%);
+  border: 1px solid var(--ink);
+  outline: 1px solid #deb67055;
+  outline-offset: -7px;
+  box-shadow: 0 18px 70px #000b;
+}
+.fate-card.fate-gold { --ink: #eac681; }
+.fate-card .modal-close { position: absolute; top: 14px; right: 14px; z-index: 1; }
+.fate-card .modal-body { padding: clamp(20px,4vh,36px) 7% 0; min-height: 0; overflow-y: auto; }
+.fate-seal { width: clamp(46px,10vh,88px); color: var(--ink); }
+.fate-kicker, .fate-keepsake { color: var(--ink); font-size: .79rem; letter-spacing: .12em; text-transform: uppercase; }
+.fate-card h2 {
+  margin: .55em auto;
+  font: 600 clamp(1.3rem,3.8vw,2rem)/1.14 var(--font-serif);
+  color: #ffefd2;
+  text-wrap: balance;
+}
+.fate-context { color: var(--ink); font: 400 .94rem/1.45 var(--font-sans, sans-serif); margin: 0 auto 1em; text-wrap: balance; }
+.fate-copy { font: 400 clamp(1.08rem,2.4vw,1.28rem)/1.55 var(--font-serif); color: #f0dfda; text-wrap: pretty; }
+.fate-copy blockquote { margin: .6em 0 1.1em; font-style: italic; }
+.fate-card footer { flex: none; padding: 18px 0 24px; }
+@media (prefers-reduced-motion: no-preference) {
+  .fate-veil.is-entering, .fate-veil.is-entering > .fate-card { animation: fate-reveal .68s ease-out both; }
+  .fate-copy { animation: fate-reveal .65s .14s ease-out both; }
+}
+@keyframes fate-reveal { from { opacity: 0; } to { opacity: 1; } }
+
+.dialog-bottom-box .dialog-actions-primary { gap: 8px; }
+.dialog-bottom-box .dialog-actions-primary > button { letter-spacing: .075em; }
+.lantern-bench.modal-box {
+  width: min(94vw, 700px);
+  border-color: #b27186;
+  background: radial-gradient(ellipse at 30% 0, #301827, #120b15 80%);
+}
+.lantern-bench .modal-title, .lantern-bench blockquote { color: #ffdbdf; }
+.lantern-bench .rpg-dialog-card { border-left-color: #e89cae; }
+.bench-count { font-size: .85rem; line-height: 1.5; color: #dfbec4; }
+.lantern-bench footer { padding: 8px 18px 18px; flex: none; }
+.lantern-bench footer button { padding: 9px 12px; letter-spacing: .055em; }
+@media (max-width: 930px) {
+  .dialog-actions-primary:has(> button:nth-child(4):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    align-items: stretch;
+  }
+  .dialog-actions-primary:has(> button:nth-child(4):last-child) > button {
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 620px) {
+  .lantern-bench footer { display: grid; grid-template-columns: 1fr 1fr; }
+  .lantern-bench footer .dialog-leave-btn:last-child:nth-child(3) { grid-column: span 2; width: 100%; }
 }

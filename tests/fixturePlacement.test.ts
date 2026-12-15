@@ -18,7 +18,21 @@ it('keeps street fixtures and their lights together and clear of buildings, thre
     const lights=world.group.getObjectByName(name) as THREE.Points;
     const pos=lights.geometry.attributes.position;
     expect(pos.count).toBeGreaterThan(radius===.45?380:100);
-    if(radius===.36) expect(flames.count).toBe(pos.count);
+    if(radius===.45) {
+      const lamps=new Set(Array.from({length:pos.count},(_,i)=>pos.getX(i)+','+pos.getZ(i)));
+      expect(pos.count).toBeGreaterThan(450);
+      const pools=new Set<string>();
+      for(const id of ['Steady lamp pools','Flickering lamp pools']){
+        const mesh=world.group.getObjectByName(id) as THREE.InstancedMesh;
+        for(let i=0;i<mesh.count;i++){
+          mesh.getMatrixAt(i,pose);
+          const key=pose.elements[12]+','+pose.elements[14];
+          expect(lamps.has(key)).toBe(true);
+          pools.add(key);
+        }
+      }
+      expect(pools.size).toBeGreaterThan(pos.count*.85);
+    } else expect(flames.count).toBe(pos.count);
     for(let i=0;i<pos.count;i++) {
       const x=pos.getX(i),z=pos.getZ(i);
       const center=world.pedestrianProps.find(b=>Math.abs((b.minX+b.maxX)/2-x)<.001 &&

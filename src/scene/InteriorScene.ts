@@ -1,3 +1,4 @@
+import { bakeSurfaceLight } from './SurfaceLight';
 import {cinemaMarquee} from './CinemaMarquee';
 import { waxFlame, flameStrength } from './Candlelight';
 import {makeActor, type GothicActor} from './GothicActor';
@@ -20,7 +21,7 @@ import { BOOKSTORE_CHARACTERS } from '../data/bookstoreExpanded';
 import type { CinemaCartoonReel, CinemaDirectorSpec } from '../data/cinemaDirectors';
 import type { BuildingSpec, CollectibleItem, NpcSpec } from '../types/game';
 
-import {dressFurniture,furnishing,isFurniture} from './InteriorFurniture';
+import {dressFurniture,furnishing,isFurniture,wovenRug} from './InteriorFurniture';
 
 export interface InteriorThelemaWizard {
   name: string;
@@ -1064,17 +1065,24 @@ export function createInteriorScene(
   const finish = hashBuildingSeed('finish:' + building.id);
   const useParquet = palette.floorAsset === 'Planks021' ||
     (palette.floorAsset === 'WoodFloor040' && finish % 2 === 0);
+  const timberFloor = theme !== 'cinema' && (useParquet || palette.floorAsset === 'WoodFloor040');
+  const shaded = theme !== 'cinema';
+  const backBays = theme === 'parlour' ? [-8.8,-3.4,3.4,8.8] : [-9,-3,3,9];
+  const sideBays = theme === 'parlour' ? [-1.6,6.6] : theme === 'cloister' ? [-1.7, 5.9] : theme === 'vault' ? [-5.5, 6] : [-5.5, 1.5];
   const floorMat = pbrMat({
+    vertexColors: shaded,
     assetId: useParquet ? 'WoodParquet' : palette.floorAsset,
-    tintHex: finishTint(palette.floorTint,.85),
-    roughness: palette.floorRoughness,
-    metalness: palette.floorAsset === 'Marble012' ? 0.16 : 0.1,
+    tintHex: timberFloor ? 0xaca5b1 : finishTint(palette.floorTint,.85),
+    roughness: timberFloor ? .94 : palette.floorRoughness,
+    metalness: timberFloor ? 0 : palette.floorAsset === 'Marble012' ? 0.16 : 0.1,
     repeatX: palette.floorAsset==='Marble012'?3:4,
     repeatY: 3,
-    normalScale: .56,
-    emissiveHex:palette.floorTint,emissiveIntensity:.13
+    normalScale: timberFloor ? .35 : .56,
+    emissiveHex: timberFloor ? 0x56434a : palette.floorTint, emissiveIntensity: .13
   });
-  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), floorMat);
+  const floorMesh = new THREE.Mesh(shaded
+    ? bakeSurfaceLight(new THREE.PlaneGeometry(roomW, roomD, 16, 14),'floor',roomW,roomD,wallBodyH,theme==='parlour',[])
+    : new THREE.PlaneGeometry(roomW, roomD), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.name = 'interior_floor';
   group.add(floorMesh);
@@ -1123,6 +1131,7 @@ export function createInteriorScene(
 
   // 2. CC0 ambientCG PBR WALLS + WAINSCOTING + UPPER CORNICES (Front wall open for 3/4 isometric view)
   const wallMat = pbrMat({
+    vertexColors: shaded,
     assetId: palette.wallAsset === 'Rock035' || (palette.wallAsset.startsWith('Bricks') && finish % 3 === 1)
       ? 'StoneAshlar' : palette.wallAsset,
     tintHex: finishTint(palette.wallTint,.64),
@@ -1133,9 +1142,13 @@ export function createInteriorScene(
     normalScale: .34,
     emissiveHex:palette.wallTint,emissiveIntensity:.19
   });
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomW+.7,wallBodyH,.7),wallMat);
+  const backWall = new THREE.Mesh(shaded
+    ? bakeSurfaceLight(new THREE.BoxGeometry(roomW+.7,wallBodyH,.7,24,9,1),'back',roomW,roomD,wallBodyH,theme==='parlour',backBays)
+    : new THREE.BoxGeometry(roomW+.7,wallBodyH,.7),wallMat);
   backWall.position.set(0,wallBodyH/2,-roomD/2);
-  const sideWallGeo = new THREE.BoxGeometry(.7,wallBodyH,roomD-.35);
+  const sideWallGeo = shaded
+    ? bakeSurfaceLight(new THREE.BoxGeometry(.7,wallBodyH,roomD-.35,1,9,20),'side',roomW,roomD,wallBodyH,theme==='parlour',sideBays)
+    : new THREE.BoxGeometry(.7,wallBodyH,roomD-.35);
   const leftWall = new THREE.Mesh(sideWallGeo,wallMat);
   const rightWall = new THREE.Mesh(sideWallGeo,wallMat);
   leftWall.position.set(-roomW/2,wallBodyH/2,.175);
@@ -1163,26 +1176,28 @@ export function createInteriorScene(
 
   // Gothic pilasters & candle sconces along Back, Left, and Right walls (parlours use warm brass wall lamps)
   if (theme !== 'parlour') {
-    for (let x = -9; x <= 9; x += 6) {
+    // Keep brackets above random cabinets and between the fixed tall shelves.
+    const sconceY = theme === 'cinema' ? 3.25 : 3.85;
+    for (const x of backBays) {
       const pil = new THREE.Mesh(sharedPilasterGeo, stoneArchMat);
       pil.position.set(x, wallBodyH / 2, -roomD / 2 + 0.55);
       group.add(pil);
 
       const arm = new THREE.Mesh(sharedSconceArmGeo, ironMat);
-      arm.position.set(x, 3.15, -roomD / 2 + 1.12);
+      arm.position.set(x, sconceY - .1, -roomD / 2 + 1.12);
       group.add(arm);
-      addCandle(group, x, 3.25, -roomD / 2 + 1.28, 1.0, true);
+      addCandle(group, x, sconceY, -roomD / 2 + 1.28, 1.0, true);
     }
     for (const side of [-1, 1]) {
-      for (const z of [-5.5, 1.5]) {
+      for (const z of sideBays) {
         const pil = new THREE.Mesh(sharedPilasterGeo, stoneArchMat);
         pil.position.set(side * (roomW / 2 - 0.55), wallBodyH / 2, z);
         group.add(pil);
 
         const arm = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.14), ironMat);
-        arm.position.set(side * (roomW / 2 - 1.12), 3.15, z);
+        arm.position.set(side * (roomW / 2 - 1.12), sconceY - .1, z);
         group.add(arm);
-        addCandle(group, side * (roomW / 2 - 1.26), 3.25, z, 0.92, true);
+        addCandle(group, side * (roomW / 2 - 1.26), sconceY, z, 0.92, true);
       }
     }
   }
@@ -2796,10 +2811,10 @@ export function createInteriorScene(
   } else if (theme === 'parlour') {
     // Warm drawing-room salon: fireplace mantle, framed portraits, bookcases,
     // soft area rugs, velvet lounge armchairs, low tea tables with teacups, and warm lamps.
-    const parlourFill = new THREE.HemisphereLight(0xfff1de, 0x987363, 1.14);
+    const parlourFill = new THREE.HemisphereLight(0xfff1e6, 0x83748f, .74);
     group.add(parlourFill);
     roomLight.color.setHex(0xffdbac);
-    roomLight.intensity = 21;
+    roomLight.intensity = 15;
 
     const velvetColor = houseProfile?.carpetColor ?? 0x6b2f26;
     const rugBorderColor = houseProfile?.carpetBorderColor ?? 0xe6c17d;
@@ -2807,7 +2822,7 @@ export function createInteriorScene(
 
     const parlourVelvetMat = furnitureMat('cloth',velvetColor);
     const parlourCushionMat = furnitureMat('cloth',houseProfile?.bannerColor ?? velvetColor);
-    const parlourRugMat = furnitureMat('cloth',velvetColor);
+    let rugVariation = 0;
     const parlourRugTrimMat = furnitureMat('cloth',rugBorderColor);
     const mahoganyMat = furnitureMat('wood',finishTint(woodTint,.74));
     const porcelainMat = new THREE.MeshLambertMaterial({ color: 0xf5efe4 });
@@ -2826,7 +2841,9 @@ export function createInteriorScene(
 
     // Three soft drawing-room area rugs (center hearth rug + left & right lounge rugs)
     const addSalonRug = (rx: number, rz: number, rw: number, rd: number): void => {
-      const border = new THREE.Mesh(new THREE.PlaneGeometry(rw + 0.44, rd + 0.44), parlourRugTrimMat);
+      const parlourRugMat = wovenRug(velvetColor, rugVariation++);
+      sharedCachedMaterials.add(parlourRugMat);
+      const border = new THREE.Mesh(new THREE.PlaneGeometry(rw + 0.12, rd + 0.12), parlourRugTrimMat);
       border.rotation.x = -Math.PI / 2;
       border.position.set(rx, 0.018, rz);
       border.renderOrder = 1;
@@ -2852,14 +2869,14 @@ export function createInteriorScene(
       halo.scale.set(2.1, 2.1, 1);
       group.add(bracket, shade, halo);
     };
-    for (const wx of [-8.8, -3.4, 3.4, 8.8]) {
+    for (const wx of backBays) {
       const pil = new THREE.Mesh(new THREE.BoxGeometry(0.55, wallBodyH, 0.45), mahoganyMat);
       pil.position.set(wx, wallBodyH / 2, -roomD / 2 + 0.48);
       group.add(pil);
       addWallLamp(wx, 3.65, -roomD / 2 + 0.85);
     }
     for (const side of [-1, 1]) {
-      for (const wz of [-2.4, 4.6]) {
+      for (const wz of sideBays) {
         addWallLamp(side * (roomW / 2 - 0.82), 3.65, wz);
       }
     }
@@ -3313,7 +3330,8 @@ export function createInteriorScene(
   // =========================================================================
   if (houseProfile) {
     if (theme !== 'parlour') {
-      const carpetMat = furnitureMat('cloth',houseProfile.carpetColor);
+      const carpetMat = theme === 'cinema' ? furnitureMat('cloth',houseProfile.carpetColor) : wovenRug(houseProfile.carpetColor);
+      sharedCachedMaterials.add(carpetMat);
       const carpetTrimMat = furnitureMat('cloth',houseProfile.carpetBorderColor);
       const carpetRunner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, roomD - 5.4), carpetMat);
       carpetRunner.rotation.x = -Math.PI / 2;
@@ -3553,11 +3571,14 @@ export function createInteriorScene(
       group.add(frameGroup);
     }
 
-    const furnitureAlcove = new THREE.Group();
-    furnitureAlcove.position.set(-roomW * 0.32, 0, -roomD * 0.24);
-    furnitureAlcove.userData.noBatch = true;
-    group.add(furnitureAlcove);
-    void tryAttachGlbModel('interior_furniture', furnitureAlcove, { targetHeight: 2.2, hideFallbackChildren: false });
+    // The bundled miniature furniture interferes with the full-sized desks.
+    if (theme === 'cinema') {
+      const furnitureAlcove = new THREE.Group();
+      furnitureAlcove.position.set(-roomW * 0.32, 0, -roomD * 0.24);
+      furnitureAlcove.userData.noBatch = true;
+      group.add(furnitureAlcove);
+      void tryAttachGlbModel('interior_furniture', furnitureAlcove, { targetHeight: 2.2, hideFallbackChildren: false });
+    }
 
     const propsAlcove = new THREE.Group();
     propsAlcove.position.set(roomW * 0.32, 0, -roomD * 0.22);

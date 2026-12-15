@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {dressFurniture,furnishing} from '../src/scene/InteriorFurniture';
+import {dressFurniture,furnishing,wovenRug} from '../src/scene/InteriorFurniture';
 
 it('maps bare furniture surfaces while leaving the source GLB intact',async()=>{
   for(const slot of ['table','settee','lectern','pew','altar','sewing']) {
@@ -39,4 +39,18 @@ it('preserves cool cloth colours with one neutral patterned weave',()=>{
   const pixels=green.map!.image.data as Uint8Array;
   expect(new Set(pixels).size).toBeGreaterThan(4);
   for(let i=0;i<pixels.length;i+=4) if(pixels[i]!==pixels[i+1]||pixels[i]!==pixels[i+2]) throw Error('Cloth has a colour cast');
+});
+
+it('varies the three parlour rugs and reuses their woven maps across visits',()=>{
+  const rugs=[0,1,2].map(n=>wovenRug(0x6b2f26,n));
+  expect(new Set(rugs.map(r=>r.map)).size).toBe(3);
+  for(const [index,rug] of rugs.entries()){
+    expect(wovenRug(0x6b2f26,index)).toBe(rug);
+    expect(rug.emissiveMap).toBe(rug.map);
+    const pixels=rug.map!.image.data as Uint8Array;
+    const red=(x:number,y:number)=>pixels[4*(y*256+x)];
+    expect(red(127,127)).toBeGreaterThan(200);
+    expect(red(127,127)).not.toEqual(red(127,0));
+    expect(new Set(pixels).size).toBeGreaterThan(50);
+  }
 });

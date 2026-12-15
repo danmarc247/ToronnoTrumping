@@ -15,6 +15,10 @@ it('dresses four parlour cupboards with shared wood grain, brass and readable bo
   vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
   const bytes=Uint8Array.from(readFileSync('public/models/interior_prop_bookshelf.glb'));
   const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer,'');
+  // The actual browser path adds a fallback stone map before batching.
+  vi.spyOn(navigator,'userAgent','get').mockReturnValue('Firefox');
+  models.optimizeLoadedModel(scene,models.MODEL_POLY_BUDGETS.interior_prop_bookshelf,'interior_prop_bookshelf');
+  scene.traverse(o=>{if(o instanceof THREE.Mesh) expect(o.material.map).toBeTruthy();});
   const holders:THREE.Group[]=[];
   vi.spyOn(models,'tryAttachGlbModel').mockImplementation(async(slot,holder)=>{
     if(slot!=='interior_prop_bookshelf') return null;
@@ -34,6 +38,7 @@ it('dresses four parlour cupboards with shared wood grain, brass and readable bo
     holder.traverse(o=>{
       if(!(o instanceof THREE.Mesh)) return;
       if(o.material.name.startsWith('Book')||o.material.name==='ShelfBrass'){
+        expect(o.material.map).toBeNull();
         expect(o.material.emissive.r).toBeGreaterThan(0);
         books++;
       } else {
@@ -50,5 +55,25 @@ it('dresses four parlour cupboards with shared wood grain, brass and readable bo
   expect(wood.size).toBe(2);
   scene.traverse(o=>{if(o instanceof THREE.Mesh) expect(o.geometry.attributes.uv).toBeUndefined();});
   room.dispose();
+  glow.dispose();
+});
+
+it('places side sconces in the clear bays between fixed bookcases',()=>{
+  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+  const attach=vi.spyOn(models,'tryAttachGlbModel').mockResolvedValue(null);
+  const glow=new THREE.Texture();
+  for(const interiorTheme of ['cloister','vault'] as const){
+    attach.mockClear();
+    const room=createInteriorScene({...BUILDINGS[0],interiorTheme},[],[],glow);
+    const sideCandles=attach.mock.calls.filter(([slot,holder])=>slot.startsWith('candle') && Math.abs(holder.position.x)>10);
+    expect(sideCandles).toHaveLength(4);
+    for(const [,holder] of sideCandles){
+      for(const z of interiorTheme==='cloister'?[-5.2,1.8]:[2.2]){
+        expect(Math.abs(holder.position.z-z)).toBeGreaterThan(2.6);
+      }
+    }
+    expect(attach.mock.calls.some(([slot])=>slot==='interior_furniture')).toBe(false);
+    room.dispose();
+  }
   glow.dispose();
 });

@@ -258,6 +258,27 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     }
     const trams = world.getLiveTramColliders();
     expect(trams.length).toBeGreaterThanOrEqual(3);
+    const {resolveTramCollisions}=await import('../src/scene/GameSceneController');
+    const {Matrix4,InstancedMesh}=await import('three');
+    const train=world.group.getObjectByName('Union Express')!;
+    const rails=world.group.getObjectByName('Union rails') as InstanceType<typeof InstancedMesh>;
+    const union=trams.find(t=>t.id==='union_rail')!;
+    expect(resolveTramCollisions(union.centerX,union.centerZ,trams,[]).hitTram).toBeNull();
+    expect(train.position.y).toBeGreaterThan(4);
+    const pose=new Matrix4();
+    const deck=world.group.getObjectByName('Union viaduct') as InstanceType<typeof InstancedMesh>;
+    const span=new Matrix4();
+    expect(rails.count).toBe(deck.count*2);
+    for(let i=0;i<rails.count;i++){
+      deck.getMatrixAt(Math.floor(i/2),span);
+      rails.getMatrixAt(i,pose);
+      expect(pose.elements[12]).toBe(span.elements[12]);
+      expect(span.elements[14]).toBe(train.position.z);
+      expect(span.elements[13]+.36).toBeCloseTo(pose.elements[13]-.065);
+      expect(Math.sign(pose.elements[14]-train.position.z)).toBe(i%2 ? 1 : -1);
+      expect(pose.elements[13]+.065).toBeCloseTo(train.position.y);
+      expect(Math.abs(pose.elements[14]-train.position.z)).toBeCloseTo(3.4*6000/27978);
+    }
     // At least 2 streetcars are within 105m of downtown start at time = 0 so they never vanish
     const nearbyTrams = trams.filter(
       (t) => Math.hypot(t.centerX - PLAYER_START_POS.x, t.centerZ - PLAYER_START_POS.z) <= 105

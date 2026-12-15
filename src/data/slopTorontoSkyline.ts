@@ -269,9 +269,29 @@ export const TORONTO_TRANSIT_CORRIDORS = {
   gardinerY: 5.4,
   gardinerZ: 106.5,
   unionRailZ: 112,
+  unionRailY: 4.85,
   streetcarRoutes: [
     { id: '501_queen', label: '501 Queen', axis: 'ew' as const, coord: 24, min: -92, max: 96, speed: 6.2, color: 0x6b1422 },
     { id: '504_king', label: '504 King', axis: 'ew' as const, coord: 50, min: -92, max: 96, speed: -5.4, color: 0x7d1a2c },
     { id: '510_spadina', label: '510 Spadina', axis: 'ns' as const, coord: -56, min: -64, max: 82, speed: 5.0, color: 0x5c1020 }
   ]
 };
+
+// © OpenStreetMap contributors, ODbL. https://www.openstreetmap.org/copyright
+// Overpass, 2026-12-15. Tallest matched building / roof part, in metres.
+// The modelled downtown uses 51 units for First Canadian Place, including its crown.
+export const measuredRoofs: Record<string, { metres: number; way: number }> = {
+  first_canadian_place: {metres:298, way:289330446},
+  td_bank_tower: {metres:222.86, way:141693728},
+  scotia_plaza: {metres:274.9, way:141694075},
+  commerce_court: {metres:239, way:27767628},
+  brookfield_place: {metres:263, way:340689682},
+  aura_college_park: {metres:272, way:261802899}
+};
+
+export function towerProfile(lm:TorontoTowerSpec) {
+  const measured=measuredRoofs[lm.id];
+  const crown=lm.style==='stepped_spire' ? 11 : lm.style==='diamond_tower' ? 8.5 : 7;
+  const total=measured ? measured.metres * 51/298 : lm.height+crown;
+  return {shaft:total-crown,crown,total};
+}

@@ -143,6 +143,14 @@ export function towerWindows(atlas: HTMLCanvasElement, slender: boolean) {
       c.fillStyle='#171421';
       c.fillRect(0,y+121,512,7);
     }
+    // Soft shadows at the returns and lower courses, baked once per atlas.
+    const shade=c.createLinearGradient(0,0,512,0);
+    shade.addColorStop(0,'#0c112660');
+    shade.addColorStop(.14,'#0c112600');
+    shade.addColorStop(.72,'#0c112600');
+    shade.addColorStop(1,'#0c11267a');
+    c.fillStyle=shade;
+    c.fillRect(0,0,512,1024);
   }
   const map = new THREE.CanvasTexture(panel);
   map.wrapS=map.wrapT=THREE.RepeatWrapping;
@@ -245,7 +253,9 @@ export function createArchitecture() {
       const base=pos.length/3;
       rgb.setHex(tint).multiplyScalar(light);
       for(let i=0;i<corners.length;i++){
-        pos.push(...corners[i]);col.push(rgb.r,rgb.g,rgb.b);
+        const y=corners[i][1];
+        const shade=tile<2 ? 1-.27*Math.exp(-Math.abs(y))-.19*Math.exp(-Math.abs(eave-y)*2) : 1;
+        pos.push(...corners[i]);col.push(rgb.r*shade,rgb.g*shade,rgb.b*(.28+.72*shade));
         const u=(i===1||i===2)?1:0, v=i>1?1:0;
         uv.push((tile%4+.012+u*.976)/4,1-(Math.floor(tile/4)+.988-v*.976)/4);
       }

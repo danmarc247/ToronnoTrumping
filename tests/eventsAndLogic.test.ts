@@ -739,6 +739,14 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       expect(sound.playImmaculateLadyCandle).toHaveBeenCalled();
       expect(root.textContent).toContain('1 steady candle lit');
       expect(root.textContent).toContain('just steady, honest light for the immaculate Lady');
+      expect(root.textContent).toContain(IMMACULATE_LADY_DEVOTIONS[0].candleVow);
+      expect(root.querySelector('[data-action="light-immaculate-lady-candle"]')).toBeNull();
+      root.querySelector<HTMLButtonElement>('[data-action="bench-moment"]')!.click();
+      expect(root.textContent).toContain('A black cat');
+      expect(store.getRecentMusings(1)[0].text).toContain('slip my arm');
+      root.querySelector<HTMLButtonElement>('[data-action="immaculate-lady-next"]')!.click();
+      expect(root.textContent).toContain(IMMACULATE_LADY_DEVOTIONS[1].title);
+      expect(store.state.candlesLitForImmaculateLady).toBe(1);
 
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
 

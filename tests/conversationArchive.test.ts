@@ -257,3 +257,24 @@ it('stages the pier exchange before the choices and keeps Step Away outside the 
   click('.pier-actions [data-action="close-modal"]');
   expect(root.querySelector('.pier-dialog')).toBeNull();
 });
+
+it('waits for input between the escape, reflection and return to play',()=>{
+  const {root,store,click}=setup('major_21');
+  const press=(repeat=false)=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'9',repeat}));
+  press(true);
+  expect(root.querySelector('.fate-card')).toBeNull();
+  press();
+  const title=root.querySelector('#fate-title')!.textContent;
+  expect(title).toContain('YOU DID NOT DIE');
+  expect(root.querySelector('.fate-copy blockquote')).toBeNull();
+  press();
+  expect(root.querySelector('#fate-title')!.textContent).toBe(title);
+  click('[data-action="fate-reflect"]');
+  expect(root.querySelector('.fate-copy blockquote')).toBeTruthy();
+  expect(root.querySelector('.fate-keepsake')).toBeTruthy();
+  click('.fate-card footer button');
+  expect(root.querySelector('.fate-card')).toBeNull();
+  expect(store.state.collectedCardIds).toEqual(['major_21']);
+  press();
+  expect(root.querySelector('#fate-title')!.textContent).not.toBe(title);
+});

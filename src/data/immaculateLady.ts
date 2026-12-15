@@ -278,3 +278,18 @@ export const IMMACULATE_LADY_COALBUCKET_MOMENTS: ImmaculateLadyCoalbucketMoment[
       "Then go pause there, Dillon. Take your hat off for a moment, let the small light steady your eyes, and wish her well with all your heart. An old man will not hurry you away from that.",
   },
 ];
+
+export const LANTERN_BENCH_MOMENTS = [
+  {event: 'A black cat climbs onto the bench. She sets one paw on Dillon’s cuff and falls asleep.',
+   thought: 'I could slip my arm out of this coat. Then again, I’ve nowhere I’d rather be.'},
+  {event: 'The wind turns the lantern on its hook. A rose of coloured light opens on the back of Dillon’s hand.',
+   thought: 'I know the exact shade. There’s a spool of it in the bottom drawer at work.'},
+  {event: 'A folded streetcar transfer slips out from between the slats. Someone has drawn a tiny garden on the back.',
+   thought: 'All the way from Bathurst, somebody sat there drawing each leaf. I’ll put it back for the next passenger.'},
+  {event: 'The candle gutters. Across the path, a stranger cups both hands around her own flame until the wind passes.',
+   thought: 'For a moment we were doing the very same thing. I hope her wish comes true.'},
+  {event: 'A crow drops a brass button beside the lantern. Four holes, a nick on the rim, a loop of blue thread.',
+   thought: 'Coalbucket would call that a sign. I’ve been holding this pocket shut with a pin since Tuesday.'},
+  {event: 'A single rose petal comes to rest in the soft wax. The veins show through like streets on a map.',
+   thought: 'There’s the whole city, and here’s the little bend in the path where I come to think of her.'}
+] as const;

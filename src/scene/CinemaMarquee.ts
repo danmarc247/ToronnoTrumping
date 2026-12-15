@@ -36,10 +36,11 @@ export function cinemaMarquee(reel:CinemaCartoonReel) {
   }
   const map=new THREE.CanvasTexture(canvas);
   map.colorSpace=THREE.SRGBColorSpace;
-  map.anisotropy=2;
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.7),new THREE.MeshBasicMaterial({map}));
-  // Same plane as the projection. The right curtain ends at x=7.355.
-  sign.position.set(9.48,4.15,-8.85);
+  map.anisotropy=4;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(5.4,4.05),new THREE.MeshBasicMaterial({map}));
+  // Between left-wall pilasters at z=-5.5 and +1.5, facing the aisle.
+  sign.position.set(-10.92,5.25,-2);
+  sign.rotation.set(-.12,Math.PI/2-.16,0,'YXZ');
   sign.name='Now showing';
   sign.userData.noBatch=true;
   return sign;

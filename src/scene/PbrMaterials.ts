@@ -121,6 +121,7 @@ export interface PbrMaterialOptions {
   emissiveMap?: THREE.Texture;
   emissiveHex?: number;
   emissiveIntensity?: number;
+  vertexColors?: boolean;
 }
 
 const sharedLoader = new THREE.TextureLoader();
@@ -919,7 +920,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
     opts.existingMap?.uuid ?? '',
     opts.emissiveMap?.uuid ?? '',
     opts.emissiveHex ?? '',
-    opts.emissiveIntensity ?? ''
+    opts.emissiveIntensity ?? '', opts.vertexColors ?? false
   ].join('|');
 
   const cachedMat = materialCache.get(matKey);
@@ -949,6 +950,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
       : undefined;
 
   const mat = new THREE.MeshStandardMaterial({
+    vertexColors: opts.vertexColors ?? false,
     color: resolvedTint,
     roughness: opts.roughness,
     metalness: opts.metalness,

@@ -20,3 +20,17 @@ it('exposes just one top face above walls, pilasters and both rear corners',()=>
   }
   glow.dispose();
 });
+
+it('shades the floor perimeter and warms the parlour beside the hearth',()=>{
+  const glow=new THREE.Texture();
+  const room=createInteriorScene({...BUILDINGS[0],interiorTheme:'parlour'},[],[],glow);
+  const floor=room.group.getObjectByName('interior_floor') as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshStandardMaterial>;
+  expect(floor.material.vertexColors).toBe(true);
+  const c=floor.geometry.attributes.color;
+  const centre=Math.floor(c.count/2),hearth=floor.geometry.parameters.widthSegments/2;
+  expect(c.getX(0)).toBeLessThan(c.getX(centre));
+  expect(c.getX(hearth)).toBeGreaterThan(c.getX(centre));
+  expect(c.getX(hearth)).toBeGreaterThan(c.getZ(hearth));
+  room.dispose();
+  glow.dispose();
+});

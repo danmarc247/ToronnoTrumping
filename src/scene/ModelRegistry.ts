@@ -1200,7 +1200,8 @@ export function optimizeLoadedModel(
   // Guarantee ALL building_* and tree_* slots are strictly opaque & double-sided so no wall or canopy ever appears transparent,
   // AND darken overly bright white/cream/beige stone or plaster diffuse materials on building_* slots into moody gothic charcoal-slate
   // while keeping warm glowing emissive windows intact!
-  if (slot && (slot.startsWith('building_') || slot.startsWith('tree_'))) {
+  // Ignis has single-sheet wing membranes. Draw their undersides too.
+  if (slot && (slot === 'dragon' || slot.startsWith('building_') || slot.startsWith('tree_'))) {
     const isBuildingSlot = slot.startsWith('building_');
     const seenMats = new Set<THREE.Material>();
     root.traverse((obj) => {

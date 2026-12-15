@@ -173,6 +173,7 @@ import { THELEMA_OVERTALK_VARIANTS } from '../data/thelemaVariants';
 import {
   IMMACULATE_LADY_BENCH_POS,
   IMMACULATE_LADY_COALBUCKET_MOMENTS,
+  LANTERN_BENCH_MOMENTS,
   IMMACULATE_LADY_DEVOTIONS,
   IMMACULATE_LADY_WALKING_THOUGHTS
 } from '../data/immaculateLady';
@@ -344,11 +345,12 @@ type ActiveModal =
       kind: 'immaculate_lady';
       devotionIdx: number;
       justLitCandle: boolean;
+      witnessed?: boolean;
     }
   | { kind: 'saves'; fromTitle?: boolean; feedback?: string | null }
   | { kind: 'new_game_confirm'; fromTitle?: boolean; titleSnapshotHtml?: string }
   | { kind: 'tutorial'; tab?: 'basics' | 'world' | 'occult' | 'people' | 'thoughts'; page: number; tipStep?: number }
-  | { kind: 'misadventure'; misadventureId: MisadventureId }
+  | { kind: 'misadventure'; misadventureId: MisadventureId; reflection?: boolean }
   | {
       kind: 'cinema_director';
       directorId: string;
@@ -782,6 +784,14 @@ export class GameUI {
       // Block hotkeys during BOTH the 22-Major Tree Awakening and 78-card Finale milestones (no skipping!).
       if (this.modal?.kind === 'ending_milestone' || this.modal?.kind === 'tree_milestone') return;
       const k = e.key.toLowerCase();
+      if (k === '9' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.isComposing &&
+          !this.modal && !this.phoneOpen && !this.openBookReaderId && !this.pendingMisadventureId &&
+          !this.sixxerCinematicActive && !this.cinematicTourMode && !this.treeOrbitActive &&
+          !(e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest('select')))) {
+        e.preventDefault();
+        this.triggerNonDeath();
+        return;
+      }
       if (k === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const now = Date.now();
         this.debugKeyPresses = this.debugKeyPresses.filter((t) => now - t < 900);
@@ -1987,8 +1997,7 @@ export class GameUI {
       poultry_mission: 'parchment',
       tutorial: 'parchment',
       bookstore: 'parchment',
-      produce: 'parchment',
-      misadventure: 'brass'
+      produce: 'parchment'
     };
     const tickStyle = readableTickStyle[this.modal.kind];
     if (!tickStyle) {
@@ -5066,39 +5075,41 @@ export class GameUI {
     `;
   }
 
+  private triggerNonDeath(): void {
+    const options = TORONNO_MISADVENTURES.filter(event => event.isNonDeathParody);
+    this.queueMisadventure(options[this.debugNotDieCursor++ % options.length].id, true);
+  }
+
   private renderMisadventureModal(): string {
     const m = this.modal as Extract<ActiveModal, { kind: 'misadventure' }>;
     const spec = TORONNO_MISADVENTURE_BY_ID.get(m.misadventureId) ?? TORONNO_MISADVENTURES[0];
     const isTriumph = Boolean(spec.isNonDeathParody);
-    const borderCol = isTriumph ? '#f2c96b' : '#d96652';
-    const titleCol = isTriumph ? '#ffe39a' : '#ffb09c';
     return `
-      <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:560px;border:2px solid ${borderCol};background:linear-gradient(180deg,rgba(32,20,26,0.97),rgba(14,10,20,0.98))">
-          <div class="modal-header" style="border-bottom-color:${borderCol}55">
-            <div>
-              <div style="font-size:0.74rem;letter-spacing:0.12em;text-transform:uppercase;color:${titleCol};opacity:0.9">
-                ${isTriumph ? '✦ Mildly Miraculous Non-Catastrophe' : '✦ Dillon’s Mildly Catastrophic Detour'}
-              </div>
-              <div class="modal-title" style="color:${titleCol};font-size:1.12rem;margin-top:2px">${esc(spec.badgeIcon)} ${esc(spec.headline)}</div>
-            </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
-          </div>
+      <div class="modal-backdrop pointer-auto fate-veil">
+        <section class="modal-box fate-card ${isTriumph ? 'fate-gold' : ''}" role="dialog" aria-modal="true" aria-labelledby="fate-title">
+          <button class="modal-close" aria-label="Close" data-action="close-modal">✕</button>
           <div class="modal-body">
-            <div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${borderCol};margin-bottom:10px;padding:12px 15px">
-              <div class="rpg-speaker-name" style="color:${titleCol}"><span>${esc(spec.causeOfCatastrophe)}</span></div>
-              <div class="rpg-dialog-line" style="font-size:1.12rem;line-height:1.62">${esc(spec.narration)}</div>
-            </div>
-            <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);min-height:0;padding:10px 14px">
-              <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
-              <div class="rpg-dialog-line quiet">“${esc(spec.dillonAfterthought)}”</div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">
-              <span class="hud-pill" style="border-color:${borderCol}88;color:${titleCol}">🏅 Keepsake Logged: ${esc(spec.badgeName)}</span>
-              <button type="button" class="btn-primary" style="border-color:${borderCol}" data-action="close-modal">↻ Dust Yourself Off</button>
+            <svg class="fate-seal" viewBox="-50 -50 100 100" aria-hidden="true" fill="none" stroke="currentColor">
+              <circle r="46"/><circle r="42" stroke-dasharray="1 3.4" stroke-width="4"/>
+              <path d="M0 -37 L30 18 H-30 Z M0 37 L30 -18 H-30 Z"/>
+              <path d="M-23 0 Q0 -22 23 0 Q0 22 -23 0Z" fill="#17111d"/>
+              <circle r="6" fill="currentColor"/>
+            </svg>
+            <div class="fate-kicker">${isTriumph ? 'A narrow escape' : 'A Toronno misadventure'}</div>
+            <h2 id="fate-title">${esc(spec.headline)}</h2>
+            <div class="fate-copy" aria-live="polite">${m.reflection ? `
+              <div class="fate-context">Dillon</div>
+              <blockquote>“${esc(spec.dillonAfterthought)}”</blockquote>
+              <div class="fate-keepsake">${esc(spec.badgeIcon)} ${esc(spec.badgeName)}</div>` : `
+              <div class="fate-context">${esc(spec.causeOfCatastrophe)}</div>
+              <div>${esc(spec.narration)}</div>`}
             </div>
           </div>
-        </div>
+          <footer>${m.reflection
+            ? '<button class="btn-primary" data-action="close-modal">Dust Yourself Off</button>'
+            : '<button class="btn-primary" data-action="fate-reflect">Continue →</button>'}
+          </footer>
+        </section>
       </div>
     `;
   }
@@ -8833,36 +8844,33 @@ export class GameUI {
     const m = this.modal as Extract<ActiveModal, { kind: 'immaculate_lady' }>;
     const dev = IMMACULATE_LADY_DEVOTIONS[m.devotionIdx % IMMACULATE_LADY_DEVOTIONS.length];
     const lit = this.store.state.candlesLitForImmaculateLady ?? 0;
+    const moment = LANTERN_BENCH_MOMENTS[Math.max(0,lit-1) % LANTERN_BENCH_MOMENTS.length];
+    const title = m.witnessed ? 'By the lantern' : m.justLitCandle ? 'Quiet Vow' : dev.title;
+    const line = m.witnessed ? moment.event : m.justLitCandle ? dev.candleVow : dev.reflection;
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:600px;border-color:rgba(242,167,184,0.65);background:linear-gradient(180deg,#1a111c 0%,#120b15 100%)">
-          <div class="modal-header" style="border-bottom-color:rgba(242,167,184,0.22)">
+        <div class="modal-box lantern-bench">
+          <div class="modal-header">
             <div>
-              <div class="modal-title" style="color:#ffd4df">🌹 ${esc(IMMACULATE_LADY_BENCH_POS.label)}</div>
-              <div style="font-size:0.78rem;color:#d6b0bc">${esc(IMMACULATE_LADY_BENCH_POS.districtHint)} | 🕯️ ${lit} steady candle${lit === 1 ? '' : 's'} lit</div>
+              <div class="modal-title">🌹 ${esc(IMMACULATE_LADY_BENCH_POS.label)}</div>
+              <div class="bench-count">${esc(IMMACULATE_LADY_BENCH_POS.districtHint)} · ${lit} steady candle${lit === 1 ? '' : 's'} lit</div>
             </div>
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
-            <div class="rpg-dialog-card" style="border-left-color:#f2a7b8;background:rgba(242,167,184,0.08);margin-bottom:12px;min-height:110px">
-              <div class="rpg-speaker-name" style="color:#ffd4df"><span>🌹 ${esc(dev.title)}</span><span>${(m.devotionIdx % IMMACULATE_LADY_DEVOTIONS.length) + 1} / ${IMMACULATE_LADY_DEVOTIONS.length}</span></div>
-              <div class="rpg-dialog-line" style="font-size:1.04rem;line-height:1.66;color:#f8eaf0">${esc(dev.reflection)}</div>
+            <div class="rpg-dialog-card">
+              <div class="rpg-speaker-name"><span>${esc(title)}</span></div>
+              <div class="rpg-dialog-line">${esc(line)}</div>
             </div>
-            <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#ffcc8a;background:rgba(255,204,138,0.07);margin-bottom:14px;padding:12px 16px;min-height:0">
-              <div class="rpg-speaker-name" style="color:#ffd28a;margin-bottom:5px"><span>Quiet Vow</span></div>
-              <div class="rpg-dialog-line quiet" style="font-size:0.98rem;color:#fff4e0">“${esc(dev.candleVow)}”</div>
-            </div>
-            ${
-              m.justLitCandle
-                ? `<div style="font-size:0.84rem;color:#ffd4df;margin-bottom:12px">🕯️ A warm beeswax flame catches beside the rose glass lantern, casting just steady, honest light for the immaculate Lady.</div>`
-                : ''
-            }
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn-primary" style="font-size:0.84rem;padding:8px 16px;background:linear-gradient(135deg,#c95f7a,#8f364d)" data-action="light-immaculate-lady-candle">🕯️ Light a Candle for the Immaculate Lady</button>
-              <button class="btn-secondary" data-action="immaculate-lady-next">🌹 Sit a Little Longer</button>
-              <button class="btn-secondary" data-action="close-modal">Rise Quietly</button>
-            </div>
+            ${m.witnessed ? `<blockquote>“${esc(moment.thought)}” <small>— Dillon</small></blockquote>` :
+              m.justLitCandle ? '<div class="bench-count">A warm beeswax flame catches beside the rose glass lantern, casting just steady, honest light for the immaculate Lady.</div>' : ''}
           </div>
+          <footer class="dialog-actions-primary">
+            ${!m.justLitCandle ? '<button class="btn-primary" data-action="light-immaculate-lady-candle">Light a Candle</button>' :
+              !m.witnessed ? '<button class="btn-primary" data-action="bench-moment">Stay a Moment</button>' : ''}
+            ${!m.justLitCandle || m.witnessed ? '<button class="btn-secondary" data-action="immaculate-lady-next">Sit a Little Longer</button>' : ''}
+            <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Rise Quietly</button>
+          </footer>
         </div>
       </div>
     `;
@@ -9039,6 +9047,7 @@ export class GameUI {
           <div class="modal-header">
             <div>
               <div class="modal-title">🗺️ Toronno Cartography</div>
+              <small>Map and tower heights © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:var(--gold-soft)" aria-label="OpenStreetMap contributors">OSM contributors</a> · ODbL</small>
               <div style="font-size:0.86rem;color:var(--text-muted)">
                 Fog of Unknowing: <strong style="color:var(--gold)">${exploredPct}% charted</strong>
                 · Wards <strong>${discoveredWardsCount}</strong>
@@ -12257,17 +12266,13 @@ export class GameUI {
       this.modal = null;
     this.openBookReaderId = null;
       this.queueMisadventure(mid, true);
+    } else if (action === 'fate-reflect' && this.modal?.kind === 'misadventure') {
+      this.modal.reflection = true;
+      this.render();
     } else if (action === 'debug-trigger-not-die') {
-      const nonDeaths: MisadventureId[] = [
-        'misadv_two_towers_painting',
-        'misadv_pigeon_statue',
-        'misadv_tremendous_loan'
-      ];
-      const pick = nonDeaths[this.debugNotDieCursor % nonDeaths.length];
-      this.debugNotDieCursor++;
       this.modal = null;
-    this.openBookReaderId = null;
-      this.queueMisadventure(pick, true);
+      this.openBookReaderId = null;
+      this.triggerNonDeath();
     } else if (action === 'debug-discover-all-thoughts') {
       for (const th of OVERCOAT_THOUGHTS) {
         this.store.discoverThought(th.id);
@@ -12593,16 +12598,22 @@ export class GameUI {
       this.phoneOpen = false;
       this.openImmaculateLadyBench();
     } else if (action === 'light-immaculate-lady-candle' && this.modal?.kind === 'immaculate_lady') {
-      const res = this.store.lightCandleForImmaculateLady();
+      if (this.modal.justLitCandle) return;
+      this.store.lightCandleForImmaculateLady();
       this.sound.playImmaculateLadyCandle?.();
       this.scene.syncProgressVisuals();
-      this.modal.devotionIdx = (this.store.state.immaculateLadyDevotionIdx ?? 0) % IMMACULATE_LADY_DEVOTIONS.length;
       this.modal.justLitCandle = true;
       this.render();
-      void res;
+    } else if (action === 'bench-moment' && this.modal?.kind === 'immaculate_lady') {
+      if (!this.modal.justLitCandle || this.modal.witnessed) return;
+      this.modal.witnessed = true;
+      const index = Math.max(0, (this.store.state.candlesLitForImmaculateLady ?? 0) - 1) % LANTERN_BENCH_MOMENTS.length;
+      this.store.recordMusing(LANTERN_BENCH_MOMENTS[index].thought, IMMACULATE_LADY_BENCH_POS.label);
+      this.render();
     } else if (action === 'immaculate-lady-next' && this.modal?.kind === 'immaculate_lady') {
       this.modal.devotionIdx = (this.modal.devotionIdx + 1) % IMMACULATE_LADY_DEVOTIONS.length;
       this.modal.justLitCandle = false;
+      this.modal.witnessed = false;
       this.sound.playGothicCue?.('glass_harmonic', { volumeScale: 0.68 });
       this.render();
     } else if (action === 'egyptian-next') {

@@ -40,3 +40,24 @@ describe('night detail', () => {
     expect(playNpcGibberish).toHaveBeenCalledWith('townsperson-1',.72);
   });
 });
+
+it('includes the crown in each surveyed tower height',async()=>{
+  const {towerProfile,SLOP_TORONTO_LANDMARKS,measuredRoofs}=await import('../src/data/slopTorontoSkyline');
+  for(const [id,roof] of Object.entries(measuredRoofs)){
+    const {shaft,crown}=towerProfile(SLOP_TORONTO_LANDMARKS.find(l=>l.id===id)!);
+    expect(shaft).toBeGreaterThan(crown);
+    expect((shaft+crown)*298/51).toBeCloseTo(roof.metres);
+  }
+});
+
+it('keeps Ignis opaque on both sides without affecting the Drake',async()=>{
+  const {optimizeLoadedModel, MODEL_POLY_BUDGETS}=await import('../src/scene/ModelRegistry');
+  const body=new THREE.Mesh(new THREE.PlaneGeometry(),new THREE.MeshStandardMaterial({transparent:true,opacity:.6,depthWrite:false}));
+  const root=new THREE.Group();
+  root.add(body);
+  optimizeLoadedModel(root, MODEL_POLY_BUDGETS.dragon,'dragon');
+  expect(body.material.side).toBe(THREE.DoubleSide);
+  expect(body.material.depthWrite).toBe(true);
+  expect(body.material.transparent).toBe(false);
+  expect(body.material.opacity).toBe(1);
+});

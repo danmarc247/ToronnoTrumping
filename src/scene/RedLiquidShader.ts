@@ -544,7 +544,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
             finalCol += QUEENS_PARK_GLOW / (1.0 + dQueensParkSq * 0.0045);
           }
 
-          finalCol *= vec3(.73,.76,.87);
+          finalCol *= vec3(.49,.54,.67);
           if (uBurn > 0.001) {
             finalCol = mix(finalCol, vec3(1.0, 0.44, 0.08) * (0.7 + 0.5 * swirl), uBurn * 0.85);
           }
@@ -793,7 +793,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
         }
 
         // Uniform-coherent branches: skipped 99.9% of gameplay!
-        vec3 finalCol = bloodCol * vec3(.73,.76,.87);
+        vec3 finalCol = bloodCol * vec3(.49,.54,.67);
         if (uBurn > 0.001) {
           finalCol = mix(finalCol, vec3(1.0, 0.44, 0.08) * (0.7 + 0.5 * swirl), uBurn * 0.85);
         }
