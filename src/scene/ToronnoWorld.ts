@@ -1,6 +1,6 @@
 import { trimKerb } from './Sidewalks';
 import { makePricket, waxFlame, flameStrength } from './Candlelight';
-import { addCityGardens } from './CityGardens';
+import { addCityGardens, clearOfGardenSidewalks, GARDEN_HEIGHT } from './CityGardens';
 import { EW_TRAM_CENTERS, NS_TRAM_CENTERS, railOffsets, TRAM_HEIGHT } from './TramRails';
 import {createDrakeAnimation} from './DrakeAnimation';
 import {buildStreetTree} from './StreetTrees';
@@ -106,6 +106,8 @@ export interface ToronnoWorldHandle {
   groundMesh: THREE.Mesh;
   liquidMaterial: THREE.ShaderMaterial;
   colliders: ColliderBox[];
+  pedestrianProps: ColliderBox[];
+  entrances: Map<string, { x: number; z: number }>;
   queryCollidersNear?: (x: number, z: number, radius?: number) => ColliderBox[];
   occluderMeshes: THREE.Object3D[];
   doorPortals: { building: BuildingSpec; mesh: THREE.Group; doorX: number; doorZ: number }[];
@@ -629,10 +631,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   });
 
   // Shared fast Lambert foliage & bark materials (used by parks, High Park border, Davenport pines, Don Ravine, and Islands)
-  const foliageMat = createFastAmbientCGLambert('Rock030', 0x1a2b22, 2, 2);
   const pineFoliageMat = createFastAmbientCGLambert('Rock030', 0x15251f, 2, 2);
-  const oakFoliageMat = createFastAmbientCGLambert('Rock030', 0x1e2e24, 2, 2);
-  const birchBarkMat = createFastAmbientCGLambert('WoodFloor040', 0xd4cdc2, 1, 3);
   const darkBarkMat = createFastAmbientCGLambert('WoodFloor040', 0x261e1a, 1, 3);
 
   // Shared micro-geometries for hero architectural ornamentation
@@ -2129,11 +2128,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   };
 
-  const treeMaterial=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  const candleBodyMaterial=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  const treeMaterial=new THREE.MeshLambertMaterial({
+    vertexColors:true, side:THREE.DoubleSide, emissive:0x142125, emissiveIntensity:.7
+  });
   async function decorTemplate(slot:ModelSlotId):Promise<StaticGlbInstancingTemplate|null> {
     if (slot === 'candle_var_3') {
       return {sizeX:.32,sizeY:1,sizeZ:.32,minY:0,
-        parts:[{geometry:makePricket(),material:treeMaterial,localMatrix:new THREE.Matrix4()}]};
+        parts:[{geometry:makePricket(),material:candleBodyMaterial,localMatrix:new THREE.Matrix4()}]};
     }
     if (!slot.startsWith('tree_')) return getStaticGlbInstancingTemplate(slot);
     const geometry=buildStreetTree(slot);
@@ -2399,10 +2401,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     depthWrite: false
   });
   const steadyPoolInst = new THREE.InstancedMesh(poolPlaneGeo, steadyPoolMat, Math.max(1, steadyPools.length));
+  // Both transparent passes sit above the lawn, the rail tops and the kerbs.
+  // Sharing their height is safe because neither writes depth.
+  const poolY = GARDEN_HEIGHT + .055;
+  steadyPoolInst.name = 'Steady lamp pools';
   const poolDummy = new THREE.Object3D();
   for (let i = 0; i < steadyPools.length; i++) {
     const p = steadyPools[i];
-    poolDummy.position.set(p.x, 0.065, p.z);
+    poolDummy.position.set(p.x, poolY, p.z);
     poolDummy.rotation.set(0, p.rot, 0);
     poolDummy.scale.set(p.rx, 1, p.rz);
     poolDummy.updateMatrix();
@@ -2424,9 +2430,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     depthWrite: false
   });
   const flickerPoolInst = new THREE.InstancedMesh(poolPlaneGeo, flickerPoolMat, Math.max(1, flickerPools.length));
+  flickerPoolInst.name = 'Flickering lamp pools';
   for (let i = 0; i < flickerPools.length; i++) {
     const p = flickerPools[i];
-    poolDummy.position.set(p.x, 0.072, p.z);
+    poolDummy.position.set(p.x, poolY, p.z);
     poolDummy.rotation.set(0, p.rot, 0);
     poolDummy.scale.set(p.rx * 1.1, 1, p.rz * 1.1);
     poolDummy.updateMatrix();
@@ -4236,22 +4243,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const treeMonument = new THREE.Group();
   treeMonument.position.set(TREE_OF_LIFE_POS.x, 0, TREE_OF_LIFE_POS.z);
 
-  // Lush dark-emerald Queen's Park ceremonial oval lawn framing the Sephirotic Circle (batched static turf!)
-  const queensParkOval = new THREE.Mesh(
-    new THREE.CylinderGeometry(16.8, 17.4, 0.14, 24),
-    islandLandMat
-  );
-  queensParkOval.scale.set(1.0, 1, 1.24);
-  queensParkOval.position.y = 0.05;
-  const queensParkRim = new THREE.Mesh(
-    new THREE.TorusGeometry(17.1, 0.24, 6, 36),
-    cobbleCurbMat
-  );
-  queensParkRim.rotation.x = Math.PI / 2;
-  queensParkRim.scale.set(1.0, 1.24, 1);
-  queensParkRim.position.y = 0.12;
-  treeMonument.add(queensParkOval, queensParkRim);
-
+  // The ceremonial plinth is unchanged. The surrounding lawns now share the
+  // district gardens' textured beds and stop at the edge of each sidewalk.
   // Carved Black Marble Sephirotic pedestal (always visible!) + twin vigil gothic statues
   const plinth = new THREE.Mesh(
     new THREE.CylinderGeometry(8.5, 10, 0.7, 10),
@@ -5571,11 +5564,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   curbInst.instanceMatrix.needsUpdate = true;
   group.add(curbInst);
 
-  const reserved = doorPortals.map(p=>({x:p.doorX,z:p.doorZ,r:1.45}));
-  for(const shop of [...bookstoreNodes,...produceNodes]){
-    const circle=shop.mesh.children.find(o=>o.userData.entryCircle);
-    if(circle)reserved.push({x:shop.mesh.position.x+circle.position.x,z:shop.mesh.position.z+circle.position.z,r:1.45});
+  // The actual marker is authoritative even when the shop shell is not streamed yet.
+  const entrances = new Map(doorPortals.map(p => [p.building.id as string, { x:p.doorX, z:p.doorZ }]));
+  for (const shop of [...bookstoreNodes,...produceNodes]) {
+    const circle = shop.mesh.children.find(o => o.userData.entryCircle)!;
+    entrances.set(shop.spec.id, { x: shop.mesh.position.x + circle.position.x,
+      z: shop.mesh.position.z + circle.position.z });
   }
+  entrances.set('dillon_bookstore', {x:dillonBookstoreGroup.position.x+dillonPortalRing.position.x,
+    z:dillonBookstoreGroup.position.z+dillonPortalRing.position.z});
+  const reserved = Array.from(entrances.values(), p => ({...p, r:1.45}));
   const freeChalkSpot=(x:number,z:number,r:number)=>{
     if(overlapsAnyCollider(x,z,r+.23) || isOnTransitTrack(x,z,r))return false;
     if(reserved.some(o=>(o.x-x)**2+(o.z-z)**2<(o.r+r+.2)**2))return false;
@@ -5678,7 +5676,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   chalkInst.instanceMatrix.needsUpdate = true;
   group.add(chalkInst);
 
-  const parkTurfMat = addCityGardens(group, TORONTO_PARK_ZONES, pocketYards,
+  const parkTurfMat = addCityGardens(group, [
+    ...TORONTO_PARK_ZONES,
+    {x:TREE_OF_LIFE_POS.x, z:TREE_OF_LIFE_POS.z, rx:18.2, rz:22.5}
+  ], pocketYards,
     (x,z) => isPropSpotClear(x,z,1.1) && !reserved.some(o => Math.hypot(o.x-x,o.z-z)<o.r+1.15));
 
   // 6a5a. DILLON'S 15 SELF-WRITTEN MANUSCRIPTS SCATTERED ACROSS TORONNO (2 InstancedMeshes = 2 GPU draw calls total!)
@@ -6361,7 +6362,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     highParkGroup.add(gate);
   }
 
-  // Dense Instanced High Park, Humber, Toronto Parklands & Residential Pocket Yards: Dark Oaks & Silver Birches (4 draw calls total!)
+  // High Park, Humber, Toronto parklands and residential pocket yards
   const hpOakSpecs: { x: number; z: number; h: number; r: number }[] = [...extraOakSpecs];
   const hpBirchSpecs: { x: number; z: number; h: number; r: number }[] = [...extraBirchSpecs];
   for (let wz = -296; wz <= 134; wz += 6.2) {
@@ -6378,42 +6379,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
     }
   }
-  const oakTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.44, 1, 6), darkBarkMat, hpOakSpecs.length);
-  const oakCrownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), oakFoliageMat, hpOakSpecs.length);
-  hpOakSpecs.forEach((t, idx) => {
-    borderDummy.position.set(t.x, t.h * 0.34, t.z);
-    borderDummy.rotation.set(0, 0, 0);
-    borderDummy.scale.set(1, t.h * 0.68, 1);
-    borderDummy.updateMatrix();
-    oakTrunkInst.setMatrixAt(idx, borderDummy.matrix);
-
-    borderDummy.position.set(t.x, t.h * 0.78, t.z);
-    borderDummy.rotation.set(0, idx * 0.9, 0);
-    borderDummy.scale.set(t.r * 1.15, t.r * 0.95, t.r * 1.15);
-    borderDummy.updateMatrix();
-    oakCrownInst.setMatrixAt(idx, borderDummy.matrix);
-  });
-  oakTrunkInst.instanceMatrix.needsUpdate = true;
-  oakCrownInst.instanceMatrix.needsUpdate = true;
-
-  const birchTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.28, 1, 6), birchBarkMat, hpBirchSpecs.length);
-  const birchCrownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), foliageMat, hpBirchSpecs.length);
-  hpBirchSpecs.forEach((t, idx) => {
-    borderDummy.position.set(t.x, t.h * 0.38, t.z);
-    borderDummy.rotation.set(0, 0, 0);
-    borderDummy.scale.set(1, t.h * 0.76, 1);
-    borderDummy.updateMatrix();
-    birchTrunkInst.setMatrixAt(idx, borderDummy.matrix);
-
-    borderDummy.position.set(t.x, t.h * 0.82, t.z);
-    borderDummy.rotation.set(0, idx * 1.2, 0);
-    borderDummy.scale.set(t.r * 0.85, t.r * 1.05, t.r * 0.85);
-    borderDummy.updateMatrix();
-    birchCrownInst.setMatrixAt(idx, borderDummy.matrix);
-  });
-  birchTrunkInst.instanceMatrix.needsUpdate = true;
-  birchCrownInst.instanceMatrix.needsUpdate = true;
-  highParkGroup.add(oakTrunkInst, oakCrownInst, birchTrunkInst, birchCrownInst);
   group.add(highParkGroup);
 
   // 6b2. SEVEN DISTINCT NOCTURNAL GOTHIC TREE VARIETIES ACROSS TORONNO'S PARKS, RAVINES & AVENUES
@@ -6544,8 +6509,23 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     pushVariedTree(tx, tz, slot);
   }
 
+  // Route the park groves through the same distance-culled, branched tree
+  // templates as the avenues. Preserve the seeded placements and growth.
+  const plantGrove = (trees: typeof hpOakSpecs, species: TreeVarietySlot[]) => {
+    trees.forEach(({x,z,h}, index) => {
+      if (reserved.some(o => Math.hypot(x-o.x,z-o.z)<o.r+1.2)) return;
+      if (!clearOfGardenSidewalks(x,z,.48)) return;
+      if (variedTreeSpecs.some(t => Math.hypot(t.x-x,t.z-z)<3.5)) return;
+      addDecorPlacement(species[index % species.length], {
+        x,y:0,z,rotY:index*2.39996,targetHeight:h,maxExtent:h*1.15
+      });
+    });
+  };
+  plantGrove(hpOakSpecs,['tree_3','tree_7','tree_6','tree_3','tree_2']);
+  plantGrove(hpBirchSpecs,['tree_4','tree_5','tree_4']);
   for (let i = 0; i < variedTreeSpecs.length; i++) {
     const t = variedTreeSpecs[i];
+    if (!clearOfGardenSidewalks(t.x,t.z,.48)) continue;
     const targetH = TREE_BASE_HEIGHT[t.slot] * t.scaleMul;
     addDecorPlacement(t.slot, {
       x: t.x,
@@ -6556,6 +6536,33 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       maxExtent: targetH * 1.15
     });
   }
+
+  // Only pedestrians avoid scenery. Do not change Dillon's collision grid or save positions.
+  const pedestrianProps: ColliderBox[] = [];
+  function avoid(x:number, z:number, radius:number) {
+    pedestrianProps.push({minX:x-radius, maxX:x+radius, minZ:z-radius, maxZ:z+radius});
+  }
+  const thresholds = Array.from(entrances.values());
+  for (const spot of THELEMA_MEETUP_BUILDINGS) {
+    const {x,z,doorSide} = spot;
+    thresholds.push({x:x+(doorSide==='east'?5.4:doorSide==='west'?-5.4:0),
+      z:z+(doorSide==='south'?5.4:doorSide==='north'?-5.4:0)});
+  }
+  for(const pool of decorSlotPools) {
+    const radius = pool.slot==='bench' ? 1.55 : pool.slot.startsWith('tree_') ? .68 :
+      pool.slot==='prop_gothic_statue' ? 1.05 : pool.slot.startsWith('streetlamp') ? .45 : .36;
+    pool.placements = pool.placements.filter(({x,z}) => {
+      if(thresholds.some(p => (p.x-x)**2+(p.z-z)**2 < (1.45+radius)**2)) return false;
+      avoid(x,z,radius);
+      return true;
+    });
+  }
+  for(const b of bikeRingSpecs) avoid(b.x,b.z,.42);
+  for(const b of newsBoxSpecs) avoid(b.x,b.z,.54);
+  for(const [x,z] of bollardSpecs) avoid(x,z,.26);
+  for(const p of signpostNodes) avoid(p.x,p.z,.32);
+  for(const p of payphoneNodes) avoid(p.spot.x,p.spot.z,.72);
+  avoid(IMMACULATE_LADY_BENCH_POS.x,IMMACULATE_LADY_BENCH_POS.z,3.6);
 
   // 6c. ACTIVE QUEST GOLDEN CANDLE-BEACON (Subtle vertical shimmer over target)
   const questBeacon = new THREE.Group();
@@ -6890,6 +6897,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     groundMesh,
     liquidMaterial,
     colliders,
+    pedestrianProps,
+    entrances,
     queryCollidersNear,
     occluderMeshes,
     doorPortals,
@@ -7105,9 +7114,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         lastGothicIsDay = isDay;
         spireOnlyGroup.visible = !isDay;
 
-        foliageMat.color.setHex(isDay ? 0x2f7d42 : 0x1e3328);
+        treeMaterial.emissiveIntensity = isDay ? 0 : .7;
         pineFoliageMat.color.setHex(isDay ? 0x245e35 : 0x121f1a);
-        oakFoliageMat.color.setHex(isDay ? 0x32753d : 0x18261e);
 
         // In daytime (modern Toronno), the Qabalistic Tree of Life becomes vivid NEON-COLORED (never dark!)
         const trunkMat = centerTrunk.material as THREE.MeshLambertMaterial;
@@ -7241,9 +7249,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         for (let i = 0; i < cinemaWallMats.length; i++) {
           cinemaWallMats[i].color.setHex(isDay ? 0xd8b8a8 : 0x261522);
         }
-        parkTurfMat.color.setHex(isDay ? 0xc3ffae : 0x84b29b);
-        parkTurfMat.emissive.setHex(isDay ? 0x9cad82 : 0x48705c);
-        parkTurfMat.emissiveIntensity = isDay ? 0.22 : 0.42;
+        parkTurfMat.color.setHex(isDay ? 0xc3ffae : 0xbde2c7);
+        parkTurfMat.emissive.setHex(isDay ? 0x9cad82 : 0x88a79d);
+        parkTurfMat.emissiveIntensity = isDay ? 0.22 : 0.58;
         for (const lot of fading) lot.fade?.refresh();
         if (citadelSpireMesh && citadelPodMesh) {
           (citadelSpireMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xd9dee5 : 0x161422);

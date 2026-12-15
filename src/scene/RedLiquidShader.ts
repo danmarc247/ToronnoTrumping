@@ -563,7 +563,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
             vec3 dayWalk = flagTex * vec3(0.92, 0.93, 0.95) + vec3(0.16) + vec3(0.08) * curbLip;
             vec3 dayPave = mix(dayRoad, dayWalk, isSidewalk);
             vec3 grass = vec3(0.34, 0.66, 0.34);
-            finalCol = mix(finalCol, mix(dayPave, grass, isPark), uDaylight);
+            finalCol = mix(finalCol, mix(dayPave, grass, isPark * (1.0 - isSidewalk)), uDaylight);
           }
           if (p.y > 136.5) {
             float lakeMask = smoothstep(137.0, 140.5, p.y);
@@ -814,7 +814,7 @@ export function createRedLiquidMaterial(lots: readonly ColliderBox[] = []): THRE
           vec3 dayWalk = flagTex * vec3(0.92, 0.93, 0.95) + vec3(0.16) + vec3(0.08) * curbLip;
           vec3 dayPave = mix(dayRoad, dayWalk, isSidewalk);
           vec3 grass = vec3(0.34, 0.66, 0.34) + (thickness - 0.5) * 0.05;
-          finalCol = mix(finalCol, mix(dayPave, grass, isPark), uDaylight);
+          finalCol = mix(finalCol, mix(dayPave, grass, isPark * (1.0 - isSidewalk)), uDaylight);
         }
 
         // Shimmering Lake Aleister south horizon starting cleanly south of the walkable cedar boardwalk (z > 137)

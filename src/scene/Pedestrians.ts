@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { TORONTO_TRANSIT_CORRIDORS } from '../data/slopTorontoSkyline';
+import { EW_TRAM_CENTERS, NS_TRAM_CENTERS } from './TramRails';
+import { FOUNDATION } from './Sidewalks';
+import { THELEMA_MEETUP_BUILDINGS } from '../data/thelemaQuarrelLines';
 import { PLAYER_START_POS, STREETS } from '../data/worldMap';
 import { detectBrowserEngine } from './BrowserEngineProfile';
 import { makeActor, type GothicActor } from './GothicActor';
@@ -27,7 +29,23 @@ const ACCENTS = [0xb78855, 0x886ca2, 0x788d81, 0xae575e, 0x7294a4, 0xc3a777];
 const HATS = [undefined, 'hood', undefined, 'tophat', undefined, 'pointed'];
 const GENDERS = ['male', 'female', 'neutral'] as const;
 
-function createRoutes(colliders: readonly ColliderBox[]): Route[] {
+export function createRoutes(world: Pick<ToronnoWorldHandle,'colliders'|'pedestrianProps'|'entrances'>): Route[] {
+  // Subtract entire swept corridors, including both turnarounds. The padding
+  // accounts for the shader's half-metre foundation samples and the actor's arms.
+  const obstacles: ColliderBox[] = [];
+  function reserve(x:number,z:number,r:number) {
+    obstacles.push({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r});
+  }
+  for(const b of world.colliders) {
+    const margin=FOUNDATION+.24;
+    obstacles.push({minX:b.minX-margin,maxX:b.maxX+margin,minZ:b.minZ-margin,maxZ:b.maxZ+margin});
+  }
+  obstacles.push(...world.pedestrianProps);
+  for(const marker of world.entrances.values()) reserve(marker.x,marker.z,1.48);
+  for(const spot of THELEMA_MEETUP_BUILDINGS) reserve(spot.x,spot.z,7);
+  reserve(-20,-34,21);
+  reserve(-96,24,20);
+  reserve(82,-24,18);
   const lanes: Route[][] = [];
   let seed = 75221;
   function random() {
@@ -38,18 +56,20 @@ function createRoutes(colliders: readonly ColliderBox[]): Route[] {
   for (const street of STREETS) {
     const eastWest = street.axis === 'ew';
     for (const direction of [-1, 1]) {
-      const side = street.coord + direction * (street.width / 2 + 0.8);
+      const side = street.coord + direction * (street.width / 2 + 1.35);
       const blocked: Span[] = [];
       for (const crossing of STREETS) {
-        if (crossing.axis === street.axis || side < crossing.start || side > crossing.end) continue;
+        if (crossing.axis === street.axis) continue;
         const clearance = crossing.width / 2 + 1.65;
         blocked.push([crossing.coord - clearance, crossing.coord + clearance]);
       }
-      const rail = TORONTO_TRANSIT_CORRIDORS.unionRailZ;
-      if (!eastWest) blocked.push([rail - 4.25, rail + 4.25]);
-      if (eastWest && Math.abs(rail - side) < 4.25) continue;
-
-      for (const box of colliders) {
+      // The ground shader uses continuous street axes, including the rail extensions.
+      const parallel = eastWest ? EW_TRAM_CENTERS : NS_TRAM_CENTERS;
+      if (parallel.some(center => Math.abs(center - side) < 3)) continue;
+      for(const center of eastWest ? NS_TRAM_CENTERS : EW_TRAM_CENTERS) blocked.push([center-3,center+3]);
+      if (eastWest && (side < -283 || side > 132)) continue;
+      if (!eastWest && Math.abs(side) > 343) continue;
+      for (const box of obstacles) {
         const [low, high] = eastWest ? [box.minZ, box.maxZ] : [box.minX, box.maxX];
         if (side < low - WALKER_CLEARANCE || side > high + WALKER_CLEARANCE) continue;
         const [start, end] = eastWest ? [box.minX, box.maxX] : [box.minZ, box.maxZ];
@@ -58,10 +78,10 @@ function createRoutes(colliders: readonly ColliderBox[]): Route[] {
       blocked.sort((a, b) => a[0] - b[0]);
       const routes: Route[] = [];
       lanes.push(routes);
-      let cursor = street.start + 2;
+      let cursor = Math.max(street.start + 2, eastWest ? -343 : -283);
       for (const [start, end] of [...blocked, [street.end - 2, street.end - 2] as Span]) {
         const limit = Math.min(start, street.end - 2);
-        if (limit - cursor >= 4) {
+        if (limit - cursor >= 3.2) {
           const center = (cursor + limit) / 2;
           const radius = Math.min((limit - cursor) / 2, 1.6 + random() * 0.9);
           routes.push({
@@ -133,7 +153,7 @@ function overlaps(x: number, z: number, box: ColliderBox) {
 export function createPedestrians(world: ToronnoWorldHandle) {
   const group = new THREE.Group();
   group.name = 'Ambient pedestrians';
-  const routes = createRoutes(world.colliders);
+  const routes = createRoutes(world);
   const actors: GothicActor[] = [];
   const available: GothicActor[] = [];
   let active: Route[] = [];

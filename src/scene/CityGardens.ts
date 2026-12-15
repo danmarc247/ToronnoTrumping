@@ -6,7 +6,17 @@ import flower from './flower_gazania.json';
 
 type Bed = {x:number; z:number; rx:number; rz:number};
 type Point = [number, number];
-const height = .065;
+export const GARDEN_HEIGHT = .065;
+const sidewalk = 2.86;
+
+export function clearOfGardenSidewalks(x:number, z:number, radius = 0) {
+  return !STREETS.some(s => {
+    const across = s.axis === 'ew' ? z : x;
+    const along = s.axis === 'ew' ? x : z;
+    const half = s.width/2 + sidewalk + radius;
+    return along >= s.start-half && along <= s.end+half && Math.abs(across-s.coord)<half;
+  });
+}
 
 // Cut the convex lawn into separate plots where streets cross a park.
 // Interpolate the exact curb intersections instead of snapping to a tile grid.
@@ -34,7 +44,7 @@ function plots({x,z,rx,rz}: Bed) {
   })];
   for (const road of STREETS) {
     const axis = road.axis === 'ew' ? 1 : 0;
-    const pad = road.width / 2 + .24;
+    const pad = road.width / 2 + sidewalk + .01;
     if (Math.abs((axis ? z : x) - road.coord) > pad + (axis ? rz : rx)) continue;
     if ((axis ? x+rx : z+rz) < road.start-pad || (axis ? x-rx : z-rz) > road.end+pad) continue;
     pieces = pieces.flatMap(p => [
@@ -55,11 +65,11 @@ export function gardenGeometry(beds: Bed[]) {
     const base = positions.length/3;
     const cx = plot.reduce((sum,p)=>sum+p[0],0)/plot.length;
     const cz = plot.reduce((sum,p)=>sum+p[1],0)/plot.length;
-    add(cx,cz,height,1);
+    add(cx,cz,GARDEN_HEIGHT,1);
     for(const [x,z] of plot) {
       // The rolled edge meets ground level using the very same UV coordinates.
       const k = Math.min(.25,.23/Math.hypot(x-cx,z-cz));
-      add(x+(cx-x)*k,z+(cz-z)*k,height,.91);
+      add(x+(cx-x)*k,z+(cz-z)*k,GARDEN_HEIGHT,.91);
       add(x,z,0,.32);
     }
     for(let i=0;i<plot.length;i++){
@@ -93,8 +103,8 @@ export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z
       beds.push({x,z,rx:2.1,rz:1.75});
   }
   const map=texture('forest_ground_04_diff_1k.jpg');
-  const turf=new THREE.MeshLambertMaterial({map, vertexColors:true, color:0x84b29b,
-    emissiveMap:map,emissive:0x48705c,emissiveIntensity:.42});
+  const turf=new THREE.MeshLambertMaterial({map, vertexColors:true, color:0xbde2c7,
+    emissiveMap:map,emissive:0x88a79d,emissiveIntensity:.58});
   const lawn=new THREE.Mesh(gardenGeometry(beds),turf);
   lawn.name='Moonlit garden plots';
   group.add(lawn);
@@ -102,14 +112,65 @@ export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z
   // Independent seed so gardening never shifts world, item or quest generation.
   let seed=3418;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  // Tufts of silver sedge and pale star flowers, all in one vertex-colour
+  // batch. Sample the clipped plots so even the narrow beds have detail.
+  const blades:number[]=[], shades:number[]=[];
+  const root = new THREE.Color(0x24352b);
+  const sage = new THREE.Color(0x8caa68);
+  const silver = new THREE.Color(0xb5c8ae);
+  const ivory = new THREE.Color(0xffdfae);
+  const violet = new THREE.Color(0xb69bcf);
+  for(const bed of beds) for(const plot of plots(bed)){
+    const cx=plot.reduce((sum,p)=>sum+p[0],0)/plot.length;
+    const cz=plot.reduce((sum,p)=>sum+p[1],0)/plot.length;
+    plot.forEach(([ax,az],i)=>{
+      const [bx,bz]=plot[(i+1)%plot.length];
+      const count=Math.floor(Math.hypot(ax-bx,az-bz)*1.6);
+      for(let j=0;j<count;j++){
+        const t=(j+random())/count;
+        const inset=.1+random()*.32;
+        const x=THREE.MathUtils.lerp(ax+(bx-ax)*t,cx,inset);
+        const z=THREE.MathUtils.lerp(az+(bz-az)*t,cz,inset);
+        if(!clearOfGardenSidewalks(x,z,.38)||!clear(x,z))continue;
+        const h=.21+random()*.33;
+        const tip=random()<.3?silver:sage;
+        for(let l=0;l<7;l++){
+          const angle=2.4*l+x, dx=Math.cos(angle), dz=Math.sin(angle);
+          blades.push(x-dz*.054,.032,z+dx*.054,x+dz*.054,.032,z-dx*.054,
+            x+dx*.28,h*(.6+random()*.4),z+dz*.28);
+          shades.push(root.r,root.g,root.b,root.r,root.g,root.b,tip.r,tip.g,tip.b);
+        }
+        if(random()>.24)continue;
+        const bloom=random()<.6?ivory:violet;
+        for(let l=0;l<5;l++){
+          const angle=l*Math.PI*.4, dx=Math.cos(angle), dz=Math.sin(angle);
+          blades.push(x,h*.7,z,x+dx*.14-dz*.06,h,z+dz*.14+dx*.06,
+            x+dx*.14+dz*.06,h,z+dz*.14-dx*.06);
+          shades.push(.95,.5,.1,bloom.r,bloom.g,bloom.b,bloom.r,bloom.g,bloom.b);
+        }
+      }
+    });
+  }
+  if(blades.length){
+    const clumps=new THREE.BufferGeometry();
+    clumps.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+    clumps.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
+    clumps.computeVertexNormals();
+    const sedge=new THREE.Mesh(clumps,new THREE.MeshLambertMaterial({
+      vertexColors:true,side:THREE.DoubleSide,emissive:0x18251e
+    }));
+    sedge.name='Silver sedge and star flowers';
+    group.add(sedge);
+  }
   for(const [name,data] of [['fern_02',fern],['flower_gazania',flower]] as const) {
     const geo=new THREE.BufferGeometry();
     geo.setIndex(data.index);
     for(const key of ['position','normal','uv'] as const) {
       geo.setAttribute(key,new THREE.Float32BufferAttribute(data[key],key==='uv'?2:3));
     }
+    const diffuse=texture(name+'_diff_1k.jpg');
     const mat=new THREE.MeshLambertMaterial({
-      map:texture(name+'_diff_1k.jpg'),alphaMap:texture(name+'_alpha_1k.png',true),
+      map:diffuse,emissiveMap:diffuse,emissive:0x627374,alphaMap:texture(name+'_alpha_1k.png',true),
       alphaTest:.39,side:THREE.DoubleSide
     });
     const dummy=new THREE.Object3D();
@@ -117,12 +178,12 @@ export function addCityGardens(group:THREE.Group, parks:Bed[], yards:{x:number;z
     const batches=new Map<number, THREE.Matrix4[]>();
     for(const p of beds) {
       const small=p.rx<4;
-      for(let i=0;i<(small?1:13);i++){
+      for(let i=0;i<(small?1:30);i++){
         const angle=random()*Math.PI*2;
-        const radius=small?.52:.32+.51*random();
+        const radius=small ? .52 : .32+.51*random();
         const x=p.x+p.rx*Math.cos(angle)*radius, z=p.z+p.rz*Math.sin(angle)*radius;
-        if(!clear(x,z) || STREETS.some(s=>Math.abs((s.axis==='ew'?z:x)-s.coord)<s.width/2+1.35))continue;
-        dummy.position.set(x,height-.015,z);
+        if(!clearOfGardenSidewalks(x,z,.95) || !clear(x,z))continue;
+        dummy.position.set(x,GARDEN_HEIGHT-.015,z);
         dummy.rotation.y=random()*Math.PI*2;
         dummy.scale.setScalar((data===fern?1.95:1.08)*(.72+random()*.48));
         dummy.updateMatrix();

@@ -1178,8 +1178,8 @@ export class GameSceneController {
   }
 
   public getLiveBuildingDoorPosition(buildingId: BuildingId): { x: number; z: number } | null {
-    const dp = this.world.doorPortals.find((p) => p.building.id === buildingId);
-    if (dp) return { x: dp.doorX, z: dp.doorZ };
+    const marker = this.world.entrances.get(buildingId);
+    if (marker) return { ...marker };
     const b = getBuildingById(buildingId);
     return b ? getBuildingDoorPosition(b) : null;
   }
@@ -2925,7 +2925,7 @@ export class GameSceneController {
         // Return Dillon right outside the exact roving meetup building doorway he walked into!
         const spot = this.activeThelemaSpot;
         if (spot) {
-          this.exteriorReturnPos = { x: spot.x, z: spot.z + 6.8 };
+          this.exteriorReturnPos = this.getThelemaDoorWorldPos();
         } else {
           this.exteriorReturnPos = {
             x: this.player.group.position.x,
@@ -3447,6 +3447,14 @@ export class GameSceneController {
     return null;
   }
 
+  private approachShop(id: BuildingId): void {
+    const marker = this.world.entrances.get(id);
+    if (!marker) return;
+    this.walkToAndDo(marker.x, marker.z, 3.2, () => {
+      this.enterBuildingScene(id, true, () => this.callbacks.onEnterBuilding(id));
+    });
+  }
+
   private handleObjectClick(obj: THREE.Object3D): void {
     const type = obj.userData.interactType as string;
     if (type === 'pedestrian') {
@@ -3530,16 +3538,8 @@ export class GameSceneController {
       this.walkToAndDo(worldPos.x, worldPos.z, 2.5, () => {
         this.exitBuildingScene(true, () => this.callbacks.onExitBuilding());
       });
-    } else if (type === 'bookstore') {
-      const bookstoreId = obj.userData.bookstoreId as BuildingId;
-      this.walkToAndDo(worldPos.x, worldPos.z + 3.6, 5.2, () => {
-        this.enterBuildingScene(bookstoreId, true, () => this.callbacks.onEnterBuilding(bookstoreId));
-      });
-    } else if (type === 'produce') {
-      const produceId = obj.userData.produceId as BuildingId;
-      this.walkToAndDo(worldPos.x, worldPos.z + 3.4, 5.0, () => {
-        this.enterBuildingScene(produceId, true, () => this.callbacks.onEnterBuilding(produceId));
-      });
+    } else if (type === 'bookstore' || type === 'produce') {
+      this.approachShop(type === 'bookstore' ? obj.userData.bookstoreId : obj.userData.produceId);
     } else if (type === 'shop_station') {
       const shopKind = obj.userData.shopKind as 'bookstore' | 'produce';
       const shopId = obj.userData.shopId as string;
@@ -3584,7 +3584,8 @@ export class GameSceneController {
       if (this.currentInterior?.building.id === 'dillon_bookstore') {
         this.callbacks.onInteractDillonBookstore?.();
       } else {
-        this.walkToAndDo(-66.5 + 5.4, 62, 4.2, () => {
+        const marker = this.world.entrances.get('dillon_bookstore')!;
+        this.walkToAndDo(marker.x, marker.z, 4.2, () => {
           if (this.store.state.dillonStoreRented || this.store.state.phase === 'modern_toronto') {
             this.enterBuildingScene('dillon_bookstore', true, () => this.callbacks.onEnterBuilding('dillon_bookstore'));
           } else {
@@ -5527,24 +5528,8 @@ export class GameSceneController {
       }
       return;
     }
-    if (kind === 'bookstore') {
-      const bs = ALL_BOOKSTORES.find((b) => b.id === targetId);
-      if (bs) {
-        const bId = targetId as BuildingId;
-        this.walkToAndDo(bs.x, bs.z + 3.6, 5.4, () => {
-          this.enterBuildingScene(bId, true, () => this.callbacks.onEnterBuilding(bId));
-        });
-      }
-      return;
-    }
-    if (kind === 'produce') {
-      const ps = PRODUCE_SHOPS.find((p) => p.id === targetId);
-      if (ps) {
-        const pId = targetId as BuildingId;
-        this.walkToAndDo(ps.x, ps.z + 3.4, 5.2, () => {
-          this.enterBuildingScene(pId, true, () => this.callbacks.onEnterBuilding(pId));
-        });
-      }
+    if (kind === 'bookstore' || kind === 'produce') {
+      this.approachShop(targetId as BuildingId);
       return;
     }
     if (kind === 'cinema_director') {
@@ -5603,7 +5588,8 @@ export class GameSceneController {
       if (this.currentInterior?.building.id === 'dillon_bookstore') {
         this.callbacks.onInteractDillonBookstore?.();
       } else {
-        this.walkToAndDo(-66.5 + 5.4, 62, 4.4, () => {
+        const marker = this.world.entrances.get('dillon_bookstore')!;
+        this.walkToAndDo(marker.x, marker.z, 4.4, () => {
           if (this.store.state.dillonStoreRented || this.store.state.phase === 'modern_toronto') {
             this.enterBuildingScene('dillon_bookstore', true, () => this.callbacks.onEnterBuilding('dillon_bookstore'));
           } else {

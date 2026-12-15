@@ -6,7 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { PLAYER_START_POS, isPointOnStreet } from '../src/data/worldMap';
-import { createPedestrians } from '../src/scene/Pedestrians';
+import { THELEMA_MEETUP_BUILDINGS } from '../src/data/thelemaQuarrelLines';
+import { STREETS } from '../src/data/worldMap';
+import { EW_TRAM_CENTERS, NS_TRAM_CENTERS } from '../src/scene/TramRails';
+import { GameSceneController } from '../src/scene/GameSceneController';
+import { createPedestrians, createRoutes } from '../src/scene/Pedestrians';
 import { createToronnoWorld } from '../src/scene/ToronnoWorld';
 import {
   createAmbientCritters,
@@ -169,6 +173,91 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     expect(bark.color.getHex()).toBe(night);
   });
 
+  it('reaches every live entrance from spawn with Dillon’s collision radius', () => {
+    stubCanvas2D();
+    const world = createToronnoWorld();
+    const targets = new Map(world.entrances);
+    const walkToAndDo=vi.fn();
+    const controller=Object.assign(Object.create(GameSceneController.prototype),{
+      world, walkToAndDo, clickWorldPosBuf:new THREE.Vector3(), cinematicTourMode:null, sound:{unlock:vi.fn()}
+    });
+    for(const shop of [...world.bookstoreNodes,...world.produceNodes]) {
+      const ring=shop.mesh.children.find(o=>o.userData.entryCircle)!;
+      const pos=ring.getWorldPosition(new THREE.Vector3());
+      walkToAndDo.mockClear();
+      controller.handleObjectClick(ring);
+      controller.handleObjectClick(shop.mesh);
+      controller.interactByLabel(shop.mesh.userData.interactType,shop.spec.id);
+      expect(walkToAndDo.mock.calls.map(args=>args.slice(0,2))).toEqual(Array(3).fill([pos.x,pos.z]));
+    }
+    expect(targets.size).toBe(world.doorPortals.length + world.bookstoreNodes.length + world.produceNodes.length + 1);
+    const scene = Object.assign(Object.create(GameSceneController.prototype), {world});
+    for (const spot of THELEMA_MEETUP_BUILDINGS) {
+      scene.activeThelemaSpot = spot;
+      targets.set(spot.id, scene.getThelemaDoorWorldPos());
+    }
+
+    // Half-metre, four-connected flood fill. Obstacles are inflated by the
+    // player's 0.42 m radius, so no diagonal corner cutting can pass the test.
+    const width=1441, height=877;
+    const grid=new Uint8Array(width*height);
+    const col=(x:number)=>(x+360)*2, row=(z:number)=>(z+300)*2;
+    const index=(x:number,z:number)=>Math.round(col(x))+Math.round(row(z))*width;
+    for(const box of [...world.colliders,...world.pedestrianProps]){
+      const x0=Math.max(0, Math.ceil(col(box.minX-.42)));
+      const x1=Math.min(width-1, Math.floor(col(box.maxX+.42)));
+      if(x0>x1) continue;
+      for(let j=Math.max(0,Math.ceil(row(box.minZ-.42)));j<=Math.min(height-1,Math.floor(row(box.maxZ+.42)));j++){
+        grid.fill(1,j*width+x0,j*width+x1+1);
+      }
+    }
+    const queue=new Int32Array(grid.length);
+    let tail=0;
+    function visit(id:number){
+      if(grid[id]===0){grid[id]=2;queue[tail++]=id;}
+    }
+    visit(index(PLAYER_START_POS.x,PLAYER_START_POS.z));
+    for(let i=0;i<tail;i++){
+      const n=queue[i];
+      if(n%width>0)visit(n-1);
+      if(n%width<width-1)visit(n+1);
+      visit(n-width);
+      visit(n+width);
+    }
+    const blocked:string[]=[];
+    for(const [id,p] of targets) {
+      if(grid[index(p.x,p.z)]!==2)blocked.push(id+' '+JSON.stringify(p));
+    }
+    console.log('Entrances checked:',targets.size);
+    expect(blocked).toEqual([]);
+  });
+
+  it('keeps every pedestrian patrol on pavement and clear of every building, prop and entrance', () => {
+    stubCanvas2D();
+    const world=createToronnoWorld();
+    const routes=createRoutes(world);
+    console.log('Sidewalk patrols:',routes.length);
+    expect(routes.length).toBeGreaterThan(100);
+    expect(world.pedestrianProps.length).toBeGreaterThan(200);
+    for(const r of routes){
+      const x0=r.eastWest?r.start:r.side, x1=r.eastWest?r.end:r.side;
+      const z0=r.eastWest?r.side:r.start, z1=r.eastWest?r.side:r.end;
+      for(const b of [...world.colliders,...world.pedestrianProps]){
+        const gap=Math.max(b.minX-x1,x0-b.maxX,b.minZ-z1,z0-b.maxZ);
+        if(gap<.5999)throw Error('Patrol intersects '+JSON.stringify(b));
+      }
+      for(const p of world.entrances.values()){
+        if(Math.max(p.x-x1,x0-p.x,p.z-z1,z0-p.z)<2.07)throw Error('Patrol blocks entrance');
+      }
+      for(let i=0;i<=12;i++){
+        const x=x0+(x1-x0)*i/12,z=z0+(z1-z0)*i/12;
+        const curb=Math.min(...STREETS.map(s=>Math.abs((s.axis==='ew'?z:x)-s.coord)-s.width/2));
+        if(curb<.6||curb>2.1||isPointOnStreet(x,z))throw Error('Off pavement '+x+','+z);
+        if(EW_TRAM_CENTERS.some(c=>Math.abs(z-c)<2.9)||NS_TRAM_CENTERS.some(c=>Math.abs(x-c)<2.9))throw Error('On rails');
+      }
+    }
+  });
+
   it('keeps a bounded crowd walking on clear pavement around the starting courtyard', () => {
     stubCanvas2D();
     const world = createToronnoWorld();
@@ -207,6 +296,17 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     stubCanvas2D();
     const t0 = performance.now();
     const world = createToronnoWorld();
+    const lawn=world.group.getObjectByName('Moonlit garden plots') as THREE.Mesh;
+    lawn.geometry.computeBoundingBox();
+    for(const name of ['Steady lamp pools','Flickering lamp pools']){
+      const lights=world.group.getObjectByName(name) as THREE.InstancedMesh;
+      const pose=new THREE.Matrix4();
+      expect((lights.material as THREE.Material).depthWrite).toBe(false);
+      for(let i=0;i<lights.count;i++){
+        lights.getMatrixAt(i,pose);
+        expect(pose.elements[13]).toBeGreaterThan(lawn.geometry.boundingBox!.max.y+.03);
+      }
+    }
     const curbs = world.group.getObjectByName('Kerbstones') as THREE.InstancedMesh;
     const transform = new THREE.Matrix4();
     const box = new THREE.Box3();

@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import * as THREE from 'three';
-import {addCityGardens,gardenGeometry} from '../src/scene/CityGardens';
+import {addCityGardens,gardenGeometry,clearOfGardenSidewalks} from '../src/scene/CityGardens';
 
 const parks = [{x:-96,z:22,rx:14,rz:15}];
 describe('garden plots',()=>{
@@ -15,7 +15,28 @@ describe('garden plots',()=>{
     const idx=geo.index!;
     for(let i=0;i<idx.count;i+=3){
       const zs=[0,1,2].map(n=>position.getZ(idx.getX(i+n)));
-      expect(Math.max(...zs)<19.5 || Math.min(...zs)>28.5).toBe(true);
+      expect(Math.max(...zs)<16.64 || Math.min(...zs)>31.36).toBe(true);
+    }
+  });
+  it('keeps the lawns and all low planting off sidewalks around Queen’s Park and Allan Gardens',()=>{
+    for(const bed of [{x:-20,z:-34,rx:18.2,rz:22.5},{x:82,z:-24,rx:14,rz:13}]){
+      const group=new THREE.Group();
+      addCityGardens(group,[bed],[],()=>true);
+      expect(group.getObjectByName('Silver sedge and star flowers')).toBeDefined();
+      for(const child of group.children){
+        if(child instanceof THREE.InstancedMesh){
+          const m=new THREE.Matrix4();
+          for(let i=0;i<child.count;i++){
+            child.getMatrixAt(i,m);
+            expect(clearOfGardenSidewalks(m.elements[12],m.elements[14],.94)).toBe(true);
+          }
+        } else if(child instanceof THREE.Mesh){
+          const p=child.geometry.getAttribute('position');
+          for(let i=0;i<p.count;i++){
+            expect(clearOfGardenSidewalks(p.getX(i),p.getZ(i))).toBe(true);
+          }
+        }
+      }
     }
   });
   it('uses deterministic indexed botanical instances and excludes blocked ground',()=>{
