@@ -74,6 +74,9 @@ function bootstrap(): void {
       onInteractCritter(kind, index) {
         ui?.triggerCritterEasterEgg(kind, index);
       },
+      onInteractGull(musing) {
+        ui?.pushToast('Dillon · Lake Aleister', musing, 'info');
+      },
       onInteractCrow(nearestCatHint) {
         ui?.triggerCrowEasterEgg(nearestCatHint);
       },

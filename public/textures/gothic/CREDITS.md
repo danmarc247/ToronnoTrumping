@@ -4,3 +4,5 @@ These are the original 1K JPG diffuse, OpenGL normal and roughness maps.
 * [Wood Floor Deck](https://polyhaven.com/a/wood_floor_deck)
 * [Brick Wall 001](https://polyhaven.com/a/brick_wall_001)
 * [Red Brick](https://polyhaven.com/a/red_brick)
+* [Herringbone Parquet](https://polyhaven.com/a/herringbone_parquet)
+* [Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001)

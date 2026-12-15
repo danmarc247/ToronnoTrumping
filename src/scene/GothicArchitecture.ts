@@ -104,8 +104,52 @@ function paintAtlas(canvas:HTMLCanvasElement, day:boolean) {
       }
       rect('#efbd61',212,132,17,13);
     }
+    if (!day) {
+      // A cool wash on stone and leadwork. Keep lived-in windows and doors warm.
+      const pane = tile >= 4 && tile <= 11;
+      const alpha = pane ? (tile % 2 ? .29 : .13) : tile >= 12 && tile < 15 ? .17 : .34;
+      rect('rgba(10,14,34,' + alpha + ')', 0, 0, 256, 256);
+    }
     c.restore();
   }
+}
+
+// Bake the same lancets, masonry and cornices into one repeating tower map.
+// The skyline keeps its shared box geometry and instanced draw calls.
+export function towerWindows(atlas: HTMLCanvasElement, slender: boolean) {
+  const panel = document.createElement('canvas');
+  panel.width = 512;
+  panel.height = 1024;
+  const c = panel.getContext('2d');
+  if (c) {
+    const cols = slender ? 4 : 5;
+    const w = 512 / cols;
+    const stamp = (tile:number,x:number,y:number,width:number,height:number) =>
+      c.drawImage(atlas, tile%4*256+3, Math.floor(tile/4)*256+3, 250,250,x,y,width,height);
+    for (let row=0; row<8; row++) {
+      const y = row*128;
+      for (let i=0; i<cols; i++) {
+        const x=i*w;
+        stamp(1,x,y,w+1,128);
+        const lit = ((row*17+i*23+row*i*7)%13)<3;
+        stamp((slender ? 8 : 4) + Number(!lit),x+12,y+7,w-24,108);
+        c.fillStyle='#534758';
+        c.fillRect(x,y,5,128);
+        c.fillStyle='#171526';
+        c.fillRect(x+5,y,4,128);
+      }
+      c.fillStyle='#726274';
+      c.fillRect(0,y+115,512,row%4===3 ? 6 : 2);
+      c.fillStyle='#171421';
+      c.fillRect(0,y+121,512,7);
+    }
+  }
+  const map = new THREE.CanvasTexture(panel);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.colorSpace=THREE.SRGBColorSpace;
+  map.anisotropy=2;
+  map.repeat.y=slender ? 2 : 1;
+  return map;
 }
 
 export function createArchitecture() {
@@ -194,7 +238,7 @@ export function createArchitecture() {
           face(style%3===0?1:0,masonry,light,p(l,y),p(r,y),p(r,t),p(l,t));
           if(i===0 && s===0 && j===(bays-1)/2)continue;
           const inset=a*(mill?.09:chapel?.16:style===3?.12:.21);
-          const lit=(seed+j*13+i*31+s*7)%7<3;
+          const lit=(seed+j*13+i*31+s*7)%11<3;
           const tile=(mill?10:chapel?8:style===4?10:4+2*(style%3))+Number(!lit);
           face(tile,0xffffff,lit?1:.86,p(l+inset,y+.45,.025),p(r-inset,y+.45,.025),p(r-inset,t-.22,.025),p(l+inset,t-.22,.025));
           if(s===0)box((l+r)/2,y+.36,front+.075,a-2*inset+.22,.11,.26,stone);
@@ -223,6 +267,20 @@ export function createArchitecture() {
         box(x,eave,-.19*d,.72,h-eave,.94,masonry,0);
         box(x,h,-.19*d,.92,.19,1.11,trim);
       }
+    }
+    if(!shop && !chapel && !mill && style===3) {
+      // Stepped Dutch gable with a recessed attic lancet.
+      const rise = Math.max(.45, top-eave);
+      for(let j=0;j<5;j++) {
+        const span = w*(.88-.16*j);
+        box(0,eave+j*rise/5,front+.05,span,rise/5+.08,.28,masonry,0);
+        box(0,eave+(j+1)*rise/5,front+.05,span+.16,.12,.38,stone,1);
+      }
+      const q=Math.min(.52,rise*.23);
+      face(5,0xffffff,.75,[-q,eave+.15,front+.21],[q,eave+.15,front+.21],
+        [q,eave+.15+2*q,front+.21],[-q,eave+.15+2*q,front+.21]);
+    } else if(!shop && !tower && style===2) {
+      for(let i=0;i<9;i++)box((i-4)*w/9,eave+.19,front,w/16,.52,.45,stone,1);
     }
     if(shop){
       const canvas=produce?0x286453:0x91223a;
@@ -289,7 +347,7 @@ export function createArchitecture() {
     }
     return parent;
   }
-  return {build,daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
+  return {build, towerMap:(slender:boolean)=>towerWindows(canvas,slender),daylight(day:boolean){paintAtlas(canvas,day);atlas.needsUpdate=true;},
     update(dt:number,x:number,z:number) {
       for(const door of doors){
         const {leaf,world}=door;

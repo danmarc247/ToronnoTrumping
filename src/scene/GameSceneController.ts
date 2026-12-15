@@ -248,6 +248,19 @@ export interface FloatingWorldLabel {
   targetId: string;
 }
 
+const GULL_MUSINGS = [
+  'I still prefer crows. But look at that gull, taking the long way round Lake Aleister just because it can.',
+  'A crow would remember my face. That gull has forgotten me twice in one lap. There’s freedom in that.',
+  'Three turns over Lake Aleister without a single wingbeat. I’ve worn out two pairs of boots getting here.',
+  'I’d give a week’s wages for an hour on that wind. I’d still come down to feed the crows.',
+  'No ticket, no timetable. The gull overtakes the ferry, turns round and does it again.',
+  'I like a bird that holds a grudge. Still, imagine being able to leave yours on the far shore.',
+  'Round and round Lake Aleister. If I did that on foot, somebody would ask what I was looking for.',
+  'The crows know every alley in Toronno. The gulls have the whole sky and keep choosing this little patch of it.',
+  'That gull’s been circling since I started this seam. I’ve tied three knots and it hasn’t touched the ground.',
+  'When I’m free of all this, I’ll sit here with the crows and watch the gulls go round until we lose count.'
+] as const;
+
 export interface SceneCallbacks {
   onInteractNpc: (npcId: string) => void;
   onInteractWanderer?: (wandererId: string) => void;
@@ -256,6 +269,7 @@ export interface SceneCallbacks {
   onInteractCritter?: (kind: 'cat' | 'rat', index: number) => void;
   onInteractQuestMouse?: (ratIdx: number) => void;
   onInteractCrow?: (nearestCatHint: string) => void;
+  onInteractGull?: (musing: string) => void;
   onInteractSecretEntity?: (entityId: SecretWorldEntityId) => void;
   onInteractAltar: (buildingId: BuildingId) => void;
   onInteractBookstore?: (bookstoreId: string, initialTab?: 'books' | 'shopkeeper' | 'lore' | 'errands') => void;
@@ -447,6 +461,7 @@ export class GameSceneController {
   private critters: AmbientCritter[] = [];
   private crows: AmbientCrow[] = [];
   private shorelineGulls: AmbientCrow[] = [];
+  private gullMusingIndex = 0;
   private clickMarker: THREE.Mesh;
   private footstepSplashRing: THREE.Mesh;
   private footstepSplashMat: THREE.MeshBasicMaterial;
@@ -1185,16 +1200,6 @@ export class GameSceneController {
         w.ensureGlbAttached = undefined;
       }
     }
-    const warmCritterSq = 60 * 60;
-    for (let i = 0; i < this.critters.length; i++) {
-      const c = this.critters[i];
-      const dx = c.homeX - px;
-      const dz = c.homeZ - pz;
-      if (dx * dx + dz * dz <= warmCritterSq && c.ensureGlbAttached) {
-        c.ensureGlbAttached();
-        c.ensureGlbAttached = undefined;
-      }
-    }
   }
 
   public getFps(): number {
@@ -1530,7 +1535,6 @@ export class GameSceneController {
     // Respect BrowserEngineProfile critterCullDist (44–52m, wider than entire viewport!) so nearby cats & mice are always visible while distant rigs stay culled!
     const critterRadius = Math.min(actorRadius, Math.max(42, Math.min(54, profile.critterCullDist)));
     const critterRadiusSq = critterRadius * critterRadius;
-    const critterStreamSq = (critterRadius + 10) * (critterRadius + 10);
 
     for (let i = 0; i < this.streetNpcs.length; i++) {
       const n = this.streetNpcs[i];
@@ -1570,21 +1574,11 @@ export class GameSceneController {
       const dz = c.z - pz;
       c.mesh.visible = dx * dx + dz * dz <= actorRadiusSq;
     }
-    let critterGlbBudget = 6;
     for (let i = 0; i < this.critters.length; i++) {
       const c = this.critters[i];
       const dx = c.homeX - px;
       const dz = c.homeZ - pz;
       const distSq = dx * dx + dz * dz;
-      if (distSq <= critterStreamSq && c.ensureGlbAttached) {
-        if (critterGlbBudget > 0) {
-          c.ensureGlbAttached();
-          c.ensureGlbAttached = undefined;
-          critterGlbBudget--;
-        } else {
-          this.hasPendingSecondarySpawns = true;
-        }
-      }
       c.group.visible = distSq <= critterRadiusSq;
     }
     for (let i = 0; i < this.crows.length; i++) {
@@ -3215,6 +3209,9 @@ export class GameSceneController {
       // Tighter distance-gate for hover (38m) vs click (54m) so raycasts never traverse distant GLB meshes!
       const px = this.player.group.position.x;
       const pz = this.player.group.position.z;
+      for (const actor of this.pedestrians.group.children) {
+        if (actor.visible) interactTargets.push(actor);
+      }
       const pickRadiusSq = includeSecretCritters ? 54 * 54 : 38 * 38;
       const near = (x: number, z: number): boolean => {
         const dx = x - px;
@@ -3289,7 +3286,7 @@ export class GameSceneController {
       ) {
         interactTargets.push(this.world.thelemaGroup);
       }
-      // Secret unlabeled easter egg: cats, mice & crows only respond to direct clicks (no hover hint, no floating label!)
+      // Animal encounters respond to direct clicks without adding hover hints.
       if (includeSecretCritters) {
         for (let i = 0; i < this.critters.length; i++) {
           const c = this.critters[i];
@@ -3298,6 +3295,11 @@ export class GameSceneController {
         for (let i = 0; i < this.crows.length; i++) {
           const c = this.crows[i];
           if (c.group.visible && near(c.group.position.x, c.group.position.z)) interactTargets.push(c.group);
+        }
+        for (const gull of this.shorelineGulls) {
+          if (gull.group.visible && near(gull.group.position.x, gull.group.position.z)) {
+            interactTargets.push(gull.group);
+          }
         }
       }
     }
@@ -3447,6 +3449,10 @@ export class GameSceneController {
 
   private handleObjectClick(obj: THREE.Object3D): void {
     const type = obj.userData.interactType as string;
+    if (type === 'pedestrian') {
+      this.sound.playNpcGibberish(obj.userData.voice, .72);
+      return;
+    }
     const worldPos = this.clickWorldPosBuf;
     obj.getWorldPosition(worldPos);
 
@@ -3468,6 +3474,10 @@ export class GameSceneController {
       this.walkToAndDo(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 2.6, 4.2, () =>
         this.callbacks.onInteractImmaculateLady?.()
       );
+    } else if (type === 'shoreline_gull') {
+      this.sound.playLakeShoreGulls?.();
+      this.callbacks.onInteractGull?.(GULL_MUSINGS[this.gullMusingIndex]);
+      this.gullMusingIndex = (this.gullMusingIndex + 1) % GULL_MUSINGS.length;
     } else if (type === 'critter') {
       const critterKind = (obj.userData.critterKind as 'cat' | 'rat') ?? 'cat';
       const critterIdx = (obj.userData.critterIdx as number) ?? 0;

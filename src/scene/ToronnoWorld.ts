@@ -1,3 +1,6 @@
+import { makePricket, waxFlame, flameStrength } from './Candlelight';
+import { addCityGardens } from './CityGardens';
+import { EW_TRAM_CENTERS, NS_TRAM_CENTERS, railOffsets, TRAM_HEIGHT } from './TramRails';
 import {createDrakeAnimation} from './DrakeAnimation';
 import {buildStreetTree} from './StreetTrees';
 import { createArchitecture } from './GothicArchitecture';
@@ -449,7 +452,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const gothicStainedTex = createGothicWindowTexture('#ffaa44', 'stained');
   const gothicCathedralTex = createGothicWindowTexture('#ffc966', 'cathedral');
   const gothicBrickTex = createGothicWindowTexture('#ff8e52', 'brick');
-  const gothicMonolithTex = createGothicWindowTexture('#ffe2a8', 'monolith');
+  const architecture=createArchitecture();
+  const gothicMonolithTex = architecture.towerMap(true);
   const gothicConservatoryTex = createGothicWindowTexture('#7be396', 'conservatory');
   const bookstoreFacadeTex = createBookstoreFacadeTexture();
   const modernTex = createModernGlassTexture();
@@ -592,13 +596,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const conservatoryMat = registerFacadeMat('Facade001', gothicConservatoryTex, 0xd8f0e2, 0x7be396, 0.76);
 
   const citadelObsidianMat = createAmbientCGMaterial({
-    assetId: 'Rock030',
-    tintHex: 0x2a2638,
+    assetId: 'StoneAshlar',
+    tintHex: 0x635770,
     roughness: 0.68,
     metalness: 0.24,
-    repeatX: 2,
-    repeatY: 3,
-    normalScale: 1.05
+    repeatX: 4,
+    repeatY: 7,
+    normalScale: .82
   });
 
   // Fast shared Lambert materials for generic city block trim, roofs, curbs, cliffs, viaducts & foliage!
@@ -911,7 +915,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     phase: number;
   }[] = [];
   const citadelTorchDummy = new THREE.Object3D();
-  const architecture=createArchitecture();
+
   const heroBuildingNodes: { group: THREE.Group; x: number; z: number }[] = [];
 
   for (const b of BUILDINGS) {
@@ -1380,12 +1384,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     repeatY: 1,
     normalScale: 0.65
   });
-  for (const tz of [22.8, 25.2, 48.8, 51.2, 110.8, 113.2]) {
+  for (const tz of railOffsets(EW_TRAM_CENTERS)) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(688, 0.08, 0.16), trackMat);
     rail.position.set(0, 0.04, tz);
     group.add(rail);
   }
-  for (const tx of [-197.2, -194.8, -149.2, -146.8, -57.2, -54.8, 142.8, 145.2, 194.8, 197.2]) {
+  for (const tx of railOffsets(NS_TRAM_CENTERS)) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 416), trackMat);
     rail.position.set(tx, 0.04, -76);
     group.add(rail);
@@ -1414,13 +1418,13 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   scLamp.scale.set(4.5, 4.5, 1);
   streetcar.add(scLamp);
   streetcar.userData = { interactType: 'streetcar', tramIndex: 0, routeLabel: '501 Queen Streetcar' };
-  attachTramWithFallback(streetcar, 3.3);
+  attachTramWithFallback(streetcar, TRAM_HEIGHT);
   group.add(streetcar);
 
   // (vi-b) 504 King & 510 Spadina Gothic Streetcars + Union Rail Corridor Train + Elevated Gardiner Viaduct
   const makeMiniStreetcar = (_bodyHex: number, rotateY = 0) => {
     const g = new THREE.Group();
-    attachTramWithFallback(g, 3.2);
+    attachTramWithFallback(g, TRAM_HEIGHT);
     g.rotation.y = rotateY;
     group.add(g);
     return g;
@@ -2134,6 +2138,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   const treeMaterial=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   async function decorTemplate(slot:ModelSlotId):Promise<StaticGlbInstancingTemplate|null> {
+    if (slot === 'candle_var_3') {
+      return {sizeX:.32,sizeY:1,sizeZ:.32,minY:0,
+        parts:[{geometry:makePricket(),material:treeMaterial,localMatrix:new THREE.Matrix4()}]};
+    }
     if (!slot.startsWith('tree_')) return getStaticGlbInstancingTemplate(slot);
     const geometry=buildStreetTree(slot);
     const size=geometry.boundingBox!.getSize(new THREE.Vector3());
@@ -2827,31 +2835,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     return false;
   };
 
-  // Single 1-draw-call moonlit moss-emerald nocturnal park turf InstancedMesh (white base so instanceColor isn't double-darkened to pitch black!)
-  const parkTurfMat = new THREE.MeshLambertMaterial({
-    color: 0xffffff,
-    emissive: 0x0d1f14,
-    emissiveIntensity: 0.85
-  });
-  const parkLawnInst = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(1, 1.02, 0.08, 20),
-    parkTurfMat,
-    TORONTO_PARK_ZONES.length
-  );
-  const parkDummy = new THREE.Object3D();
-  const parkCol = new THREE.Color();
-  TORONTO_PARK_ZONES.forEach((pk, idx) => {
-    parkDummy.position.set(pk.x, 0.035, pk.z);
-    parkDummy.rotation.set(0, 0, 0);
-    parkDummy.scale.set(pk.rx * 0.94, 1, pk.rz * 0.94);
-    parkDummy.updateMatrix();
-    parkLawnInst.setMatrixAt(idx, parkDummy.matrix);
-    parkLawnInst.setColorAt(idx, parkCol.setHex(pk.lawnColorHex));
-  });
-  parkLawnInst.instanceMatrix.needsUpdate = true;
-  if (parkLawnInst.instanceColor) parkLawnInst.instanceColor.needsUpdate = true;
-  group.add(parkLawnInst);
-
   // Park & residential backyard oak/birch trees collected here and merged into the existing High Park InstancedMeshes (0 extra draw calls!)
   const extraOakSpecs: { x: number; z: number; h: number; r: number }[] = [];
   const extraBirchSpecs: { x: number; z: number; h: number; r: number }[] = [];
@@ -3492,6 +3475,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   }
 
+  const pocketYards = [...extraOakSpecs, ...extraBirchSpecs];
   // Populate dense instanced dark oak & silver birch groves inside every carved Toronto Park & Ravine!
   for (const pk of TORONTO_PARK_ZONES) {
     for (let t = 0; t < pk.treeCount; t++) {
@@ -3510,7 +3494,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
 
   // 6 Distinct 3:33 AM Low-Lit Nocturnal Gothic PBR Facade Materials — each registered for the sunlit daytime finale swap!
-  const finNightTex = createNocturnalDistrictFacadeTexture('financial');
+  const finNightTex = architecture.towerMap(false);
   const garmentNightTex = createNocturnalDistrictFacadeTexture('garment');
   const storefrontNightTex = createNocturnalDistrictFacadeTexture('storefront');
   const victorianNightTex = createNocturnalDistrictFacadeTexture('victorian');
@@ -4223,7 +4207,25 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     depthWrite: false
   });
   const candleHalos = new THREE.Points(glowGeo, candleHaloMat);
-  candleGroup.add(candleHalos);
+  const haloTints=new THREE.BufferAttribute(new Float32Array(heroCandleSpots.length*3),3);
+  glowGeo.setAttribute('color',haloTints);
+  candleHaloMat.vertexColors=true;
+  const flames = new THREE.InstancedMesh(waxFlame(),
+    new THREE.MeshBasicMaterial({color:0xffe2a0}),heroCandleSpots.length);
+  flames.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const flamePose = new THREE.Matrix4();
+  const flicker = (t:number) => {
+    heroCandleSpots.forEach(({x,y,z},i)=>{
+      const strength=flameStrength(t,i*2.39);
+      flamePose.makeScale(1,strength,1).setPosition(x,y,z);
+      flames.setMatrixAt(i,flamePose);
+      haloTints.setXYZ(i,strength,strength*strength,strength*.76);
+    });
+    flames.instanceMatrix.needsUpdate=true;
+    glowGeo.attributes.color.needsUpdate=true;
+  };
+  candleGroup.add(candleHalos,flames);
+  flicker(0);
   group.add(candleGroup);
 
   // 5. AUTHENTIC CROWLEY & HISTORICAL OCCULT LINE-ART FLOOR SIGILS ALL OVER THE CITY!
@@ -4297,7 +4299,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     const plane = new THREE.Mesh(sigilTileGeos[idx % sigilTileGeos.length], sigilAtlasMat);
     plane.scale.set(size, size, 1);
     plane.rotation.x = -Math.PI / 2;
-    plane.position.set(sx, 0.06, sz);
+    plane.position.set(sx, 0.096, sz);
     sigilGroup.add(plane);
   });
   group.add(sigilGroup);
@@ -5663,6 +5665,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   });
   chalkInst.instanceMatrix.needsUpdate = true;
   group.add(chalkInst);
+
+  const parkTurfMat = addCityGardens(group, TORONTO_PARK_ZONES, pocketYards,
+    (x,z) => isPropSpotClear(x,z,1.1) && !reserved.some(o => Math.hypot(o.x-x,o.z-z)<o.r+1.15));
 
   // 6a5a. DILLON'S 15 SELF-WRITTEN MANUSCRIPTS SCATTERED ACROSS TORONNO (2 InstancedMeshes = 2 GPU draw calls total!)
   const selfBookNodes: { spec: DillonSelfBookSpec; mesh: THREE.Object3D; bx: number; bz: number; idx: number }[] = [];
@@ -7224,12 +7229,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         for (let i = 0; i < cinemaWallMats.length; i++) {
           cinemaWallMats[i].color.setHex(isDay ? 0xd8b8a8 : 0x261522);
         }
-        parkTurfMat.emissive.setHex(isDay ? 0x3c7d42 : 0x0d1f14);
-        parkTurfMat.emissiveIntensity = isDay ? 0.55 : 0.85;
-        TORONTO_PARK_ZONES.forEach((pk, idx) => {
-          parkLawnInst.setColorAt(idx, parkCol.setHex(isDay ? 0x58a85c : pk.lawnColorHex));
-        });
-        if (parkLawnInst.instanceColor) parkLawnInst.instanceColor.needsUpdate = true;
+        parkTurfMat.color.setHex(isDay ? 0xc3ffae : 0x84b29b);
+        parkTurfMat.emissive.setHex(isDay ? 0x9cad82 : 0x48705c);
+        parkTurfMat.emissiveIntensity = isDay ? 0.22 : 0.42;
         for (const lot of fading) lot.fade?.refresh();
         if (citadelSpireMesh && citadelPodMesh) {
           (citadelSpireMesh.material as THREE.MeshStandardMaterial).color.setHex(isDay ? 0xd9dee5 : 0x161422);
@@ -7831,7 +7833,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       // Flicker candle halos & dynamic streetlamp pools gently (paced to ambientHz, 100% Firefox-fast!)
       if (runAmbientTick) {
         if (candleGroup.visible) {
-          candleHaloMat.size = 5.6 + Math.sin(time * 6.5) * 0.45 + Math.sin(time * 13.2) * 0.22;
+          candleHaloMat.size = 4.4;
+          flicker(time);
         }
         const nightFactor = Math.max(0, 1 - currentDaylight * 1.15);
         const showStreetPools = nightFactor > 0.02;

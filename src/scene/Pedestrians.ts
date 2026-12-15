@@ -152,6 +152,8 @@ export function createPedestrians(world: ToronnoWorldHandle) {
       hat: HATS[index % HATS.length]
     });
     actor.mesh.scale.setScalar(0.87 + (index * 7 % 13) / 100);
+    actor.mesh.userData.interactType = 'pedestrian';
+    actor.mesh.userData.voice = 'townsperson-' + index;
     actors.push(actor);
     group.add(actor.mesh);
     return actor;
@@ -176,7 +178,9 @@ export function createPedestrians(world: ToronnoWorldHandle) {
         const radiusSquared = VIEW_DISTANCE ** 2;
         const selected = routes.filter(route => route.distance < radiusSquared + (route.actor ? 220 : 0));
         selected.sort((a, b) => a.distance - b.distance);
-        selected.length = Math.min(selected.length, reducedBudget ? 8 : 16);
+        const downtown = Math.abs(px) < 70 && pz > -64 && pz < 82;
+        const budget = downtown ? (reducedBudget ? 5 : 6) : (reducedBudget ? 2 : 3);
+        selected.length = Math.min(selected.length, budget);
         for (const route of active) {
           if (selected.includes(route) || !route.actor) continue;
           route.actor.mesh.visible = false;

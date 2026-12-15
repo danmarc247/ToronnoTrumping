@@ -1,3 +1,4 @@
+import { waxFlame, flameStrength } from './Candlelight';
 import {makeActor, type GothicActor} from './GothicActor';
 import * as THREE from 'three';
 import { createRoseWindowTexture, type ArcaneSigilKind } from './ArcaneTextures';
@@ -953,8 +954,7 @@ export function createInteriorScene(
 
   // Shared geometries reused across sconces, candles, books, and moldings
   const sharedCandleGeo = new THREE.CylinderGeometry(0.08, 0.095, 0.52, 6);
-  const sharedFlameGeo = new THREE.SphereGeometry(0.06, 7, 6);
-  sharedFlameGeo.scale(0.82, 1.55, 0.82);
+  const sharedFlameGeo = waxFlame().translate(0,-.055,0);
   const sharedHolderGeo = new THREE.CylinderGeometry(0.16, 0.11, 0.12, 6);
   const sharedPilasterGeo = new THREE.BoxGeometry(0.85, wallH, 0.85);
   const sharedSconceArmGeo = new THREE.BoxGeometry(0.14, 0.14, 0.52);
@@ -1034,8 +1034,11 @@ export function createInteriorScene(
   }
 
   // 1. CC0 ambientCG PBR FLOOR (NO receiveShadow/castShadow for blazing Firefox FPS)
+  const finish = hashBuildingSeed('finish:' + building.id);
+  const useParquet = palette.floorAsset === 'Planks021' ||
+    (palette.floorAsset === 'WoodFloor040' && finish % 2 === 0);
   const floorMat = pbrMat({
-    assetId: palette.floorAsset,
+    assetId: useParquet ? 'WoodParquet' : palette.floorAsset,
     tintHex: finishTint(palette.floorTint,.85),
     roughness: palette.floorRoughness,
     metalness: palette.floorAsset === 'Marble012' ? 0.16 : 0.1,
@@ -1088,7 +1091,8 @@ export function createInteriorScene(
 
   // 2. CC0 ambientCG PBR WALLS + WAINSCOTING + UPPER CORNICES (Front wall open for 3/4 isometric view)
   const wallMat = pbrMat({
-    assetId: palette.wallAsset,
+    assetId: palette.wallAsset === 'Rock035' || (palette.wallAsset.startsWith('Bricks') && finish % 3 === 1)
+      ? 'StoneAshlar' : palette.wallAsset,
     tintHex: finishTint(palette.wallTint,.64),
     roughness: 0.84,
     metalness: 0.1,
@@ -4225,6 +4229,7 @@ export function createInteriorScene(
   }
 
   // Batch static architectural interior meshes by material (slashes ~200+ interior draw calls down to ~15-25!)
+  const restFlameScales = candleFlames.map(flame => flame.scale.clone());
   const interiorDynamic = new Set<THREE.Object3D>([
     floorMesh,
     altarMesh,
@@ -4303,7 +4308,7 @@ export function createInteriorScene(
       }
 
       for (let i = 0; i < candleFlames.length; i++) {
-        candleFlames[i].scale.setScalar(0.88 + Math.sin(time * 9.5 + i * 1.7) * 0.15);
+        candleFlames[i].scale.y = restFlameScales[i].y * flameStrength(time, i * 1.7);
       }
       for (let i = 0; i < thelemaWizards.length; i++) {
         const w = thelemaWizards[i];

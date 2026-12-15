@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { createAmbientCritters, createShorelineGulls, updateAmbientCritters } from '../src/scene/Characters';
+import { GameSceneController } from '../src/scene/GameSceneController';
+
+describe('ambient animals', () => {
+  it('keeps cats seated with a moving tail while mice scurry', () => {
+    const [cat, mouse] = createAmbientCritters(1, 1);
+    const catPosition = cat.group.position.clone();
+    const mousePosition = mouse.group.position.clone();
+    mouse.pauseTimer = 0;
+    mouse.targetX = mousePosition.x + 5;
+    updateAmbientCritters([cat, mouse], 0.1, 2);
+    expect(cat.group.position.equals(catPosition)).toBe(true);
+    expect(cat.tail.rotation.y).not.toBe(0);
+    expect(mouse.group.position.x).toBeGreaterThan(mousePosition.x);
+  });
+
+  it('dispatches each of ten gull musings from a raycast hit and then cycles', () => {
+    const gull = createShorelineGulls(1)[0].group;
+    gull.updateMatrixWorld(true);
+    const position = gull.getWorldPosition(new THREE.Vector3());
+    const ray = new THREE.Raycaster(position.clone().add(new THREE.Vector3(0, 0, 10)), new THREE.Vector3(0, 0, -1));
+    const hit = ray.intersectObject(gull, true)[0];
+    expect(hit).toBeDefined();
+
+    const lines: string[] = [];
+    const playLakeShoreGulls = vi.fn();
+    const controller = Object.assign(Object.create(GameSceneController.prototype), {
+      clickWorldPosBuf: new THREE.Vector3(),
+      gullMusingIndex: 0,
+      sound: { playLakeShoreGulls },
+      callbacks: { onInteractGull: (line: string) => lines.push(line) }
+    });
+    const target = controller.findInteractRoot(hit.object);
+    expect(target).toBe(gull);
+    for (let i = 0; i < 11; i++) controller.handleObjectClick(target);
+    expect(new Set(lines).size).toBe(10);
+    expect(lines[10]).toBe(lines[0]);
+    expect(playLakeShoreGulls).toHaveBeenCalledTimes(11);
+  });
+});

@@ -116,7 +116,8 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     crowd.update(0, 0, x, z);
     const visible = crowd.group.children.filter(actor => actor.visible);
     expect(visible.length).toBeGreaterThanOrEqual(5);
-    expect(visible.length).toBeLessThanOrEqual(10);
+    expect(visible.length).toBeLessThanOrEqual(6);
+    expect(visible.every(actor => actor.userData.interactType === "pedestrian")).toBe(true);
     const initial = visible.map(actor => actor.position.clone());
     crowd.update(0.1, 0.1, x, z);
     expect(visible.some((actor, index) => !actor.position.equals(initial[index]))).toBe(true);
@@ -134,7 +135,9 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
 
     crowd.setReducedMotionBudget(true);
     crowd.update(0.25, 12.25, x, z);
-    expect(crowd.group.children.filter(actor => actor.visible).length).toBeLessThanOrEqual(8);
+    expect(crowd.group.children.filter(actor => actor.visible).length).toBeLessThanOrEqual(5);
+    crowd.update(.25, 12.5, 170, -22);
+    expect(crowd.group.children.filter(actor => actor.visible).length).toBeLessThanOrEqual(2);
     crowd.dispose();
     expect(crowd.group.children).toHaveLength(0);
   });

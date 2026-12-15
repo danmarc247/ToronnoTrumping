@@ -2,7 +2,7 @@ import { makeActor, type GothicActor } from './GothicActor';
 import * as THREE from 'three';
 import type { CollectibleItem, NpcSpec } from '../types/game';
 import type { ExtraWanderer } from '../data/extraWanderers';
-import { tryAttachGlbModel, type ModelSlotId } from './ModelRegistry';
+import { tryAttachGlbModel } from './ModelRegistry';
 import { batchStaticSubtreeByMaterial } from './MeshBatcher';
 import { createBillionaireTreasurePile } from './BillionaireProps';
 import { getBillionaireById, isBillionaireId } from '../data/billionairesNpcs';
@@ -95,17 +95,23 @@ const sharedRelicFinialGeo = new THREE.SphereGeometry(0.11, 8, 6);
 // Shared Critter (Cat & Mouse) geometries & materials
 const sharedCatHitGeo = new THREE.SphereGeometry(0.9, 6, 5);
 const sharedRatHitGeo = new THREE.SphereGeometry(0.78, 6, 5);
-const sharedCatBodyGeo = new THREE.BoxGeometry(0.32, 0.28, 0.65);
+const sharedCatBodyGeo = new THREE.SphereGeometry(1, 10, 7);
 const sharedCatHeadGeo = new THREE.SphereGeometry(0.16, 7, 6);
 const sharedCatEarGeo = new THREE.ConeGeometry(0.055, 0.14, 4);
 const sharedCatEyeGeo = new THREE.SphereGeometry(0.025, 4, 4);
-const sharedCatTailGeo = new THREE.CylinderGeometry(0.03, 0.04, 0.55, 5);
+const sharedCatTailGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0.12, -0.22),
+  new THREE.Vector3(0.22, 0.07, -0.18),
+  new THREE.Vector3(0.3, 0.052, 0.02),
+  new THREE.Vector3(0.27, 0.055, 0.25),
+  new THREE.Vector3(0.14, 0.09, 0.33)
+]), 10, 0.027, 5, false);
 const sharedRatBodyGeo = new THREE.SphereGeometry(0.15, 7, 6);
 const sharedRatTailGeo = new THREE.CylinderGeometry(0.014, 0.022, 0.38, 4);
 const sharedCatFurMats = [
   new THREE.MeshLambertMaterial({ color: 0x111116 }),
-  new THREE.MeshLambertMaterial({ color: 0x3b2820 }),
-  new THREE.MeshLambertMaterial({ color: 0x262630 })
+  new THREE.MeshLambertMaterial({ color: 0x17141d }),
+  new THREE.MeshLambertMaterial({ color: 0x1d1c26 })
 ];
 const sharedCatEyeMat = new THREE.MeshBasicMaterial({ color: 0xffd24c });
 const sharedRatFurMat = new THREE.MeshLambertMaterial({ color: 0x3d3533 });
@@ -684,10 +690,6 @@ export interface AmbientCritter {
   speed: number;
   pauseTimer: number;
   tail: THREE.Mesh;
-  idleAction?: THREE.AnimationAction | null;
-  walkAction?: THREE.AnimationAction | null;
-  activeAnimState?: 'idle' | 'walk';
-  ensureGlbAttached?: () => void;
 }
 
 export function createAmbientCritters(countCats: number, countRats: number): AmbientCritter[] {
@@ -706,9 +708,6 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
     [264, 38], [238, 86], [178, 92], [124, 96], [-134, 88], [-196, 82],
     [-262, 86], [-168, -94], [168, -92], [216, -42], [-216, 14], [148, -142]
   ];
-  // Stationary lounging cats use the decimated 1-primitive static cat.glb (~396 tris, zero skinning overhead!)
-  const catSlots: ModelSlotId[] = ['cat'];
-
   for (let i = 0; i < countCats + countRats; i++) {
     const isCat = i < countCats;
     const [hx, hz] = streetAnchors[i % streetAnchors.length];
@@ -729,23 +728,35 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
     if (isCat) {
       const mat = sharedCatFurMats[i % sharedCatFurMats.length];
       const body = new THREE.Mesh(sharedCatBodyGeo, mat);
-      body.position.y = 0.28;
+      body.position.set(0, 0.25, -0.09);
+      body.scale.set(0.22, 0.25, 0.24);
+      const chest = new THREE.Mesh(sharedCatBodyGeo, mat);
+      chest.position.set(0, 0.34, 0.12);
+      chest.scale.set(0.14, 0.25, 0.13);
+      chest.rotation.x = 0.19;
+      const paws = [-1, 1].map(side => {
+        const paw = new THREE.Mesh(sharedCatHeadGeo, mat);
+        paw.position.set(side * 0.08, 0.056, 0.22);
+        paw.scale.set(0.42, 0.35, 0.75);
+        return paw;
+      });
       const head = new THREE.Mesh(sharedCatHeadGeo, mat);
-      head.position.set(0, 0.44, 0.34);
+      head.position.set(0, 0.57, 0.17);
+      head.scale.set(1, 0.9, 0.85);
       const le = new THREE.Mesh(sharedCatEarGeo, mat);
-      le.position.set(-0.08, 0.58, 0.34);
+      le.position.set(-0.098, 0.72, 0.15);
+      le.rotation.z = 0.22;
       const re = new THREE.Mesh(sharedCatEarGeo, mat);
-      re.position.set(0.08, 0.58, 0.34);
+      re.position.set(0.098, 0.72, 0.15);
+      re.rotation.z = -0.22;
       const ey1 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
-      ey1.position.set(-0.055, 0.46, 0.48);
+      ey1.position.set(-0.058, 0.588, 0.285);
       const ey2 = new THREE.Mesh(sharedCatEyeGeo, sharedCatEyeMat);
-      ey2.position.set(0.055, 0.46, 0.48);
+      ey2.position.set(0.058, 0.588, 0.285);
       const tail = new THREE.Mesh(sharedCatTailGeo, mat);
-      tail.position.set(0, 0.52, -0.38);
-      tail.rotation.x = -0.5;
       tail.userData.dynamic = true;
 
-      visualRoot.add(body, head, le, re, ey1, ey2, tail);
+      visualRoot.add(body, chest, head, le, re, ey1, ey2, ...paws, tail);
       batchStaticSubtreeByMaterial(visualRoot, { skipObject: (o) => o === tail });
       group.add(visualRoot);
 
@@ -768,22 +779,7 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
         targetZ: hz + Math.sin(initAngle) * initR,
         speed: 1.05 + Math.random() * 0.45,
         pauseTimer: 2.0 + Math.random() * 5.0,
-        tail,
-        idleAction: null,
-        walkAction: null,
-        activeAnimState: 'idle'
-      };
-      let catGlbAttached = false;
-      const catSlot = catSlots[i % catSlots.length];
-      critter.ensureGlbAttached = (): void => {
-        if (catGlbAttached) return;
-        catGlbAttached = true;
-        // Lazily attaches the decimated low-poly static cat (~396 tris, 1 draw call!) at a clear, readable scale
-        void tryAttachGlbModel(catSlot, visualRoot, {
-          targetHeight: 0.62,
-          maxExtent: 0.96,
-          hideFallbackChildren: true
-        });
+        tail
       };
       critters.push(critter);
     } else {
@@ -799,22 +795,22 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
       tail.position.set(0, 0.11 * fallbackScale, -0.34 * fallbackScale);
       tail.userData.dynamic = true;
 
-      visualRoot.add(body, tail);
+      const snout = new THREE.Mesh(sharedRatBodyGeo, sharedRatFurMat);
+      snout.position.set(0, 0.15 * fallbackScale, 0.18 * fallbackScale);
+      snout.scale.set(0.58 * fallbackScale, 0.51 * fallbackScale, 0.91 * fallbackScale);
+      visualRoot.add(body, snout, tail);
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(sharedRatBodyGeo, sharedRatTailMat);
+        ear.position.set(side * 0.075 * fallbackScale, 0.245 * fallbackScale, 0.105 * fallbackScale);
+        ear.scale.set(0.33 * fallbackScale, 0.36 * fallbackScale, 0.15 * fallbackScale);
+        ear.rotation.z = -side * 0.4;
+        const eye = new THREE.Mesh(sharedCatEyeGeo, sharedCatFurMats[0]);
+        eye.position.set(side * 0.065 * fallbackScale, 0.185 * fallbackScale, 0.231 * fallbackScale);
+        eye.scale.setScalar(0.5 * fallbackScale);
+        visualRoot.add(ear, eye);
+      }
+      batchStaticSubtreeByMaterial(visualRoot, { skipObject: (o) => o === tail });
       group.add(visualRoot);
-
-      let mouseGlbAttached = false;
-      const mouseTargetHeight = isModestMouse ? 0.86 : isNamedQuestMouse ? 0.62 : 0.50;
-      const mouseMaxExtent = isModestMouse ? 1.52 : isNamedQuestMouse ? 1.15 : 0.92;
-      const ensureMouseGlb = (): void => {
-        if (mouseGlbAttached) return;
-        mouseGlbAttached = true;
-        // Lazily swaps in the decimated low-poly /models/mouse.glb (~360 tris) — visibly larger, especially Modest Mouse!
-        void tryAttachGlbModel('mouse', visualRoot, {
-          targetHeight: mouseTargetHeight,
-          maxExtent: mouseMaxExtent,
-          hideFallbackChildren: true
-        });
-      };
 
       group.position.set(hx + (Math.random() - 0.5) * 14, 0, hz + (Math.random() - 0.5) * 14);
       critters.push({
@@ -827,8 +823,7 @@ export function createAmbientCritters(countCats: number, countRats: number): Amb
         targetZ: hz + 3,
         speed: 4.5 + Math.random() * 2.2,
         pauseTimer: Math.random() * 1.5,
-        tail,
-        ensureGlbAttached: ensureMouseGlb
+        tail
       });
     }
   }
@@ -840,7 +835,7 @@ export function updateAmbientCritters(critters: AmbientCritter[], dt: number, ti
     const c = critters[i];
     if (!c.group.visible) continue;
     if (c.kind === 'cat') {
-      // Stationary lounging Toronno cats: zero per-frame matrix or skeletal overhead!
+      c.tail.rotation.y = Math.sin(time * 0.85 + c.index) * 0.09;
       continue;
     }
     c.tail.rotation.z = Math.sin(time * 14 + c.homeX) * 0.32;
@@ -1065,8 +1060,8 @@ export function createAmbientCrows(flyingCount = 14, perchedCount = 10): Ambient
 
     // Attach rigged animated /models/crow.glb (Fly + Glide + Idle clips) at readable isometric scale
     void tryAttachGlbModel('crow', visualRoot, {
-      targetHeight: flying ? 1.05 : 0.85,
-      maxExtent: flying ? 1.85 : 1.4,
+      targetHeight: flying ? 1.2 : 0.96,
+      maxExtent: flying ? 2.15 : 1.6,
       hideFallbackChildren: true
     }).then((attached) => {
       if (!attached || attached.actions.length === 0) return;
@@ -1298,6 +1293,11 @@ export function createShorelineGulls(count = 7): AmbientCrow[] {
     visualRoot.add(fallbackParts);
     group.add(visualRoot);
 
+    const hit = new THREE.Mesh(sharedCrowHitGeo, sharedInvisibleHitMat);
+    hit.scale.set(0.9, 0.48, 0.62);
+    group.add(hit);
+    group.userData.interactType = 'shoreline_gull';
+
     const phase = i * 1.37 + 0.4;
     group.position.set(cx + Math.cos(phase) * radius, altitude, cz + Math.sin(phase) * radius * 0.52);
 
@@ -1324,8 +1324,8 @@ export function createShorelineGulls(count = 7): AmbientCrow[] {
     gulls.push(gull);
 
     void tryAttachGlbModel('shoreline_gull', visualRoot, {
-      targetHeight: 0.42,
-      maxExtent: 1.95,
+      targetHeight: 0.56,
+      maxExtent: 2.35,
       hideFallbackChildren: true
     }).then((attached) => {
       if (!attached || attached.actions.length === 0) return;

@@ -45,9 +45,7 @@ const NARROW_LANE_IDS = new Set([
   'queens_quay_boardwalk'
 ]);
 
-// Exact Toronno streetcar rail centerlines matching ToronnoWorld.ts (rails sit at +/- 1.2m)
-const EW_TRAM_CENTERS = [24, 50, 112];
-const NS_TRAM_CENTERS = [-196, -148, -56, 144, 196];
+import { EW_TRAM_CENTERS, NS_TRAM_CENTERS, HALF_GAUGE } from './TramRails';
 
 const LUT_WIDTH = 2048;
 const LUT_X_MIN = -360;
@@ -389,7 +387,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
           inCity *
           (1.0 - inQueensPark);
 
-        // Streetcar granite railbed setts & dark steel flangeway grooves (rails at +/- 1.20m)
+        // Streetcar granite railbed setts & dark steel flangeway grooves
         float dTram = min(dTramX, dTramZ);
         // Keep a continuous inset stone track through crossings and park paths.
         float track = (1.0 - smoothstep(1.70, 2.12, dTram)) * inCity;
@@ -398,9 +396,9 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
         crosswalkMask *= 1.0 - track;
         curbLip *= 1.0 - track;
         float tramBed = (1.0 - smoothstep(1.56, 1.92, dTram)) * isRoadway * (1.0 - inQueensPark);
-        float railGroove = (1.0 - smoothstep(0.05, 0.20, abs(dTram - 1.20))) * isRoadway * (1.0 - inQueensPark);
+        float railGroove = (1.0 - smoothstep(0.05, 0.20, abs(dTram - ${HALF_GAUGE}))) * isRoadway * (1.0 - inQueensPark);
         float railShoulder =
-          (1.0 - smoothstep(0.18, 0.40, abs(dTram - 1.20))) *
+          (1.0 - smoothstep(0.18, 0.40, abs(dTram - ${HALF_GAUGE}))) *
           (1.0 - railGroove) *
           isRoadway *
           (1.0 - inQueensPark);
@@ -534,6 +532,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
             finalCol += QUEENS_PARK_GLOW / (1.0 + dQueensParkSq * 0.0045);
           }
 
+          finalCol *= vec3(.73,.76,.87);
           if (uBurn > 0.001) {
             finalCol = mix(finalCol, vec3(1.0, 0.44, 0.08) * (0.7 + 0.5 * swirl), uBurn * 0.85);
           }
@@ -783,7 +782,7 @@ export function createRedLiquidMaterial(): THREE.ShaderMaterial {
         }
 
         // Uniform-coherent branches: skipped 99.9% of gameplay!
-        vec3 finalCol = bloodCol;
+        vec3 finalCol = bloodCol * vec3(.73,.76,.87);
         if (uBurn > 0.001) {
           finalCol = mix(finalCol, vec3(1.0, 0.44, 0.08) * (0.7 + 0.5 * swirl), uBurn * 0.85);
         }

@@ -25,6 +25,8 @@ export type AmbientCGAssetId =
   | 'RoofingTiles010'
   | 'RoofingTiles003'
   | 'WoodFloor040'
+  | 'WoodParquet'
+  | 'StoneAshlar'
   | 'Planks021'
   | 'Marble012'
   | 'Copper003'
@@ -60,6 +62,16 @@ export const ARCHIVETEXTURES_COLOR_MAP: Partial<Record<AmbientCGAssetId, string>
 export const LOCAL_PBR_PACKS: Partial<
   Record<AmbientCGAssetId, { color: string; normal: string; roughness: string }>
 > = {
+  WoodParquet: {
+    color: '/textures/gothic/herringbone_parquet_diff_1k.jpg',
+    normal: '/textures/gothic/herringbone_parquet_nor_gl_1k.jpg',
+    roughness: '/textures/gothic/herringbone_parquet_rough_1k.jpg'
+  },
+  StoneAshlar: {
+    color: '/textures/gothic/stone_brick_wall_001_diff_1k.jpg',
+    normal: '/textures/gothic/stone_brick_wall_001_nor_gl_1k.jpg',
+    roughness: '/textures/gothic/stone_brick_wall_001_rough_1k.jpg'
+  },
   WoodFloor040: {
     color: '/textures/gothic/wood_floor_deck_diff_1k.jpg',
     normal: '/textures/gothic/wood_floor_deck_nor_gl_1k.jpg',
