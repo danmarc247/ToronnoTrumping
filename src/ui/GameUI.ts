@@ -10752,8 +10752,11 @@ export class GameUI {
                     </div>
                     ${(['castShadows','worldReflections'] as const).map(key=>`
                       <div style="display:flex;align-items:center;justify-content:space-between">
-                        <span style="font-size:.84rem;color:var(--gold)">${key==='castShadows'?'Real cast shadows':'World reflections · streets and lake'}</span>
-                        <button class="btn-secondary" data-action="${key}" aria-pressed="${this.store[key]}">${this.store[key]?'ON':'OFF'}</button>
+                        <div style="font-size:.84rem;color:var(--gold)">
+                          <span id="${key}-label">${key==='castShadows'?'Real cast shadows':'World reflections · streets and lake'}</span>
+                          ${key==='worldReflections' ? '<small id="reflections-warning" style="display:block;color:#ffbc83;margin-top:3px">⚠ Warning — May significantly reduce frame rate.</small>' : ''}
+                        </div>
+                        <button class="btn-secondary" data-action="${key}" aria-labelledby="${key}-label" ${key==='worldReflections'?'aria-describedby="reflections-warning"':''} aria-pressed="${this.store[key]}">${this.store[key]?'ON':'OFF'}</button>
                       </div>`).join('')}
                     <small>Cast shadows and reflections add GPU work. Changes apply across saves. Each launch starts on High with both effects on.</small>
                     <div>

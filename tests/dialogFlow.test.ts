@@ -456,6 +456,17 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(root.textContent).toContain('Have a beer (1)');
   });
 
+  it('keeps the frame rate warning beside world reflections in both states', () => {
+    const {root} = setupStartedUI();
+    root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
+    for (let i=0;i<2;i++) {
+      const toggle=root.querySelector<HTMLButtonElement>('[data-action="worldReflections"]')!;
+      expect(toggle.getAttribute('aria-describedby')).toBe('reflections-warning');
+      expect(toggle.parentElement!.querySelector('#reflections-warning')?.textContent).toContain('reduce frame rate');
+      toggle.click();
+    }
+  });
+
   it('toggles Low Performance Mode in Options Menu and calls scene.setLowPerformanceMode', () => {
     const { root, store, scene } = setupStartedUI();
 
