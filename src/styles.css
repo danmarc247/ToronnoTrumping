@@ -4467,3 +4467,28 @@ summary:focus-visible {
   .credits-pairs {gap:.3em}
   .final-credits {background:rgb(13 8 24 / 76%)}
 }
+
+/* The workbench keeps the spoken line and the optional source side by side. */
+.dialog-bottom-box:has(.phelan-conversation, .phelan-list) { max-height: min(84dvh, 760px); }
+.phelan-conversation > * + * { margin-top: clamp(.65rem, 2vh, 1rem); }
+.phelan-conversation .rpg-speaker-name { margin-bottom: .65rem; }
+.phelan-conversation:has(.phelan-notes) .rpg-dialog-line { font-size: 1.14rem; line-height: 1.62; }
+.phelan-conversation .dialog-actions-primary { gap: .75rem; }
+.phelan-hint {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem .85rem;
+  color: var(--text-muted);
+  font: 1rem/1.45 var(--font-sans);
+}
+.phelan-hint strong { color: var(--gold); }
+.phelan-notes { color: var(--text-muted); }
+.phelan-notes summary { cursor: pointer; color: var(--gold); padding-block: .4rem; }
+.phelan-notes > div { display: flex; align-items: center; gap: 1rem; border-block: 1px solid var(--border-gold); padding: .65rem 0; }
+.phelan-notes svg { flex: 0 0 auto; width: clamp(4rem, 12vw, 6rem); }
+.phelan-notes p { margin: .25rem 0; font: 1.09rem/1.35 var(--font-serif); color: var(--text-main); }
+.phelan-list { display:grid; gap:.65rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,23rem),1fr)); }
+.phelan-list .btn-secondary { text-align:left; text-transform:none; white-space: normal; font: 1.09rem/1.35 var(--font-serif); letter-spacing: normal; }
+.phelan-list span { display:flex; align-items:center; justify-content:space-between; color:var(--gold); font: .95rem/1.4 var(--font-sans); }
+.phelan-list small { color:var(--text-muted); }

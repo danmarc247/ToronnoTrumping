@@ -374,7 +374,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Dancing all night with Doubt and finding her fresh as morning! That might be the healthiest intellectual attitude anyone has ever tucked inside a mischievous occult book.',
     quote: {
-      text: 'I slept with Faith and found a corpse in my arms on awaking; I drank and danced all night with Doubt and found her a virgin in the morning.',
+      text: 'I slept with Faith, and found a corpse in my arms on awaking; I drank and danced all night with Doubt, and found her a virgin in the morning.',
       author: 'Aleister Crowley',
       source: 'The Book of Lies (1913), Ch. 45 ("Chinese Music")'
     },
@@ -393,7 +393,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Crossing the tenth Aethyr ZAX where Choronzon chatters endless nonsense honestly sounds a bit like the Yonge–Bloor transfer platform during a signal delay—except with better poetry.',
     quote: {
-      text: 'There is no grace: there is no guilt: this is the Law: DO WHAT THOU WILT!',
+      text: 'There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!',
       author: 'Aleister Crowley',
       source: 'Liber XLIV: The Mass of the Phoenix (The Book of Lies, Ch. 44)'
     },
@@ -503,7 +503,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 1,
     dollarDisplay: '$23.50',
     synopsis:
-      'Reads Crowley’s poetic Class A text Liber Tzaddi vel Hamus Hermeticus alongside Atu IV The Emperor (Tzaddi per Liber AL I:57), exploring how the initiatory "hook" draws consciousness cleanly out of mechanical sleep.',
+      'Reads Liber Tzaddi vel Hamus Hermeticus beside the fish-hook and the Emperor in Crowley’s New Comment on Liber AL I.57. How far can one carry the image of the hook from one text into the other?',
     dillonComment:
       'Standing between the abyss of height and the abyss of depth—which is basically how it feels looking up at the Citadel spires and then straight down at your own soaked shoes.',
     quote: {
@@ -524,11 +524,11 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     synopsis:
       'Introduces Crowley’s mature 1938 philosophical essays—Man, Memory, Sorrow, Wonder, Beatitude, and Truth—where late-period Thelema speaks in calm, crystalline prose stripped of theatrical fireworks.',
     dillonComment:
-      'Wait—I love how gentle and luminous late Crowley gets in Little Essays Toward Truth! The idea that our sense of limitation is just habit from yesterday makes opening my own bookstore feel genuinely possible.',
+      'That passage about our supposed limits is in the introduction to Magick. I’ve put the little essays beside it. I’m considerably less certain of what I can’t do than I was yesterday.',
     quote: {
       text: 'Man is ignorant of the nature of his own being and powers. Even his idea of his limitations is based on experience of the past, and every step in his progress extends his empire.',
       author: 'Aleister Crowley',
-      source: 'Little Essays Toward Truth (1938), "Man"'
+      source: 'Magick in Theory and Practice, Introduction, Theorem 12'
     },
     aspects: { will: 1, fascination: 1 }
   },
@@ -564,9 +564,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Lady Frieda Harris painted some of those cards eight times over while Crowley kept nudging the geometry—that kind of patience makes my heart ache in the best way. Definitely a centerpiece book for my future front window.',
     quote: {
-      text: 'The origin of the Tarot is quite irrelevant, even if it were certain. It must stand or fall as a fact in itself.',
+      text: 'The origin of the Tarot is quite irrelevant, even if it were certain. It must stand or fall as a system on its own merits.',
       author: 'Aleister Crowley',
-      source: 'The Book of Thoth (1944), Part I, Ch. 1'
+      source: 'The Book of Thoth, Part I, Summary of the Questions Hitherto Discussed'
     },
     aspects: { fascination: 2 }
   },
@@ -963,9 +963,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Finally, a field guide that admits nobody actually knows where the PATH exit to King Street went. The fold-out map smells faintly of dry-cleaning steam and wet wool.',
     quote: {
-      text: 'The Moon is the path of illusion, where the traveller must keep steady footing between twin towers without losing the thread of the Sun.',
+      text: 'It is this Beetle that bears the Sun in his Silence through the darkness of Night and the bitterness of Winter.',
       author: 'Aleister Crowley',
-      source: 'The Book of Thoth, Atu XVIII (paraphrase of Qoph symbolism)'
+      source: 'The Book of Thoth, Atu XVIII'
     },
     aspects: { silence: 1, fascination: 1 }
   },
@@ -1001,9 +1001,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'A city that widened its rails by two stubborn inches and then lost a footrace to poultry deserves its own chapter in Liber 777.',
     quote: {
-      text: 'Stability is change, and the Charioteer holds no reins as the four sphinxes draw the car forward.',
-      author: 'Aleister Crowley (paraphrase)',
-      source: 'The Book of Thoth, Atu VII Commentary'
+      text: 'His only function is to bear the Holy Grail.',
+      author: 'Aleister Crowley',
+      source: 'The Book of Thoth, Atu VII'
     },
     aspects: { matter: 1, silence: 1 }
   },
@@ -1039,9 +1039,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Wait until Yonge Street tourists learn that eighty-six kilometres equals Elohim. We never needed Highway 11 to look impressive.',
     quote: {
-      text: 'Speech is the shadow of wisdom, and every map is a spell cast upon the earth.',
+      text: 'How then shall He end His speech with Silence? For He is Speech.',
       author: 'Aleister Crowley',
-      source: 'Liber I vel Magi (Commentary on Beth)'
+      source: 'Liber B vel Magi, §3'
     },
     aspects: { fascination: 2 }
   },
@@ -1077,7 +1077,7 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'Building a complete medieval stone castle with secret stairways in the middle of the streetcar era takes genuine Path 15 audacity. Remember, Tzaddi is not the Star.',
     quote: {
-      text: 'Tzaddi is not the Star.',
+      text: 'but צ is not the Star.',
       author: 'Aleister Crowley',
       source: 'Liber AL vel Legis, I:57'
     },
@@ -1210,9 +1210,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'At a hundred dollars per compact disc case of floor space, my entire dream bookstore would cost roughly nine million unfeathered drumsticks.',
     quote: {
-      text: 'Measure the square of earth well, lest gilded numbers devour the house they promise to build.',
+      text: 'The generating idea is exhibited in its full material sense.',
       author: 'Aleister Crowley',
-      source: 'The Book of Thoth, Four of Disks Commentary'
+      source: 'The Book of Thoth, Four of Disks'
     },
     aspects: { matter: 2 }
   },
@@ -1229,9 +1229,9 @@ export const EXTRA_EDGY_BOOKS: EdgyBookItem[] = [
     dillonComment:
       'A city that pretends to be Chicago before noon, predicts the Oscars in September, and paints living sigils behind Queen West all year.',
     quote: {
-      text: 'All art is magic, and all magic is the deliberate projection of a symbol into living perception.',
+      text: 'Being the unexpected, he unsettles any established idea, and therefore appears tricky.',
       author: 'Aleister Crowley',
-      source: 'Magick in Theory and Practice, Introduction (paraphrase)'
+      source: 'The Book of Thoth, Atu I, on Mercury'
     },
     aspects: { fascination: 2 }
   },

@@ -1,5 +1,5 @@
 import { makeCredits } from './endingCast';
-import { readingNotes } from '../data/readingNotes';
+import { authenticityMusings, readingNotes, resumeMusings } from '../data/readingNotes';
 import { CROWLEY_HYPNOTIST_THOUGHTS } from '../data/crowleyHypnotistLoop';
 import { renderTurn } from './EncounterTurn';
 import { classifieds, shoreCards } from '../data/streetPrint';
@@ -12,9 +12,11 @@ import { readingThought } from '../data/readingThought';
 import { audiences, evasions, petitions } from '../data/twelveHours';
 import { nextIssue, stories, customers, choices, rememberedLine, wireAt } from '../data/nightEdition';
 import { GIFT_BOOKS, caveMessage, exhibits, cities, type Exhibit } from '../data/specialVisits';
-import { sessions, GUIDE, type Session } from '../data/phelan';
+import { GUIDE, KENNEL, subjects } from '../data/phelan';
+import { isReading, readingIds } from '../data/phelanReadings';
+import { availableReadings, bookmark, discussed, friendlyThoughts, knowsKennel, linesFor, nextPhelanThought, startVisit, type Topic } from '../engine/phelanVisits';
 import { renderVisit, type VisitModal } from './SpecialVisits';
-import { RIDDLES, talks, type Talk } from '../data/greenParsley';
+import { EMPORIUM, RIDDLES, talks, type Talk } from '../data/greenParsley';
 import { renderHemp, type HempModal } from './GreenParsley';
 import { ghostAvailable, transmissions } from '../data/uncleAl';
 import { argumentsWithNollid, afterNollid, suspectCoalbucket } from '../data/nollid';
@@ -1596,6 +1598,8 @@ export class GameUI {
   }
 
   private resetTransientUiState(): void {
+    this.resumeThought=null;
+    this.nextVisitCheck=0;
     this.quietUntil = 0;
     this.lastThoughtClearedAtMs = 0;
     this.lastModalClosedAtMs = 0;
@@ -2448,17 +2452,44 @@ export class GameUI {
   }
 
   private nextVisitCheck=0;
+  private resumeThought:string|null=null;
+  private checkVisitThoughts(now:number) {
+    if(this.introWelcomeHost.children.length || this.store.state.phase==='title' || this.store.state.phase==='burning_finale') return;
+    if(this.resumeThought) {
+      this.showInnerThought(this.resumeThought);
+      this.resumeThought=null;
+      return;
+    }
+    const event=this.store.nextVisitEvent(now);
+    if(event==='cave-message'){
+      this.sound.playDisbarPing?.();
+      this.lastPhoneBuzzReason='coalbucket · '+caveMessage;
+      this.notifyDisbar('Man Cave',caveMessage,'cave');
+    } else if(event) this.showInnerThought(event);
+    else if(now>=this.quietUntil && this.scene.getWayfinderTarget?.()?.buildingId!==KENNEL.id) {
+      const owner=this.store.state;
+      const thought=nextPhelanThought(owner,now,this.gameStartedAtMs);
+      if(!thought) return;
+      this.showInnerThought(thought);
+      this.pushToast('🎸 Phelan’s Guitar Kennel','Visit Phelan · Directions available in the Quest Log','info',{
+        label:'Track Phelan',run:()=>{
+          if(owner===this.store.state && !this.modal && !this.phoneOpen) this.trackVisit(KENNEL);
+        }
+      });
+    }
+  }
   public updateOverlay(labels: FloatingWorldLabel[], playerX: number, playerZ: number): void {
     const now=Date.now();
     if(now>=this.nextVisitCheck && !this.modal && !this.phoneOpen && !this.thoughtHost.children.length &&
        !this.sixxerCinematicActive && !this.cinematicTourMode && !this.treeOrbitActive){
       this.nextVisitCheck=now+1500;
-      const event=this.store.nextVisitEvent(now);
-      if(event==='cave-message'){
-        this.sound.playDisbarPing?.();
-        this.lastPhoneBuzzReason='coalbucket · '+caveMessage;
-        this.notifyDisbar('Man Cave',caveMessage,'cave');
-      }else if(event)this.showInnerThought(event);
+      this.checkVisitThoughts(now);
+    }
+    const visit=this.scene.getWayfinderTarget?.();
+    if (visit?.source==='visit' && !this.store.state.currentBuildingId) {
+      const label=this.root.querySelector('#hud-visit-bearing');
+      const bearing=this.formatCompassBearing(playerX,playerZ,visit.x,visit.z);
+      if(label && label.textContent!==bearing) label.textContent=bearing;
     }
     if (this.trackingThelema) {
       if (this.isThelemaTrackingExpired()) {
@@ -3106,7 +3137,11 @@ export class GameUI {
   }
 
   public openVisit(station:string) {
-    if(station==='phelan') this.modal={kind:'phelan',topic:'hello',step:0,seen:[]};
+    if(station==='phelan') {
+      const topic=startVisit(this.store.state,Date.now());
+      this.store.saveToStorage();
+      this.modal={kind:'phelan',topic,step:0,seen:[]};
+    }
     else if (Object.hasOwn(exhibits,station)) {
       const flags=this.store.state.patchFlags ??= {};
       const city=Number(flags.caveCity || 0)%cities.length;
@@ -3514,6 +3549,7 @@ export class GameUI {
     const allPhoneThoughts = [...DILLON_RARE_PHONE_THOUGHTS, ...EXTRA_RARE_PHONE_THOUGHTS];
     const allThoughts = [
       ...readingNotes.map(note => note.thought),
+      ...authenticityMusings,
       ...DILLON_IDEAS_SHORT_MUSINGS,
       ...DILLON_LAMENT_THOUGHTS,
       ...DILLON_INNER_MONOLOGUE,
@@ -3839,6 +3875,16 @@ export class GameUI {
     this.lastRadarX = Infinity;
   }
 
+  private trackVisit(b:typeof KENNEL):void {
+    this.selectQuestGuidance();
+    const door=this.scene.getLiveBuildingDoorPosition?.(b.id) ?? getBuildingDoorPosition(b);
+    this.scene.pointWayTo?.(door.x,door.z,b.name,parseInt(b.accentColor.slice(1),16),'visit',b.id);
+    this.showQuestMapPins=true;
+    this.modal=null;
+    this.phoneOpen=false;
+    this.render();
+  }
+
   private guideRapFeud(): void {
     this.selectQuestGuidance();
     const status = getRapFeudStatusSummary(this.store.getRapFeudStep()).status;
@@ -3850,6 +3896,7 @@ export class GameUI {
   private trackThelemaGathering(): void {
     if (this.isThelemaTrackingExpired()) return;
     this.pinnedMapBuildingId = null;
+    if(this.scene.getWayfinderTarget?.()?.source==='visit') this.scene.clearWaypoint?.();
     this.trackingThelema = true;
     this.scene.setThelemaTracking?.(true);
     this.modal = null;
@@ -4313,6 +4360,14 @@ export class GameUI {
         </div>
 
         ${(() => {
+          if(waypoint?.source==='visit') {
+            const bearing=s.currentBuildingId?'Step outside to follow the arrow.':this.formatCompassBearing(s.playerX,s.playerZ,waypoint.x,waypoint.z);
+            return `<div class="hud-card hud-compact-card quest-banner">
+              <div class="quest-banner-title">${waypoint.buildingId===KENNEL.id?'🎸':'🌿'} ${esc(waypoint.label)}</div>
+              <div id="hud-visit-bearing" class="quest-banner-meta">${esc(bearing)}</div>
+              <div class="quest-banner-actions"><button class="btn-secondary" data-action="open-map">Map</button>
+              <button class="btn-secondary" data-action="clear-waypoint">Stop tracking</button></div></div>`;
+          }
           if (s.phase === 'modern_toronto') {
             return `
           <div class="hud-card quest-banner" style="border-left-color:#5bb8f5">
@@ -4880,6 +4935,7 @@ export class GameUI {
       );
     }
     this.render();
+    this.resumeThought=resumeMusings[Math.floor(Math.random()*resumeMusings.length)];
     // Play the orbital aerial descent with the loaded-game seeking caption!
     this.showIntroWelcome(15500, 3750, titleSnapshotHtml, 'You are Dillon. You are still seeking, but why?');
   }
@@ -4914,7 +4970,7 @@ export class GameUI {
       const previous=this.coalbucketChat.findIndex(m=>m.id==='inbox_'+id);
       if(previous>=0)this.coalbucketChat.splice(previous,1);
       this.coalbucketChat.push({id:'inbox_'+id,author:'coalbucket',hintId:id,text:entry.coalbucketRant,
-        explanation:entry.zenParadoxTitle,replies:entry.dillonReplies.map((r,idx)=>({label:r.label,idx}))});
+        replies:entry.dillonReplies.map((r,idx)=>({label:r.label,idx}))});
       this.store.markCoalbucketRead(id);
     }
     this.render();
@@ -5038,17 +5094,23 @@ export class GameUI {
           `
               : this.coalbucketChat
                   .map((msg) => {
-                    const explainText =
-                      msg.explanation ??
-                      (msg.author === 'coalbucket'
-                        ? this.buildCoalbucketExplanation(msg)
-                        : '');
+                    const hint = msg.hintId ? this.store.coalbucketMap.get(msg.hintId) : undefined;
+                    const card = hint && this.store.cardMap.get(hint.targetCardId);
+                    const explainText = msg.explanation;
                     return `
                 <div class="disbar-msg ${msg.author === 'coalbucket' ? 'coalbucket' : ''}" data-msgid="${esc(msg.id)}">
                   <div class="disbar-author"><span>${msg.author === 'coalbucket' ? 'coalbucket' : 'Dillon'}</span></div>
                   <div class="disbar-text">${msg.author === 'coalbucket' && msg.text.length > 150 ? this.formatParagraphsHtml(msg.text, 2) : esc(msg.text)}</div>
                   ${
-                    msg.author === 'coalbucket' && explainText
+                    hint && card && msg.author === 'coalbucket'
+                      ? `<details class="lore-disclosure disbar-explain-box">
+                           <summary>📍 Coalbucket’s directions · ${esc(card.quest.questTitle)}</summary>
+                           <em>${esc(hint.zenParadoxTitle)}</em>
+                           ${this.store.state.collectedCardIds.includes(card.id)
+                             ? '✓ Card collected'
+                             : `<ul>${this.buildChecklistSteps(card).join('')}</ul>`}
+                         </details>`
+                      : msg.author === 'coalbucket' && explainText
                       ? `<details class="lore-disclosure disbar-explain-box" style="margin-top:6px">
                            <summary>💡 Answer &amp; Reply Explanation</summary>
                            <div style="font-size:0.84rem;line-height:1.5;color:#e6dec8;margin-top:4px">${esc(explainText)}</div>
@@ -5619,7 +5681,7 @@ export class GameUI {
         </div></section></div>`;
     }
 
-    if (this.modal.kind==='cave' || this.modal.kind==='phelan') return renderVisit(this.modal);
+    if (this.modal.kind==='cave' || this.modal.kind==='phelan') return renderVisit(this.modal,this.store.state);
     if (this.modal.kind==='hemp') return renderHemp(this.modal, this.modal.browsing && this.modal.product === undefined
       ? this.renderPlaceMicroDetailsSection('hemp_emporium') : '',this.store.state.dollars);
     if (this.modal.kind==='paper' || this.modal.kind==='customer' || this.modal.kind==='nollid') return this.renderStreetStory(this.modal);
@@ -10042,6 +10104,7 @@ export class GameUI {
                     pins.push(pulse(toMapX(trackedThelemaDoor.x),toMapY(trackedThelemaDoor.z)));
                   } else if (waypoint) {
                     pins.push(pulse(toMapX(waypoint.x),toMapY(waypoint.z)));
+                    if(waypoint.source==='visit') pins.push(`<text x="${toMapX(waypoint.x)}" y="${toMapY(waypoint.z)+3}" text-anchor="middle" font-size="10"><title>${esc(waypoint.label)}</title>${waypoint.buildingId===KENNEL.id?'🎸':'🌿'}</text>`);
                   } else if (actCard && !secretTracked && kind!=='none') {
                     const bld = actCard.quest.locationType === 'building' ? getBuildingById(actCard.quest.locationId) : null;
                     const target = bld ? getBuildingDoorPosition(bld) : actCard.quest;
@@ -10291,6 +10354,42 @@ export class GameUI {
     `;
   }
 
+  private buildChecklistSteps(card: TarotCard): string[] {
+    const s=this.store.state;
+    const req = this.store.checkRitualRequirements(card.id);
+    const giver = this.store.npcMap.get(card.quest.giverNpcId);
+    const bld =
+      card.quest.locationType === 'building' ? getBuildingById(card.quest.locationId) : null;
+    const where = bld ? bld.name : getDistrictAt(card.quest.x, card.quest.z).name;
+
+    const steps: string[] = [];
+    for (const itemId of card.quest.requiredItemIds ?? []) {
+      const item = this.store.itemMap.get(itemId);
+      if (!item) continue;
+      const have = (s.inventory[itemId] ?? 0) > 0;
+      const loc = item.spawnLocations[0]?.locationLabel ?? 'the streets';
+      steps.push(
+        `<li style="margin:4px 0;color:${have ? '#7ce6a4' : '#ffe3a8'}">${have ? '✓' : '○'} <strong>${esc(item.name)}</strong> ${have ? '(Collected)' : `(Find at <em>${esc(loc)}</em>)`}</li>`
+      );
+    }
+    if ((card.quest.chickenCost ?? 0) > 0) {
+      const need = card.quest.chickenCost ?? 0;
+      const have = s.chickenCount >= need;
+      steps.push(
+        `<li style="margin:4px 0;color:${have ? '#7ce6a4' : '#ffe3a8'}">${have ? '✓' : '○'} <strong>Poultry (${Math.min(s.chickenCount, need)}/${need})</strong> ${have ? '(Ready)' : '(Pick up on streets or take a Midnight Poultry Errand)'}</li>`
+      );
+    }
+    for (const a of req.missingAspects) {
+      steps.push(
+        `<li style="margin:4px 0;color:#ffbe85">○ <strong>${esc(ASPECT_META[a.aspect].name.split(' ')[0])} ${a.have}/${a.need}</strong> (Collect street relics or perform a sanctuary alignment)</li>`
+      );
+    }
+    steps.push(
+      `<li style="margin:4px 0;color:${req.ready ? '#7ce6a4' : 'var(--text-main)'}">${req.ready ? '★' : '○'} Speak with <strong>${esc(giver?.name ?? 'Guardian')}</strong> at <strong>${esc(where)}</strong> and complete the ritual</li>`
+    );
+    return steps;
+  }
+
   private renderQuestLogModal(): string {
     const m = this.modal as Extract<ActiveModal, { kind: 'quest_log' }>;
     const s = this.store.state;
@@ -10302,41 +10401,6 @@ export class GameUI {
 
     const shift=getNobleById(String(s.patchFlags?.shiftTarget));
     const phone=PAYPHONE_SPOTS.find(p=>p.id===s.patchFlags?.wireTarget);
-    const buildChecklistSteps = (card: TarotCard): string[] => {
-      const req = this.store.checkRitualRequirements(card.id);
-      const giver = this.store.npcMap.get(card.quest.giverNpcId);
-      const bld =
-        card.quest.locationType === 'building' ? getBuildingById(card.quest.locationId) : null;
-      const where = bld ? bld.name : getDistrictAt(card.quest.x, card.quest.z).name;
-
-      const steps: string[] = [];
-      for (const itemId of card.quest.requiredItemIds ?? []) {
-        const item = this.store.itemMap.get(itemId);
-        if (!item) continue;
-        const have = (s.inventory[itemId] ?? 0) > 0;
-        const loc = item.spawnLocations[0]?.locationLabel ?? 'the streets';
-        steps.push(
-          `<li style="margin:4px 0;color:${have ? '#7ce6a4' : '#ffe3a8'}">${have ? '✓' : '○'} <strong>${esc(item.name)}</strong> ${have ? '(Collected)' : `(Find at <em>${esc(loc)}</em>)`}</li>`
-        );
-      }
-      if ((card.quest.chickenCost ?? 0) > 0) {
-        const need = card.quest.chickenCost ?? 0;
-        const have = s.chickenCount >= need;
-        steps.push(
-          `<li style="margin:4px 0;color:${have ? '#7ce6a4' : '#ffe3a8'}">${have ? '✓' : '○'} <strong>Poultry (${Math.min(s.chickenCount, need)}/${need})</strong> ${have ? '(Ready)' : '(Pick up on streets or take a Midnight Poultry Errand)'}</li>`
-        );
-      }
-      for (const a of req.missingAspects) {
-        steps.push(
-          `<li style="margin:4px 0;color:#ffbe85">○ <strong>${esc(ASPECT_META[a.aspect].name.split(' ')[0])} ${a.have}/${a.need}</strong> (Collect street relics or perform a sanctuary alignment)</li>`
-        );
-      }
-      steps.push(
-        `<li style="margin:4px 0;color:${req.ready ? '#7ce6a4' : 'var(--text-main)'}">${req.ready ? '★' : '○'} Speak with <strong>${esc(giver?.name ?? 'Guardian')}</strong> at <strong>${esc(where)}</strong> and complete the ritual</li>`
-      );
-      return steps;
-    };
-
     const discoveredSet = new Set(s.discoveredQuestCardIds ?? []);
     const formatSideStepsForCard = (card: TarotCard): string => {
       const hasDiscovered =
@@ -10362,7 +10426,7 @@ export class GameUI {
         `;
       }
 
-      const steps = buildChecklistSteps(card);
+      const steps = this.buildChecklistSteps(card);
       return `
         <div style="margin:6px 0 4px;font-size:0.88rem;line-height:1.48;color:#e6d9c2">
           A keeper in <strong>${esc(bld ? bld.name : ward)}</strong> hinted at ${suitHint}.
@@ -10376,7 +10440,7 @@ export class GameUI {
 
     let tabBody = '';
     if (m.tab === 'main') {
-      const mainSteps = nextMajor ? buildChecklistSteps(nextMajor) : [];
+      const mainSteps = nextMajor ? this.buildChecklistSteps(nextMajor) : [];
       const revealedCount = Math.max(1, Math.min(mainSteps.length, (m.hintStep ?? 0) + 1));
       const hasMoreHints = mainSteps.length > revealedCount;
       const isMainTracked =
@@ -10715,6 +10779,16 @@ export class GameUI {
             </div>
             ${shift ? `<div class="item-card thelema-quest-log"><div><strong>Secret quest · Twelve Hours</strong><br>Tell ${esc(shift.name)} about the factory · ${esc(shift.locationLabel)}</div><button class="btn-secondary" data-action="shift-guide">Track</button></div>` : ''}
             ${phone ? `<div class="item-card thelema-quest-log"><div><strong>Unfinished call</strong><br>${esc(phone.label)}</div><button class="btn-secondary" data-action="wire-track">Track</button></div>` : ''}
+            ${[KENNEL,EMPORIUM].map(b=>{
+              const kennel=b.id===KENNEL.id;
+              if(kennel?!knowsKennel(s):!s.patchFlags?.phelanReferral) return '';
+              const tracking=this.scene.getWayfinderTarget?.()?.buildingId===b.id;
+              const fresh=kennel?availableReadings(s).filter(id=>!discussed(s,id)).length:0;
+              return `<div class="item-card thelema-quest-log">
+                <div><strong>${kennel?'🎸':'🌿'} ${esc(b.name)}</strong><br>${kennel?(fresh?fresh+' new card '+(fresh===1?'discussion':'discussions'):'Visit Phelan'):'Ask GreenParsley about Zen'}</div>
+                <button class="btn-secondary" data-action="${tracking?'clear-waypoint':kennel?'guide-phelan':'guide-hemp'}">${tracking?'Stop tracking':kennel?'Track Phelan':'Track GreenParsley'}</button>
+              </div>`;
+            }).join('')}
             ${announcedThelema && !this.isThelemaTrackingExpired() ? `
               <div class="item-card thelema-quest-log">
                 <div><strong>🕯️ Toronno Thelema Gathering</strong><br>${esc(announcedThelema.name)}</div>
@@ -11839,7 +11913,7 @@ export class GameUI {
         </div>
         <div style="padding-right:4px">
           <details class="lore-disclosure" open><summary>Special encounters</summary>
-            <div class="item-card"><strong>${roleIcon('🎸')}Phelan the Failing Felon</strong>
+            <div class="item-card"><strong>${roleIcon('🎸')}Phelan the Failing Felon · ${availableReadings(this.store.state).length}/${readingIds.length} card discussions unlocked</strong>
               <button class="btn-secondary" data-action="debug-enter-building" data-building="guitar_kennel">Visit Kennel</button>
             </div>
             <div class="item-card"><strong>${roleIcon('🌿')}GreenParsley</strong>
@@ -12019,7 +12093,7 @@ export class GameUI {
         2; // Arcane Rap Feud and Twelve Hours
       const totalMusings =
         DAYLIGHT_MUSINGS.length + animalMusings.length +
-        DILLON_IDEAS_SHORT_MUSINGS.length + readingNotes.length + CROWLEY_HYPNOTIST_THOUGHTS.length + Object.keys(suspectCoalbucket).length +
+        DILLON_IDEAS_SHORT_MUSINGS.length + readingNotes.length + authenticityMusings.length + resumeMusings.length + friendlyThoughts.length + 2 + CROWLEY_HYPNOTIST_THOUGHTS.length + Object.keys(suspectCoalbucket).length +
         DILLON_HYPNOTISM_CROWLEY_MUSINGS.length +
         TOBLERONNO_POSITIVE_MUSINGS.length +
         TOBLERONNO_SUPER_SUGARED_INDULGENCE_MUSINGS.length +
@@ -12366,7 +12440,7 @@ export class GameUI {
       ['coalbucket#0418 · Disbar', COALBUCKET_MILESTONE_MESSAGES.after22Majors]
     ] : [
       ['An Admonition', "You gathered all seventy-eight of them.", "Every Trump from XXI to 0, every decan of Ruin and Worry, every Knight and Princess, and every lukewarm unfeathered chicken drumstick in Toronno."],
-      ['The Warning', "Crowley warned that anyone who mistakes the map of the Universe for the territory gets scorched by the Aeon.", "Knee-Ache asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and step back into the world."],
+      ['The Warning', "You know every card in the pack. What will you do with the rest of the night?", "Knee-Ache asked you not to turn self-overcoming into a stamp collection. Coalbucket told you hours ago to stop staring at candles and step back into the world."],
       ['coalbucket#0418 · Final Disbar DM', COALBUCKET_MILESTONE_MESSAGES.after78All],
       ['The Final Veil', "Very well. The crimson night has nothing left to hide from you.", "Stand still, let the last spell catch fire, and see what remains when the smoke clears."]
     ];
@@ -12604,12 +12678,13 @@ export class GameUI {
       flags.coalAsides=count;
       if(count%3===0){
         const asides=[
-          'GreenParsley reviewed a Zen book I lent him. It was still in the envelope.',
+          'GreenParsley reviewed a Zen book I lent him. Still in the envelope. You can both stop consulting the stars about supper. Tap your energy to find a produce shop.',
           'Phelan stayed up all night with a stray so it wouldn’t wake up alone. Best man in Toronno.',
           'GreenParsley says his tea understands emptiness. The cup certainly does.',
-          'If Phelan tells you something about Will, listen. He knows his stuff, and he’ll never use it to make you feel small.'
+          'Thelema has two speeds. Footnotes and more footnotes. Take your cards back to Phelan every few finds. He’ll sit with you till it makes sense, and he makes good tea.'
         ];
-        this.coalbucketChat.push({id:'aside_'+count,author:'coalbucket',explanation:'',text:asides[(count/3-1)%asides.length]});
+        const text=asides[(count/3-1)%asides.length];
+        if(!text.includes('Phelan') || knowsKennel(this.store.state)) this.coalbucketChat.push({id:'aside_'+count,author:'coalbucket',explanation:'',text});
       }
       this.coalbucketChat.push(msg);
       if (this.coalbucketChat.length > 16) {
@@ -13527,18 +13602,8 @@ export class GameUI {
           id: `cb_q_${Date.now()}`,
           author: 'coalbucket',
           text: entry.coalbucketRant,
-          explanation: `Zen reading of "${entry.zenParadoxTitle}": coalbucket is cutting through Dillon's occult footnotes to point directly at what is right in front of him. Pick any reply below to see how he pushes back.`,
           hintId: entry.id,
-          replies: entry.dillonReplies.map((r, idx) => ({
-            label: r.label,
-            idx,
-            explanation:
-              idx === 0
-                ? 'Defend the Qabalistic or Crowleian symbolism directly.'
-                : idx === 1
-                  ? 'Admit practical exhaustion and ask for a straight answer.'
-                  : 'Test coalbucket with a sharper counter-question.'
-          }))
+          replies: entry.dillonReplies.map((r, idx) => ({label:r.label,idx}))
         });
       }
     } else if (action === 'cb-reply') {
@@ -13892,21 +13957,45 @@ export class GameUI {
       else this.render();
     } else if (action==='cave-sign' && this.modal?.kind==='cave') {
       this.openVisit('sign');
-    } else if (action==='phelan-topic' && this.modal?.kind==='phelan') {
-      this.modal.topic=el.dataset.value as Session;
-      this.modal.step=0;
-      this.modal.gift=false;
+    } else if (action==='guide-phelan' && knowsKennel(this.store.state)) {
+      this.trackVisit(KENNEL);
+    } else if (action==='guide-hemp' && this.store.state.patchFlags?.phelanReferral) {
+      this.trackVisit(EMPORIUM);
+    } else if (action==='phelan-library' && this.modal?.kind==='phelan') {
+      this.modal.library=!this.modal.library;
       this.render();
-    } else if (action==='phelan-next' && this.modal?.kind==='phelan') {
+    } else if (action==='phelan-topic' && this.modal?.kind==='phelan') {
+      const id=el.dataset.value as Topic;
       const m=this.modal;
-      const lines=sessions[m.topic];
-      if (m.step+1>=lines.length) return;
-      const speaker=lines[++m.step][0];
+      if(isReading(id) ? !availableReadings(this.store.state).includes(id) : !subjects.some(([k])=>k===id)) return;
+      m.topic=id;
+      m.step=isReading(id)?bookmark(this.store.state,id):0;
+      m.gift=m.library=m.notes=false;
+      this.render();
+    } else if ((action==='phelan-next'||action==='phelan-prev') && this.modal?.kind==='phelan') {
+      const m=this.modal;
+      const lines=linesFor(m.topic);
+      const step=m.step+(action==='phelan-next'?1:-1);
+      if (step<0 || step>=lines.length) return;
+      m.step=step;
+      m.notes=Boolean(this.root.querySelector('.phelan-notes[open]'));
+      const speaker=lines[step][0];
       if(speaker==='Dogs') this.sound.playBark?.();
       if(speaker==='Guitar') this.sound.playPhelan?.();
-      if(m.step===lines.length-1){
+      const last=step===lines.length-1;
+      const f=this.store.state.patchFlags ??= {};
+      if(isReading(m.topic)){
+        f['phelanPage_'+m.topic]=last?0:step;
+        if(last) f['phelanRead_'+m.topic]=true;
+        this.store.saveToStorage();
+      }
+      if(last){
         if(!m.seen.includes(m.topic))m.seen.push(m.topic);
         if(m.topic==='gift')m.gift=this.store.receiveVisitBook(GUIDE.id);
+        if(m.topic==='referral') {
+          f.phelanReferral=true;
+          this.store.saveToStorage();
+        }
       }
       this.render();
     } else if (action.startsWith('hemp-') && this.modal?.kind === 'hemp') {
@@ -15535,19 +15624,6 @@ export class GameUI {
         this.openWanderer(w.id);
       }
     }
-  }
-
-  private buildCoalbucketExplanation(msg: { text: string; hintId?: string }): string {
-    if (msg.hintId) {
-      const entry = this.store.coalbucketMap.get(msg.hintId);
-      if (entry) {
-        return `What coalbucket means ("${entry.zenParadoxTitle}"): he uses bare Zen direct perception to tease Dillon out of over-complicating the city with symbols. Every reply option lets you either defend Crowley's system, concede the practical point, or poke back.`;
-      }
-    }
-    if (msg.text.includes('—')) {
-      return 'Traditional Zen koan or saying: coalbucket refuses symbolic glosses and points directly at immediate experience without interpretation.';
-    }
-    return 'coalbucket speaks from austere Zen direct perception: instead of decoding hidden correspondences, look plainly at the wet curb, the teacup, and the person standing in front of you.';
   }
 
   private advanceRabbitBan(includeAppealDenial: boolean): void {

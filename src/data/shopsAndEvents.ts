@@ -315,9 +315,9 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 2,
     dollarDisplay: '$32.00',
     synopsis:
-      'Uses topological symmetry and Zodiacal linguistics to prove that swapping Tzaddi to Atu IV The Emperor and Heh to Atu XVII The Star resolves the Golden Dawn’s ancient structural knot into a clean double-loop.',
+      'Lays out columns II and XIV of 777 alongside the New Comment on Liber AL I.57. In the table Heh goes with the Emperor and Tzaddi with the Star. In the commentary the two letters trade places. The author follows the resulting loops through the zodiac in The Book of Thoth.',
     dillonComment:
-      'Archon Tzaddi would probably weep tears of sulfur if he saw someone actually checked the Hebrew double-loop math cleanly. Even Coalbucket might stop yelling for three seconds.',
+      'I.57 tells me what Tzaddi isn’t. How much more would I have to supply before I could draw the two loops? I should like to leave both diagrams open on the counter.',
     quote: {
       text: 'All these old letters of my Book are aright; but צ is not the Star.',
       author: 'Aleister Crowley',
@@ -429,9 +429,9 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 1,
     dollarDisplay: '$23.00',
     synopsis:
-      'Collects eyewitness accounts of Aleister Crowley demonstrating hypnotic trance, catalepsy, and suggestion before skeptical drawing-rooms—arguing that ceremonial magick and clinical hypnotism are twin dialects of concentrated Will.',
+      'Reprints Charlotte Chabrier’s account of Crowley’s demonstration in L’Intransigeant, 18 April 1929. He set a limit of twenty. She reports counting aloud to thirty. Pendergast asks what the episode can tell us about suggestion.',
     dillonComment:
-      'Crowley wasn’t just writing dense Qabalistic tables—he was literally putting people into mesmeric rapport in parlors! That explains why the Thoth deck feels less like reading and more like being looked at.',
+      'Chabrier gets all the way to thirty! I do wish people would leave that bit in. I’m arguing that Magick is hypnosis. I can hardly ask her to change her count to oblige me.',
     quote: {
       text: 'Magick is the Science and Art of causing Change to occur in conformity with Will.',
       author: 'Aleister Crowley',
@@ -467,9 +467,9 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 2,
     dollarDisplay: '$26.00',
     synopsis:
-      'Sets the thunderclap of Chan "Wu" (no-thingness / direct cutting-off of conceptual clinging) beside the Thelemic "Agape" (Love under Will, 93), asking whether sudden awakening and the Great Work are two doors into the same unbarred courtyard.',
+      'Places the dog case of Joshu beside the Greek words Agape and Thelema. Both words total 93. Can the question of Wu help a reader approach love under will?',
     dillonComment:
-      'Oh, Coalbucket would throw this book straight into Lake Aleister—and then secretly fish it out to underline the Linji quote. Wu and Agape really do meet right at 0 = 2.',
+      'What exactly am I doing when I put Wu beside Agape? I can hear Coalbucket asking that. I was rather hoping he’d let me ask it first.',
     quote: {
       text: 'If you meet the Buddha on the road, kill him.',
       author: 'Linji Yixuan (Rinzai)',
@@ -505,9 +505,9 @@ export const EDGY_BOOKS: EdgyBookItem[] = [
     chickenPrice: 1,
     dollarDisplay: '$22.50',
     synopsis:
-      'Distinguishes classical Greek boulema (deliberate reasoned wish) from thelema (deep organic impulse and sovereign desire), tracing how nature continuously generates signs faster than ego can catalogue them.',
+      'A comparison of two Greek nouns for will. The author follows the distinction between deliberation and inclination into a discussion of purpose in Liber II, The Message of the Master Therion.',
     dillonComment:
-      'Boulema is me planning a sensible five-year business plan for my bookstore; Thelema is me impulsively buying six more rare books at 3:33 AM while standing in red liquid.',
+      'I can deliberate for a fortnight about a second bookcase. The question in Liber II is what I’m devoting myself to. Will another bookcase help me do it? I do hope so.',
     quote: {
       text: 'One must still have chaos in oneself to be able to give birth to a dancing star.',
       author: 'Friedrich Knee-Ache',

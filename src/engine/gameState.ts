@@ -1746,6 +1746,7 @@ export class GameStore {
     const room=this.state.currentBuildingId;
     if(room && Object.hasOwn(reflections,room)){
       const f=this.state.patchFlags ??= {};
+      if(room==='guitar_kennel' && f.phelanMet) f.phelanLeft=true;
       if(!f[room+'Due']) f[room+'Due']=Date.now()+6500;
       if(room==='coalbucket_cave' && !f.caveContactAt && !f.caveContacted) f.caveContactAt=Date.now()+175000;
     }

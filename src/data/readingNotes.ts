@@ -31,3 +31,25 @@ export const readingNotes = [
   {post:24,book:'dillon_self_13',thought:'I called the manuscript Magick Unveiled. The first talk had to be on hypnosis. Otherwise I’d have spent every subsequent evening explaining what I meant by the word.'},
   {post:17,book:'dillon_self_09',thought:'We’d been away so long I wrote out a formal introduction. Then the other microphone came on and I said “Oh, there you are.” I’m keeping that take.'},
 ] as const;
+
+// Walking thoughts, separate from the numbered blog posts. References in docs/dillon-reading.md.
+export const authenticityMusings = [
+  'Hang on. Was that Crowley, or was it the fellow who wrote the introduction? I’ve walked three blocks with my finger in the wrong end of this book.',
+  'I put quotation marks round something from memory once. Found my own pencil in the margin saying it. Oh, Dillon.',
+  'If a customer asks me where it says that, I want to be able to turn the book round on the counter and put his finger on the line.',
+  'I, 57 tells me which card Tzaddi isn’t. I need a second book to show how Crowley answered it. I do wish these coats had a second inside pocket.',
+  'Thelema and Agape. Ninety-three each. I can show you the addition on a tram ticket. What I mean by love takes a little longer. There goes my stop.',
+  'I’d rather say “I don’t know” and look it up. Mind you, there’s a dreadful little interval after “I don’t know” when somebody else starts talking.',
+  'Did I put down the card I guessed, or the one I wish I’d guessed? Out with it, Dillon. The seven. Another miss. There, now the record’s worth keeping.',
+  'Chabrier tells us what she saw. What I make of it is going in a separate paragraph. Good Lord, that paragraph’s longer than her whole account.',
+  'Somebody’s left off “under will” again. Two little words. Leave two stitches out of the seat of a pair of trousers and see how little they matter.',
+  'There’s a beautiful sentence going round Disbar under Uncle Al’s name. I can’t find it anywhere. I’m rather cross about that. I wanted it to be his.'
+] as const;
+
+// Selected only on successful resume, outside the regular walking rotation.
+export const resumeMusings = [
+  'I hope Coalbucket got the teachings right this time...',
+  'Where was I? Oh yes. Checking what Coalbucket had put in quotation marks. I’d better fetch the book again.',
+  'Coalbucket’s had the whole time I was away to put “under will” back in. I hardly dare look.',
+  'Right, Dillon. Spectacles, pencil, Liber AL. Let’s see what Coalbucket’s done to the footnotes while I was out.'
+] as const;

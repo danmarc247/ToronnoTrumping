@@ -54,7 +54,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
       id: 'barnaby_ex_b5',
       topicTag: 'Liber 777 Four Colour Scales of Ayin',
       dillonSpeech:
-        'In Liber 777, Path 26—Ayin, linking Tiphareth to Hod—shifts from Indigo in the King Scale of Atziluth down to Black in the Queen Scale and Cold Dark Grey in the Empress Scale of Assiah, proving that what looks grimy on wet asphalt is actually ultra-violet solar fire condensed—',
+        'Indigo, black, blue black, cold dark grey near black. Those are the four scales for Ayin. I’ve brought the wool samples, and if you’ll just move your newspaper—',
       npcInterrupt:
         'PUER! ROLLED PUER ON A NEWSPAPER BOX! Quit reciting colour charts at midnight, tailor—even Indigo turns muddy when a streetcar splashes red brine across your shins!',
       dillonQuietNote:
@@ -118,9 +118,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
   npc_friar_vau: [
     {
       id: 'vau_ex_b1',
-      topicTag: 'Vau as Tetragrammaton’s Son & Tiphareth Bridge',
+      topicTag: 'The Nails and the Dancing Child',
       dillonSpeech:
-        'Friar Vau, what makes your letter so pivotal in Qabalah is that Vau—numerical value six—is the Son in YHVH, binding Chokmah and Chesed on Path 16 while echoing Tiphareth’s six-fold hexagram, meaning the Hierophant’s true job isn’t barking rules from a pulpit, it’s tuning—',
+        'Vau is the nail. There are nine of them up there in the picture. And down here, inside the hexagram, the little dancing child in the pentagram. If you’d hold that one note a moment I could—',
       npcInterrupt:
         '[F-SHARP PEDAL ROARS THROUGH THE STONE FLOOR!] Bless your six-fold hexagram, my son, and forgive the sub-octave coupler—the stone piers love a firm Taurus fifth far better than theology!',
       dillonQuietNote:
@@ -178,9 +178,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vau_ex_b7',
-      topicTag: 'Wu-Wei & the Nail That Does Not Force',
+      topicTag: 'The Nail in Liber CL',
       dillonSpeech:
-        'There’s a gorgeous Taoist Wu-Wei paradox hidden inside Vau: a nail joins two beams cleanly only when driven straight along the grain without splitting the timber—just as true Agape-Thelema unites macrocosm and microcosm without the loud coercive bluster of fake gilded Trumps—',
+        'In Liber CL Crowley asks us to imagine a nail of tinder-wood with twenty points. Now if I keep hammering away at the metaphor I shall probably—',
       npcInterrupt:
         '[SOFT CELESTE STOP SHIMMERS LIKE RAIN.] Well struck along the grain, my son—now cease hammering the metaphor before you bend the nail!',
       dillonQuietNote:
@@ -188,9 +188,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vau_ex_b8',
-      topicTag: 'Liber 777 & the Red-Orange Fire of Taurus',
+      topicTag: 'Three Decans of Taurus',
       dillonSpeech:
-        'People forget that in Liber 777, Taurus on Path 16 flashes Red-Orange in the King Scale—deep earthy stubbornness glowing like an ember inside a forge—which explains why the Five, Six, and Seven of Disks (Worry, Success, Failure) all test whether steady craft outlasts panic—',
+        'The five, six and seven of Disks. Mercury, the Moon and Saturn, all in Taurus. Worry, Success and Failure. If steady craft alone could settle which of the three I’m going to get on payday—',
       npcInterrupt:
         'Steady craft outlasts everything, Dillon—including twelve-hour wizard hems and wet Toronno midnights! Now hand me that beeswax taper; my score of Buxtehude is slipping into shadow.',
       dillonQuietNote:
@@ -224,9 +224,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
   npc_tzaddi: [
     {
       id: 'tzaddi_ex_b1',
-      topicTag: 'The Double Loop of the Zodiac (Liber AL I:57)',
+      topicTag: 'How the Emperor Sounds',
       dillonSpeech:
-        'Archon Tzaddi, what truly clinches Crowley’s proof in The Book of Thoth for Liber AL I:57 is that Tzaddi—the Fish-Hook, literally meaning Emperor in roots like Caesar and Tsar—swaps cleanly with Heh so Aries (IV) and Aquarius (XVII) form an interlocking mathematical double-loop across the—',
+        'Crowley actually brings up Caesar and Tsar when he writes about the Emperor. I’m showing you his argument about the sound. I’d want a philologist before I went any further with—',
       npcInterrupt:
         'CEASE THE ETYMOLOGICAL PARADE, TAILOR! Caesar, Tsar, Kaiser, Tzaddi—my ram-horned battlements already know their own pedigree! Report your Will Aspect instead of reciting philology!',
       dillonQuietNote:
@@ -314,9 +314,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'tzaddi_ex_b10',
-      topicTag: 'Mesmer-Eyes’s Iron Rod & Directed Polarity',
+      topicTag: 'Tracing the Emperor’s Path',
       dillonSpeech:
-        'When Mesmer-Eyes arranged curved iron rods radiating from his oak baquet, each rod channelled the diffuse Universal Fluid into crisp directional focus—exact physical proof of how Atu IV’s scarlet ray focuses Binah’s ocean and Chokmah’s lightning straight down toward Tiphareth—',
+        'I’ve drawn the Emperor’s path from Chokmah to Tiphareth. The iron rod is only there to keep the sheet from rolling up. If you’d kindly stop moving it towards Binah—',
       npcInterrupt:
         'DISMISSED, ENGINEER OF IRON RODS! Go warm your freezing fingers at the Hearth before your magnetic polarity drops to zero—and keep your chin level down the ridge!',
       dillonQuietNote:
@@ -438,7 +438,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
       id: 'porter_ex_b1',
       topicTag: 'Atu XII & Crowley’s Dying God Formula Superseded',
       dillonSpeech:
-        'Porter Mem, Crowley’s commentary on Atu XII in The Book of Thoth is razor-sharp: Path 23, Mem, Water between Geburah and Hod, represents the Old-Aeon Osirian formula of the Dying God and passive martyrdom—which in the Aeon of Horus we honour only to outgrow—',
+        'Porter, I’m still reading what Crowley says about sacrifice in the Hanged Man. He’s changed the terms on us. In the Aeon of Osiris the whole business of the Dying God—',
       npcInterrupt:
         'ATTENTION PASSENGERS! The Osirian Martyrdom Local on Track 12 has been permanently discontinued due to solar upgrades! Stop lecturing my upside-down earlobes and watch your step by the sump-pump!',
       dillonQuietNote:
@@ -466,9 +466,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'porter_ex_b4',
-      topicTag: 'Liber 777 & the Deep Blue-Sea-Green of Mem',
+      topicTag: 'The Water Line to Hod',
       dillonSpeech:
-        'Path 23 is one of the three Mother Letters—Mem, primal Water, shifting from Deep Blue in Atziluth to Sea-Green in Briah and Deep Olive-Green in Yetzirah—connecting Geburah’s stern severity straight down to Hod’s analytical mind so clever intellect finally learns humility—',
+        'Mem is one of the three mothers. Here it joins Geburah and Hod. I’ve put the little blue line on your route map, which I now realise with considerable humility is the only copy of—',
       npcInterrupt:
         'LAST CALL FOR HUMILITY EXPRESS TO HOD! Honestly, tailor, your analytical mind has been idling at the signal box for three hours—drop the brake and float!',
       dillonQuietNote:
@@ -544,7 +544,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
       id: 'nuit_ex_b1',
       topicTag: 'Liber AL I:57 & Heh Restored to Aquarius',
       dillonSpeech:
-        'Keeper Heh, when Crowley obeyed Liber AL I:57—"Tzaddi is not the Star"—and placed Heh, the Window, onto Path 28 between Netzach and Yesod, Atu XVII suddenly unlocked its whole Aquarian cosmology: infinite Nuit pouring spiral energy straight from the Mother of Heaven into—',
+        'I’ve got 777 open at Tzaddi and the Star. Here, in the New Comment on I.57, Heh takes its place. Would you hold the page while I trace the second loop? My elbow’s just—',
       npcInterrupt:
         'Gently, star-tailor—your excited elbows nearly tipped my copper ewer into the basin! Heh is a calm windowpane, not a lecture podium on Jarvis Street.',
       dillonQuietNote:
@@ -562,9 +562,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'nuit_ex_b3',
-      topicTag: 'Wu, Ain Soph & Nuit’s Infinite Circumference',
+      topicTag: 'A Question in the Margin',
       dillonSpeech:
-        'Pairing Taoist Wu—boundless, generative emptiness—with Nuit’s declaration in Liber AL I:22, "I am Infinite Space, and the Infinite Stars thereof," dissolves the whole dreary Western fear of the void: emptiness isn’t a barren pit at all, it’s the wide dark velvet letting every star—',
+        'I’ve put Wu in the margin beside my notes on Nuit. It’s a question. I’d like to see how far I can take the comparison before I’m simply describing the colour of the velvet—',
       npcInterrupt:
         'Hush now, little astronomer—if you explain the velvet too loudly, you forget to rest beneath it! Let your own breath widen like the cistern rim.',
       dillonQuietNote:
@@ -614,7 +614,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
       id: 'nuit_ex_b8',
       topicTag: 'Five, Six & Seven of Swords — Aquarius Decans',
       dillonSpeech:
-        'What’s sobering about Aquarius in the Thoth Minor Arcana is how tricky its three decans are—Five of Swords (Defeat, Venus in Aquarius), Six of Swords (Science, Mercury in Aquarius), and Seven of Swords (Futility, Moon in Aquarius)—proving brilliant air-minds collapse into cynicism unless Atu XVII pours—',
+        'Venus, Mercury and the Moon, in that order. Defeat, Science, Futility. Same sign as the Star for all three. I was feeling rather cynical about the last one until I noticed—',
       npcInterrupt:
         'Precisely why I keep the cistern cold and deep, Dillon! Cynicism evaporates the instant your clever Swords remember how tiny they look beneath seven bright stars.',
       dillonQuietNote:
@@ -650,7 +650,7 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
       id: 'twins_ex_b1',
       topicTag: 'Zain the Sword & Binah–Tiphareth Bridge',
       dillonSpeech:
-        'Zain and Solve, Path 17—Zain, the Sword, Gemini—bridges Binah’s Great Sea straight down to Tiphareth’s golden sun, which explains why Crowley says analytical division isn’t a curse at all: the blade separates light from dark solely so conscious Agape can reunite them—',
+        'Zain, the sword, joins Binah to Tiphareth. In the very card of the marriage Crowley has us attending to the work of analysis. What do you suppose that blade—',
       npcInterrupt:
         'Zain: "Careful with that blade-metaphor near the hibiscus!" — Solve: "Yes! Last week a seminar student waved his arms explaining Path 17 and decapitated our prize black orchid!"',
       dillonQuietNote:
@@ -774,9 +774,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'shiva_ex_b3',
-      topicTag: 'Liber 418 & Destroying the False Fortress',
+      topicTag: 'The Eye Above the Tower',
       dillonSpeech:
-        'In Crowley’s Liber 418, The Vision and the Voice, every Aethyr strips away another layer of brittle self-importance until Choronzon’s fortress collapses—proving Atu XVI isn’t cruel punishment at all, it’s surgical demolition freeing the trapped soul from its own gilded—',
+        'Here, look at the eye above the Tower. And there’s the dove, and the serpent. If you’re going to call this surgical demolition I should like to know what you make of—',
       npcInterrupt:
         'SURGICAL DEMOLITION! BUY THE RUBBLE, SHORT THE EGO! If your twelve-hour Spadina sweatshop catches lightning tonight, Dillon, don’t grab a fire extinguisher—grab your sewing patterns and SPRINT!',
       dillonQuietNote:
@@ -880,9 +880,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'charioteer_ex_b3',
-      topicTag: 'Wu-Wei Steering & Liber AL I:44',
+      topicTag: 'The Office of the Charioteer',
       dillonSpeech:
-        'Look how pure Taoist Wu-Wei and Liber AL I:44—"unassuaged of purpose, delivered from the lust of result"—fuse inside Atu VII: you don’t yank the reins or scream at the four kerubic sphinxes; you sit quiet in Cheth’s amber shell and the whole chariot tracks true—',
+        'Look at the Charioteer. Crowley gives him precisely one office, bearing the Grail. I can’t very well ask him to steer, blow the horn and wave that delivery van past while he’s—',
       npcInterrupt:
         'TELL THAT TO THE DELIVERY VAN DOUBLE-PARKED ON KING STREET! Even Wu-Wei needs a brass foot-gong when some Malkuth courier blocks the astral rails!',
       dillonQuietNote:
@@ -976,9 +976,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'kether_ex_b2',
-      topicTag: 'Wu, Ain Soph & Crowley’s 0 = 2',
+      topicTag: 'A Question about Zero',
       dillonSpeech:
-        'Seeing Taoist Wu—fertile nothingness—beside Crowley’s equation 0 = 2 in The Book of Thoth finally makes the whole Tree click: positive Will (+1) and receptive Silence (-1) aren’t enemies at all, they’re twin dancers emerging out of zero without ever breaking—',
+        'If I write plus one here and minus one there, you can wipe the board clean with one stroke. What I’m asking is whether I’ve learnt a thing about Wu by doing it, or only about—',
       npcInterrupt:
         '[With a green reed he draws "+1" and "-1" on opposite sides of a crimson puddle, then drops one tiny white pebble dead-center so the expanding ring erases both into glassy stillness.]',
       dillonQuietNote:
@@ -1086,7 +1086,7 @@ export const EXTRA_COALBUCKET_ZEN_POOL: ZenBanterEntry[] = [
     coalbucketScold:
       'Ach, Dillon, stop squinting at your soggy Qabalah notes while crossing Queen Street! Your eyes see a perfectly decent puddle, a warm bakery lamp, and an oncoming streetcar—meanwhile your skull is busy debating invisible Archangels!',
     dillonMisread:
-      'Oh, brilliant! That’s an empirical critique of speculative Hod intellect drowning out direct Yesodic perception—literally why Crowley insisted in The Equinox on "The Method of Science, the Aim of Religion" instead of daydreaming in Malkuth!',
+      'I was about to bring in the motto of The Equinox. On the evidence before us, Coalbucket, I ought to have brought an umbrella.',
     coalbucketSigh:
       'Mein Gott, you just proved Huangbo right in under twelve seconds by thinking about not thinking. Step onto the curb before the 501 streetcar validates your empiricism.',
     helpfulTip:

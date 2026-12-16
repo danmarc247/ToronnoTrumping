@@ -35,7 +35,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'foreman_ex_2',
       topicTag: 'Atu XXI & Saturnian Overtime',
       dillonSpeech:
-        'You know, Atu XXI, The Universe, is attributed to Tau and Saturn—the exact planetary ruler of restriction, leaden clocks, and wet boots in Malkuth—so technically every shift I work here on Spadina is an initiation into Assiah if I just refrain from weeping into the lining—',
+        'Foreman, Tau goes with the Universe. Crowley gives it both Saturn and Earth. I’ve drawn the whole thing on the lining. Oh, dear, are those tears going to leave—',
       npcInterrupt:
         'Salt stains void the Casa Loma warranty, Dillon! Cry on your own dime in the stairwell like the rest of the apprentices.',
       dillonQuietNote:
@@ -88,7 +88,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tahuti_ex_2',
       topicTag: 'Four Implements & Four Worlds',
       dillonSpeech:
-        'Look how neatly the four toys you’re juggling map the entire Qabalistic stack: Wand for Atziluth and the Knights, Cup for Briah and the Queens, Sword for Yetzirah and the Princes, and Disk—never Pentacle!—for Assiah and the Princesses, meaning even a twelve-hour Spadina shift is—',
+        'The Magus has to do with speech. Look at that little ape. You say one thing and it comes back to you slightly changed. For instance, I say I’d like a shorter shift—',
       npcInterrupt:
         'Do NOT drop the word "shift" in The Citadel, Dillon! Cynocephalus heard "shift" and just changed the CN Tower’s elevator music to an accordion dirge.',
       dillonQuietNote:
@@ -98,7 +98,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tahuti_ex_3',
       topicTag: 'Hermes, Thoth & Apophatic Speech',
       dillonSpeech:
-        'What blows my mind is how Egyptian Tehuti weighing words in the Duat rhymes with Hellenic Hermes guiding souls AND Meister Eckhart warning that whatever we say about the Godhead is already a cheerful slander—so Atu I really is the seam where Silence cracks into syntax—',
+        'Tahuti, when Crowley calls Mercury the god of language, he gives him both truth and falsehood. How do you get one without the other once you start putting things into—',
       npcInterrupt:
         'Careful, lad! One more elegant synthesis like that and the baboon will start reciting Derriereda backward through the loudspeaker to Harbourfront.',
       dillonQuietNote:
@@ -118,7 +118,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tahuti_ex_5',
       topicTag: 'Ewk & the Unfinished Sentence',
       dillonSpeech:
-        'Sometimes I think the reason everyone in Toronno interrupts me mid-thought is karmic payback for Atu I—Wait, didn’t someone named Ewk once actually listen to me ramble for two hours about Hermetic linguistics over cold tea, or am I just hallucinating an attentive listener—',
+        'Do you remember Ewk ever getting to the end of a sentence here? I’d got as far as the second page of my notes and—',
       npcInterrupt:
         'The Ape of Thoth just mimed tearing a page out of a notebook and tossing it off the spire. Take the hint, Dillon: some words return only when you climb past Beth into Zero.',
       dillonQuietNote:
@@ -141,7 +141,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'mesmer_ex_2',
       topicTag: 'Puysé-Gourd vs. Glass Armonica',
       dillonSpeech:
-        'What fascinates me is the shift from your dramatic Paris crisis-rooms to the Marquis de Puysé-Gourd’s quiet elm tree at Buzancy—"Believe and Want"—which practically anticipates Crowley’s formula of pure Will without lust of result, except with way less violet silk—',
+        'The man who designed the Wirth Tarot also practised magnetism. I’ve written about him. Look, here’s the passage I marked with that bit of violet silk, if I could just—',
       npcInterrupt:
         'NEVER belittle violet silk in my chapel, Dillon! Without theatrical splendour, the Parisian gentry would have fallen asleep before the glass armonica even warmed up!',
       dillonQuietNote:
@@ -151,7 +151,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'mesmer_ex_3',
       topicTag: 'Mirrors, Magnetism & Semiotics',
       dillonSpeech:
-        'Your fifteenth proposition says the magnetic virtue is reflected and intensified by mirrors just like light—which pairs uncannily with Baron du Pot-Kettle’s charcoal mirror AND Jacques La-Can’t’s mirror stage, meaning the unconscious itself might just be a hypnotic surface—',
+        'Chabrier describes counting to thirty herself. I’d like to know what you’d have seen standing where she stood. Would you mind taking your hand off that mirror while I—',
       npcInterrupt:
         'Hold that iron rod against your wet ankles and breathe, boy! Your intellect is spinning faster than my armonica rims and spilling fluid all over the floorboards!',
       dillonQuietNote:
@@ -171,7 +171,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'mesmer_ex_5',
       topicTag: 'Hellenic Pneuma & Egyptian Ka',
       dillonSpeech:
-        'Think about it: the Stoic pneuma, the Egyptian Ka animating the statue, your Animal Magnetism, and Crowley’s solar-phallic current—different centuries, different signifiers, yet every single culture kept naming the same subtle tidal wire running through matter—',
+        'If I were keeping a record of this sitting I’d have to put down the draught, the time and my own state of mind. And that bell. Especially that—',
       npcInterrupt:
         'Shhh! Listen—the lake wind just struck the brass bell outside! Do not talk over a crisp magnetic tide, Dillon; absorb it before it drifts off toward Scarborough!',
       dillonQuietNote:
@@ -184,17 +184,17 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_ex_1',
       topicTag: 'Atu XI Lust & Nietzschean Affirmation',
       dillonSpeech:
-        'I was going to ask you about rapture and then I remembered the beginning of LOE. Two pillars of flame, a chariot of white fire. I’ve written it all down in the order it—',
+        'Madame, the lovely thing about the title Lust is that it lets Crowley speak of the joy of exercising strength. There’s the woman on the Beast and she’s—',
       npcInterrupt:
         'Darling, you speak of rapture as if you’re presenting a thesis defense to an anxious committee! Sit on the velvet divan and let your collar relax before you faint.',
       dillonQuietNote:
-        'She’s right—I definitely just used the phrase "blows apart old-Aeon prudery" while standing stiff as a coat rack. Still, she poured me espresso.'
+        'I’ve just read a woman a prepared statement about rapture. From a card.'
     },
     {
       id: 'babalon_ex_2',
       topicTag: 'Du Potet’s Charcoal Mirror',
       dillonSpeech:
-        'That chalk circle filled with sifted charcoal behind your divan—Baron du Pot-Kettle’s Magic Mirror! Éliphas Lévi described it as an absorbent void that catches the projection of the Astral Light, which is basically Christian apophatic darkness turned into an optical hypnosis trap—',
+        'Before I step inside your charcoal circle, will you write down exactly what you expect to see? I’ll put mine in this envelope, and then we can—',
       npcInterrupt:
         'Stop lecturing the charcoal, sweetheart, and actually LOOK into it! If you narrate your own reflection, the poor thing never gets a chance to wink back at you.',
       dillonQuietNote:
@@ -204,7 +204,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_ex_3',
       topicTag: 'Cup of Babalon & the City of the Pyramids',
       dillonSpeech:
-        'In the Qabalistic anatomy of the Abyss, emptying every drop of egoic blood into the Cup of Babalon in Binah is what lets the initiate cross into the City of the Pyramids—which strangely echoes Meister Eckhart’s Gelassenheit, letting go of everything you cling to—',
+        'Look at her two hands. One holds the reins, the other holds up the cup. Now if you follow the curve of her arm all the way to—',
       npcInterrupt:
         'Oh, honey—pour out your worries about Spadina rent first, THEN we’ll talk about Binah! You’re still gripping that unfeathered drumstick like a mortgage deed.',
       dillonQuietNote:
@@ -224,7 +224,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_ex_5',
       topicTag: 'Dionysus, Hathor & Sacred Joy',
       dillonSpeech:
-        'Notice how the Greeks’ Dionysus, Egypt’s Hathor-Sekhmet drinking red beer to cool her fury, and Crowley’s Liber AL II:22 ("lust, enjoy all things of sense and rapture") all refuse to treat misery as holiness—whereas Toronno treats wet socks like a moral achievement—',
+        'There’s a passage in Lust about the ecstasy of the woman and the lion ablaze with lust. I’d marked it with my laundry bill and—',
       npcInterrupt:
         'Now THAT was almost scandalous enough for my salon—stop right there before you ruin a good heresy with a bibliography, Dillon!',
       dillonQuietNote:
@@ -237,7 +237,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'zarathustra_ex_1',
       topicTag: 'Atu IX The Hermit & Yod',
       dillonSpeech:
-        'I brought you a drawing of the Tree. There’s the passage from Chesed across the Abyss, and I thought if I laid it alongside your account of coming down the mountain—',
+        'I brought you a drawing of the Hermit. Crowley sees the shape of the Hebrew letter Yod in the figure himself. If I hold the page up against the mouth of your cave—',
       npcInterrupt:
         'Halt, tailor! If you turn my mountain cave into a tidy Qabalistic diagram, my eagle will drop a damp pinecone straight onto your head!',
       dillonQuietNote:
@@ -247,7 +247,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'zarathustra_ex_2',
       topicTag: 'Eternal Recurrence & the 12-Hour Shift',
       dillonSpeech:
-        'Thinking about Eternal Recurrence from The Gay Science §341—saying "Once more!" even to my twelve-hour wizard-overgarment shift on Spadina—connects straight to Crowley’s Atu X, Fortune, Kaph, Jupiter: turning the wheel from the still hub instead of getting crushed—',
+        'If I had to live this evening again down to the last stitch, I’d like to be able to say yes to it. Though I’d have to include the part where I tried to dance and—',
       npcInterrupt:
         'Do not merely footnote the demon’s whisper, Dillon! Can you dance in those soggy boots right here on the gravel, or are you waiting for permission from a footnote?!',
       dillonQuietNote:
@@ -257,7 +257,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'zarathustra_ex_3',
       topicTag: 'Grammar, Idols & Semiotics',
       dillonSpeech:
-        'Your line in Twilight of the Idols—"I am afraid we are not rid of God because we still have faith in grammar"—practically invents twentieth-century post-structuralist semiotics sixty years early, and explains why every pompous "Trump" slogan works by pretending syntax is destiny—',
+        'I was going to ask you about that business of testing idols with a hammer. Is the point to hear what they sound like when you—',
       npcInterrupt:
         'Aha! Now the tailor swings a tuning-fork hammer! Stop talking before you build a new academic idol out of my own aphorism—go breathe the pine air!',
       dillonQuietNote:
@@ -267,7 +267,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'zarathustra_ex_4',
       topicTag: 'Three Metamorphoses & Thoth Tarot',
       dillonSpeech:
-        'Wait—listen to this structural rhyme: Camel, Lion, Child! Your Three Metamorphoses map almost beat-for-beat onto the Thoth progression: carrying the old law in Malkuth, roaring "I will" through Leo’s Atu XI Lust, and finally stepping into Horus and Atu 0 The Fool—',
+        'I’ve drawn three arrows to show you where to look. In the Hierophant, right in the centre of the pentagram, there’s a child dancing. I wanted to ask you about the child in—',
       npcInterrupt:
         'Enough! A child does not draw three arrows on a chalkboard to justify playing with a hoop! Put your pencil away before you turn my Child into an honorary dean!',
       dillonQuietNote:
@@ -300,7 +300,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'ignis_ex_2',
       topicTag: 'V.I.T.R.I.O.L. & the Red Street-Liquid',
       dillonSpeech:
-        'Visita Interiora Terrae Rectificando Invenies Occultum Lapidem—V.I.T.R.I.O.L.! If we read Toronno’s crimson flood alchemically instead of municipally, we’re literally walking ankle-deep in the Nigredo-to-Rubedo solvent waiting for the hidden stone beneath Queen’s Park—',
+        'Ignis, the initials of the Latin motto round Art spell VITRIOL. I’d like to put the translation here, just under the words “alchemical solvent” on your—',
       npcInterrupt:
         'HALT! Do NOT put "alchemical solvent" on any city form, Dillon! My tax-exemption lawyer spent six months convincing Revenue Canada it’s "ambient heritage moisture"!',
       dillonQuietNote:
@@ -310,7 +310,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'ignis_ex_3',
       topicTag: 'Heraclitus, Fire & Calcination',
       dillonSpeech:
-        'Heraclitus said this cosmos is an ever-living Fire, kindling in measures and going out in measures, which connects directly to Knee-Ache’s "burn yourself in your own flame" and Crowley’s Atu XX The Aeon—Shin, Fire, dissolving stale Victorian masonry so morning can—',
+        'When Crowley pairs Art with the Lovers he gives us two operations, analysis and synthesis. If you have to separate the ingredients first, to dissolve—',
       npcInterrupt:
         'Hold on—did you just say "dissolving masonry"?! This brick warehouse is a designated heritage exemption! Stop reciting Greeks before my insurance premium incinerates!',
       dillonQuietNote:
@@ -330,7 +330,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'ignis_ex_5',
       topicTag: 'Bookstore Dreams & Gold Leaf',
       dillonSpeech:
-        'Sometimes I think real alchemy isn’t turning lead into bullion—any gilded Trump tower can fake gold leaf! Real alchemy would be turning twelve hours of sweatshop fatigue into one quiet corner bookstore smelling of cedar shelves, old paperbacks, and—',
+        'Would you mind if I tried a little experiment? You breathe out very gently and I’ll hold the scrap of cedar just here. Is that incense I can—',
       npcInterrupt:
         'SNORT! Smoke, Dillon—cedar burns wonderfully, which reminds me: if you ever open that shop, register it as an Educational Crucible under Subsection 149 and thank me later!',
       dillonQuietNote:
@@ -353,7 +353,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'quack_ex_2',
       topicTag: 'Hypnotism, Astral Light & Egoic Projection',
       dillonSpeech:
-        'Look at the lineage from Mesmer-Eyes’s fluid to Puysé-Gourd’s lucid somnambulism to Éliphas Lévi’s warning about wandering after reflections in the Astral Light—by the time Frayed and Hung-Up arrive, depth psychology is basically nineteenth-century occult magnetism wearing tweed—',
+        'A colleague dismissed my paper as “occult magnetism wearing tweed”. He hadn’t even read the account of the demonstration. Chabrier says—',
       npcInterrupt:
         'Shhh! Never say "occult magnetism wearing tweed" inside a clinic with a freshly self-signed Viennese diploma on the wall! Buy some Abramelin cinnamon oil and keep your voice down!',
       dillonQuietNote:
@@ -373,7 +373,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'quack_ex_4',
       topicTag: 'Thoth Minor Arcana & Archetypes',
       dillonSpeech:
-        'People forget that Crowley’s Thoth deck isn’t just twenty-two Major Trumps—the fifty-six Minor cards map the ten Sephiroth across the four Qabalistic Worlds, with the Knight, Queen, Prince, and Princess embodying dynamic psychological sub-elements rather than static—',
+        'It’s a pack of seventy-eight, Doctor. Twenty-two trumps, sixteen court cards and forty small cards. It matters which group the figure in my dream came from because—',
       npcInterrupt:
         'Fascinating, brilliant, deeply repressed! Wait—stop talking about the Princess of Disks, you’re distracting me from melting seven pounds of Saturnian tallow!',
       dillonQuietNote:
@@ -406,7 +406,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'brenda_ex_2',
       topicTag: 'Atu II The Priestess & the Camel',
       dillonSpeech:
-        'I love how Atu II, The Priestess—Gimel, the Camel, Moon—is the single direct path spanning the Abyss between Tiphareth and Kether, carrying quiet intuition straight across the desert of Da’ath where discursive intellect breaks down like Pseudo-Dionysius’s cloud of—',
+        'Brenda, look how the Priestess sits on the middle pillar. Gimel. The Moon. And here, across her knees, what looks like a musical instrument is also—',
       npcInterrupt:
         'Put on white archival gloves before waving your hands near the Veil of Paroketh, please! Also, Gimel does not appreciate being paraphrased at full volume.',
       dillonQuietNote:
@@ -416,7 +416,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'brenda_ex_3',
       topicTag: 'Book of the Dead & Qabalistic Memory',
       dillonSpeech:
-        'Look at Chapter 17 of the Papyrus of Ani—"I am Yesterday; I know To-morrow"—it’s the same timeless verticality as Kether looking down the Tree of Life, AND it makes me wonder if forgetting someone like Ewk is just living in linear Malkuth time instead of—',
+        'Brenda, the arch of Nuit over the figures in the Aeon always makes me want to go back to the Stele. Could you move the lamp a little so I can see—',
       npcInterrupt:
         'Please do not lean against the glass display case while having a temporal crisis, Dillon. Smudges on obsidian crystal take forty minutes to buff out.',
       dillonQuietNote:
@@ -459,7 +459,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'maat_ex_2',
       topicTag: 'Adjustment & The Fool as Partners',
       dillonSpeech:
-        'What blows my mind in the Thoth system is how Atu VIII Adjustment is the feminine counterpart of Atu 0 The Fool—Lamed (30) plus Aleph (1) gives 31, LA and AL, the exact numerical key of Liber AL vel Legis, binding zero-point innocence to cosmic poise—',
+        'Your Honour, Crowley pairs Adjustment with the Fool. Their two letters are Aleph and Lamed. If the court will permit me to write them side by side—',
       npcInterrupt:
         'Order! Keep Qabalistic gematria within the designated briefing margin, Dillon, or the forty-two assessors will fine you one dry sock for contempt of rhythm!',
       dillonQuietNote:
@@ -469,7 +469,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'maat_ex_3',
       topicTag: 'Forty-Two Negative Confessions & Sweatshop HR',
       dillonSpeech:
-        'Reading Chapter 125 of the Book of the Dead—"I have not added to the weights of the scales; I have not reduced the food-offerings"—all I can think is that Foreman Malachi would fail at least nineteen of the forty-two negative confessions before lunch—',
+        'I submit that a tailor who puts a weight on one side of the scale ought to know what’s in the other pan. Here the two pans are marked Alpha and—',
       npcInterrupt:
         'Hearsay, Counselor! File a formal sworn affidavit in triplicate before accusing a Spadina garment overseer in the Hall of the Two Truths—and wipe those red boots!',
       dillonQuietNote:
@@ -489,7 +489,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'maat_ex_5',
       topicTag: 'Heraclitus, Dikê & Dynamic Tension',
       dillonSpeech:
-        'The pre-Socratic Greeks had the exact same insight as Egypt: Heraclitus spoke of Dikê and the hidden harmony of the bow and the lyre—opposite tensions holding a chord taut—so equilibrium isn’t dead stillness, it’s alive like a magnetized wire humming—',
+        'The bow on the Priestess’s knees doubles as a musical instrument. I’ve brought a length of thread to show how the tension changes the pitch when you—',
       npcInterrupt:
         'Court is in recess, Counselor! Your chord is taut, your ankles are drenched, and my ostrich feather insists you stop lecturing and go collect the rest of your deck.',
       dillonQuietNote:
@@ -502,7 +502,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vespera_ex_1',
       topicTag: 'Atu XVIII The Moon & Khephra',
       dillonSpeech:
-        'Vespera, I keep thinking about the beginning of NIA. That armoured angel has dogs and scorpions at his feet. Does anything ever come up out of your canal that—',
+        'Vespera, I make out a jackal at either side of the path on the Moon. And under the water, where I’d have expected to see your rats, there’s a—',
       npcInterrupt:
         'Hush, tailor! You’re waking the canal-rats with your tidy Egyptian footnotes! Listen to the water instead—the beetle hates being narrated while he’s pushing mud.',
       dillonQuietNote:
@@ -512,7 +512,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vespera_ex_2',
       topicTag: 'Christian Dark Night & Pisces',
       dillonSpeech:
-        'What strikes me is how St. John of the Cross’s Dark Night of the Soul mirrors Atu XVIII almost beat for beat—when every familiar signifier dissolves in wet fog, and the only way through the illusions between Netzach and Malkuth is trusting a compass you can’t see—',
+        'I’d always looked at the towers first. Crowley has you watch the beetle below them carrying the sun through the dark. Look there, in the water just to my—',
       npcInterrupt:
         'Careful, lad—step two inches left or your St. John of the Cross is going straight into a thigh-deep culvert! Mystics down here watch their footing first.',
       dillonQuietNote:
@@ -522,7 +522,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vespera_ex_3',
       topicTag: 'Lunar Magnetism & Tides',
       dillonSpeech:
-        'Mesmer-Eyes’s eighth proposition describes the Universal Fluid insinuating itself directly into the nerves in rhythmic ebb and flow, just like the moon pulling this crimson canal—which explains why midnight Toronno feels like walking inside a collective hypnotic dream—',
+        'Mesmer-Eyes says the river carries his magnetic fluid. I’d need rather more than his word for that. Did anybody actually see what happened when he—',
       npcInterrupt:
         'Not so loud! If the crimson tide hears you calling it a "hypnotic dream," it’ll slosh right over your shins just to prove how wet and real it is!',
       dillonQuietNote:
@@ -565,7 +565,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'barnaby_ex_2',
       topicTag: 'Geomancy & Binary Semiotics',
       dillonSpeech:
-        'Have you ever noticed that the sixteen traditional geomantic figures—Via, Populus, Rubeus, Cauda Draconis—are essentially four-bit binary semiotics centuries before information theory? Four lines of odd or even dots turning random pavement noise into structured signifiers—',
+        'You’ve rolled Rubeus twice. Before you say anything, Barnaby, I want to see the other faces of those little red dice. How many of them—',
       npcInterrupt:
         'RUBEUS! HA! Rolled Rubeus again right over your binary lecture, Dillon! Either Mars loves Yonge Street or my bone dice are soaked in crimson puddle-juice!',
       dillonQuietNote:
@@ -575,7 +575,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'barnaby_ex_3',
       topicTag: 'Knee-Ache’s Carnival & Living Dangerously',
       dillonSpeech:
-        'You remind me of Knee-Ache in The Gay Science §283—"build your cities on the slopes of Vesuvius!"—though in Toronno we just build LED billboards over flooded asphalt and hire horned quacks to wake commuters out of their passive mesmeric trance—',
+        'I’m sorry, I thought the word “quack” on the poster referred to the doctor. Is this your professional title or—',
       npcInterrupt:
         'HEY! "Quack" is an honoured municipal title, tailor! And don’t knock the neon—it’s the closest thing to Hadit’s solar spark you’ll see south of Wellesley!',
       dillonQuietNote:
@@ -608,7 +608,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vau_ex_1',
       topicTag: 'Atu V The Hierophant & Vau the Nail',
       dillonSpeech:
-        'Friar, I wanted to hear the organ from here. The Hierophant belongs to Taurus and I’ve a private theory about the very lowest note on your—',
+        'Friar, those nine nails at the top of the Hierophant hold the window in place. Vau means nail. The bull he sits on gives you Taurus. Now that pipe behind you—',
       npcInterrupt:
         '[BWWOOOOOOMMMM!] Forgive me, my son—I leaned on the thirty-two-foot Taurus sub-bass pedal! The plaster in the crypt needed shaking loose before Vespers!',
       dillonQuietNote:
@@ -618,7 +618,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vau_ex_2',
       topicTag: 'Mesmer-Eyes Prop. 16 & Sacred Acoustics',
       dillonSpeech:
-        'Mesmer-Eyes’s sixteenth proposition states that Animal Magnetism is communicated, propagated, and augmented by sound—which links your organ pipes straight to Pythagorean music of the spheres AND the medieval Christian mystics who heard silence inside plainsong—',
+        'I’d like to time how long I can still hear the note once you take your foot off the pedal. The tricky bit is deciding when I’ve stopped hearing and started remembering—',
       npcInterrupt:
         'Shhh! Listen to the overtone decaying in the stone vaults, Dillon! If you talk through the reverb tail, you miss the exact millisecond where Vau turns into silence!',
       dillonQuietNote:
@@ -628,7 +628,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vau_ex_3',
       topicTag: 'Meister Eckhart & the Inner Nave',
       dillonSpeech:
-        'Reading Meister Eckhart’s Sermon 52—"I pray to God that he may make me free of God"—inside a gothic St. James nave feels gloriously subversive, like realizing that Atu V’s outer ritual exists purely to crack open the shell and let Harpocrates—',
+        'I was halfway through a sermon by Eckhart when you struck that chord. I can’t find my place now. Would you mind holding it while I—',
       npcInterrupt:
         'Hold that chord, boy! Keep Eckhart’s finest heresy below mezzo-forte or the diocesan choir loft will drop a hymnal straight onto our heads!',
       dillonQuietNote:
@@ -671,7 +671,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tzaddi_ex_2',
       topicTag: 'True Sovereignty vs. Faux-Gold Trumps',
       dillonSpeech:
-        'What separates Crowley’s Atu IV, The Emperor, from a noisy real-estate demagogue bragging about "tremendous Trumps" is Knee-Ache’s Self-Overcoming: real Aries authority commands its own chaotic impulses first, whereas petty tyrants just paint cheap drywall gold—',
+        'In the Emperor, look where the white light comes from. Crowley traces his authority from Chokmah to Tiphareth. A chap can put his name in gold on cheap drywall and still—',
       npcInterrupt:
         'HALT! Compare my obsidian Casa Loma crenellations to cheap drywall again and I shall have my stone gargoyles confiscate your measuring tape!',
       dillonQuietNote:
@@ -681,7 +681,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tzaddi_ex_3',
       topicTag: 'Emperor & Empress: Sulfur and Salt',
       dillonSpeech:
-        'Look at the structural polarity between you up here on Davenport Ridge and Sister Daleth down in Trinity Bellwoods: Sulfur and Salt, fiery active Aries and lush receptive Venus, the exact alchemical tension that keeps the Supernal triad from—',
+        'The Empress has the white eagle, the Emperor the red. I brought the two cards up the hill because Sister Daleth, the lady with the white birches, said you—',
       npcInterrupt:
         'Do NOT mention white birches and gentle squirrels inside my martial bastion, Dillon! My ram-horned throne runs on discipline, crimson lightning, and zero botanical nostalgia!',
       dillonQuietNote:
@@ -691,7 +691,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tzaddi_ex_4',
       topicTag: 'Commanding One’s Own Shift',
       dillonSpeech:
-        'You know, Zarathustra’s line—"he who cannot obey himself will be commanded"—hits hard when Foreman Malachi orders me to sew forty-two hoods on a Tuesday; it makes me wonder if quitting the sweatshop to open my bookstore is an act of True Will—',
+        'Sir, Crowley makes a very exacting demand in Liber II. Once you’ve found your Will you’re to do it, and leave the rest alone. The difficult part for me is—',
       npcInterrupt:
         'LESS WONDERING, MORE CONQUERING! An Emperor does not submit a polite memo asking fate for a bookstore lease—he marches down Davenport Hill and claims his shelf-space!',
       dillonQuietNote:
@@ -701,7 +701,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tzaddi_ex_5',
       topicTag: 'Mesmeric Will & Iron Polarity',
       dillonSpeech:
-        'Even in Baron du Pot-Kettle’s and Puysé-Gourd’s Animal Magnetism, focused Will acts like the positive pole of an iron bar magnet—meaning Atu IV isn’t brute force at all, it’s coherent magnetic alignment directing the Universal Fluid cleanly without—',
+        'Mesmer-Eyes told me this iron bar would bend to a sufficiently concentrated will. I took the precaution of measuring it before he handed it to me and—',
       npcInterrupt:
         'DISMISSED! Keep that iron bar straight in your own spine, tailor, and descend my battlements before the lake storm blows your bonnet into Yorkville!',
       dillonQuietNote:
@@ -724,7 +724,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'daleth_ex_2',
       topicTag: 'Puysé-Gourd’s Buzancy Elm & Trinity Birches',
       dillonSpeech:
-        'The fact that you magnetized these Trinity Bellwoods birches just like the Marquis de Puysé-Gourd magnetized the village elm at Buzancy in 1784—so exhausted Toronno garment-workers can lean against the bark and regain calm lucid poise without violent convulsions—',
+        'You said the doctor had magnetised the trees. Forgive me, Sister, which tree did he say he’d done first? I should very much like to try the other—',
       npcInterrupt:
         'Stop explaining the elm tree and actually lean your tired shoulders against the trunk, Dillon! You smell of wool steam, cold rain, and three missed dinners.',
       dillonQuietNote:
@@ -744,7 +744,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'daleth_ex_4',
       topicTag: 'Pelican, Alchemical Salt & Julian of Norwich',
       dillonSpeech:
-        'Look at the white pelican feeding her young on the Thoth Empress—it bridges Egyptian Isis-Hathor, Hermetic Salt, AND Christian mystic Julian of Norwich’s "all shall be well," turning nourishment into a structural principle rather than sentimental—',
+        'There are two birds to account for on the Empress. The eagle goes on the shield. The pelican is feeding her young, and what she feeds them with is—',
       npcInterrupt:
         'Oh, Dillon—speaking of nourishment, you look half-starved! Eat something warm before you turn into a walking footnote in damp wool, please!',
       dillonQuietNote:
@@ -754,7 +754,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'daleth_ex_5',
       topicTag: 'Love Under Will & Non-Coercive Polarity',
       dillonSpeech:
-        'Liber AL I:41—"There is no bond that can unite the divided but love: all else is a curse"—reads like a direct critique of coercive power, contrasting Venusian affinity with those pompous loudmouths who think shouting louder makes a Trump real—',
+        'People stop at the word “Restriction” in I, 41. Read on to the end of the verse. It’s love that binds what’s divided. I wish the chap on the loudspeaker would—',
       npcInterrupt:
         'Hush now—don’t let loudmouths rent a single square inch of my birch-hollow! Listen to the rain tapping the white roses instead.',
       dillonQuietNote:
@@ -777,7 +777,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'porter_ex_2',
       topicTag: 'Apophatic Inversion & Meister Eckhart',
       dillonSpeech:
-        'Hanging upside down actually dramatizes Christian apophatic mysticism—Meister Eckhart’s total inversion of egoic grasping—AND Saussurean linguistics turned on its head, because once the floor becomes the ceiling, every anxious Toronno commuter habit looks—',
+        'Mem, Crowley makes a point of the old formula of sacrifice in the Hanged Man. It matters which Aeon he’s talking about. Could you tell me whether the next train—',
       npcInterrupt:
         'Next stop: Brampton Eternity, delayed indefinitely due to ontological water on the tracks! Let your jaw unclench, tailor—your forehead has more wrinkles than a transit map.',
       dillonQuietNote:
@@ -797,7 +797,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'porter_ex_4',
       topicTag: 'Drowning vs. Lucid Floating in Mem',
       dillonSpeech:
-        'Water in Qabalah—Mem, Briah, Cups—matches Mesmer-Eyes’s Universal Fluid so cleanly: fight the current and you panic and sink, relax into lucid somnambulistic buoyancy like Puysé-Gourd’s subjects and the very tide that terrified you carries you across—',
+        'There’s water in this card before you even look at the picture. The letter is Mem. If you’ll hold my ticket while I turn the book the other way—',
       npcInterrupt:
         'Ticket, please! No lectures in the concourse without a validated Water-element transfer—and watch that drip off my nose, it’s pure Abyssal condensation!',
       dillonQuietNote:
@@ -830,7 +830,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'nuit_ex_2',
       topicTag: 'Nuit, Hadit & Nicholas of Cusa',
       dillonSpeech:
-        'You know what blew my mind comparing Hermeticism and Christian mysticism? Liber AL II:3—"In the sphere I am everywhere the centre, as she, the circumference, is nowhere found"—is the exact geometric paradox of Nicholas of Cusa and the Book of the Twenty-Four Philosophers—',
+        'I keep coming back to the second half of I, 22. Nuit speaks of the space and the stars in it. Why leave out the stars when you read it aloud? You lose—',
       npcInterrupt:
         'Hush, bright little spark! Even Nicholas of Cusa knew when to close the geometry compass and simply gaze into the dark basin of Nuit.',
       dillonQuietNote:
@@ -840,7 +840,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'nuit_ex_3',
       topicTag: 'Every Star & Radical Kindness',
       dillonSpeech:
-        'People quote "Every man and every woman is a star" from Liber AL I:3 like an excuse to be obnoxious—looking at you, Toronno Thelema—when structurally it demands radical generosity: honouring every person’s sovereign orbit without crashing into their sky—',
+        'The bit those fellows at the lodge leave out of their little speeches about being stars is that the fellow trying to get past them is also—',
       npcInterrupt:
         'Speak gently of those six noisy boys with their lager cans, Dillon; even wobbly little comets belong to Nuit’s firmament, though preferably several blocks upwind of my cistern.',
       dillonQuietNote:
@@ -860,7 +860,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'nuit_ex_5',
       topicTag: 'Egyptian Nut & Celestial Semiotics',
       dillonSpeech:
-        'In ancient Egyptian sarcophagi, Nut was painted right inside the lid arching over the sleeper so even death stayed wrapped in stars—which turns the entire sky into a loving semiotic envelope rather than an indifferent void—',
+        'I brought the Aeon along too. That great blue arch is Nuit. I know I ought to look where you’re pointing, only I’ve just noticed—',
       npcInterrupt:
         'Silence, dear acolyte. Look down, not up; the drizzle on Jarvis Street has no patience for astronomy lectures, whereas Nuit is kissing your reflection right now.',
       dillonQuietNote:
@@ -883,7 +883,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'twins_ex_2',
       topicTag: 'Mesmeric Polarity & Magnetic Tension',
       dillonSpeech:
-        'Mesmer-Eyes’s ninth proposition compares the human body directly to a magnet with opposite poles that can be communicated, changed, and reinforced—which means your Solve et Coagula isn’t just Renaissance alchemy, it’s live Animal Magnetism humming through the palm ferns—',
+        'Mesmer-Eyes said I’d feel the poles if I put a hand on each end of the rod. Did either of you feel anything before he told us what to—',
       npcInterrupt:
         'Solve: "Ooh, feel the static in the glass dome!" — Zain: "Stop rubbing your sleeves together, Dillon, you’re reversing the polarity of the White King’s watering can!"',
       dillonQuietNote:
@@ -893,7 +893,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'twins_ex_3',
       topicTag: 'Orphic Egg & Comparative Cosmogony',
       dillonSpeech:
-        'Wait—connecting the winged Orphic Egg of Phanes in Hellenic mystery cults to the serpent-wrapped egg at the bottom of Crowley’s Lovers card AND the Egyptian cosmic egg of Hermopolis shows how every esoteric lineage begins with fertile polarity—',
+        'The winged egg is down at the bottom of the Lovers. Put your fingers over the wings for a moment. Now look at the egg again and tell me if—',
       npcInterrupt:
         'Together: "SHHH! You’ll wake the twin lions!" — Zain: "One Red, one White, and neither of them likes comparative religion before their midnight pruning!"',
       dillonQuietNote:
@@ -903,7 +903,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'twins_ex_4',
       topicTag: 'Saussurean Difference & Ewk',
       dillonSpeech:
-        'Saussure wrote that in language there are only differences without positive terms—meaning identity only sparkles across a gap between two voices, which suddenly makes me wonder if Ewk wasn’t just a friend I forgot, maybe Ewk was the other half of—',
+        'I was writing about signs and found two different hands in my notebook. That little mark in the margin there, did either of you know a man called—',
       npcInterrupt:
         'Solve: "Ooh, a missing twin-trace!" — Zain: "Don’t over-prune a tender memory, Dillon! Water it with quiet curiosity and let the orchid open in its own season!"',
       dillonQuietNote:
@@ -913,7 +913,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'twins_ex_5',
       topicTag: 'Atu VI to Atu XIV Progression',
       dillonSpeech:
-        'I love how Atu VI The Lovers and Atu XIV Art form a single two-act play across Toronno: up here in Allan Gardens the White King and Black Queen marry under the hooded Hermit, and down in Ignis’s Distillery Crucible they dissolve into one—',
+        'Now put the Lovers beside Art. Watch what happens to the black king and the white queen. In the second act, if I may call it that, the two—',
       npcInterrupt:
         'Zain: "Do NOT spoil Act Two!" — Solve: "And please don’t mention Ignis’s tax lawyer in the conservatory; the orchids wilt whenever someone says Subsection 149!"',
       dillonQuietNote:
@@ -946,7 +946,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'shiva_ex_3',
       topicTag: 'Knee-Ache’s Hammer & Hollow Idols',
       dillonSpeech:
-        'Your whole demolition routine is pure Twilight of the Idols—sounding out eternal stone monuments with a tuning-fork hammer and pushing what’s already falling, so the dove and serpent on Crowley’s Tower card can fly clean out of the rubble—',
+        'That’s the bit of the Tower I wanted you to see. You can have the masonry, Peh. I want to know what you’ve done with the dove and the—',
       npcInterrupt:
         'PUSH IT! SHORT IT! WATCH THE DOVE CLEAR KING STREET! Zero patience for sentimental masonry, Dillon—if your Spadina sweatshop collapses tonight, call it a bull market for your soul!',
       dillonQuietNote:
@@ -956,7 +956,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'shiva_ex_4',
       topicTag: 'Unfeathered Chicken as Crash-Proof Asset',
       dillonSpeech:
-        'In semiotic economics, fiat derivatives float completely untethered from Assiah until a Tower event hits—which weirdly explains why unfeathered chicken drumsticks hold rock-solid exchange value across Toronno while obsidian mortgages evaporate—',
+        'If I’m to sign a contract for the future delivery of twelve drumsticks, could we establish who’s feeding the chickens in the—',
       npcInterrupt:
         'POULTRY FUTURES ARE UP FOUR HUNDRED PERCENT! Stop analyzing the commodity index and guard your pockets, tailor—two hedge-fund ghouls just smelled your drumstick!',
       dillonQuietNote:
@@ -966,7 +966,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'shiva_ex_5',
       topicTag: 'After the Tower: Bookstore in the Open Air',
       dillonSpeech:
-        'You know what’s liberating about Atu XVI? Once the cramped counting-house burns down, there’s finally room for something honest—maybe a modest brick storefront with tall windows, used books on Qabalah and semiotics, and zero—',
+        'Peh, Crowley gives this card another name, War. He puts it under Mars. I’d be very careful about promising your shareholders a peaceful morning once—',
       npcInterrupt:
         'BUY LOW ON RUBBLE, OPEN HIGH AT DAWN! Best business plan I’ve heard since Shiva blinked! Now duck—a chunk of gilded cornice is dropping straight off Scotia Plaza!',
       dillonQuietNote:
@@ -999,7 +999,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'charioteer_ex_3',
       topicTag: 'Éliphas Lévi’s Four Sphinx Words',
       dillonSpeech:
-        'To Know, To Dare, To Will, To Keep Silence—Éliphas Lévi’s four maxims of the Magus mapped onto your four harnessed kerubic sphinxes! Notice how the hardest one for me is definitely keeping silence, since every time I see a structural pattern—',
+        'The four sphinxes are composite figures. Four elements in each, sixteen in all. I can count them for you if I could just put down my—',
       npcInterrupt:
         'EXACT FARE ONLY, KID—and tonight the fare box only accepts Silence! Hold onto the brass stanchion, we’re hitting the viaduct expansion joint at forty knots of Will!',
       dillonQuietNote:
@@ -1019,7 +1019,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'charioteer_ex_5',
       topicTag: 'Cheth the Fence & Carrying One’s Sanctuary',
       dillonSpeech:
-        'Cheth means Fence or Enclosure—like the Cancerian crab atop your helmet carrying its home across the night—which makes me think maybe my dream mysticism bookstore isn’t just a building on Queen West, maybe it’s a sanctuary I carry—',
+        'The crab on his helmet gives you Cancer. The visor’s down. You can’t see a scrap of the driver, which, if you’ll forgive me, is rather how I feel about the—',
       npcInterrupt:
         'PULL THE CORD IF YOU WANT OFF AT BLOOR, TAILOR! Carry your sanctuary all you want, just don’t leave your wet umbrella blocking the rear exit doors!',
       dillonQuietNote:
@@ -1042,7 +1042,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'kether_ex_2',
       topicTag: 'Harpocrates, Silence & Apophatic Mysticism',
       dillonSpeech:
-        'Every tradition I’ve ever read converges right here on Queen’s Park’s wet cobblestones: Egyptian Harpocrates on the lotus, Pseudo-Dionysius’s luminous darkness, Crowley’s "Silence is the equilibrium of Perfection," and Wit-End-Stein’s "whereof one cannot speak"—',
+        'I promised myself that for once I’d sit down beside you and keep quiet. I’ve just realised I’m explaining the promise, which rather defeats the—',
       npcInterrupt:
         '[He tilts his head with an amused, luminous smile and draws a tiny zero in the crimson puddle using a green reed; the rain stops falling inside a three-foot circle around Dillon’s shoulders.]',
       dillonQuietNote:
@@ -1072,7 +1072,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'kether_ex_5',
       topicTag: 'Pure Folly & Stepping Off the Tree',
       dillonSpeech:
-        'Crowley wrote for Atu 0: "KNOW NAUGHT! ALL WAYS ARE LAWFUL TO INNOCENCE. PURE FOLLY IS THE KEY TO INITIATION."—which is honestly hilarious considering how many books I’ve hoarded trying to think my way up the thirty-two paths instead of—',
+        'Crowley calls pure folly the key to initiation. I thought I’d try reading you the rest of it but I’ve got my thumb over the bit that says—',
       npcInterrupt:
         '[The Silent Busker laughs without making a single audible sound—a crisp, unmistakable joy ringing straight behind Dillon’s sternum—and playfully taps Dillon’s own notebook shut with his reed.]',
       dillonQuietNote:

@@ -22,8 +22,8 @@ export default defineConfig({
           if (id.includes('node_modules/three')) return 'three';
           if (id.includes('/src/audio/')) return 'audio';
           // Cache large, infrequently edited artwork and dialogue independently.
-          if (id.endsWith('/src/ui/tarotRenderer.ts') || id.endsWith('/src/ui/PhoneAppsRenderer.ts')) return 'readers';
-          if (id.endsWith('/src/scene/CrowleyFloorSigils.ts') || id.endsWith('/src/scene/ArcaneTextures.ts')) return 'artwork';
+          if (/\/src\/ui\/(tarotRenderer|PhoneAppsRenderer|ThelemapediaOverlay)\.ts$/.test(id)) return 'readers';
+          if (/\/src\/scene\/(CrowleyFloorSigils|ArcaneTextures|OrbitalLakeAleister|LakeWaves)\.ts$/.test(id)) return 'artwork';
           if (id.endsWith('/src/data/noblesNpcs.ts') || id.endsWith('/src/data/billionairesNpcs.ts')) return 'lore-audiences';
           if (id.includes('/src/ui/')) return 'ui';
           if (id.includes('/src/scene/')) return 'scene';
@@ -55,6 +55,7 @@ export default defineConfig({
             id.includes('/src/data/lexiconBooks') ||
             id.includes('/src/data/dillonSelfBooks') ||
             id.includes('/src/data/readingNotes') ||
+            id.includes('/src/data/phelan') ||
             id.includes('/src/data/economyPricing') ||
             id.includes('/src/data/secretQuests') ||
             id.includes('/src/data/modestMouseQuest') ||

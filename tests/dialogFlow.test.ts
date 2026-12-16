@@ -400,6 +400,11 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(phoneScreen().textContent).toContain(coalbucketEntry.coalbucketRant.slice(-40));
     expect(sound.playDisbarPing).toHaveBeenCalledTimes(1);
 
+    const directions = phoneScreen().querySelector('.disbar-explain-box')!;
+    expect(directions.textContent).toContain(activeCard.quest.questTitle);
+    expect(directions.textContent).toContain(store.npcMap.get(activeCard.quest.giverNpcId)!.name);
+    expect(directions.querySelector('summary')?.textContent).toContain('Coalbucket’s directions');
+
     const replyBtns = phoneScreen().querySelectorAll<HTMLButtonElement>('[data-action="cb-reply"]');
     expect(replyBtns).toHaveLength(coalbucketEntry.dillonReplies.length);
 

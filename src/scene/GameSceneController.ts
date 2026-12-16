@@ -443,7 +443,7 @@ export class GameSceneController {
   // 3D Golden Wayfinder Compass Arrow orbiting Dillon's feet (replaces quest teleports!)
   private wayfinderGroup!: THREE.Group;
   private wayfinderMat!: THREE.MeshBasicMaterial;
-  private wayfinderTarget: { source?: 'feud'; x: number; z: number; label: string; accentHex: number } | null = null;
+  private wayfinderTarget: { source?: 'feud'|'visit'; buildingId?:BuildingId; x: number; z: number; label: string; accentHex: number } | null = null;
   private wayfinderPulse = 0;
   // Smooth NPC turn-toward-Dillon animation map (rotates clicked NPCs cleanly toward player)
   private speaker = '';
@@ -3246,6 +3246,7 @@ export class GameSceneController {
     // Fetch only the destination's art while the doorway fades.
     prepareRoomArt(buildingId);
     const doSwap = () => {
+      if (this.wayfinderTarget?.buildingId===building.id) this.clearWaypoint();
       if (building.id === 'thelema_lodge') {
         this.setThelemaTracking(false);
         // Return Dillon right outside the exact roving meetup building doorway he walked into!
@@ -4525,7 +4526,7 @@ export class GameSceneController {
           const dx = tgtX - px;
           const dz = tgtZ - pz;
           const dist = Math.hypot(dx, dz);
-          if (dist < 4.5 && !this.trackingGathering && this.wayfinderTarget && this.wayfinderTarget.source !== 'feud') {
+          if (dist < 4.5 && !this.trackingGathering && this.wayfinderTarget && !this.wayfinderTarget.source) {
             this.clearWaypoint();
             this.callbacks.onWaypointReached?.();
             this.wayfinderGroup.visible = false;
@@ -5788,8 +5789,8 @@ export class GameSceneController {
     return this.weatherMode;
   }
 
-  public pointWayTo(x: number, z: number, label: string, accentHex = 0xf4cc70, source?: 'feud'): void {
-    this.wayfinderTarget = { x, z, label, accentHex, source };
+  public pointWayTo(x: number, z: number, label: string, accentHex = 0xf4cc70, source?: 'feud'|'visit', buildingId?:BuildingId): void {
+    this.wayfinderTarget = { x, z, label, accentHex, source, buildingId };
     this.wayfinderPulse = 1.0;
     this.syncQuestBeacon();
   }

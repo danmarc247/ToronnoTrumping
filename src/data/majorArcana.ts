@@ -396,7 +396,7 @@ export const MAJOR_ARCANA: TarotCard[] = [
       source: 'Thus Spoke Zarathustra, Part II: "The Night Song"'
     },
     personalInsight:
-      'In the vaulted gloom of the St. Lawrence Star-Cistern, Dillon sees constellations reflecting in black water that the overcast Toronno sky has kept hidden. Even a corrected Hebrew letter can undo a century of bad astrology—perhaps his own life isn’t misfiled after all.',
+      'In the vaulted gloom of the St. Lawrence Star-Cistern, Dillon sees constellations reflecting in black water that the overcast Toronno sky has kept hidden. He has the old table in one pocket and the New Comment in the other. How much of the diagram must he redraw?',
     primaryAspect: 'fluid',
     secondaryAspect: 'fascination',
     quest: {
@@ -421,8 +421,8 @@ export const MAJOR_ARCANA: TarotCard[] = [
         },
         {
           id: 'm17_s3',
-          description: 'Correctly recite the Liber AL I:57 attribution of The Star to earn Atu XVII.',
-          hint: 'Remember: "Tzaddi (צ) is not the Star"—Crowley exchanged Tzaddi and Heh between The Emperor and The Star.'
+          description: 'Identify the letter of the Star in Crowley’s Thoth deck to earn Atu XVII.',
+          hint: 'Read Liber AL I.57 beside the New Comment. The verse rules out Tzaddi. The commentary gives Heh to the Star.'
         }
       ],
       requiredAspects: { fluid: 2 },
@@ -1604,8 +1604,8 @@ export const MAJOR_ARCANA: TarotCard[] = [
         },
         {
           id: 'm4_s3',
-          description: 'Confirm why Tzaddi (צ) belongs to Atu IV: The Emperor per Liber AL I:57 to claim the crimson card.',
-          hint: 'Tzaddi ("Fish-hook", cognate with Tsar/Caesar) replaced Heh on The Emperor, completing the Double Loop of the Zodiac.'
+          description: 'Name the Sicilian town where Crowley established the Abbey of Thelema.',
+          hint: 'Look to Sicily’s north coast. Crowley established the Abbey at Cefalù in 1920.'
         }
       ],
       requiredAspects: { will: 3, matter: 2 },

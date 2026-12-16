@@ -9,21 +9,21 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
     targetCardId: 'major_21',
     zenParadoxTitle: 'The Finger, the Moon, and One Damp Spadina Hem',
     dillonOpener:
-      'Coalbucket, I am trapped in Malkuth. Foreman Malachi chained me to the serger for a twelve-hour shift and the red slush outside Spadina feels like the literal coagulation of the thirty-second path. How do I pierce the veil of Atu XXI?',
+      'I’ve been here twelve hours. Tau takes me from the Kingdom to the Foundation on the Tree. What I can’t seem to do is get past Malachi and out of the building.',
     coalbucketRant:
-      'Ach, Dillon, sit down and stop talking like a nineteenth-century pamphlet. There is no "veil." Put your hand on the black wool in front of you. Feel how heavy and scratchy it is. Feel the cold steel treadle under your boot and the sore ache in your thumbs. That is it! That raw, leaden, stubborn weight IS reality—not a diagram of Saturn, not the Hebrew letter Tau, not some crocodile chewing on your overtime sheet at the Spadina sweatshop. Look straight at Foreman Malachi’s miserable brass yardstick without naming it a "cosmic boundary" and you might finally notice the door is unlocked.',
+      'You Thelemites have thirty-two paths and still can’t find a door. Listen, I checked. Pick up a scrap in Spadina for one point of Matter. Then find Malachi by the looms in the sweatshop, west of Spadina. His little test is about the Golden Dawn. Go on, I’ll stay up till you get out.',
     dillonReplies: [
       {
         label:
-          'Incredible… so the scratchy black wool IS the Saturnian lead of Tau, and I must confront Foreman Malachi inside the Spadina sweatshop to unstitch Malkuth!',
+          'Do you mean the date of Crowley’s initiation? I was going to draw you the path of Tau, but if you’ve gone and looked it up for me—',
         coalbucketComeback:
-          'Mein Gott, I handed you a brick and you turned it into a cathedral. No! I meant your thumbs hurt because you have been sewing wizard robes for twelve hours! Whatever—if you are going to argue Qabalah with your foreman, at least pull your sleeves back from the needle and change your socks afterward.'
+          '18 November 1898. London. I had to read three pages of spectacularly silly names to get that for you. Go clock out, Dillon.'
       },
       {
         label:
-          'Wait—you mentioned a crocodile and leaden weight! Sebek and Saturn! You’re secretly telling me to gather raw Matter right here on Spadina for Atu XXI!',
+          'You stayed up to check? Coalbucket, I’m touched. His motto was Perdurabo. It means I shall endure.',
         coalbucketComeback:
-          'I mentioned a crocodile to MOCK you, Dillon! I am pointing straight at the actual room you are standing in and you are licking my index finger and asking what planet it tastes like. Fine. Go collect your sacred lint. Just eat a piece of bread before you faint.'
+          'I shall endure one more message about ceremonial tailoring. Get that scrap, go back to Malachi and give him 18 November 1898. Write when you’re home.'
       }
     ]
   },
@@ -117,21 +117,21 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
     targetCardId: 'major_17',
     zenParadoxTitle: 'Listen to the Water, Not the Alphabet',
     dillonOpener:
-      'I have been arguing with three occultists on Dundas about whether Tzaddi belongs to Atu XVII: The Star. My head is throbbing. Which Hebrew letter unlocks the true Aquarian current?',
+      'I’ve got 777 open at row 28. Tzaddi and the Star. The New Comment on I.57 gives the Star to Heh. Which book is the Keeper using?',
     coalbucketRant:
-      'Mein Gott, look at what you are doing to your poor skull! Arguing over letters while your throat is dry as cardboard! Go open a window—literally a window, *Heh*, let cool night air hit your forehead—and listen to the plain, stupid sound of water pouring into a stone basin. Not "Tzaddi is not the Star," not Victorian Golden Dawn squabbles down at the St. Lawrence Star-Cistern—just the silver splash of water hitting water until your noisy head finally shuts up for three seconds. Can you listen to one splash without filing it under Aquarius?',
+      'I love Thelema. Even your alphabet has a schism. I asked the Keeper of Nuit for you. She uses the Thoth deck. Take one chicken piece and two points of Fluid to the St. Lawrence Star-Cistern, east along Front Street. And take your scarf. You were coughing last night.',
     dillonReplies: [
       {
         label:
-          'YOU SAID "WINDOW—HEH"! Per Liber AL I:57, Tzaddi is NOT the Star—Heh is! And you pointed me straight to the pouring waters of St. Lawrence Star-Cistern!',
+          'Heh, then. I.57 rules out Tzaddi. It takes the commentary to get to the window. Did you actually go down there for me?',
         coalbucketComeback:
-          'I opened a metaphysical window to give you fresh air and you climbed out onto the ledge holding Liber 777! I swear on my grandmother’s soup pot, Dillon, I was trying to cure your headache, not send you down into a damp basement cistern. At least wear a scarf!'
+          'Yes. The window was closed. I stood in a draught arguing with a woman holding two jugs so you wouldn’t make the trip twice. Heh. One chicken. Scarf.'
       },
       {
         label:
-          'I hear the hidden teaching: Nuit’s silver splash in St. Lawrence Star-Cistern washes away obsolete Golden Dawn dogma through the Window of Heh!',
+          'May I show you how the two loops in Crowley’s zodiac work when you exchange the letters?',
         coalbucketComeback:
-          'There is NO hidden teaching! There is only a tired old German man begging his friend to listen to running water and take two ibuprofen! Fine—go splash around in the St. Lawrence quarter. Drink a glass of clean tap water first.'
+          'You may show me exactly one loop. Round your neck. With the scarf. The Keeper wants Heh, and the entrance is at 62, 68.'
       }
     ]
   },
@@ -468,21 +468,21 @@ export const COALBUCKET_MAJOR_ENTRIES: CoalbucketEntry[] = [
     targetCardId: 'major_4',
     zenParadoxTitle: 'Straighten Your Spine in the Ridge Wind',
     dillonOpener:
-      'I still hunch over like an obedient Spadina hem-stitcher whenever anyone raises their voice. How do I embody the fiery sovereignty of Atu IV: The Emperor?',
+      'I’ve followed the exchange in the New Comment on I.57. Tzaddi goes to the Emperor. What I haven’t ascertained is what the man up at Casa Loma wants from me.',
     coalbucketRant:
-      'Unroll your shoulders right this second, Dillon! Plant both heels, lift your sternum, and breathe the sharp cold wind blowing off the northern ridge up by Casa Loma. Feel how different your own body feels when you stop apologizing for occupying three square feet of air? That bare physical uprightness—warm blood, straight spine, nobody bossing your breath—is self-command! You do not need a scarlet cube, alchemical Sulfur, a ram-crown, or Crowley’s swapped Tzaddi letter to stop letting petty foremen push you around.',
+      'Two chickens. Your sovereign of the universe is running a rotisserie. Take Will 3 and Matter 2 up Spadina, past Bloor to Davenport Ridge. Casa Loma Obsidian Bastion is on the hill. I checked the question too. He wants the town where Crowley set up his Abbey.',
     dillonReplies: [
       {
         label:
-          'Casa Loma on the ridge! Alchemical Sulfur, Aries the Ram, and Tzaddi swapped onto Atu IV per Liber AL I:57! Sovereign Tzaddi holds The Emperor!',
+          'Cefalù in Sicily. And I’d prepared a whole little talk on the Emperor’s crossed legs and the sign of sulphur.',
         coalbucketComeback:
-          'I told you to fix your posture and you marched uphill to storm a gothic castle! Mein Gott, your back IS going to feel better from climbing those steps, though, so maybe the universe has a sense of humor after all. Don’t catch a chill on the battlements.'
+          'Keep your legs uncrossed going up those steps, professor. Tell him Cefalù. And save me the talk for the walk back. I’ll come down the hill with you.'
       },
       {
         label:
-          'Self-command IS the radiant Positive Pole of Animal Magnetism! I’ll ascend Casa Loma Obsidian Bastion and cross my ankles into Sulfur!',
+          'You went all the way up there to ask him? It’s a wretched climb in this weather.',
         coalbucketComeback:
-          'If you trip while crossing your ankles on wet castle stone, do not blame an old man who only asked you to stand up straight! Still—I am genuinely glad you are done slouching for Foreman Malachi.'
+          'Your sacred ram has a telephone, Dillon. Cefalù, Sicily. Do up your coat. And if he tries to charge you a third chicken you put me on.'
       }
     ]
   },

@@ -2,6 +2,17 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Build 254
+
+Daniel authorized publishing through Build 254. Get fresh approval before the next release. Pushing main starts GitHub Pages.
+
+- Keep Phelan optional. His twenty readings use existing cards XXI through II. Visitors can resume a reading, revisit a finished one, or skip the kennel and finish every quest. The Magus and the Fool also come up in the Priestess and Adjustment readings.
+- Keep the existing save schema. The optional entries in `patchFlags` include visit timing, referral, and per-card `phelanPage_` and `phelanRead_` keys. Preserve turn order when extending a reading. The existing gift book counts as a prior meeting. Leave the main quest selected while following a visit waypoint.
+- The first invitation requires four minutes and either a collected card or 24 steps. Subsequent reminders wait twelve minutes, or at least two minutes for a new card. A return visit can introduce GreenParsley. Avoid naming Phelan in unsolicited Disbar asides before the invitation or meeting.
+- Coalbucket mocks the symbols and helps Dillon. His directions and the quest log share one live checklist. Preserve each message title and both replies. Keep the final interruption marker on Dillon’s cut-off speeches, which the dialogue tests check.
+- Read [the source notes and counts](docs/phelan-readings.md) before revising the dialogue. Run `node scripts/count-lore.mjs` after the production build.
+- The local release check passed 511 tests and 20 Electron bundle checks. Firefox and Chrome each loaded 20 archived fixtures, checked the backup and named slot, showed all 20 readings and completed the walkthrough. Builds 253 and 254 add fixtures. Keep them immutable.
+
 ## Build 252 · GitHub Pages release
 
 Daniel authorized this release. Future deployments require fresh approval. The production build passed locally with 502 tests and all 20 Electron checks. Build 252 adds a synthetic fixture without changing the save schema or old fixtures.

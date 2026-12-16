@@ -6,6 +6,9 @@ import { NOBLE_SPECS } from '../src/data/noblesNpcs';
 import { transmissions } from '../src/data/uncleAl';
 import { argumentsWithNollid, afterNollid, suspectCoalbucket } from '../src/data/nollid';
 import { EMPORIUM, wares, branches, RIDDLES } from '../src/data/greenParsley';
+import { availableReadings, bookmark, discussed, metPhelan, nextPhelanThought, startVisit } from '../src/engine/phelanVisits';
+import { readingIds, readings } from '../src/data/phelanReadings';
+import { resumeMusings } from '../src/data/readingNotes';
 import { KENNEL, GUIDE, subjects, sessions } from '../src/data/phelan';
 import { CAVE, cities, exhibits, reflections } from '../src/data/specialVisits';
 import { getBookRarity } from '../src/data/shopsAndEvents';
@@ -254,6 +257,108 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     ui.openBookshelf();
     root.querySelector<HTMLElement>(`[data-open-book="${RIDDLES.id}"]`)!.click();
     expect(root.textContent).toContain(RIDDLES.dillonComment);
+  });
+
+  it('introduces the kennel once, only asks about cards after meeting, and spaces reminders',()=>{
+    const s=createInitialSaveState(), start=1_000_000;
+    s.phase='exploring_night';
+    delete s.patchFlags;
+    s.collectedCardIds=['major_21'];
+    expect(nextPhelanThought(s,start+239999,start)).toBeUndefined();
+    expect(nextPhelanThought(s,start+240000,start)).toContain('introduce myself');
+    expect(nextPhelanThought(s,start+1000000,start)).toBeUndefined();
+    const visit=start+1100000;
+    expect(startVisit(s,visit)).toBe('hello');
+    s.collectedCardIds.push('major_20');
+    expect(nextPhelanThought(s,visit+119999,start)).toBeUndefined();
+    expect(nextPhelanThought(s,visit+120000,start)).toContain('The Aeon… Should I ask Phelan about it?');
+    expect(nextPhelanThought(s,visit+839999,start)).toBeUndefined();
+    expect(nextPhelanThought(s,visit+840000,start)).toContain('Phelan');
+    const old=createInitialSaveState();
+    old.ownedBookIds=[GUIDE.id];
+    expect(metPhelan(old)).toBe(true);
+    expect(startVisit(old,start)).toBe('referral');
+  });
+
+  it('reads all twenty cards with sources, keeps a bookmark across reload and preserves the main quest',()=>{
+    const {ui,store,click,root}=setupNight();
+    const active=store.state.activeQuestCardId;
+    store.state.patchFlags={thirdPartyFlag:'keep'};
+    expect(availableReadings(store.state)).toHaveLength(0);
+    expect(readingIds).toHaveLength(20);
+    const longest=Math.max(...readingIds.map(key=>readings[key][1].length));
+    const finish=()=>{ for(let i=0;i<longest && root.querySelector('[data-action="phelan-next"]');i++) click('phelan-next'); };
+    ui.openVisit('phelan');
+    finish();
+    expect(root.querySelector('[data-action="phelan-library"]')).toBeNull();
+    expect(root.querySelector('.phelan-hint')?.textContent).toContain('Come back regularly');
+    for(const [i,id] of readingIds.entries()){
+      expect(store.cardMap.has(id)).toBe(true);
+      store.state.collectedCardIds.push(id);
+      ui.render();
+      click('phelan-library');
+      expect(root.querySelectorAll('.phelan-list button')).toHaveLength(i+1);
+      expect(root.querySelector('.phelan-hint')?.textContent).toContain(`${i+1} of 20 discussions unlocked`);
+      expect(root.querySelector('.phelan-hint')?.textContent).toContain(i===19?'Return any time':'Come back regularly');
+      const choose=()=>root.querySelector<HTMLButtonElement>(`.phelan-list [data-value="${id}"]`)!.click();
+      choose();
+      expect(root.querySelectorAll('.phelan-notes svg line')).toHaveLength(22);
+      expect(root.querySelector('.phelan-notes')?.textContent).toContain('The Book of Thoth');
+      expect(readings[id][1].length).toBeGreaterThanOrEqual(9);
+      expect(discussed(store.state,id)).toBe(false);
+      if(!i) {
+        click('phelan-next');click('phelan-next');click('phelan-prev');
+        click('close-modal');
+        expect(store.loadSavedGame()).toBe(true);
+        expect(bookmark(store.state,id)).toBe(1);
+        ui.openVisit('phelan');finish();click('phelan-library');choose();
+        expect(root.textContent).toContain(readings[id][1][1][1]);
+      }
+      finish();
+      expect(discussed(store.state,id)).toBe(true);
+      expect(root.textContent).toContain(readings[id][1].at(-1)![1]);
+    }
+    const saved=store.loadFromStorage()!;
+    expect(saved.activeQuestCardId).toBe(active);
+    expect(saved.patchFlags?.thirdPartyFlag).toBe('keep');
+    expect(saved.ownedBookIds).toEqual([]);
+    expect(saved.collectedCardIds).toEqual(readingIds);
+  });
+
+  it('tracks both friends as optional detours and refers to GreenParsley on a separate visit',()=>{
+    const {ui,store,click,scene,root}=setupNight();
+    const previous=store.state.activeQuestCardId;
+    store.state.patchFlags={phelanInvited:true};
+    click('open-quest-log');click('guide-phelan');
+    expect(scene.pointWayTo).toHaveBeenLastCalledWith(expect.any(Number),expect.any(Number),KENNEL.name,expect.any(Number),'visit',KENNEL.id);
+    store.state.currentBuildingId=KENNEL.id;
+    ui.openVisit('phelan');
+    click('close-modal');ui.openVisit('phelan');
+    expect(root.textContent).not.toContain('GreenParsley');
+    click('close-modal');store.exitBuilding();
+    ui.openVisit('phelan');
+    for(let i=1;i<sessions.referral.length;i++)click('phelan-next');
+    click('guide-hemp');
+    expect(scene.pointWayTo).toHaveBeenLastCalledWith(expect.any(Number),expect.any(Number),expect.any(String),expect.any(Number),'visit','hemp_emporium');
+    expect(store.state.activeQuestCardId).toBe(previous);
+    expect(store.loadFromStorage()?.patchFlags?.phelanReferral).toBe(true);
+  });
+
+  it('shows one of four Coalbucket thoughts only after the load intro clears',()=>{
+    const {ui,store}=setupNight();
+    expect(new Set(resumeMusings).size).toBe(4);
+    const resumed=()=>store.state.musingLog?.filter(m=>resumeMusings.some(t=>t===m.text))??[];
+    ui.updateOverlay([],0,0);
+    expect(resumed()).toHaveLength(0);
+    const resume=ui as unknown as {applyLoadedStateToSceneAndAudio():void};
+    resume.applyLoadedStateToSceneAndAudio();
+    ui.updateOverlay([],0,0);
+    expect(resumed()).toHaveLength(0);
+    vi.advanceTimersByTime(30000);
+    ui.updateOverlay([],0,0);
+    vi.advanceTimersByTime(30000);
+    ui.updateOverlay([],0,0);
+    expect(resumed()).toHaveLength(1);
   });
 
   it('lets Phelan finish each topic through dog interruptions and keeps his legendary book on reload',()=>{
@@ -538,11 +643,24 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(scene.vanishNollid).toHaveBeenCalledTimes(10);
   });
 
+  it('keeps Coalbucket from spoiling the first invitation to Phelan',()=>{
+    const {store,root,click}=setupNight();
+    for(let i=0;i<14;i++) store.recordWetStep();
+    store.setActiveQuest('major_21');
+    store.state.patchFlags={coalAsides:5,caveContacted:true};
+    click('toggle-phone');
+    root.querySelector<HTMLElement>('[data-action="phone-app"][data-app="disbar"]')!.click();
+    click('pester-coalbucket');
+    vi.advanceTimersByTime(1600);
+    expect(root.querySelector('.phone-screen')!.textContent).not.toContain('Phelan');
+    expect(root.querySelector('[data-action="cb-reply"]')).toBeTruthy();
+  });
+
   it.each([[2,'GreenParsley'],[5,'Phelan']] as const)('keeps the reply available after contact %i', (count,name)=>{
     const {store,root,click}=setupNight();
     for(let i=0;i<14;i++) store.recordWetStep();
     store.setActiveQuest('major_21');
-    store.state.patchFlags={coalAsides:count,caveContacted:true};
+    store.state.patchFlags={coalAsides:count,caveContacted:true,phelanInvited:true};
     click('toggle-phone');
     root.querySelector<HTMLElement>('[data-action="phone-app"][data-app="disbar"]')!.click();
     expect(root.textContent).toContain('Were you in my place');

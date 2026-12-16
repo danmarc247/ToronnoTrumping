@@ -35,7 +35,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'foreman_cl_3',
       topicTag: 'Path 15 Tzaddi & the Emperor’s Velvet',
       dillonSpeech:
-        'Look at how Liber AL I:57 flips the whole Tree of Life—"Tzaddi is not the Star"—putting Tzaddi, the Fish-Hook of Aries, on Path 15 as Atu IV, The Emperor, which connects Chokmah to Tiphareth; it’s pure structural sovereignty, completely unlike those gilded real-estate braggarts who yell that nobody stitches a bigger Trump than—',
+        'In the old table in 777 the Emperor has Heh. In the New Comment on I.57 Crowley gives him Tzaddi, the fish-hook. If you have a minute I could show you how Aries—',
       npcInterrupt:
         'I don’t care who hooked the fish or which Aries sits on the throne—if the velvet lapels on order nineteen curl upward like cheap brass lettering, your pay stays at three unfeathered drumsticks!',
       dillonQuietNote:
@@ -45,7 +45,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'foreman_cl_4',
       topicTag: 'Wu-Wei, Agape 93 & Zero Friction',
       dillonSpeech:
-        'What keeps cheering me up during these twelve-hour shifts is noticing how Daoist wu-wei—effortless non-forcing—echoes Thelema and Agape both summing to 93 in Greek isopsephy: "Love is the law, love under will," meaning when the needle glides without resentment, work stops being—',
+        'When the needle glides properly I can do a little Greek arithmetic in my head. Agape comes to ninety-three. So does Thelema. I was about to show you what a difference that little word “under” makes to—',
       npcInterrupt:
         'If your needle glides any more effortlessly, Dillon, the necromancers from Harbourfront will freeze to death in bare linings! Put some Saturnian friction into those seams!',
       dillonQuietNote:
@@ -95,7 +95,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'foreman_cl_9',
       topicTag: 'Liber E Asana & Sweatshop Posture',
       dillonSpeech:
-        'Crowley’s Liber E vel Exercitiorum insists that before any mystical vision, you must master Asana—holding one steady posture without twitching—which is basically what twelve hours on a rickety Spadina stool trains, except Meister Eckhart didn’t have to dodge hot steam irons while—',
+        'There’s a test in Liber E for keeping a posture. You balance a saucer full of water on your head. I’m quite happy to try it after my shift, but if you insist on testing me over a customer’s—',
       npcInterrupt:
         'Sit straighter, then! A slouching tailor produces crooked wizard cowls, and Casa Loma sends back anything that fails to brood symmetrically!',
       dillonQuietNote:
@@ -259,9 +259,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
   npc_mesmer: [
     {
       id: 'mesmer_cl_1',
-      topicTag: 'Animal Magnetism, Yesod & Liber 777',
+      topicTag: 'Mesmer’s Mémoire and the Moon',
       dillonSpeech:
-        'Dr. Mesmer-Eyes, look at Liber 777 on Sephirah 9, Yesod—Foundation, the Moon, the Astral Light—Crowley calls it the electromagnetic mechanism of the universe, which aligns almost word for word with your 1779 Mémoire describing a universally diffused subtle fluid binding stars and nerves—',
+        'Doctor, on the ninth row of 777 I can show you Yesod and the Moon. Would you show me the passage about the fluid in your Mémoire? I’ve brought the French in case—',
       npcInterrupt:
         'Aha! Finally a garment-worker with proper Parisian discernment! Now stop pacing like a caffeinated pendulum and grip the iron rod before your ankles freeze solid!',
       dillonQuietNote:
@@ -279,9 +279,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'mesmer_cl_3',
-      topicTag: 'Liber Samekh & Magnetic Induction',
+      topicTag: 'Recording the Glass Armonica',
       dillonSpeech:
-        'Have you ever read Crowley’s Liber Samekh—the Bornless Ritual for invoking the Holy Guardian Angel? He treats the barbarous names of evocation as acoustic vibrations tuning the subtle body, which works just like your glass armonica entraining the nervous fluid until the aspirant—',
+        'Would you let me hear the glass armonica once before we start? I’d like to put the pitch and the length of the note in my record. If I leave out the very thing that sets the room vibrating—',
       npcInterrupt:
         'Precisely! Resonance, my dear boy, pure sympathetic resonance! Which is why your loud talking is currently detuning my B-flat goblet—pass me an unfeathered drumstick and let me play!',
       dillonQuietNote:
@@ -309,9 +309,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'mesmer_cl_6',
-      topicTag: 'Wu, Agape 93 & Magnetic Rapport',
+      topicTag: 'Chabrier Counts to Thirty',
       dillonSpeech:
-        'What strikes me about true magnetic rapport is how it mirrors Daoist wu-wei and Thelemic Agape—93!—because if the magnetizer tries to bully the subject’s nerves with clenched force, the current jams, whereas relaxed, affectionate attention lets the universal fluid—',
+        'I’m interested in the people who said they felt nothing at all. Chabrier, for instance, went straight on counting. Do your Bay Street patients ever—',
       npcInterrupt:
         'Exactly why I refuse to treat Bay Street financiers! They clench their jaws so hard trying to "win" the cure that they bend my perfectly good iron rods!',
       dillonQuietNote:
@@ -319,9 +319,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'mesmer_cl_7',
-      topicTag: 'Egyptian Ka, Atu XVII The Star & Path 28 Heh',
+      topicTag: 'The Two Cups of the Star',
       dillonSpeech:
-        'Look at Atu XVII, The Star—Path 28, Heh, Aquarius, linking Netzach to Yesod after Crowley’s AL I:57 correction—Nuit pours out two spiral streams of cosmic fluid from golden and silver cups, which is basically the ancient Egyptian Ka-fluid AND your universal magnetism made visible—',
+        'Can you see where the stream from each cup goes? One pours over her head, the other at the meeting of land and water. If I could borrow your water jug for a moment I could—',
       npcInterrupt:
         'Ah, Nuit’s twin cups—magnificent hydrology! Though if you spill one more drop of red Spadina brine onto my chapel parquet, I shall bill you three chicken wings for dry-cleaning!',
       dillonQuietNote:
@@ -432,9 +432,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'babalon_cl_6',
-      topicTag: 'Oswald Wirth’s In Silentio & Velvet Poise',
+      topicTag: 'The Woman and the Beast',
       dillonSpeech:
-        'People assume Atu XI is all roaring lions and trumpets, yet Oswald Wirth’s In Silentio reminds us that genuine magnetism doesn’t shout—look at how calm Babalon’s face is while riding seven roaring heads, mastering the Beast through effortless magnetic rapport rather than—',
+        'Look at her left hand. There’s the rein. Now see what she’s doing with the other one. It’s the joy of exercising strength that Crowley is at such pains to—',
       npcInterrupt:
         'A whisper moves a lion faster than a megaphone, darling—something the neon barkers on Yonge Street will never learn. Now hush and let the velvet do its work.',
       dillonQuietNote:
@@ -575,9 +575,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'zarathustra_cl_8',
-      topicTag: 'Wu, Agape 93 & the Gift-Giving Virtue',
+      topicTag: 'The Gift and the Will',
       dillonSpeech:
-        'In your speech "On the Gift-Giving Virtue," overflowing fullness gives itself away effortlessly like the sun—which connects directly to Daoist wu-wei and Thelemic Agape (93): love under will isn’t needy bargaining, it’s solar generosity pouring down Tiphareth’s golden rays—',
+        'I’ve been reading your speech on the gift-giving virtue. When you say overflowing, which of us chooses where it goes? I ask because in Liber AL the love is under will, and I wondered whether—',
       npcInterrupt:
         'Overflowing, yes—like a mountain spring, NOT like a leaking Toronno storm-drain! Now pour a cup of lukewarm thermos coffee and share it with an old hermit.',
       dillonQuietNote:
@@ -620,7 +620,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'ignis_cl_1',
       topicTag: 'Path 25 Samekh, Atu XIV Art & Alchemical Distillation',
       dillonSpeech:
-        'Ignis, Path 25—Samekh, Sagittarius, linking Yesod to Tiphareth—is Atu XIV, Art, where the Red Lion and White Eagle fuse inside the alembic under the motto V.I.T.R.I.O.L., which means your whole Distillery Crucible is literally the Qabalistic engine of the Great Work—',
+        'Ignis, come here. Samekh joins Yesod to Tiphareth. In Art you can see what has become of the two people who married in the Lovers. I was rather hoping you’d let me look inside your distillery to see how—',
       npcInterrupt:
         'AND A REGISTERED NON-PROFIT ALCHEMICAL DISTILLATION FACILITY UNDER SUBSECTION 149(1)(l), DILLON! Do NOT call it a "commercial engine" where municipal assessors can hear you!',
       dillonQuietNote:
@@ -761,9 +761,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'quack_cl_3',
-      topicTag: 'Mesmer-Eyes, Puysé-Gourd, Lévi & the Astral Light',
+      topicTag: 'An Account of Suggestion',
       dillonSpeech:
-        'Tracing the lineage from Mesmer-Eyes’s Universal Fluid to Puysé-Gourd’s lucid somnambulism, Baron du Pot-Kettle’s charcoal mirror, Éliphas Lévi’s Astral Light, and Crowley’s Liber O astral testing shows that modern depth psychology was practically born inside nineteenth-century occult magnetism—',
+        'I’m trying to establish what they saw at the demonstration before anybody told them what to call it. If I gave you Chabrier’s account without the heading, would you say—',
       npcInterrupt:
         'Naturally! Vienna simply put a mahogany desk in front of Mesmer-Eyes’s baquet and tripled the hourly rate! Speaking of rates, three unfeathered wings gets you a fresh beeswax dodecahedron!',
       dillonQuietNote:
@@ -811,9 +811,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'quack_cl_8',
-      topicTag: 'Wu, Agape 93 & Non-Obstruction in the Psyche',
+      topicTag: 'Wu and Agape',
       dillonSpeech:
-        'When inner complexes stop fighting each other, you get a psychological version of Huayan’s non-obstruction between phenomena—shishi wu’ai—paired with Daoist wu-wei and Thelemic Agape (93): shadow, persona, and True Will stop elbowing one another in the hallway—',
+        'Would you mind my trying the question about Wu and Agape on you? I’ve brought two translations, the dog case, and a diagram which opens out if I move my elbows a little—',
       npcInterrupt:
         'Meanwhile your own elbows are currently hovering two millimeters from my finest Abramelin cinnamon oil! Keep your integrated psyche inside the chalk line, boy!',
       dillonQuietNote:
@@ -821,9 +821,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'quack_cl_9',
-      topicTag: 'Four Courts, Four Functions & Thoth Precision',
+      topicTag: 'Fire and the Four Court Ranks',
       dillonSpeech:
-        'Notice how Crowley’s four Thoth Court ranks—Knight for Fire/Atziluth, Queen for Water/Briah, Prince for Air/Yetzirah, and Princess for Earth/Assiah, NEVER King or Page!—echo the four psychological functions of intuition, feeling, thinking, and sensation, leaving zero room for boastful—',
+        'I don’t mind comparing the four court ranks with your four functions. But shall we do Crowley’s divisions first? The Knight is the fiery part of his suit. If we start by calling him King—',
       npcInterrupt:
         'Ah! Don’t even say the word "King" near my brass calipers! Last week a loud tourist in a red tie walked in demanding the "biggest, classiest King of Pentacles" and my beeswax melted in embarrassment!',
       dillonQuietNote:
@@ -987,9 +987,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'maat_cl_3',
-      topicTag: 'Path 15 Tzaddi vs. Path 22 Lamed & Trionfi Precision',
+      topicTag: 'Adjustment and Lust',
       dillonSpeech:
-        'Look at the twin architectural adjustments Crowley made to the Renaissance trionfi: swapping Tzaddi to Path 15 (IV Emperor) and Heh to Path 28 (XVII Star) per AL I:57, while restoring VIII Adjustment to Lamed and XI Lust to Teth—proving true law is geometric poise, not some braggart’s rigged Trump—',
+        'Lamed is still Libra. Teth is still Leo. Look at the numerals on Adjustment and Lust and then at the order of the letters. Your Honour, the clerk has sorted the trumps by—',
       npcInterrupt:
         'The Court takes judicial notice that boastful gilded braggarts invariably tip the feather-pan with a sound like a dropped brass chandelier! Next exhibit, Counselor!',
       dillonQuietNote:
@@ -1027,9 +1027,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'maat_cl_7',
-      topicTag: 'Wu, Agape 93 & Saturn Exalted in Libra',
+      topicTag: 'Venus and Saturn in Libra',
       dillonSpeech:
-        'People forget that Lamed—Libra, Atu VIII Adjustment—is ruled by Venus with Saturn exalted, meaning supreme equilibrium is literally Love (Agape = 93) steadied by form, moving with Daoist wu-wei grace rather than harsh bureaucratic clamping—',
+        'Libra is ruled by Venus, and Saturn is exalted there. Crowley gives us both at the very beginning of his account of Adjustment. If I might have my scales back I’d like to—',
       npcInterrupt:
         'Venus AND Saturn together—beauty held in razor-sharp balance! Which is also why I secretly admire Ignis the Dragon’s Subsection 149(1)(l) tax filings, even if he keeps scorching my filing cabinets!',
       dillonQuietNote:

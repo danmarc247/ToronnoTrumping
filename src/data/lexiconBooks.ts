@@ -219,7 +219,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
     dillonComment:
       'Kensington Market really is 40% genuine Hermetic curios and 60% triumphant bric-a-brac blagged by charming larrikins.',
     quote: {
-      text: 'I slept with Faith and found a corpse in my arms on awaking; I drank and danced all night with Doubt and found her a virgin in the morning.',
+      text: 'I slept with Faith, and found a corpse in my arms on awaking; I drank and danced all night with Doubt, and found her a virgin in the morning.',
       author: 'Aleister Crowley',
       source: 'The Book of Lies, Ch. 45'
     },
@@ -261,7 +261,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
     dillonComment:
       'I swear half the boats moored near Queen’s Key Quay are held together by occult clingfilm and sheer Irish stubbornness.',
     quote: {
-      text: 'There is no grace: there is no guilt: this is the Law: DO WHAT THOU WILT!',
+      text: 'There is no grace: there is no guilt: This is the Law: DO WHAT THOU WILT!',
       author: 'Aleister Crowley',
       source: 'Liber XLIV: The Mass of the Phoenix'
     },
@@ -496,7 +496,7 @@ const RAW_LEXICON_BOOKS: LexiconBookDraft[] = [
     dillonComment:
       'Cynocephalus chewed the bottom corner off page seven, which Brother Tahuti insisted was "the only honest footnote in the treatise."',
     quote: {
-      text: 'The Magus is the Word, the Logos, the creator of illusion.',
+      text: 'Mercury, however, represents action in all forms and phases.',
       author: 'Aleister Crowley',
       source: 'The Book of Thoth (Atu I: The Magus)'
     },

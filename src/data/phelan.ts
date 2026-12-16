@@ -17,13 +17,56 @@ export const GUIDE: EdgyBookItem = {
   dillonComment:'There is no music in this music book. He has spelt guitar with a little extra guilt. I like him very much. I think the last instruction might work on people.'
 };
 
-type Turn = readonly [speaker:'Dillon'|'Phelan'|'Dogs'|'Guitar',line:string];
+export type Turn = readonly [speaker:'Dillon'|'Phelan'|'Dogs'|'Guitar',line:string];
 export const sessions = {
   hello:[
     ['Dillon','93. Are you Phelan the Failing Felon?'],
     ['Phelan','93. That’s what it says on the old case. You can just call me Phelan. Mind the little fellow. He likes to carry a visitor’s foot in.'],
     ['Dogs','A damp nose lifts the hem of Dillon’s robe. Two other noses investigate the result.'],
-    ['Phelan','I was trying to get a chord right. I’m rather glad you came in.']
+    ['Phelan','Will you come back each time you find another of the Major Arcana? Bring it here. I’ll keep the book open on the bench and we’ll work through them together.'],
+    ['Dillon','You mean I can come in quite regularly? Even if I’m still puzzling over the last one?'],
+    ['Phelan','Especially then. I’ve put a slip of paper where we left off. Mind you, if it’s gone by Thursday, the dog will know the page.']
+  ],
+  welcomeBack:[
+    ['Phelan','93, Dillon. You’re just in time. I’ve made tea and Mabel’s kept your chair warm.'],
+    ['Dillon','93. You stay where you are, darling. I’m quite comfortable down here.']
+  ],
+  openMic:[
+    ['Phelan','I put my name down at the open mic. Then somebody asked me what key and I gave him the one to the shop.'],
+    ['Dillon','What did you end up playing?'],
+    ['Phelan','The first half of a waltz. Twice. They let me finish my tea on stage.'],
+    ['Dillon','Next time I’ll sit in front. You’ll know at least one of us has come for the waltz.']
+  ],
+  encore:[
+    ['Dillon','Did you play that little tune of yours last night?'],
+    ['Phelan','Yes. A man at the back shouted “Again!” I’ve never had that before.'],
+    ['Dillon','What a splendid fellow.'],
+    ['Phelan','He’d just come in and missed it. I’m counting it.']
+  ],
+  duet:[
+    ['Phelan','Would you come to the open mic with me on Thursday? I need somebody I trust for the difficult bit.'],
+    ['Dillon','Phelan, I can barely play a chord.'],
+    ['Phelan','It’s getting the guitar out of the case without knocking over the little table with the drinks on.'],
+    ['Dillon','I’ve had twelve hours a day of practice keeping my elbows in. I’m your man.']
+  ],
+  referral:[
+    ['Phelan','Dillon! I’ve been saving a question for you. Do you know GreenParsley, out at the Hemp Emporium?'],
+    ['Dillon','Does this concern the peculiar smell coming from your music stand?'],
+    ['Phelan','No, that’s Bert. I rather like Zen, you know. GreenParsley told me about a monk who asked whether a dog had Buddha nature.'],
+    ['Dogs','Bert lays a warm ear across Dillon’s knee.'],
+    ['Dillon','Did he tell you what Joshu said?'],
+    ['Phelan','He got as far as the dog. He knows a bit about Zen, though. Would you go and ask him? Tell him the chap with the guitars sent you.'],
+    ['Dillon','Gladly. Bert, I should be very interested in your answer as well.']
+  ],
+  dogs:[
+    ['Dillon','Pip’s put his paw in my hand. Phelan, what a lovely little soul. I should like to keep this hand quite still for the rest of the evening.'],
+    ['Phelan','He does that when he likes somebody. I love the way he checks to see if you’re still enjoying it. Look, there he goes.'],
+    ['Dogs','Pip glances up. Dillon nods solemnly. The paw settles a little deeper.'],
+    ['Dillon','Oh, I do love him. Would you turn to the first chapter of Liber AL for me? I wanted to talk about love under will, and I’m afraid I’ve only the one hand available.'],
+    ['Phelan','I’ll hold the book. When you say Agape and Thelema both come to ninety-three, how do you work it out?'],
+    ['Dillon','For Agape, alpha, gamma, alpha, pi, eta. One, three, one, eighty and eight. For Thelema, theta, epsilon, lambda, eta, mu, alpha. Nine, five, thirty, eight, forty and one.'],
+    ['Phelan','Same sum. But I still want to hear what you make of the word “under”.'],
+    ['Dillon','So do I. It’s very good of you to ask me the part that takes longer than the arithmetic.']
   ],
   will:[
     ['Dillon','Do what thou wilt. I have spent twelve hours at a sewing machine doing precisely what somebody else wilt. Where was my True Will in all that?'],
@@ -82,5 +125,5 @@ export const sessions = {
 export type Session = keyof typeof sessions;
 export const subjects: [Session,string][] = [
   ['will','True Will and wages'],['love','Love under will'],['record','Testing Magick'],
-  ['broken','The broken guitar'],['music','Play me something'],['snow','Home and snow'],['gift','Ask for his notes']
+  ['dogs','May I sit with Pip?'],['broken','The broken guitar'],['music','Play me something'],['snow','Home and snow'],['gift','Ask for his notes']
 ];
