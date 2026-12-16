@@ -2,6 +2,35 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Release hold and compatibility contract from build 239
+
+**Keep work local until Daniel explicitly authorizes deployment.** Pushing to `main` automatically starts GitHub Pages. Do not push, dispatch the workflow, or publish during the hold. Local builds and tests are safe. The existing production preview at `http://127.0.0.1:5186/` serves `dist` when running. Preserve any active development session on 5173.
+
+### Permanent save rules
+
+- Use the open/closed principle for every extension. Add optional fields to `SaveState` with defaults for absent data in `normalizeSaveState`. Preserve existing keys, types, settings, meaning, stable quest/card/building IDs and spawn keys. Never reuse an ID or reorder indexed spawns. Keep unknown fields on round trips. Machine graphics preferences remain in `toronno.graphics.v1`.
+- Retain the primary `toronno_trumping_save_v1` key, backup and named slots. Never overwrite an original during migration. If additive changes cannot express a change, preserve a separate copy of the exact source payload before writing, migrate a copy by version, validate and test a second load. A rotating backup alone cannot preserve history. Test the original data and failure recovery. This release adds no save fields or migration.
+- Increment `BUILD_NUMBER` in `src/buildInfo.ts` before making a new release. Run `npm run build` with npm lifecycle scripts enabled. Its `postbuild` calls `npm run archive:save` via the installed vite-node. This runs the actual serializer with isolated in-memory storage and synthetic progress. No browser data is read. Raw `vite build` bypasses this step.
+- Commit the generated `tests/fixtures/saves/build-N.json` with the release. Never edit, regenerate or delete an old sample. Rebuilding an existing number keeps its first sample. If a serializer changes after a sample has been captured, assign a new build number. The archive is regression data, separate from player backups. See `tests/fixtures/saves/README.md`.
+- `tests/historicalSaves.ts` discovers build fixtures. `saveCompatibility.test.ts` checks primary and named-slot round trips. `dialogFlow.test.ts` continues unfinished two-card samples through actual rituals, errands and both ending dialogs, with mocked audiovisual tours, then reloads. Completed samples such as 217 retain their ending. Preserve the two-card starting scenario for automatic samples. Cover other scenarios in separate migration tests. `finishability.test.ts` covers a fresh game. These tests exercise game logic and the DOM. Check real walking routes separately.
+- The Pages workflow now runs the suite and Electron checks before upload and rejects a missing tracked release sample. Run these checks locally even while publishing is paused.
+
+### Last local verification for build 239
+
+TypeScript and the production build passed. Vitest passed 393 tests in 64 files. All 20 Electron bundle checks passed. The local preview matched the compiled HTML, UI and scene bundles. The geometry checks covered 360 collider boxes, 69 entrance targets and all six lodge sites. Builds 121, 122, 125 and 239 passed the ending playthroughs. Build 217 passed its post-ending round trip. No release was pushed or deployed.
+
+Vite still reports large chunks. JSDOM can log unsupported canvas calls during headless scene construction. No GPU frame-rate measurements, browser visual review or native Electron launch were performed. Electron binaries are absent. Review the lodge, gallery, floor shading and plinth visually when hardware testing is available.
+
+### Technical changes and regression checks
+
+1. **Districts and rooms.** `DistrictStream.ts` prioritizes houses, shops and outer lots together by distance. Initial warmup uses 72 m then 96 m near the player. Runtime builds at most two per streaming tick with a 15 m load margin. Keep door anchors and collision footprints available before meshes load. Interior construction stays on entry. `prepareRoomArt` requests only the chosen room’s assigned art during the door fade. The six-texture museum cache evicts the least recently used entry. Gallery photos belong to the room.
+2. **Spatial queries.** Use `queryCollidersNear` for local movement and walk planning. Its result is a borrowed array, invalidated on the next query. Reindex any changed collider. `StreetPicking.ts` indexes stationary interaction anchors in 32 m cells. It checks visibility at query time and retains invisible hit proxies. Keep moving entities on the live path. Rebuild the index if static anchors change.
+3. **Walkable surfaces.** `WalkSurface.ts` owns the plinth slope, boardwalk and pier elevations for Dillon, keepers, wanderers and pedestrians. Keep it aligned with the actual meshes. Load older positions inside moved landmarks at a clear edge. The original serialized position stays intact until normal play updates it.
+4. **Buildings.** `districtStreaming.test.ts` checks every collider pair and 0.42 m door clearance before and after full streaming. `performanceOptimization.test.ts` flood-fills from spawn. `civicAudit.test.ts` checks rendered lodge bounds at all six locations, O.T.O. clearance and the Silent Busker. City Hall belongs west of Bay, Old City Hall near Queen and Bay, the temporary lodge toward Yonge. Keep the special landmarks. Use the meetup data as the authoritative lodge position.
+5. **Interior rendering.** `SurfaceLight.ts` uses furniture footprints to bake soft occlusion into floor vertex colors once per visit. Overlapping footprints use the strongest contribution. Cinema lighting is preserved. Pilasters and sconce supports each use a single instanced mesh in non-parlour rooms. Do not merge instance buffers into static geometry. Preserve clickable picture groups and the aspect-preserving gallery crops.
+6. **Resource ownership.** Dispose room-local textures, materials, geometry and instance buffers once. Protect shared actor and PBR caches. Retire pending model loads on exit. `roomResources.test.ts` counts disposal events over eight visits and checks art eviction. `sceneLifecycle.test.ts` covers late attachments. For GPU verification, alternate the gallery and parlours repeatedly on hardware, allow loads to settle and compare `renderer.info.memory` at the same viewpoint after warmup. Look for sustained growth. Headless checks cannot measure driver memory or frame rate.
+7. **Module boundaries.** Keep picking, surface math and district scheduling independent of `GameSceneController`. `PaintingMusings.ts` owns per-picture session rotation. `GameUI` displays the result. Add future features in small focused modules and keep these controllers responsible for orchestration.
+
 ## 1. Environment & Commands
 
 - **Workspace root**: `/Users/daniel/Documents/ToronnoTrumping`
@@ -10,7 +39,7 @@ This handover document is structured for automated coding and QA agents inspecti
 - **Dev server**: `npm run dev -- --port 5173 --host 127.0.0.1` (do not break browser debugging).
 - **Mandatory verification pipeline**:
   ```bash
-  npx tsc --noEmit && npm run build && npx vitest run && node electron/verify-electron-bundle.mjs
+  npx tsc --noEmit && npm run build && npx vitest run --maxWorkers=3 && node electron/verify-electron-bundle.mjs
   ```
 - **Package policy**: Never run `npm install`, `pip install`, or `npx <uninstalled-package>` without explicit user consent. `electron` and `electron-builder` are intentionally not installed by default.
 - **Model & Subagent Cost Policy**: Use lightweight/cheap models (`flash` / `flash_lite`) for routine, repetitive, or mechanical subtasks (audits, bulk copy/data edits, simple lookups), and reserve high-capability models (`pro` / `inherit`) for complex architecture, Three.js shader/rendering work, and tricky root-cause debugging.
@@ -40,8 +69,8 @@ This handover document is structured for automated coding and QA agents inspecti
    `dillon.glb`, `tram_car.glb`, `cat_animated.glb`, `crow.glb`, `mouse.glb`, `prop_gothic_torch.glb`, `secret_drake.glb`, `secret_black_pig.glb`.
 3. **Clear transit & waterfront corridors**:
    - Gardiner elevated viaduct runs at `gardinerZ = 106.5` (`width = 4.4`, clear of all buildings and chalk decals).
-   - Union Rail GO Train runs at `unionRailZ = 112`.
-   - `510 Spadina` streetcar is bounded `z = -56..70`.
+   - Union Rail train, elevated deck and tracks share `z = 106.5`. The promenade clearance is at 112. See `TORONTO_TRANSIT_CORRIDORS`.
+   - `510 Spadina` streetcar is bounded `z = -64..82`.
    - Procedural city blocks stop at `z <= 88` so Harbourfront, Gardiner, Union Rail, and boardwalk piers remain unobstructed.
 4. **No overlaps**: Every collectible, chalk decal (`ALLEY_MARGINALIA`), payphone, signpost, NPC, and building placement must avoid clipping buildings, trees, or bridges.
 5. **Dark Gothic aesthetic**: Building GLB wall materials must be `alphaMode = "OPAQUE"`, `doubleSided = true`, grounded at `minY = 0`, with dark stone/brick diffuse (no bright white/cream emissive plaster). Warm glow belongs strictly on windows/lanterns.
@@ -50,10 +79,10 @@ This handover document is structured for automated coding and QA agents inspecti
 ## 3. Performance Budgets & Pitfalls
 
 ### Hard Automated Gates (`tests/performanceOptimization.test.ts`)
-- `worldRegularMeshes <= 520` (currently ~242)
-- `estimatedDrawCalls <= 1050` (currently ~1031 pre-culling; runtime visible draw calls are far lower due to distance culling)
-- `uniqueGeometries <= 700` (currently ~405)
-- `uniqueMaterials <= 320` (currently ~264)
+- `worldRegularMeshes <= 520` (build 239 measured 252)
+- `estimatedDrawCalls <= 1050` (build 239 estimated 787 before runtime culling)
+- `uniqueGeometries <= 700` (build 239 measured 311)
+- `uniqueMaterials <= 320` (build 239 measured 223)
 - `lights <= 3` (currently 2)
 
 ### Known Performance Traps (Do Not Re-Introduce)
@@ -70,7 +99,7 @@ This handover document is structured for automated coding and QA agents inspecti
 When asked to run a bug-finding or QA pass, inspect these areas in order:
 
 ### A. Static & Automated Checks
-1. Run `npx tsc --noEmit && npm run build && npx vitest run && node electron/verify-electron-bundle.mjs`.
+1. Run `npx tsc --noEmit && npm run build && npx vitest run --maxWorkers=3 && node electron/verify-electron-bundle.mjs`.
 2. Scan `src/` for any accidental `console.log`, broken `file://` or root-anchored `/...` asset paths missing `resolveAssetUrl()`, or literal `"Toronto"` outside `secretQuests.ts` / code comments.
 3. Verify every `ModelSlotId` in `src/scene/ModelRegistry.ts` points to an existing `.glb` under `public/models/`.
 
@@ -80,7 +109,7 @@ When asked to run a bug-finding or QA pass, inspect these areas in order:
 3. HUD and world labels appear cleanly once the zoom finishes.
 
 ### C. Spatial & Visual Audit
-1. Walk along Harbourfront (`z = 90..130`), Queen West, Spadina, Citadel plaza, Queen's Pentacle Park, and Distillery District: confirm zero buildings intersect the Gardiner (`z = 106.5`), Union Rail (`z = 112`), or streetcar paths.
+1. Walk along Harbourfront (`z = 90..130`), Queen West, Spadina, Citadel plaza, Queen's Pentacle Park, and Distillery District: confirm zero buildings intersect the Gardiner (`z = 106.5`), promenade (`z = 112`), or streetcar paths.
 2. Verify all 44 `ALLEY_MARGINALIA` chalk decals sit outside colliders and are clearly visible on the dark blood-red cobblestones.
 3. Verify building sightline transparency works when Dillon walks behind both instanced blocks and hero/GLB houses.
 4. Check `queen_west` (`building_extra_15.glb`) and all `building_extra_25..32.glb` for dark gothic masonry (no bright white walls or alpha-sorting holes).

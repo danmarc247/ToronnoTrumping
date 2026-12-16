@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import {builds,historicalSave} from './historicalSaves';
+import {BUILDINGS} from '../src/data/worldMap';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore, createInitialSaveState } from '../src/engine/gameState';
 import {ZEN_MASTERS} from '../src/data/zenMasters';
@@ -152,8 +154,30 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(root.contains(settings)).toBe(false);
   });
 
-  it('plays each tour once after its pages and restores daylight after a reload', () => {
-    const {root, ui, store, scene} = setupStartedUI();
+  it.each(builds.filter(b=>!JSON.parse(historicalSave(b)).endingSeen))(
+    'continues build %i through both endings and a reload', build => {
+    localStorage.setItem('toronno_trumping_save_v1',historicalSave(build));
+    const store = new GameStore(new GameStore().loadFromStorage()!);
+    store.startGame();
+    for (const item of COLLECTIBLES) item.spawnLocations.forEach((_,i)=>{
+      const key = item.id+'@'+i;
+      if (!store.state.collectedWorldSpawnKeys.includes(key)) store.collectWorldItem(key,item.id);
+    });
+    for (const building of BUILDINGS) store.performBuildingMiracle(building.id);
+    let errands = 0;
+    function bind(card:GameStore['majorCards'][number]) {
+      if(store.state.collectedCardIds.includes(card.id)) return;
+      for(let i=0;store.checkRitualRequirements(card.id).missingChicken>0 && i<20;i++){
+        const mission = POULTRY_SIDE_MISSIONS[errands++ % POULTRY_SIDE_MISSIONS.length];
+        expect(store.completePoultryMission(mission.id,0).ok).toBe(true);
+      }
+      expect(store.attemptCardRitual(card.id,card.quest.riddleChoices.findIndex(c=>c.correct)).ok,card.id).toBe(true);
+    }
+    store.majorCards.slice(0,-1).forEach(bind);
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const scene = createMockScene();
+    const ui = new GameUI(root,store,scene,createMockSound());
     const tour = (beat?: (index: number) => void, finish?: () => void) => {
       for (let i=0; i<4; i++) beat?.(i);
       finish?.();
@@ -161,8 +185,8 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     scene.playTreeAwakeningTour = vi.fn(tour);
     scene.playDaylightEndingTour = vi.fn(tour);
     const click = (action: string) => root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!.click();
-    store.debugTriggerAll22Majors();
-    Object.assign(ui,{modal:{kind:'card_reveal',card:store.majorCards[21]},pendingMilestones:['tree_milestone']});
+    bind(store.majorCards[21]);
+    expect(store.state.treeAwakenedSeen).toBe(true);
     ui.render();
     root.querySelector<HTMLElement>('.modal-backdrop')!.click();
     expect(root.querySelector('.ending-tree .ending-seal')).toBeTruthy();
@@ -171,8 +195,8 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(scene.playTreeAwakeningTour).not.toHaveBeenCalled();
     click('visit-tree');
     expect(scene.playTreeAwakeningTour).toHaveBeenCalledTimes(1);
-    store.state.collectedCardIds = store.allCards.map(c => c.id);
-    store.state.deckCompleteScatterReady = true;
+    store.minorCards.forEach(bind);
+    expect(store.isReadyToScatterArcana()).toBe(true);
     ui.openLakeScatterConfirmation();
     click('lake-scatter-next');
     click('lake-scatter-next');

@@ -2,11 +2,12 @@ import type { Group } from 'three';
 import type { ToronnoWorldHandle } from './ToronnoWorld';
 import { EW_TRAM_CENTERS, NS_TRAM_CENTERS } from './TramRails';
 
-type Streets = Pick<ToronnoWorldHandle,'colliders'|'pedestrianProps'|'entrances'>;
+type Streets = Pick<ToronnoWorldHandle,'colliders'|'pedestrianProps'|'entrances'|'queryCollidersNear'>;
 
 // A conservative envelope protects the entire loop, including between frames.
 export function planWalk(world: Streets, id: string, x: number, z: number) {
   if (z >= 132 || id === 'wanderer_myhat_mycandy') return null;
+  const lots = world.queryCollidersNear?.(x,z,2) ?? world.colliders;
   let seed = 0;
   for (const c of id) seed = (Math.imul(seed,31) + c.charCodeAt(0)) >>> 0;
   for (const size of [1.45, .92]) {
@@ -17,7 +18,7 @@ export function planWalk(world: Streets, id: string, x: number, z: number) {
           NS_TRAM_CENTERS.some(t => Math.abs(x-t) < w+1.3)) continue;
       const intersects = (box: Streets['colliders'][number]) =>
         x+w > box.minX && x-w < box.maxX && z+d > box.minZ && z-d < box.maxZ;
-      if (world.colliders.some(intersects) || world.pedestrianProps.some(intersects)) continue;
+      if (lots.some(intersects) || world.pedestrianProps.some(intersects)) continue;
       let blocked = false;
       for (const door of world.entrances.values()) {
         if (Math.abs(door.x-x)<w+1 && Math.abs(door.z-z)<d+1) { blocked=true; break; }

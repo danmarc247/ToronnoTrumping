@@ -1,3 +1,4 @@
+import {DistrictStream} from './DistrictStream';
 import {railBed} from './RailBed';
 import {standingSeam} from './StandingSeam';
 import {createLakeSkiffs} from './LakeSkiffs';
@@ -1610,6 +1611,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
     if (lm.style === 'curved_city_hall') {
       // Iconic Viljo Revell Twin Curved Towers (solid watertight extruded crescents — zero open shells!) + Council Saucer + "TORONNO" Sign!
+      // Keep the circular chamber and its sign together on the lot west of Bay.
+      const scale = lm.width / 12.2;
+      lmGroup.scale.set(scale, 1, scale);
       const makeSolidCrescentTower = (
         outerR: number,
         innerR: number,
@@ -6306,7 +6310,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       const {x,z}=placement;
       if(tree && !fitCanopy(placement,tree.spread)) return false;
       if(thresholds.some(p => (p.x-x)**2+(p.z-z)**2 < (1.45+radius)**2)) return false;
+      if (THELEMA_MEETUP_BUILDINGS.some(t => Math.abs(x-t.x)<5.2+radius && Math.abs(z-t.z)<4.9+radius)) return false;
       if(fixtures) {
+        // Keep the entire walk from the gallery steps to the park clear.
+        if (fixtures === litCandles && Math.abs(x-ordoDoor.x)<2.6 && Math.abs(z-ordoDoor.z)<4) return false;
         if(overlapsAnyCollider(x,z,radius) || isOnTransitTrack(x,z,radius)) return false;
         if(EW_TRAM_CENTERS.some(v=>Math.abs(v-z)<2.2) || NS_TRAM_CENTERS.some(v=>Math.abs(v-x)<2.2)) return false;
         if(pedestrianProps.some(b=>x+radius>b.minX && x-radius<b.maxX && z+radius>b.minZ && z-radius<b.maxZ)) return false;
@@ -6811,6 +6818,14 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   }
   const express:LiveTramCollider={id:'union_rail',elevated:true,name:'Union Rail Midnight Express',axis:'ew',dir:1,centerX:0,centerZ:0,minX:0,maxX:0,minZ:0,maxZ:0};
   liveTramColliders.push(express);
+
+  const districts = new DistrictStream();
+  for (const n of extraHouseNodes) districts.add(n,()=>dressHouse(n));
+  for (const n of outerDistrictGlbNodes) districts.add(n,()=>dressOuterLot(n));
+  for (const n of lazyShopNodes) districts.add(n,()=>attachShopGlb(
+    n.root,n.visual,n.slot,n.targetHeight,n.maxExtent,n.collider,n.maxHalfW,n.maxHalfD,
+    n.root.userData.interactType === 'produce' ? 'produce' : 'bookstore',n.entryCircle
+  ));
 
   return {
     group,
@@ -7320,32 +7335,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         const inSight = !perfCullExtraHouses || dSq <= rSq;
         node.group.visible = inSight;
         node.portal.visible = dSq <= rSq;
-        if (!node.loaded && dSq <= rSq) {
-          node.loaded = true;
-          dressHouse(node);
-        }
       }
-      for (let i = 0; i < lazyShopNodes.length; i++) {
-        const node = lazyShopNodes[i];
-        if (node.loaded) continue;
-        const dx = node.x - cx;
-        const dz = node.z - cz;
-        if (dx * dx + dz * dz <= rSq) {
-          node.loaded = true;
-          attachShopGlb(
-            node.root,
-            node.visual,
-            node.slot,
-            node.targetHeight,
-            node.maxExtent,
-            node.collider,
-            node.maxHalfW,
-            node.maxHalfD,
-            node.root.userData?.interactType === 'produce' ? 'produce' : 'bookstore',
-            node.entryCircle
-          );
-        }
-      }
+      districts.load(cx,cz,radius,Infinity);
       for (let i = 0; i < outerDistrictGlbNodes.length; i++) {
         const node = outerDistrictGlbNodes[i];
         const dx = node.x - cx;
@@ -7353,10 +7344,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         const dSq = dx * dx + dz * dz;
         const inSight = dSq <= rSq;
         node.group.visible = inSight;
-        if (!node.loaded && inSight) {
-          node.loaded = true;
-          dressOuterLot(node);
-        }
       }
       lastDecorCullX = Number.NaN;
     },
@@ -7417,9 +7404,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           const bufferedHouseDist = perfHouseCullDist + 4;
           const houseVisCullSq = bufferedHouseDist * bufferedHouseDist;
           const houseLoadDist = bufferedHouseDist + 15;
-          const houseLoadSq = houseLoadDist * houseLoadDist;
-          let buildingSpawnsThisTick = 0;
-          let moreBuildings = false;
+          const moreBuildings = districts.load(playerX,playerZ,houseLoadDist,2);
 
           for (let i = 0; i < extraHouseNodes.length; i++) {
             const node = extraHouseNodes[i];
@@ -7429,43 +7414,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             if (movedPastThreshold) {
               node.group.visible = !perfCullExtraHouses || distSq <= houseVisCullSq;
               node.portal.visible = !isHighOrbit && distSq <= houseVisCullSq;
-            }
-            if (!node.loaded && distSq <= houseLoadSq) {
-              if (buildingSpawnsThisTick >= 2) {
-                moreBuildings = true;
-                continue;
-              }
-              node.loaded = true;
-              buildingSpawnsThisTick++;
-              dressHouse(node);
-            }
-          }
-
-          // Lazy-load distant bookstores & produce shops on approach
-          for (let i = 0; i < lazyShopNodes.length; i++) {
-            const node = lazyShopNodes[i];
-            if (node.loaded) continue;
-            const dx = node.x - playerX;
-            const dz = node.z - playerZ;
-            if (dx * dx + dz * dz <= houseLoadSq) {
-              if (buildingSpawnsThisTick >= 2) {
-                moreBuildings = true;
-                continue;
-              }
-              node.loaded = true;
-              buildingSpawnsThisTick++;
-              attachShopGlb(
-                node.root,
-                node.visual,
-                node.slot,
-                node.targetHeight,
-                node.maxExtent,
-                node.collider,
-                node.maxHalfW,
-                node.maxHalfD,
-                node.root.userData?.interactType === 'produce' ? 'produce' : 'bookstore',
-                node.entryCircle
-              );
             }
           }
 
@@ -7493,15 +7441,6 @@ export function createToronnoWorld(): ToronnoWorldHandle {
             const distSq = dx * dx + dz * dz;
             if (movedPastThreshold) {
               node.group.visible = distSq <= houseVisCullSq;
-            }
-            if (!node.loaded && distSq <= houseLoadSq) {
-              if (buildingSpawnsThisTick >= 2) {
-                moreBuildings = true;
-                continue;
-              }
-              node.loaded = true;
-              buildingSpawnsThisTick++;
-              dressOuterLot(node);
             }
           }
 

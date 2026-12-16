@@ -287,7 +287,7 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
     dillonAcceptLine:
       'An undead blue and white hockey prince firing ritual pucks at Nathan Phillips Square? Honestly, that is the most normal thing I have heard all night.',
     inProgressReminder:
-      'Buy 1 organic produce from any Toronno produce shop and bring it to the Ice Prince skating at Nathan Phillips Square around (15, 16), right below the glowing TORONNO sign.',
+      'Buy 1 organic produce from any Toronno produce shop and bring it to the Ice Prince skating at Nathan Phillips Square around (3, 16), right below the glowing TORONNO sign.',
     errand: {
       produceCost: 1,
       requiresWorldEntity: 'secret_ice_prince'
@@ -298,7 +298,7 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
       name: 'The Ice Prince',
       subtitle: 'Phantom Skater of the Eternal First Round',
       locationLabel: 'Nathan Phillips Square Rink',
-      pos: { x: 15, z: 16 },
+      pos: { x: 3, z: 16 },
       accentHex: 0x66b8ff,
       visualKind: 'ice_prince',
       ambientBark: 'NEXT AEON IS OUR YEAR! 1967 WAS MERELY THE EQUINOX OF THE GODS!',
@@ -328,8 +328,8 @@ export const SECRET_QUESTS: SecretQuestSpec[] = [
       {
         stepNumber: 2,
         title: 'Soothe the Ice Prince',
-        objective: 'Bring 1 organic produce to the Ice Prince at Nathan Phillips Square (15, 16).',
-        hint: 'Pick up 1 organic produce at a grocer, then skate over to (15, 16) in front of the TORONNO sign.'
+        objective: 'Bring 1 organic produce to the Ice Prince at Nathan Phillips Square (3, 16).',
+        hint: 'Pick up 1 organic produce at a grocer, then skate over to (3, 16) in front of the TORONNO sign.'
       },
       {
         stepNumber: 3,

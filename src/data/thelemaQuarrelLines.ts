@@ -47,8 +47,8 @@ export const THELEMA_MEETUP_BUILDINGS: ThelemaMeetupBuildingSpot[] = [
     id: 'thelema_queen_yonge',
     name: 'Upstairs Lodge above Queen & Yonge',
     streetLabel: 'Queen St & Yonge St',
-    x: 26,
-    z: 10,
+    x: 30,
+    z: 12,
     doorSide: 'south'
   },
   {

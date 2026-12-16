@@ -599,6 +599,28 @@ export function createArchitecture() {
         box(-half+1.8+s*.44,top-.4,0,.7,2.27,.83,masonry,0);
         box(-half+1.8+s*.44,top+1.8,0,.82,.22,.96,stone,1);
       }
+    } else if (id === 'thelema') {
+      // Ruby oculus with two interlocking gilded triangles echoing the entry seal.
+      const cy = eave - level / 2;
+      const point = (r:number, a:number, depth:number):Point =>
+        [r*cos(a), cy+r*sin(a), front+depth];
+      for (let i=0; i<36; i++) {
+        const a=i*PI/18, b=(i+1)*PI/18;
+        face(15, i%2 ? 0x8c1f46 : 0x5d163a, 1, point(0,a,.34), point(1.24,a,.34), point(1.24,b,.34));
+        face(1, stone, .83, point(1.24,a,.35),point(1.46,a,.35),point(1.46,b,.35),point(1.24,b,.35));
+        face(15,0xffcb74,1,point(1.16,a,.36),point(1.22,a,.36),point(1.22,b,.36),point(1.16,b,.36));
+      }
+      for (let i=0; i<6; i++) {
+        const a=PI/2+i*PI/3, b=a+2*PI/3;
+        face(15,0xffda86,1,point(.89,a,.38),point(1.06,a,.38),point(1.06,b,.38),point(.89,b,.38));
+      }
+      for (const sign of [-1,1]) {
+        const x = sign*w*.183;
+        box(x,eave-.52,front+.32,1,.08,.14,0xe5b566);
+        facade(15,0x821538,.88,x-.38,x+.38,level+.7,eave-.45,front+.33);
+        face(15,0xe5b566,1,[x-.38,level+.7,front+.33],[x,level+.26,front+.33],[x+.38,level+.7,front+.33]);
+        facade(15,0xe5b566,.9,x-.035,x+.035,level+.7,eave-.45,front+.35);
+      }
     } else if (chapel || style===6) {
       // Rose window with radial leadwork and a projecting stone surround.
       const cy=eave-1.83,R=Math.min(1.48,w*.15);

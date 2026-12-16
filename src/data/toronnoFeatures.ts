@@ -788,8 +788,8 @@ export const ALLEY_MARGINALIA: AlleyMarginalia[] = [
     id: 'am_31_old_city_hall_gargoyles',
     title: 'Lennox Sandstone Councillor Gargoyles',
     locationLabel: 'Old Civic Spire South Archway (Queen of Disks)',
-    x: 28,
-    z: 26,
+    x: 20,
+    z: 19,
     glyph: 'XV',
     chalkText: 'Architect E.J. Lennox feuded with municipal councillors over his 1899 sandstone hall, so he carved their grumpy mugs straight into the eaves and hid his own face right by the front arch.',
     dillonReaction: 'Carving your committee critics as stone grotesques over Queen of Disks is pettiness elevated to permanent heritage architecture. I deeply respect the craft.'

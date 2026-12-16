@@ -144,6 +144,8 @@ describe('Modest Mouse Secret Questline, Quest Tracking/Abandonment & Build 106 
   it('sizes New City Hall collider depth to cover the full curved towers, podium, and TORONNO sign', () => {
     const cityHall = SLOP_TORONTO_LANDMARKS.find((lm) => lm.id === 'new_city_hall');
     expect(cityHall).toBeTruthy();
-    expect(cityHall!.depth).toBeGreaterThanOrEqual(11);
+    // The sign projects 5.4 plus half its thickness from the 12.2-unit podium.
+    const scale = cityHall!.width / 12.2;
+    expect(cityHall!.depth / 2).toBeGreaterThanOrEqual((5.4 + .175) * scale);
   });
 });

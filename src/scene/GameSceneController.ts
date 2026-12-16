@@ -1,3 +1,5 @@
+import {walkSurfaceY,nearestPierX} from './WalkSurface';
+import {StreetPicking} from './StreetPicking';
 import { WorldEffects } from './WorldEffects';
 import { ContactShadows } from './ContactShadows';
 import { planWalk, advanceWalk } from './LocalWalk';
@@ -58,7 +60,7 @@ import {
 } from './ToronnoWorld';
 import { createOrbitalLakeAleisterOverview, type OrbitalLakeAleisterHandle } from './OrbitalLakeAleister';
 import { ThelemaGatheringSim } from './ThelemaSimulation';
-import { createInteriorScene, type InteriorHandle } from './InteriorScene';
+import { createInteriorScene, prepareRoomArt, type InteriorHandle } from './InteriorScene';
 import {
   createAmbientCritters,
   createAmbientCrows,
@@ -287,6 +289,7 @@ export interface SceneCallbacks {
   onInteractThelema?: () => void;
   onInteractPayphone?: (spotId: string) => void;
   onInteractMarginalia?: (marginaliaId: string) => void;
+  onPainting?: (index:number) => void;
   onPortrait?: (index:number) => void;
   onInteractSelfBook?: (bookId: string) => void;
   onInteractDillonBookstore?: () => void;
@@ -342,6 +345,7 @@ export class GameSceneController {
   private fog: THREE.FogExp2;
 
   private world: ToronnoWorldHandle;
+  private streetPicking: StreetPicking;
   private pedestrians: ReturnType<typeof createPedestrians>;
   private orbitalLake: OrbitalLakeAleisterHandle;
   private thelemaSim = new ThelemaGatheringSim();
@@ -391,7 +395,10 @@ export class GameSceneController {
           path = planWalk(this.world,spec.id,group.position.x,group.position.z);
           this.localWalks.set(group,path);
         }
-        if (path) walking = advanceWalk(path,group,dt);
+        if (path) {
+          walking = advanceWalk(path,group,dt);
+          if (walking) group.position.y = walkSurfaceY(group.position.x, group.position.z);
+        }
       }
       entry.actor.pose(this.elapsed, dt, walking, Number(entry.spec.id === speaker));
     }
@@ -471,8 +478,8 @@ export class GameSceneController {
     if ((player.x-x)**2+(player.z-z)**2>60*60) return;
     let y=.05;
     if (!this.currentInterior) {
-      y=this.getWalkSurfaceY(x,z)+.085;
-      if ((x-TREE_OF_LIFE_POS.x)**2+(z-TREE_OF_LIFE_POS.z)**2 < 8.4**2) y=.73;
+      const ground = walkSurfaceY(x,z);
+      y = ground + (ground === .7 ? .03 : .085);
       if ((x-63.75)**2+(z+25.75)**2 < 3.18**2) y=.31;
     }
     this.actorShadows.add(x,z,size,size*.84,y);
@@ -953,6 +960,7 @@ export class GameSceneController {
     // Build exterior Toronno world
     this.exteriorGroup = new ExteriorGroup();
     this.world = createToronnoWorld();
+    this.streetPicking = new StreetPicking(this.world);
     this.exteriorGroup.add(this.world.group);
     const quiet:QuietStretch[]=[];
     this.pedestrians=createPedestrians(this.world,quiet);
@@ -964,7 +972,7 @@ export class GameSceneController {
     for (const npc of NPCS) {
       if (npc.locationType === 'street') {
         const entry = createNpcMesh(npc, this.world.glowTexture);
-        entry.group.position.set(npc.x, 0, npc.z);
+        entry.group.position.set(npc.x, walkSurfaceY(npc.x, npc.z), npc.z);
         this.exteriorGroup.add(entry.group);
         this.streetNpcs.push(entry);
       }
@@ -973,6 +981,7 @@ export class GameSceneController {
     // Populate 50 additional pun-named psychologists, philosophers & hypnotists across expanded 640x392m Toronno!
     for (const w of STREET_WANDERERS) {
       const entry = createWandererMesh(w, this.world.glowTexture);
+      entry.group.position.y = walkSurfaceY(w.pos.x,w.pos.z);
       const initiallyUnlocked = this.isWandererUnlocked(w.id);
       if (initiallyUnlocked) {
         this.spawnedSecondaryIds.add(w.id);
@@ -983,7 +992,7 @@ export class GameSceneController {
       this.wandererNpcs.push(entry);
       if (w.id === 'wanderer_myhat_mycandy') {
         const myhatSpot = this.store.getMyhatCurrentSpot();
-        entry.group.position.set(myhatSpot.x, 0, myhatSpot.z);
+        entry.group.position.set(myhatSpot.x, walkSurfaceY(myhatSpot.x,myhatSpot.z), myhatSpot.z);
         entry.spec.pos.x = myhatSpot.x;
         entry.spec.pos.z = myhatSpot.z;
       }
@@ -1011,7 +1020,14 @@ export class GameSceneController {
 
     // Create Dillon the Acolyte
     this.player = createDillonAvatar(this.world.glowTexture);
-    this.player.group.position.set(this.store.state.playerX, 0, this.store.state.playerZ);
+    // An older street save may now be inside a relocated landmark. Resolve
+    // the spawn in the scene without rewriting the serialized coordinates.
+    const {playerX, playerZ} = this.store.state;
+    const spawn = this.world.colliders.some(c => playerX > c.minX && playerX < c.maxX &&
+      playerZ > c.minZ && playerZ < c.maxZ)
+      ? this.resolveCollisions(playerX, playerZ, this.world.colliders)
+      : {x:playerX, z:playerZ};
+    this.player.group.position.set(spawn.x, walkSurfaceY(spawn.x,spawn.z), spawn.z);
     this.scene.add(this.player.group,this.actorShadows.mesh);
 
     // Pre-build persistent exterior FloatingWorldLabel descriptors (zero per-frame label/string allocations!)
@@ -1154,7 +1170,7 @@ export class GameSceneController {
     this.snapCameraToPlayer();
     this.refreshCanvasRect();
     // Eagerly attach & warm up ALL starter-area houses, shops, landmarks & props (zero pop-in on start!)
-    this.world.warmupArea(PLAYER_START_POS.x, PLAYER_START_POS.z, 165);
+    this.world.warmupArea(spawn.x, spawn.z, 72);
 
     // Asynchronously precompile active WebGL shaders to eliminate mid-walk compilation stutter
     const asyncCompiler = (
@@ -1225,9 +1241,8 @@ export class GameSceneController {
   public warmupStartingArea(): void {
     // Preload houses, shops, bookstores, produce stalls, and nearby characters around the starting area
     // so first start on a fresh machine feels silky-smooth right away!
-    this.world.warmupArea(PLAYER_START_POS.x, PLAYER_START_POS.z, 210);
-    const px = PLAYER_START_POS.x;
-    const pz = PLAYER_START_POS.z;
+    const {x:px,z:pz} = this.currentInterior ? this.exteriorReturnPos : this.player.group.position;
+    this.world.warmupArea(px,pz,96);
     const warmActorSq = 95 * 95;
     for (let i = 0; i < this.wandererNpcs.length; i++) {
       const w = this.wandererNpcs[i];
@@ -1514,7 +1529,7 @@ export class GameSceneController {
     const myhat = this.wandererNpcs.find((w) => w.spec.id === MYHAT_MYCANDY_ID);
     if (myhat) {
       myhat.group.visible = true;
-      myhat.group.position.set(sx, 0, sz);
+      myhat.group.position.set(sx, walkSurfaceY(sx,sz), sz);
       myhat.group.rotation.y = Math.atan2(px - sx, pz - sz);
       myhat.group.scale.setScalar(1);
     }
@@ -2472,7 +2487,7 @@ export class GameSceneController {
     // Position Dillon in Queen's Pentacle Park facing the awakened Tree of Life for the Beat 3 landing
     const destX = TREE_OF_LIFE_POS.x;
     const destZ = TREE_OF_LIFE_POS.z + 20;
-    this.player.group.position.set(destX, this.getWalkSurfaceY(destX, destZ), destZ);
+    this.player.group.position.set(destX, walkSurfaceY(destX, destZ), destZ);
     this.player.group.rotation.y = Math.PI;
     this.store.setPlayerPosition(destX, destZ);
     this.camTargetX = destX;
@@ -2530,7 +2545,7 @@ export class GameSceneController {
     // Position Dillon at Lake Aleister Pier (-36, 126) facing south toward the water
     const pierX = -36;
     const pierZ = 126;
-    this.player.group.position.set(pierX, this.getWalkSurfaceY(pierX, pierZ), pierZ);
+    this.player.group.position.set(pierX, walkSurfaceY(pierX, pierZ), pierZ);
     this.player.group.rotation.y = 0;
     this.store.setPlayerPosition(pierX, pierZ);
     this.camTargetX = pierX;
@@ -2681,7 +2696,7 @@ export class GameSceneController {
     this.ensureAstralTeleportFx();
     const px = this.player.group.position.x;
     const pz = this.player.group.position.z;
-    const py = this.getWalkSurfaceY(px, pz);
+    const py = walkSurfaceY(px, pz);
     if (this.astralTeleportGroup) {
       this.astralTeleportGroup.position.set(px, py, pz);
       this.astralTeleportGroup.visible = true;
@@ -2722,7 +2737,7 @@ export class GameSceneController {
       const e = u * u * (3 - 2 * u);
       const px = this.player.group.position.x;
       const pz = this.player.group.position.z;
-      const surfY = this.getWalkSurfaceY(px, pz);
+      const surfY = walkSurfaceY(px, pz);
       if (fxGroup) fxGroup.position.set(px, surfY, pz);
       if (outerRing && outerMat) {
         outerRing.scale.setScalar(0.45 + e * 0.95);
@@ -2765,7 +2780,7 @@ export class GameSceneController {
           this.astralTeleportDestZ,
           this.world.colliders
         );
-        const surfY = this.getWalkSurfaceY(safe.x, safe.z);
+        const surfY = walkSurfaceY(safe.x, safe.z);
         this.player.group.position.set(safe.x, surfY + 0.52, safe.z);
         this.store.setPlayerPosition(safe.x, safe.z);
         if (fxGroup) fxGroup.position.set(safe.x, surfY, safe.z);
@@ -2789,7 +2804,7 @@ export class GameSceneController {
       const fade = (1 - v) * (1 - v);
       const px = this.player.group.position.x;
       const pz = this.player.group.position.z;
-      const surfY = this.getWalkSurfaceY(px, pz);
+      const surfY = walkSurfaceY(px, pz);
 
       if (outerRing && outerMat) {
         outerRing.scale.setScalar(1.0 + eo * 1.25);
@@ -2889,7 +2904,7 @@ export class GameSceneController {
     this.moveTargetBuf.set(x, 0, z);
     this.moveTarget = this.moveTargetBuf;
     this.pendingAction = null;
-    this.clickMarker.position.set(x, this.getWalkSurfaceY(x, z) + 0.08, z);
+    this.clickMarker.position.set(x, walkSurfaceY(x, z) + 0.08, z);
     this.clickMarker.visible = true;
   }
 
@@ -2897,7 +2912,7 @@ export class GameSceneController {
     if (this.currentInterior) {
       this.exitBuildingScene(false);
     }
-    this.player.group.position.set(x, 0, z);
+    this.player.group.position.set(x, walkSurfaceY(x,z), z);
     this.store.setPlayerPosition(x, z);
     this.moveTarget = null;
     this.pendingAction = null;
@@ -2945,6 +2960,8 @@ export class GameSceneController {
     }
     if (playSound && this.isTransitioningScene) return;
 
+    // Fetch only the destination's art while the doorway fades.
+    prepareRoomArt(buildingId);
     const doSwap = () => {
       if (building.id === 'thelema_lodge') {
         this.setThelemaTracking(false);
@@ -3097,7 +3114,7 @@ export class GameSceneController {
       this.interiorAltarLabel = null;
 
       this.exteriorGroup.visible = true;
-      this.player.group.position.set(this.exteriorReturnPos.x, 0, this.exteriorReturnPos.z);
+      this.player.group.position.set(this.exteriorReturnPos.x, walkSurfaceY(this.exteriorReturnPos.x,this.exteriorReturnPos.z), this.exteriorReturnPos.z);
       this.store.setPlayerPosition(this.exteriorReturnPos.x, this.exteriorReturnPos.z);
       this.moveTarget = null;
       this.pendingAction = null;
@@ -3248,7 +3265,7 @@ export class GameSceneController {
       };
       for (let i = 0; i < this.streetNpcs.length; i++) {
         const n = this.streetNpcs[i];
-        if (n.group.visible && near(n.spec.x, n.spec.z)) interactTargets.push(n.group);
+        if (n.group.visible && near(n.group.position.x, n.group.position.z)) interactTargets.push(n.group);
       }
       for (let i = 0; i < this.wandererNpcs.length; i++) {
         const w = this.wandererNpcs[i];
@@ -3258,42 +3275,7 @@ export class GameSceneController {
         const c = this.streetCollectibles[i];
         if (c.mesh.visible && near(c.x, c.z)) interactTargets.push(c.mesh);
       }
-      for (let i = 0; i < this.world.doorPortals.length; i++) {
-        const dp = this.world.doorPortals[i];
-        if (dp.mesh.visible && near(dp.doorX, dp.doorZ)) interactTargets.push(dp.mesh);
-      }
-      for (let i = 0; i < this.world.bookstoreNodes.length; i++) {
-        const b = this.world.bookstoreNodes[i];
-        if (b.mesh.visible && near(b.spec.x, b.spec.z)) interactTargets.push(b.mesh);
-      }
-      for (let i = 0; i < this.world.produceNodes.length; i++) {
-        const p = this.world.produceNodes[i];
-        if (p.mesh.visible && near(p.spec.x, p.spec.z)) interactTargets.push(p.mesh);
-      }
-      for (let i = 0; i < this.world.signpostNodes.length; i++) {
-        const s = this.world.signpostNodes[i];
-        if (s.mesh.visible && near(s.x, s.z)) interactTargets.push(s.mesh);
-      }
-      for (let i = 0; i < this.world.payphoneNodes.length; i++) {
-        const pp = this.world.payphoneNodes[i];
-        if (near(pp.spot.x, pp.spot.z)) interactTargets.push(pp.mesh);
-      }
-      for (let i = 0; i < this.world.marginaliaNodes.length; i++) {
-        const mg = this.world.marginaliaNodes[i];
-        if (near(mg.mesh.position.x, mg.mesh.position.z)) interactTargets.push(mg.mesh);
-      }
-      for (let i = 0; i < this.world.selfBookNodes.length; i++) {
-        const sb = this.world.selfBookNodes[i];
-        if (sb.mesh.visible && near(sb.mesh.position.x, sb.mesh.position.z)) {
-          interactTargets.push(sb.mesh);
-        }
-      }
-      for (let i = 0; i < this.world.secretEntityNodes.length; i++) {
-        const se = this.world.secretEntityNodes[i];
-        if (se.mesh.visible && near(se.spec.pos.x, se.spec.pos.z)) {
-          interactTargets.push(se.mesh);
-        }
-      }
+      this.streetPicking.append(interactTargets,px,pz,includeSecretCritters ? 54 : 38);
       for (let i = 0; i < this.world.streetcarMeshes.length; i++) {
         const sc = this.world.streetcarMeshes[i];
         if (sc.visible && near(sc.position.x, sc.position.z)) interactTargets.push(sc);
@@ -3350,7 +3332,7 @@ export class GameSceneController {
       this.moveTargetBuf.set(pt.x, 0, pt.z);
       this.moveTarget = this.moveTargetBuf;
       this.pendingAction = null;
-      this.clickMarker.position.set(pt.x, this.currentInterior ? 0.08 : this.getWalkSurfaceY(pt.x, pt.z) + 0.08, pt.z);
+      this.clickMarker.position.set(pt.x, this.currentInterior ? 0.08 : walkSurfaceY(pt.x, pt.z) + 0.08, pt.z);
       this.clickMarker.visible = true;
     }
   }
@@ -3516,6 +3498,10 @@ export class GameSceneController {
 
   private handleObjectClick(obj: THREE.Object3D): void {
     const type = obj.userData.interactType as string;
+    if (type === 'painting') {
+      this.callbacks.onPainting?.(obj.userData.index);
+      return;
+    }
     if (type === 'portrait') {
       this.callbacks.onPortrait?.(obj.userData.index);
       return;
@@ -3806,26 +3792,9 @@ export class GameSceneController {
     this.hemiLight.intensity = THREE.MathUtils.lerp(.61, 1.35, daylight);
   }
 
-  private static readonly LAKE_PIER_XS = [-336, -288, -240, -192, -144, -96, -48, 0, 48, 96, 144, 192, 240, 288, 336];
-
-  private getNearestLakePierX(x: number): number | null {
-    const piers = GameSceneController.LAKE_PIER_XS;
-    for (let i = 0; i < piers.length; i++) {
-      if (Math.abs(x - piers[i]) <= 2.45) return piers[i];
-    }
-    return null;
-  }
-
-  private getWalkSurfaceY(x: number, z: number): number {
-    if (z >= 134.1) {
-      if (z <= 138.7 || this.getNearestLakePierX(x) !== null) return 0.45;
-    }
-    return 0;
-  }
-
   private resolveCollisions(nx: number, nz: number, colliders: ColliderBox[]): { x: number; z: number } {
     let x = THREE.MathUtils.clamp(nx, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX);
-    const pierX = this.getNearestLakePierX(x);
+    const pierX = nearestPierX(x);
     const maxZ = pierX !== null ? 152.6 : 138.1;
     let z = THREE.MathUtils.clamp(nz, WORLD_BOUNDS.minZ, maxZ);
     // Keep Dillon safely on the wooden pier deck when walking south past the lakefront boardwalk
@@ -3835,6 +3804,11 @@ export class GameSceneController {
       } else {
         z = 138.1;
       }
+    }
+    // Retain full scans for custom lists. Ordinary walking
+    // needs just the local buckets, including room for corner sliding.
+    if (colliders === this.world.colliders && this.world.queryCollidersNear) {
+      colliders = this.world.queryCollidersNear(x,z,2);
     }
     const r = 0.42;
     const cornerSlideMargin = 1.35;
@@ -4007,7 +3981,7 @@ export class GameSceneController {
         this.player.group.position.x = resolved.x;
         this.player.group.position.y = THREE.MathUtils.lerp(
           this.player.group.position.y,
-          this.getWalkSurfaceY(resolved.x, resolved.z),
+          walkSurfaceY(resolved.x, resolved.z),
           Math.min(1, dt * 16)
         );
         this.player.group.position.z = resolved.z;
@@ -4446,7 +4420,7 @@ export class GameSceneController {
         }
         if (!this.cinematicTourDillonRelocated && t >= 14.5) {
           this.cinematicTourDillonRelocated = true;
-          this.player.group.position.set(-20, this.getWalkSurfaceY(-20, 12), 12);
+          this.player.group.position.set(-20, walkSurfaceY(-20, 12), 12);
           this.player.group.rotation.y = 0;
           this.store.setPlayerPosition(-20, 12);
           this.camTargetX = -20;
@@ -4461,7 +4435,7 @@ export class GameSceneController {
           this.burnProgress = 0;
           this.daylightProgress = 1;
           this.applyEnvironmentState(0, 1);
-          this.player.group.position.set(-20, this.getWalkSurfaceY(-20, 12), 12);
+          this.player.group.position.set(-20, walkSurfaceY(-20, 12), 12);
           this.store.setPlayerPosition(-20, 12);
           this.store.setPhase('modern_toronto');
           this.sound.setMode('daytime_toronto');
@@ -4507,7 +4481,7 @@ export class GameSceneController {
       // Slowly dissolve Myhat Mycandy's standing silhouette while warm golden ash drifts upward
       const shrink = Math.max(0.02, 1 - p * 0.88);
       dv.entry.group.scale.set(shrink, Math.max(0.02, 1 - p * 0.94), shrink);
-      dv.entry.group.position.y = p * 0.35;
+      dv.entry.group.position.y = walkSurfaceY(dv.entry.group.position.x,dv.entry.group.position.z) + p * 0.35;
       // Never fade the shared clothing or ring materials of the whole cast.
       const attr = dv.points.geometry.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < attr.count; i++) {
@@ -4524,7 +4498,7 @@ export class GameSceneController {
       if (p >= 1) {
         // Restore material & scale and silently relocate Myhat Mycandy to his next Toronno spot!
         dv.entry.group.scale.set(1, 1, 1);
-        dv.entry.group.position.set(dv.nextX, 0, dv.nextZ);
+        dv.entry.group.position.set(dv.nextX, walkSurfaceY(dv.nextX,dv.nextZ), dv.nextZ);
         dv.entry.spec.pos.x = dv.nextX;
         dv.entry.spec.pos.z = dv.nextZ;
         this.exteriorGroup.remove(dv.points);
@@ -5462,7 +5436,7 @@ export class GameSceneController {
       const rawX = tram.axis === 'ns' ? tram.centerX + 3.4 : tram.centerX;
       const rawZ = tram.axis === 'ew' ? tram.centerZ + 3.4 : tram.centerZ;
       const safe = this.resolveCollisions(rawX, rawZ, this.world.colliders);
-      this.player.group.position.set(safe.x, 0, safe.z);
+      this.player.group.position.set(safe.x, walkSurfaceY(safe.x,safe.z), safe.z);
       this.store.setPlayerPosition(safe.x, safe.z);
     }
     this.callbacks.onStreetcarRideChange?.(null);

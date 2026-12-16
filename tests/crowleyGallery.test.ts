@@ -3,7 +3,7 @@ import {it,expect,vi} from 'vitest';
 import * as THREE from 'three';
 import {createInitialSaveState,GameStore,normalizeSaveState} from '../src/engine/gameState';
 import {newReflectionDeck,portraits,portraitsFor,reflections} from '../src/data/crowleyGallery';
-import {ORDO,BUILDINGS} from '../src/data/worldMap';
+import {ORDO,BUILDINGS,getBuildingById} from '../src/data/worldMap';
 import {createInteriorScene} from '../src/scene/InteriorScene';
 
 it('moves the six prints exactly once and gates a restored gallery on the actual trumps',()=>{
@@ -26,7 +26,7 @@ it('moves the six prints exactly once and gates a restored gallery on the actual
  expect(draw()).not.toBe(cycle.at(-1));
 });
 
-it('keeps six individually pickable original aspect ratios and no residents or altar',()=>{
+it('keeps six individually pickable uniform frames with undistorted crops and no residents or altar',()=>{
  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
  const glow=new THREE.Texture();
  const room=createInteriorScene(ORDO,[],[],glow);
@@ -38,11 +38,31 @@ it('keeps six individually pickable original aspect ratios and no residents or a
  for(const [i,frame] of room.portraitFrames.entries()){
    const print=frame.children[2] as THREE.Mesh<THREE.PlaneGeometry>;
    const {width,height}=print.geometry.parameters;
-   expect(width/height).toBeCloseTo(portraits[i].ratio);
+   const map=(print.material as THREE.MeshBasicMaterial).map!;
+   expect([width,height]).toEqual([2.8,3.65]);
+   expect(width/height).toBeCloseTo(portraits[i].ratio*map.repeat.x/map.repeat.y);
+   expect(Math.max(map.repeat.x,map.repeat.y)).toBe(1);
    const from=frame.position.clone();from.z+=5;
    expect(new THREE.Raycaster(from,new THREE.Vector3(0,0,-1)).intersectObject(frame)[0].object).toBe(print);
  }
  room.dispose();
  glow.dispose();
  vi.restoreAllMocks();
+});
+
+it('keeps all three parlour paintings individually selectable',()=>{
+  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+  const glow = new THREE.Texture();
+  const room = createInteriorScene(getBuildingById('parlour_clinical')!,[],[],glow);
+  const art = room.portraitFrames.filter(f=>f.userData.interactType==='painting');
+  expect(art).toHaveLength(3);
+  room.group.updateMatrixWorld(true);
+  for (const frame of art) {
+    const normal = frame.getWorldDirection(new THREE.Vector3());
+    const from = frame.getWorldPosition(new THREE.Vector3()).addScaledVector(normal,3);
+    expect(new THREE.Raycaster(from,normal.negate()).intersectObject(frame).length).toBeGreaterThan(0);
+  }
+  room.dispose();
+  glow.dispose();
+  vi.restoreAllMocks();
 });

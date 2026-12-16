@@ -1,3 +1,4 @@
+import { THELEMA_MEETUP_BUILDINGS } from './thelemaQuarrelLines';
 import type { BuildingId, BuildingSpec, DistrictId, DistrictSpec, StreetSpec } from '../types/game';
 import { PARLOUR_BUILDINGS } from './crowleySalonNpcs';
 import { NEIGHBOURHOOD_HOUSES } from './extraEnterableBuildings';
@@ -753,10 +754,10 @@ export const SPECIAL_BUILDINGS: BuildingSpec[] = [
     name: 'Toronno Thelema Meetup Hall',
     torontoCounterpart: 'Queen of Disks & Yonge-Aeon Upstairs Lodge',
     districtId: 'yonge_dundas',
-    x: 26,
-    z: 10,
-    width: 11,
-    depth: 10,
+    x: THELEMA_MEETUP_BUILDINGS[0].x,
+    z: THELEMA_MEETUP_BUILDINGS[0].z,
+    width: 9.2,
+    depth: 8.2,
     height: 12,
     doorSide: 'south',
     purpose: 'An upstairs lodge hall above Queen of Disks Street where eight robed locals gather over green bottles and Crowley quotes.',

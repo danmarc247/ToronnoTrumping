@@ -34,6 +34,15 @@ jobs:
       - name: Type-check & build
         run: npm run build
 
+      - name: Verify historical saves, endings, and scene regressions
+        run: |
+          npm test -- --maxWorkers=3
+          npm run electron:verify
+          test -z "$(git ls-files --others --exclude-standard tests/fixtures/saves/)" || {
+            echo "Commit the new build fixture before publishing"
+            exit 1
+          }
+
       - name: Add .nojekyll
         run: touch dist/.nojekyll
 

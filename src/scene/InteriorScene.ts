@@ -2,7 +2,7 @@ import { roomSurround } from './RoomSurround';
 import { carvedHearth } from './Hearth';
 import { portraits, portraitsFor } from '../data/crowleyGallery';
 import { ContactShadows } from './ContactShadows';
-import { bakeSurfaceLight } from './SurfaceLight';
+import { bakeSurfaceLight, bakeFurnitureOcclusion } from './SurfaceLight';
 import {cinemaMarquee} from './CinemaMarquee';
 import { waxFlame, flameStrength } from './Candlelight';
 import {makeActor, type GothicActor} from './GothicActor';
@@ -776,7 +776,11 @@ function resolvePublicAssetPath(relPath: string): string {
 
 function getSharedMuseumPaintingTexture(paintingNumber: number): THREE.Texture {
   const cached = sharedPaintingTextureCache.get(paintingNumber);
-  if (cached) return cached;
+  if (cached) {
+    sharedPaintingTextureCache.delete(paintingNumber);
+    sharedPaintingTextureCache.set(paintingNumber,cached);
+    return cached;
+  }
   const numStr = String(paintingNumber).padStart(2, '0');
   const url = resolvePublicAssetPath('textures/paintings/painting_' + numStr + '.jpg');
   const tex = sharedPaintingLoader.load(url);
@@ -784,8 +788,18 @@ function getSharedMuseumPaintingTexture(paintingNumber: number): THREE.Texture {
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
+  // Room visits may retain two complete three-picture salons for a quick return.
+  if (sharedPaintingTextureCache.size >= 6) {
+    const oldest=sharedPaintingTextureCache.keys().next().value!;
+    sharedPaintingTextureCache.get(oldest)!.dispose();
+    sharedPaintingTextureCache.delete(oldest);
+  }
   sharedPaintingTextureCache.set(paintingNumber, tex);
   return tex;
+}
+
+export function prepareRoomArt(id:string) {
+  for(const number of HOUSE_PAINTING_ASSIGNMENTS[id] ?? []) getSharedMuseumPaintingTexture(number);
 }
 
 function createSalonPortraitTexture(seed: number, accentHex: string): THREE.CanvasTexture {
@@ -908,6 +922,12 @@ export function createInteriorScene(
   let tendFire: ((time:number)=>void) | undefined;
   const palette = THEME_PALETTES[theme];
   const accent = new THREE.Color(building.accentColor);
+  const portraitFrames: THREE.Group[] = [];
+  function registerPainting(frame: THREE.Group, index: number) {
+    frame.userData = {interactType:'painting', index};
+    portraitFrames.push(frame);
+    group.add(frame);
+  }
   const gallery = building.id === 'ordo_templi_orientis';
   const houseProfile = building.id === 'ordo_templi_orientis' ? undefined : BUILDING_INTERIOR_PROFILES[building.id];
 
@@ -1191,28 +1211,27 @@ export function createInteriorScene(
   if (theme !== 'parlour') {
     // Keep brackets above random cabinets and between the fixed tall shelves.
     const sconceY = theme === 'cinema' ? 3.25 : 3.85;
+    const count = backBays.length + sideBays.length * 2;
+    const pilasters = new THREE.InstancedMesh(sharedPilasterGeo,stoneArchMat,count);
+    const brackets = new THREE.InstancedMesh(sharedSconceArmGeo,ironMat,count);
+    pilasters.name = 'Wall pilasters';
+    brackets.name = 'Sconce brackets';
+    const matrix = new THREE.Matrix4();
+    let i = 0;
     for (const x of backBays) {
-      const pil = new THREE.Mesh(sharedPilasterGeo, stoneArchMat);
-      pil.position.set(x, wallBodyH / 2, -roomD / 2 + 0.55);
-      group.add(pil);
-
-      const arm = new THREE.Mesh(sharedSconceArmGeo, ironMat);
-      arm.position.set(x, sconceY - .1, -roomD / 2 + 1.12);
-      group.add(arm);
-      addCandle(group, x, sconceY, -roomD / 2 + 1.28, 1.0, true);
+      pilasters.setMatrixAt(i,matrix.makeTranslation(x,wallBodyH/2,-roomD/2+.55));
+      brackets.setMatrixAt(i++,matrix.makeTranslation(x,sconceY-.1,-roomD/2+1.12));
+      addCandle(group,x,sconceY,-roomD/2+1.28,1,true);
     }
-    for (const side of [-1, 1]) {
+    for (const side of [-1,1]) {
       for (const z of sideBays) {
-        const pil = new THREE.Mesh(sharedPilasterGeo, stoneArchMat);
-        pil.position.set(side * (roomW / 2 - 0.55), wallBodyH / 2, z);
-        group.add(pil);
-
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.14), ironMat);
-        arm.position.set(side * (roomW / 2 - 1.12), sconceY - .1, z);
-        group.add(arm);
-        addCandle(group, side * (roomW / 2 - 1.26), sconceY, z, 0.92, true);
+        pilasters.setMatrixAt(i,matrix.makeTranslation(side*(roomW/2-.55),wallBodyH/2,z));
+        matrix.makeRotationY(side*Math.PI/2).scale(new THREE.Vector3(1,1,.48/.52));
+        brackets.setMatrixAt(i++,matrix.setPosition(side*(roomW/2-1.12),sconceY-.1,z));
+        addCandle(group,side*(roomW/2-1.26),sconceY,z,.92,true);
       }
     }
+    group.add(pilasters,brackets);
   }
 
   // 3. SINGLE WARM CENTRAL POINTLIGHT (Max 1 PointLight for locked 60fps on Firefox!)
@@ -3039,7 +3058,7 @@ export function createInteriorScene(
       );
       painting.position.z = 0.095;
       frameGroup.add(frame, painting);
-      group.add(frameGroup);
+      registerPainting(frameGroup, paintingNum ?? fallbackIdx);
     };
     assignedPaintings.forEach((paintingNum, slotIdx) => {
       const slot = paintingSlots[slotIdx];
@@ -3617,7 +3636,7 @@ export function createInteriorScene(
       );
       painting.position.z = 0.095;
       frameGroup.add(frame, painting);
-      group.add(frameGroup);
+      registerPainting(frameGroup, sanctuaryPaintings[0]);
     }
 
     // The bundled miniature furniture interferes with the full-sized desks.
@@ -4353,13 +4372,13 @@ export function createInteriorScene(
     ...(cinemaDirectorHandle ? [cinemaDirectorHandle.group] : []),
     ...collectibles.map((c) => c.mesh)
   ]);
-  const portraitFrames:THREE.Group[]=[];
+
   const collection=portraitsFor(building.id,gallery || collectionMoved);
   collection.forEach((photo,i)=>{
     const frame=new THREE.Group();
     frame.name=photo.file;
     frame.userData={interactType:'portrait',index:portraits.indexOf(photo)};
-    const h=gallery?3.65:3.15, w=h*photo.ratio;
+    const h=gallery?3.65:3.15, w=gallery?2.8:h*photo.ratio;
     if (gallery) frame.position.set((i%3-1)*6,i<3?6.48:2.31,-9.43);
     else {
       frame.position.set(-11.37,5.97,4.35);
@@ -4368,6 +4387,12 @@ export function createInteriorScene(
     const texture=sharedPaintingLoader.load(resolvePublicAssetPath('textures/crowley/'+photo.file));
     texture.colorSpace=THREE.SRGBColorSpace;
     texture.anisotropy=4;
+    if (gallery) {
+      // Cover each mat without distorting the photo. Keep headroom on tall prints.
+      const crop = (w/h) / photo.ratio;
+      texture.repeat.set(Math.min(1,crop),Math.min(1,1/crop));
+      texture.offset.set((1-texture.repeat.x)/2,(1-texture.repeat.y)*.92);
+    }
     localTextures.push(texture);
     const print=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,color:0xe9d9c5}));
     print.position.z=.13;
@@ -4375,6 +4400,21 @@ export function createInteriorScene(
     mount.position.z=.088;
     const rail=new THREE.Mesh(new THREE.BoxGeometry(w+.39,h+.39,.1),goldTrimMat);
     frame.add(rail,mount,print);
+    if (gallery) {
+      // Raised gilt inner lip and four diamond bosses on the dark reveal.
+      const accents = new THREE.InstancedMesh(new THREE.BoxGeometry(),goldTrimMat,8);
+      const matrix = new THREE.Matrix4();
+      let slot = 0;
+      for (const sign of [-1,1]) {
+        accents.setMatrixAt(slot++,matrix.makeScale(w+.08,.035,.05).setPosition(0,sign*(h/2+.025),.14));
+        accents.setMatrixAt(slot++,matrix.makeScale(.035,h,.05).setPosition(sign*(w/2+.025),0,.14));
+        for (const side of [-1,1]) {
+          matrix.makeRotationZ(Math.PI/4).scale(new THREE.Vector3(.13,.13,.09));
+          accents.setMatrixAt(slot++,matrix.setPosition(side*(w/2+.1),sign*(h/2+.1),.16));
+        }
+      }
+      frame.add(accents);
+    }
     portraitFrames.push(frame);
     group.add(frame);
   });
@@ -4382,6 +4422,7 @@ export function createInteriorScene(
     skipObject: (obj) => obj.userData.noBatch || interiorDynamic.has(obj) || Boolean(obj.userData?.interactType)
   });
 
+  if (shaded) bakeFurnitureOcclusion(floorMesh.geometry,shadows.mesh);
   group.add(shadows.mesh);
   // Freeze static matrices on interior architecture (leaves animated flames, props, exit halo, NPCs & collectibles dynamic!)
   const interiorDynamicTransforms = new Set<THREE.Object3D>([
@@ -4397,6 +4438,7 @@ export function createInteriorScene(
   ]);
   freezeStaticMatrices(group, (obj) => obj instanceof THREE.Bone || interiorDynamicTransforms.has(obj));
 
+  let disposed = false;
   return {
     portraitFrames,
     furnitureShadows: shadows.mesh,
@@ -4501,6 +4543,8 @@ export function createInteriorScene(
       }
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       if (cinemaVideoEl) {
         try {
           cinemaVideoEl.pause();
@@ -4540,6 +4584,8 @@ export function createInteriorScene(
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           if (isInsideSharedOrCachedSubtree(obj)) return;
+          // Instanced attributes are owned by the mesh, separate from geometry.
+          if (obj instanceof THREE.InstancedMesh) obj.dispose();
           if (obj.geometry) geos.add(obj.geometry);
           if (Array.isArray(obj.material)) {
             for (let i = 0; i < obj.material.length; i++) addLocalMat(obj.material[i]);

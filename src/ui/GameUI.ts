@@ -1,3 +1,4 @@
+import {PaintingMusings} from './PaintingMusings';
 import { endingSeal } from './endingSeal';
 import { gatheringHint } from '../data/gatheringNights';
 import { newReflectionDeck, portraits } from '../data/crowleyGallery';
@@ -670,6 +671,15 @@ export class GameUI {
   private galleryAnnounced = false;
   private gallerySpeaking = false;
   private readonly nextReflection = newReflectionDeck();
+
+  private readonly paintingMusings = new PaintingMusings();
+
+  public reflectOnPainting(index:number) {
+    const room = this.store.state.currentBuildingId;
+    if (!room) return;
+    const name = getBuildingById(room)?.name ?? 'this place';
+    this.showInnerThought(this.paintingMusings.next(index,name));
+  }
 
   public reflectOnPortrait(index:number) {
     const photo=portraits[index];

@@ -109,6 +109,9 @@ function bootstrap(): void {
       onInteractMarginalia(marginaliaId) {
         ui?.openMarginalia(marginaliaId);
       },
+      onPainting(index) {
+        ui?.reflectOnPainting(index);
+      },
       onPortrait(index) {
         ui?.reflectOnPortrait(index);
       },

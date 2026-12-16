@@ -1,3 +1,4 @@
+import { THELEMA_MEETUP_BUILDINGS } from '../data/thelemaQuarrelLines';
 import { BUILDINGS, STREETS, TREE_OF_LIFE_POS, WORLD_BOUNDS, getBuildingById, getBuildingDoorPosition } from '../data/worldMap';
 import { NPCS } from '../data/npcs';
 import { EXTRA_WANDERERS } from '../data/extraWanderers';
@@ -141,7 +142,7 @@ export class Fallback2DSceneController {
     return null;
   }
   public triggerThelemaGatheringNow(): { name: string; x: number; z: number } {
-    return { name: 'Upstairs Lodge above Queen & Yonge', x: 26, z: 10 };
+    return { ...THELEMA_MEETUP_BUILDINGS[0] };
   }
   public boardNearestStreetcar(): string | null {
     return null;

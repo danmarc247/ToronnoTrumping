@@ -4,6 +4,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import fs from 'node:fs';
 // @ts-expect-error Node built-in module used in Vitest environment without @types/node
 import path from 'node:path';
+import {builds,historicalSave} from './historicalSaves';
 import { GameStore, createInitialSaveState, normalizeSaveState } from '../src/engine/gameState';
 import { HOUSE_PAINTING_ASSIGNMENTS } from '../src/scene/InteriorScene';
 import { BOOKSTORES, PRODUCE_SHOPS } from '../src/data/shopsAndEvents';
@@ -33,8 +34,12 @@ describe('Savegame Cross-Version Ultra-Compatibility & Unique Museum Wall Painti
     });
   });
 
-  it.each([121, 122, 125, 217])('retains build %i progress through storage and a named slot', build => {
-    const raw = fs.readFileSync(path.resolve('tests/fixtures/saves/build-' + build + '.json'), 'utf8');
+  it('retains the original historical release samples',()=>{
+    expect(builds).toEqual(expect.arrayContaining([121,122,125,217,239]));
+  });
+
+  it.each(builds)('retains build %i progress through storage and a named slot', build => {
+    const raw = historicalSave(build);
     const original = JSON.parse(raw);
     const key = 'toronno_trumping_save_v1';
     localStorage.setItem(key, raw);

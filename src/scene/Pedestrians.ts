@@ -1,3 +1,4 @@
+import {walkSurfaceY} from './WalkSurface';
 import * as THREE from 'three';
 import { EW_TRAM_CENTERS, NS_TRAM_CENTERS } from './TramRails';
 import { FOUNDATION } from './Sidewalks';
@@ -226,7 +227,7 @@ export function createPedestrians(world: ToronnoWorldHandle, quiet?:QuietStretch
         positionRoute(route, elapsed);
         actor.mesh.visible = !trams.some(tram => overlaps(route.x, route.z, tram));
         if (!actor.mesh.visible) continue;
-        actor.mesh.position.set(route.x, 0.03, route.z);
+        actor.mesh.position.set(route.x, walkSurfaceY(route.x,route.z)+.03, route.z);
         const turn = route.heading - actor.mesh.rotation.y;
         actor.mesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(dt * 9, 1);
         actor.pose(time, dt, route.walking);
