@@ -2,11 +2,22 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Local builds 240 and 241
+
+Deployment remains paused. Builds 240 and 241 add synthetic fixtures without changing the save schema. Build 241 passed the production build, all 403 Vitest tests in 64 files and 20 Electron bundle checks. Electron binaries were unavailable. Headless Firefox and Chrome exercised WebGL startup, HUD layout, Drake voice routing, interior light map bindings and the white transition before the first ending caption. Review appearance, audio and physical routes manually before release.
+
+- Keep the quest beacon and player arrow on the same resolved guidance target. Explicit quest changes clear temporary directions. A feud waypoint persists on approach until dialogue advances or the player switches tracking. Verify all seven exchanges and gathering expiry.
+- Check the locked future shop, noble dialogue steps, delayed Zen thoughts, HUD history and clock rollover, Barnaby's feet, Royal York silhouette and dimmer eastern railway. The ending tour applies its environment swap under opaque white. Preserve the surprise in player-facing guides.
+- RoomLightMap derives the three wall strips and floor from local fixture positions on entry, excluding cinema. Preserve UV1 in MeshBatcher and release the room-owned atlas and materials on exit. Only the supporting posts cast computed wall shadows. This is not a full scene bake. Eight sources took about 1.2 ms per warm bake in isolated browser tests.
+- GameUI avoids redundant label writes. The 24-label benchmark measured DOM work only. Vite warmup and chunk grouping reduced the largest JS file from 832130 to 673519 bytes while total compressed JS grew about 0.3%. Recheck cold loads in both browsers when changing chunk boundaries.
+
 ## Release hold and compatibility contract from build 239
 
 **Keep work local until Daniel explicitly authorizes deployment.** Pushing to `main` automatically starts GitHub Pages. Do not push, dispatch the workflow, or publish during the hold. Local builds and tests are safe. The existing production preview at `http://127.0.0.1:5186/` serves `dist` when running. Preserve any active development session on 5173.
 
 ### Permanent save rules
+
+**Never ship a change that breaks an existing save.** Compatibility takes precedence over cleanup. This applies to every contributor and agent.
 
 - Use the open/closed principle for every extension. Add optional fields to `SaveState` with defaults for absent data in `normalizeSaveState`. Preserve existing keys, types, settings, meaning, stable quest/card/building IDs and spawn keys. Never reuse an ID or reorder indexed spawns. Keep unknown fields on round trips. Machine graphics preferences remain in `toronno.graphics.v1`.
 - Retain the primary `toronno_trumping_save_v1` key, backup and named slots. Never overwrite an original during migration. If additive changes cannot express a change, preserve a separate copy of the exact source payload before writing, migrate a copy by version, validate and test a second load. A rotating backup alone cannot preserve history. Test the original data and failure recovery. This release adds no save fields or migration.

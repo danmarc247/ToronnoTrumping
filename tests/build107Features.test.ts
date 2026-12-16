@@ -336,11 +336,12 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
   });
 
   describe('4. Build 108 Playtest Overhaul (Clock, Doomscroll Phone, Astral Uber, Rarities, Doors & Progressive Spawning)', () => {
-    it('loops cosmetic nocturnal time cleanly between 23:00 and 01:00', () => {
+    it('loops cosmetic nocturnal time cleanly between 23:00 and 00:59', () => {
       expect(getCosmeticToronnoTime(0, 'exploring_night')).toBe('23:00');
       expect(getCosmeticToronnoTime(180, 'exploring_night')).toBe('00:00');
-      expect(getCosmeticToronnoTime(360, 'exploring_night')).toBe('01:00');
-      expect(getCosmeticToronnoTime(363, 'exploring_night')).toBe('23:00');
+      expect(getCosmeticToronnoTime(359.99, 'exploring_night')).toBe('00:59');
+      expect(getCosmeticToronnoTime(360, 'exploring_night')).toBe('23:00');
+      expect(getCosmeticToronnoTime(723, 'exploring_night')).toBe('23:01');
     });
 
     it('ensures ALL 14 core buildings (including Union Mystics Craft) have camera-visible south/east doors', () => {
@@ -434,7 +435,9 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
     });
 
     it('runs the full 7-round 6ixxer the Drake vs. Hairy Magg rap feud and awards "The History of Arcane Rap Battles"', () => {
-      const { root, ui, store, sound } = createHarness();
+      const { root, ui, store, sound, scene } = createHarness();
+      const pointer = vi.fn();
+      scene.pointWayTo = pointer;
       const tycoonSpy = vi.fn();
       (sound as unknown as { playTycoonDialogueSound: typeof tycoonSpy }).playTycoonDialogueSound = tycoonSpy;
 
@@ -459,11 +462,13 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
         expect(root.textContent).toContain('6ixxer the Drake');
         root.querySelector<HTMLButtonElement>('[data-action="rap-feud-advance"]')?.click();
         expect(store.getRapFeudStep()).toBe(round * 2 - 1);
+        expect(pointer.mock.calls.at(-1)?.[2]).toBe('Hairy Magg');
 
         // Hairy Magg answers with playful rhyming clapback
         ui.openWanderer(HAIRY_MAGG_ID);
         root.querySelector<HTMLButtonElement>('[data-action="rap-feud-advance"]')?.click();
         expect(store.getRapFeudStep()).toBe(round * 2);
+        expect(pointer.mock.calls.at(-1)?.[2]).toBe('6ixxer the Drake');
       }
 
       // Final return to 6ixxer: concedes and gifts Legendary book featuring KRS-Zero, Rom DMC & LL Liber J

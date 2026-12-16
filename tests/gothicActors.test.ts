@@ -62,3 +62,11 @@ describe('Gothic ensemble',()=>{
     expect(materials.size).toBe(1);
   });
 });
+
+it('places Barnaby and his foot ring on the same boardwalk anchor',()=>{
+  const spec=EXTRA_WANDERERS.find(w=>w.id==='wanderer_non_fisherman')!;
+  const entry=createWandererMesh(spec);
+  expect(entry.group.position.z).toBeCloseTo(138.54);
+  expect(entry.group.children[0].position.z).toBe(entry.footRing!.position.z);
+  expect(entry.group.children[0].position.y).toBe(0);
+});

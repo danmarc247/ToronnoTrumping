@@ -516,6 +516,23 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(root.textContent).toContain('Have a beer (1)');
   });
 
+  it('waits after each Zen exchange and cycles seven distinct thoughts', () => {
+    const {ui,root}=setupStartedUI();
+    const thought=vi.spyOn(ui,'showInnerThought').mockImplementation(()=>{});
+    for(let i=0;i<8;i++){
+      ui.openWanderer(ZEN_MASTERS[0].id);
+      for(const action of ['zen-next','zen-next','close-modal'])
+        root.querySelector<HTMLButtonElement>(`.dialog-bottom-box [data-action="${action}"]`)!.click();
+      vi.advanceTimersByTime(9900);
+      expect(thought).toHaveBeenCalledTimes(i);
+      vi.advanceTimersByTime(100);
+      expect(thought).toHaveBeenCalledTimes(i+1);
+    }
+    const lines=thought.mock.calls.map(call=>call[0]);
+    expect(new Set(lines).size).toBe(7);
+    expect(lines[7]).toBe(lines[0]);
+  });
+
   it('allows every rebuff and one Disbar exchange after five distinct masters without loot',()=>{
     const {ui,root,store}=setupStartedUI();
     const before=JSON.stringify([store.state.inventory,store.state.dollars,store.state.collectedCardIds]);

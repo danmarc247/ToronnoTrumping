@@ -139,6 +139,12 @@ function bootstrap(): void {
       onSixxerCinematicChange(active) {
         ui?.setSixxerCinematicActive(active);
       },
+      onWaypointReached() {
+        if (ui && !ui.isBlockingWorldClicks()) ui.render();
+      },
+      onWhiteout(opacity) {
+        ui?.setEndingWhiteout(opacity);
+      },
       onCinematicTourChange(mode) {
         ui?.setCinematicTourMode(mode);
       },

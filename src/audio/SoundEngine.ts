@@ -734,6 +734,7 @@ export class SoundEngine {
   private dillonGibberishLoading: Promise<AudioBuffer | null> | null = null;
   private hairyBeatboxBuffer: AudioBuffer | null = null;
   private hairyBeatboxLoading: Promise<AudioBuffer | null> | null = null;
+  private npcSpeechGeneration = 0;
   private sixxerVoiceBuffer: AudioBuffer | null = null;
   private sixxerVoiceLoading: Promise<AudioBuffer | null> | null = null;
   private tycoonChimeBuffer: AudioBuffer | null = null;
@@ -3789,11 +3790,20 @@ export class SoundEngine {
     if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const dur = Math.max(0.32, Math.min(6.5, durationSec));
     if (!this.sixxerVoiceBuffer) {
-      void this.ensureSixxerVoiceBuffer();
+      const generation = this.npcSpeechGeneration;
+      const start = this.ctx.currentTime;
+      void this.ensureSixxerVoiceBuffer().then(buffer => {
+        if (generation !== this.npcSpeechGeneration || !this.ctx || this.muted) return;
+        const remaining = dur - (this.ctx.currentTime - start);
+        if (remaining < .2) return;
+        if (buffer) this.playSixxerDrakeGibberish(remaining);
+        else this.playProfessorGibberish();
+      });
+      return;
     }
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const buf = this.sixxerVoiceBuffer ?? this.npcGibberishBuffer;
+    const buf = this.sixxerVoiceBuffer;
     if (!buf) {
       this.playProfessorGibberish();
       return;
@@ -3815,8 +3825,8 @@ export class SoundEngine {
     const fadeIn = Math.min(0.08, dur * 0.2);
     const fadeOut = Math.min(0.28, Math.max(0.15, dur * 0.35));
     const fadeOutStart = Math.max(now + fadeIn + 0.02, now + dur - fadeOut);
-    // Very subtle volume so it sits gently under 6ixxer's dialogue
-    const peakGain = 0.092;
+    // Keep his low register audible alongside the Citadel ambience.
+    const peakGain = 0.145;
     gain.gain.setValueAtTime(0.0004, now);
     gain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
     if (fadeOutStart > now + fadeIn + 0.005) {
@@ -4894,6 +4904,7 @@ export class SoundEngine {
   }
 
   public stopNpcGibberish(): void {
+    this.npcSpeechGeneration++;
     this.stopDillonGibberish();
     this.stopRapGibberish();
     this.stopVoiceMessageGibberish();

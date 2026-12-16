@@ -41,6 +41,7 @@ function getMaterialSemanticKey(mat: THREE.Material): string {
     wireframe?: boolean;
     flatShading?: boolean;
     map?: THREE.Texture | null;
+    lightMap?: THREE.Texture | null;
     normalMap?: THREE.Texture | null;
     roughnessMap?: THREE.Texture | null;
     metalnessMap?: THREE.Texture | null;
@@ -72,6 +73,7 @@ function getMaterialSemanticKey(mat: THREE.Material): string {
     m.wireframe ? 1 : 0,
     m.flatShading ? 1 : 0,
     m.map?.uuid ?? '',
+    m.lightMap?.uuid ?? '',
     m.normalMap?.uuid ?? '',
     m.roughnessMap?.uuid ?? '',
     m.metalnessMap?.uuid ?? '',
@@ -148,7 +150,7 @@ export function batchStaticSubtreeByMaterial(
         const hasUv = Boolean(mesh.geometry.attributes.uv);
         const hasColor = Boolean(mesh.geometry.attributes.color);
         const matKey = deduplicateMaterials ? getMaterialSemanticKey(mesh.material) : mesh.material.uuid;
-        const key = `${matKey}#${hasUv ? 1 : 0}#${hasColor ? 1 : 0}`;
+        const key = `${matKey}#${mesh.geometry.attributes.uv1 ? 1 : 0}#${hasUv ? 1 : 0}#${hasColor ? 1 : 0}`;
         let bucket = buckets.get(key);
         if (!bucket) {
           bucket = {
@@ -189,6 +191,7 @@ export function batchStaticSubtreeByMaterial(
         if (
           attrName !== 'position' &&
           attrName !== 'normal' &&
+          attrName !== 'uv1' &&
           !(bucket.hasUv && attrName === 'uv') &&
           !(bucket.hasColor && attrName === 'color')
         ) {

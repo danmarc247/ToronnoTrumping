@@ -18,7 +18,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
     pos:{x:-296,z:-282},accentHex:0xbac7aa,
     greeting:'Dog at your heels.',
     turns:[
-      ['Oh dear. Zen and Thelema are the same, surely. If even that dog has a True Will—','Which dog?'],
+      ['At the lodge we’d say he follows his True Will. I wonder what you call it here, when a dog—','Which dog?'],
       ['He’s gone. But in Yogācāra the eight consciousnesses retain the impression of—','You stayed.'],
       ['The eighth stores the seed. Transformed, it’s mirror wisdom. So the dog in the mirror—','Barks?'],
       ['Earth, water, fire, air. Four elements, four wisdoms. With the five Buddhas I’m one short of—','A dog.'],
@@ -32,7 +32,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
     pos:{x:20,z:-282},accentHex:0x9ab8cd,
     greeting:'You’ve tucked one hand up each sleeve. If you mean to shake mine we shall need a third man.',
     turns:[
-      ['If only I could explain why Zen is the same as Thelema. The heat of the Will and the cold of—','You want a country beyond heat and cold. Very well. Tell me what you’ll pack for the journey.'],
+      ['I’ve cut two coats from one pattern before. Now, if I laid your Zen over Thelema, with the grain running from heat to—','You want a country beyond heat and cold. Very well. Tell me what you’ll pack for the journey.'],
       ['A coat. Although the five senses, the sixth that sorts them, the seventh that calls them mine and the eighth—','That makes eight consciousnesses. Which one of them did you measure when you cut the sleeves?'],
       ['The seventh becomes the wisdom of equality, so that the wearer and the tailor—','At the factory they pay you for twelve hours. Do they also pay the coat? Ask for its wages tomorrow.'],
       ['The four wisdoms, the four elements, then the five Buddhas round the centre. I’ve put the centre twice—','Spread your drawing on the pavement. Watch the snow settle on the ink and on the blank spaces. Where is the centre now?'],
@@ -46,7 +46,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
     pos:{x:306,z:-282},accentHex:0xd6a381,
     greeting:'If you’re going to preach, stand downwind.',
     turns:[
-      ['It’s dreadful. Zen and Thelema are the same and nobody will let me finish the—','Good.'],
+      ['I had a rather good proof on the streetcar. Your Zen, our Thelema… oh, if I could just find the beginning of the—','Good.'],
       ['What, then, is the body of Śākyamuni? In the language of correspondences—','A dry piece of shit.'],
       ['Earth, obviously. Add water, air and fire, and the four elements correspond to the four wisdoms of—','Wipe your shoe before you bring that in here.'],
       ['Yogācāra starts with eight consciousnesses. The sixth becomes discerning wisdom, which would let me distinguish—','You walked right into it.'],
@@ -60,7 +60,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
     pos:{x:-312,z:-98},accentHex:0xd6be89,
     greeting:'Hold this end, would you? The handle’s come off again.',
     turns:[
-      ['I wish someone would admit Zen is the same as Thelema. Your daily practice must be an act of Will, a—','I get water. Then I bring in wood.'],
+      ['At my machine there’s a moment when the cloth seems to feed itself. Is that what we mean by Will, or what you mean by—','I get water. Then I bring in wood.'],
       ['Aha. Water and earth. Fire for the stove, air for the draught. The four elements transmuted into—','Tea, if you’ll let me put the kettle on.'],
       ['The five senses become the wisdom of accomplishing action. Of the eight consciousnesses that leaves three to—','Mind your thumb.'],
       ['So the four wisdoms are present in an ordinary repair. Add the five Buddhas and the handle is, well, I’ve forgotten which—','It’s a bit of bent wire from the grocer’s.'],
@@ -74,7 +74,7 @@ export const ZEN_MASTERS:ZenMaster[]=[
     pos:{x:304,z:-98},accentHex:0xb6acda,
     greeting:'What did you bring here?',
     turns:[
-      ['The same old trouble. Zen and Thelema are one. If I could find the Buddha behind the True Will—','This mind is Buddha.'],
+      ['I keep looking for the one who wills. If I could catch him just before he has the thought, perhaps I’d find your Buddha sitting—','This mind is Buddha.'],
       ['That’s it! The eighth consciousness, the storehouse, becomes the great mirror. So when you say mind—','I say it to quiet a crying child.'],
       ['And when the child stops? When all eight consciousnesses have turned into the four wisdoms—','No mind. No Buddha.'],
       ['But earth, water, fire and air must have a ground. The five Buddhas must have a fifth, or a first, or—','Put your foot down.'],
@@ -86,3 +86,13 @@ export const ZEN_MASTERS:ZenMaster[]=[
 ];
 
 export const zenMaster=(id:string)=>ZEN_MASTERS.find(m=>m.id===id);
+
+export const ZEN_AFTERTHOUGHTS = [
+  'I’ve walked three blocks and I still can’t tell whether that was an answer. Please let it have been an answer.',
+  'I had the whole thing pinned together. Eight, four, five. Where in God’s name did I put the first pin?',
+  'If I went back and asked more simply… Oh, Dillon. You’d only take longer.',
+  'I understood every word separately. I’ve tried them in the order they came. I’ve tried them backwards.',
+  'He paused. I was so grateful for that pause. I thought he was going to explain.',
+  'Could somebody, just once, tell me which bit I’ve got wrong? I’ll unpick the lot if I have to.',
+  'I’m rehearsing my reply to a man who’s no longer here. He’s still interrupting me.'
+] as const;

@@ -267,11 +267,23 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
   it('reaches every live entrance from spawn with Dillon’s collision radius', () => {
     stubCanvas2D();
     const world = createToronnoWorld();
+    const lock = world.dillonBookstoreGroup.getObjectByName('Vacant bookstore padlock')!;
+    const door = world.dillonBookstoreGroup.getObjectByName('Hinged oak door')!;
+    for(const rented of [false,true,false]){
+      world.setDreamBookstoreProgress(40,rented,false);
+      expect(lock.parent!.visible).toBe(!rented);
+      expect(door.parent!.visible).toBe(rented);
+    }
     const targets = new Map(world.entrances);
     const walkToAndDo=vi.fn();
     const controller=Object.assign(Object.create(GameSceneController.prototype),{
       world, walkToAndDo, clickWorldPosBuf:new THREE.Vector3(), cinematicTourMode:null, sound:{unlock:vi.fn()}
     });
+    const phone = world.payphoneNodes[0];
+    controller.handleObjectClick(phone.mesh);
+    controller.interactByLabel('payphone',phone.spot.id);
+    expect(walkToAndDo.mock.calls.map(args=>[args[0],args[1],args[4]])).toEqual(
+      Array(2).fill([phone.spot.x,phone.spot.z+1.6,phone.spot.z]));
     for(const shop of [...world.bookstoreNodes,...world.produceNodes]) {
       const ring=shop.mesh.children.find(o=>o.userData.entryCircle)!;
       const pos=ring.getWorldPosition(new THREE.Vector3());

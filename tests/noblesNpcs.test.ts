@@ -209,11 +209,19 @@ describe('Noble Characters Line (8 Map-Edge & Waterside Nobles)', () => {
       // Greeting -> Stage 0
       root.querySelector<HTMLButtonElement>('[data-action="noble-next-stage"]')!.click();
       for (let i = 0; i < spec.stages.length; i++) {
+        expect(root.querySelector('[data-action="noble-choose-option"]')).toBeNull();
+        root.querySelector<HTMLButtonElement>('[data-action="noble-beat"]')!.click();
         const optBtn = root.querySelector<HTMLButtonElement>('[data-action="noble-choose-option"]');
         expect(optBtn, `${id} stage ${i} option button`).toBeTruthy();
         optBtn!.click();
+        for (let beat=0; beat<2; beat++) {
+          expect(root.querySelectorAll('.dialog-bottom-box .rpg-dialog-card')).toHaveLength(1);
+          root.querySelector<HTMLButtonElement>('[data-action="noble-beat"]')!.click();
+        }
         root.querySelector<HTMLButtonElement>('[data-action="noble-next-stage"]')!.click();
       }
+      expect(root.querySelector('[data-action="noble-claim-reward"]')).toBeNull();
+      root.querySelector<HTMLButtonElement>('[data-action="noble-beat"]')!.click();
       const selector = choice
         ? `[data-action="noble-claim-reward"][data-choice="${choice}"]`
         : '[data-action="noble-claim-reward"]';

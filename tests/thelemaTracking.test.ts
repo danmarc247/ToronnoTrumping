@@ -115,3 +115,16 @@ it('points the world beacon at each gathering entrance and restores the previous
     expect(setActiveQuestBeacon).toHaveBeenLastCalledWith(7, 12, true);
   }
 });
+
+it('replaces a temporary destination with a new card for both beacon and arrow',async()=>{
+  const {GameSceneController}=await import('../src/scene/GameSceneController');
+  const setActiveQuestBeacon=vi.fn();
+  const scene=Object.assign(Object.create(GameSceneController.prototype),{
+    world:{setActiveQuestBeacon},
+    store:{state:{trackedQuestKind:'card',activeQuestCardId:'new'},cardMap:new Map([['new',{quest:{x:-7,z:3}}]])}
+  });
+  scene.pointWayTo(10,20,'Hairy Magg');
+  scene.clearWaypoint();
+  expect(scene.getGuidancePosition()).toEqual({x:-7,z:3});
+  expect(setActiveQuestBeacon).toHaveBeenLastCalledWith(-7,3,true);
+});

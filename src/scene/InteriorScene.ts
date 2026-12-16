@@ -1,3 +1,4 @@
+import {assignLightUV, roomLightMap, type Sconce} from './RoomLightMap';
 import { roomSurround } from './RoomSurround';
 import { carvedHearth } from './Hearth';
 import { portraits, portraitsFor } from '../data/crowleyGallery';
@@ -942,7 +943,7 @@ export function createInteriorScene(
   const sharedCachedTextures = new Set<THREE.Texture>([glowTex]);
   const pbrMat = (opts: Parameters<typeof createAmbientCGMaterial>[0]): THREE.MeshStandardMaterial => {
     const mat = createAmbientCGMaterial(opts);
-    sharedCachedMaterials.add(mat);
+    if (!opts.localLightMap) sharedCachedMaterials.add(mat);
     return mat;
   };
   const fastLambert = (
@@ -1034,13 +1035,15 @@ export function createInteriorScene(
   ];
   let candlePlacementIdx = hashBuildingSeed(`candles:${building.id}`) % 17;
 
+  const sconces:Sconce[] = [];
   function addCandle(
     parent: THREE.Object3D,
     x: number,
     y: number,
     z: number,
     scale = 1,
-    withHalo = true
+    withHalo = true,
+    wall?: 0|1|2
   ): void {
     const idx = candlePlacementIdx++;
     // A chandelier's local origin is at the suspended ring, above the floor.
@@ -1081,6 +1084,7 @@ export function createInteriorScene(
     const flame = new THREE.Mesh(sharedFlameGeo, flameMat);
     flame.position.set(x, y + targetH + 0.05, z);
     flame.scale.setScalar(Math.max(0.65, scale * 0.85));
+    if (wall !== undefined) sconces.push({wall,position:flame.position.clone(),postHalfWidth:.425,postDepth:.625});
     candleFlames.push(flame);
 
     parent.add(candleAnchor, flame);
@@ -1102,7 +1106,7 @@ export function createInteriorScene(
   const backBays = theme === 'parlour' ? [-8.8,-3.4,3.4,8.8] : [-9,-3,3,9];
   const sideBays = theme === 'parlour' ? [-1.6,6.6] : theme === 'cloister' ? [-1.7, 5.9] : theme === 'vault' ? [-5.5, 6] : [-5.5, 1.5];
   const floorMat = pbrMat({
-    vertexColors: shaded,
+    localLightMap: shaded, vertexColors: shaded,
     assetId: useParquet ? 'WoodParquet' : palette.floorAsset,
     tintHex: timberFloor ? 0xaca5b1 : finishTint(palette.floorTint,.85),
     roughness: timberFloor ? .94 : palette.floorRoughness,
@@ -1113,7 +1117,7 @@ export function createInteriorScene(
     emissiveHex: timberFloor ? 0x56434a : palette.floorTint, emissiveIntensity: .13
   });
   const floorMesh = new THREE.Mesh(shaded
-    ? bakeSurfaceLight(new THREE.PlaneGeometry(roomW, roomD, 16, 14),'floor',roomW,roomD,wallBodyH,theme==='parlour',[])
+    ? bakeSurfaceLight(new THREE.PlaneGeometry(roomW, roomD, 16, 14),'floor',roomW,roomD,wallBodyH,theme==='parlour')
     : new THREE.PlaneGeometry(roomW, roomD), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.name = 'interior_floor';
@@ -1164,7 +1168,7 @@ export function createInteriorScene(
 
   // 2. CC0 ambientCG PBR WALLS + WAINSCOTING + UPPER CORNICES (Front wall open for 3/4 isometric view)
   const wallMat = pbrMat({
-    vertexColors: shaded,
+    localLightMap: shaded, vertexColors: shaded,
     assetId: palette.wallAsset === 'Rock035' || (palette.wallAsset.startsWith('Bricks') && finish % 3 === 1)
       ? 'StoneAshlar' : palette.wallAsset,
     tintHex: finishTint(palette.wallTint,.64),
@@ -1176,14 +1180,14 @@ export function createInteriorScene(
     emissiveHex:palette.wallTint,emissiveIntensity:.19
   });
   const backWall = new THREE.Mesh(shaded
-    ? bakeSurfaceLight(new THREE.BoxGeometry(roomW+.7,wallBodyH,.7,24,9,1),'back',roomW,roomD,wallBodyH,theme==='parlour',backBays)
+    ? bakeSurfaceLight(new THREE.BoxGeometry(roomW+.7,wallBodyH,.7,24,9,1),'back',roomW,roomD,wallBodyH,theme==='parlour')
     : new THREE.BoxGeometry(roomW+.7,wallBodyH,.7),wallMat);
   backWall.position.set(0,wallBodyH/2,-roomD/2);
   const sideWallGeo = shaded
-    ? bakeSurfaceLight(new THREE.BoxGeometry(.7,wallBodyH,roomD-.35,1,9,20),'side',roomW,roomD,wallBodyH,theme==='parlour',sideBays)
+    ? bakeSurfaceLight(new THREE.BoxGeometry(.7,wallBodyH,roomD-.35,1,9,20),'side',roomW,roomD,wallBodyH,theme==='parlour')
     : new THREE.BoxGeometry(.7,wallBodyH,roomD-.35);
   const leftWall = new THREE.Mesh(sideWallGeo,wallMat);
-  const rightWall = new THREE.Mesh(sideWallGeo,wallMat);
+  const rightWall = new THREE.Mesh(shaded ? sideWallGeo.clone() : sideWallGeo,wallMat);
   leftWall.position.set(-roomW/2,wallBodyH/2,.175);
   rightWall.position.set(roomW/2,wallBodyH/2,.175);
   group.add(backWall,leftWall,rightWall);
@@ -1221,14 +1225,14 @@ export function createInteriorScene(
     for (const x of backBays) {
       pilasters.setMatrixAt(i,matrix.makeTranslation(x,wallBodyH/2,-roomD/2+.55));
       brackets.setMatrixAt(i++,matrix.makeTranslation(x,sconceY-.1,-roomD/2+1.12));
-      addCandle(group,x,sconceY,-roomD/2+1.28,1,true);
+      addCandle(group,x,sconceY,-roomD/2+1.28,1,true,0);
     }
     for (const side of [-1,1]) {
       for (const z of sideBays) {
         pilasters.setMatrixAt(i,matrix.makeTranslation(side*(roomW/2-.55),wallBodyH/2,z));
         matrix.makeRotationY(side*Math.PI/2).scale(new THREE.Vector3(1,1,.48/.52));
         brackets.setMatrixAt(i++,matrix.setPosition(side*(roomW/2-1.12),sconceY-.1,z));
-        addCandle(group,side*(roomW/2-1.26),sconceY,z,.92,true);
+        addCandle(group,side*(roomW/2-1.26),sconceY,z,.92,true,side<0 ? 1 : 2);
       }
     }
     group.add(pilasters,brackets);
@@ -2924,11 +2928,14 @@ export function createInteriorScene(
 
     // Warm mahogany wall pilasters + shaded brass drawing-room wall lamps
     const parlourWallLampShadeGeo = new THREE.ConeGeometry(0.26, 0.28, 10, 1, true);
-    const addWallLamp = (lx: number, ly: number, lz: number): void => {
+    const addWallLamp = (lx: number, ly: number, lz: number, wall: Sconce["wall"]): void => {
       const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.32), goldTrimMat);
       bracket.position.set(lx, ly, lz);
       const shade = new THREE.Mesh(parlourWallLampShadeGeo, shadeGlowMat);
       shade.position.set(lx, ly + 0.24, lz);
+      const back = wall === 0;
+      sconces.push({wall, position:shade.position.clone(),
+        postHalfWidth: back ? .275 : 0, postDepth: back ? .355 : 0});
       const halo = new THREE.Sprite(lampHaloMat);
       halo.position.set(lx, ly + 0.22, lz);
       halo.scale.set(2.1, 2.1, 1);
@@ -2938,11 +2945,11 @@ export function createInteriorScene(
       const pil = new THREE.Mesh(new THREE.BoxGeometry(0.55, wallBodyH, 0.45), mahoganyMat);
       pil.position.set(wx, wallBodyH / 2, -roomD / 2 + 0.48);
       group.add(pil);
-      addWallLamp(wx, 3.65, -roomD / 2 + 0.85);
+      addWallLamp(wx, 3.65, -roomD / 2 + 0.85, 0);
     }
     for (const side of [-1, 1]) {
       for (const wz of sideBays) {
-        addWallLamp(side * (roomW / 2 - 0.82), 3.65, wz);
+        addWallLamp(side * (roomW / 2 - 0.82), 3.65, wz, side < 0 ? 1 : 2);
       }
     }
 
@@ -4418,6 +4425,17 @@ export function createInteriorScene(
     portraitFrames.push(frame);
     group.add(frame);
   });
+  if (shaded && sconces.length) {
+    const atlas = roomLightMap(roomW,roomD,wallBodyH,sconces);
+    localTextures.push(atlas);
+    wallMat.lightMap = floorMat.lightMap = atlas;
+    wallMat.lightMapIntensity = 4.8;
+    floorMat.lightMapIntensity = 3.2;
+    assignLightUV(backWall.geometry,0,roomW,roomD,wallBodyH);
+    assignLightUV(leftWall.geometry,1,roomW,roomD,wallBodyH);
+    assignLightUV(rightWall.geometry,2,roomW,roomD,wallBodyH);
+    assignLightUV(floorMesh.geometry,3,roomW,roomD,wallBodyH);
+  }
   batchStaticSubtreeByMaterial(group, {
     skipObject: (obj) => obj.userData.noBatch || interiorDynamic.has(obj) || Boolean(obj.userData?.interactType)
   });

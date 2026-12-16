@@ -89,7 +89,7 @@ import { DILLON_BOOKSTORE_BLUEPRINTS, GEMATRIA_EQUATIONS } from '../data/crowley
 import { UNIFIED_SYSTEM_MANIFESTO, UNIFIED_SYSTEM_NODES } from '../data/unifiedSystem';
 import { DILLON_NPC_EXCHANGES, DILLON_THELEMA_PREACHING } from '../data/dillonDialogues';
 import {zenDialogue,choiceBeat} from './zenDialogue';
-import {zenMaster,ZEN_MASTERS} from '../data/zenMasters';
+import {zenMaster,ZEN_MASTERS,ZEN_AFTERTHOUGHTS} from '../data/zenMasters';
 import { EXTRA_WANDERERS, STREET_WANDERERS } from '../data/extraWanderers';
 import {
   NON_FISHERMAN_NODES,
@@ -329,6 +329,7 @@ type ActiveModal =
       hairyMaggSeenIds?: string[];
       hairyMaggBarsDropped?: number;
       nobleStageIdx?: number;
+      nobleBeat?: number;
       nobleChosenOptIdx?: number | null;
       nobleRewardSummary?: string | null;
       nobleRewardClaimed?: boolean;
@@ -653,12 +654,15 @@ export class GameUI {
   private cachedNearbySlot: HTMLElement | null = null;
   private activeLabelPills = new Map<string, HTMLButtonElement>();
   private nextLabelIdsScratch = new Set<string>();
-  private seenLabelsScratch = new Set<string>();
+  private readonly labelState = new WeakMap<HTMLButtonElement, {
+    x: number; y: number; opacity: number; text: string; sub?: string; accent: string; tofu: boolean;
+  }>();
   private toastHost: HTMLDivElement;
   private pickupHost: HTMLDivElement;
   private thoughtHost: HTMLDivElement;
   private introWelcomeHost: HTMLDivElement;
   private cinematicTourHost: HTMLDivElement;
+  private lastClockTick = -1;
   private gameStartPerfMs = performance.now();
   private cinematicTourMode: 'tree' | 'daylight' | null = null;
   private cinematicBeatSubTimer: number | null = null;
@@ -669,6 +673,23 @@ export class GameUI {
   private thoughtClearTimer: number | null = null;
   private thoughtTypeTimer: number | null = null;
   private galleryAnnounced = false;
+  private zenThoughtTimer?: number;
+  private zenThoughtIndex = 0;
+  private scheduleZenThought(): void {
+    window.clearTimeout(this.zenThoughtTimer);
+    const expires = Date.now() + 60000;
+    const reflect = () => {
+      if (Date.now() >= expires || this.store.state.phase === 'title') return;
+      if (this.modal || this.phoneOpen || this.sixxerCinematicActive || this.cinematicTourMode ||
+          this.thoughtHost.children.length || Date.now() - this.lastModalClosedAtMs < 6000) {
+        this.zenThoughtTimer = window.setTimeout(reflect, 3000);
+        return;
+      }
+      this.showInnerThought(ZEN_AFTERTHOUGHTS[this.zenThoughtIndex++ % ZEN_AFTERTHOUGHTS.length]);
+    };
+    this.zenThoughtTimer = window.setTimeout(reflect, 10000);
+  }
+
   private gallerySpeaking = false;
   private readonly nextReflection = newReflectionDeck();
 
@@ -1055,6 +1076,11 @@ export class GameUI {
     this.render();
   }
 
+  public setEndingWhiteout(opacity: number): void {
+    this.cinematicTourHost.classList.toggle('ending-whiteout', opacity > 0);
+    this.cinematicTourHost.style.opacity = opacity > 0 ? String(opacity) : '';
+  }
+
   public setCinematicTourMode(mode: 'tree' | 'daylight' | null): void {
     this.cinematicTourMode = mode;
     if (mode) {
@@ -1093,6 +1119,7 @@ export class GameUI {
       window.clearTimeout(this.cinematicBeatSubTimer);
       this.cinematicBeatSubTimer = null;
     }
+    this.setEndingWhiteout(0);
     this.cinematicTourHost.innerHTML = '';
   }
 
@@ -1195,7 +1222,6 @@ export class GameUI {
     this.modal = null;
     this.openBookReaderId = null;
     this.phoneOpen = false;
-    this.sound.playDaylightEndingChoir?.(30.0);
     this.render();
     if (typeof this.scene.playDaylightEndingTour === 'function') {
       this.scene.playDaylightEndingTour(
@@ -1351,6 +1377,9 @@ export class GameUI {
     const closingTycoonOrLandlord =
       this.modal?.kind === 'wanderer' &&
       (isBillionaireId(this.modal.wandererId) || this.modal.wandererId === ANDY_RYAN_WANDERER_ID);
+    if (this.modal?.kind === 'wanderer' && zenMaster(this.modal.wandererId) && (this.modal.dialogStep ?? 0) >= 2) {
+      this.scheduleZenThought();
+    }
     const contactCoalbucket=this.modal?.kind==='wanderer' && zenMaster(this.modal.wandererId)
       && !this.store.state.patchFlags?.zenDisbar && ZEN_MASTERS.every(m=>this.store.hasSpokenToNpc(m.id));
     const closingMyhat =
@@ -1493,6 +1522,7 @@ export class GameUI {
     this.coalbucketChat = [];
     this.activeBickerId = null;
     this.activeRumorId = null;
+    window.clearTimeout(this.zenThoughtTimer);
     this.gallerySpeaking=false;
     this.galleryAnnounced=false;
     this.pinnedMapBuildingId = null;
@@ -2282,6 +2312,14 @@ export class GameUI {
       }
     }
 
+    // Advance the HUD and phone without rebuilding either panel or resetting dialogue.
+    const tick = Math.floor((performance.now() - this.gameStartPerfMs) / 3000);
+    if (tick !== this.lastClockTick) {
+      this.lastClockTick = tick;
+      const time = this.getCosmeticClock();
+      this.root.querySelectorAll('[data-game-clock]').forEach(el => { el.textContent = time; });
+    }
+
     if (!this.cachedLabelsSlot || !this.cachedLabelsSlot.isConnected) {
       this.cachedLabelsSlot = this.root.querySelector<HTMLElement>('#world-labels-slot');
       this.activeLabelPills.clear();
@@ -2306,7 +2344,6 @@ export class GameUI {
             pill.disabled=true;
             pill.style.pointerEvents='none';
             pill.style.opacity='0';
-            delete pill.dataset.lastOp;
             window.setTimeout(()=>{
               if(!pill.disabled || this.activeLabelPills.get(lid)!==pill) return;
               pill.remove();
@@ -2315,29 +2352,17 @@ export class GameUI {
           }
         }
 
-        const seenThisFrame = this.seenLabelsScratch;
-        seenThisFrame.clear();
-        for (let i = 0; i < labels.length; i++) {
-          const l = labels[i];
-          if (seenThisFrame.has(l.id)) continue;
-          seenThisFrame.add(l.id);
+        const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
+        for (const l of labels) {
+          // Reuse the orphan sweep's set to ignore duplicate IDs.
+          if (!nextIds.delete(l.id)) continue;
           let btn = this.activeLabelPills.get(l.id);
-          const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
-          const dispText = applyTofuText(l.text, tofuOn);
-          const dispSub = l.sub ? applyTofuText(l.sub, tofuOn) : '';
-          const contentKey = `${dispText}|${dispSub}|${l.accent}`;
           if (!btn) {
             btn = document.createElement('button');
             btn.className = `world-label-pill kind-${l.kind}`;
             btn.dataset.lid = l.id;
             btn.dataset.wkind = l.kind;
             btn.dataset.wtarget = l.targetId;
-            btn.style.borderColor = `${l.accent}99`;
-            btn.dataset.contentKey = contentKey;
-            btn.innerHTML = `
-              <div class="world-label-title" style="color:${esc(l.accent)}">${esc(dispText)}</div>
-              ${dispSub ? `<div class="world-label-sub">${esc(dispSub)}</div>` : ''}
-            `;
             const kind = l.kind;
             const targetId = l.targetId;
             btn.addEventListener('click', (e) => {
@@ -2346,25 +2371,31 @@ export class GameUI {
             });
             labelsSlot.appendChild(btn);
             this.activeLabelPills.set(l.id, btn);
-          } else if (btn.dataset.contentKey !== contentKey) {
-            btn.dataset.contentKey = contentKey;
+          }
+          let state = this.labelState.get(btn);
+          if (!state || state.text !== l.text || state.sub !== l.sub || state.accent !== l.accent || state.tofu !== tofuOn) {
+            const dispText = applyTofuText(l.text, tofuOn);
+            const dispSub = l.sub ? applyTofuText(l.sub, tofuOn) : '';
+            state = {text:l.text, sub:l.sub, accent:l.accent, tofu:tofuOn, x:NaN, y:NaN, opacity:NaN};
+            this.labelState.set(btn, state);
             btn.style.borderColor = `${l.accent}99`;
             btn.innerHTML = `
               <div class="world-label-title" style="color:${esc(l.accent)}">${esc(dispText)}</div>
               ${dispSub ? `<div class="world-label-sub">${esc(dispSub)}</div>` : ''}
             `;
           }
-          const tf = `translate3d(${l.screenX.toFixed(1)}px, ${l.screenY.toFixed(1)}px, 0) translate(-50%, -100%)`;
-          if (btn.dataset.lastTf !== tf) {
-            btn.dataset.lastTf = tf;
-            btn.style.transform = tf;
+          const x = Math.round(l.screenX * 10), y = Math.round(l.screenY * 10);
+          if (state.x !== x || state.y !== y) {
+            state.x = x;
+            state.y = y;
+            btn.style.transform = `translate3d(${x/10}px, ${y/10}px, 0) translate(-50%, -100%)`;
           }
-          btn.disabled=false;
-          btn.style.pointerEvents=(l.opacity??1)<.1?'none':'';
-          const op = (l.opacity ?? 1).toFixed(2);
-          if (btn.dataset.lastOp !== op) {
-            btn.dataset.lastOp = op;
-            btn.style.opacity = op;
+          const opacity = l.opacity ?? 1;
+          if (btn.disabled || state.opacity !== opacity) {
+            if (btn.disabled) btn.disabled = false;
+            btn.style.pointerEvents = opacity < .1 ? 'none' : '';
+            btn.style.opacity = opacity.toFixed(2);
+            state.opacity = opacity;
           }
         }
       }
@@ -2388,12 +2419,13 @@ export class GameUI {
     this.lastRadarX = playerX;
     this.lastRadarZ = playerZ;
     const activeId = this.store.state.activeQuestCardId;
+    const waypoint = this.scene.getWayfinderTarget?.();
     const treeVisible = Boolean(
       this.store.state.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22
     );
     const gathering = this.trackingThelema ? this.getAnnouncedThelemaSpot() : null;
     const gatheringDoor = gathering ? this.scene.getThelemaDoorWorldPos?.() ?? gathering : null;
-    const cacheKey = `${playerX.toFixed(2)}|${playerZ.toFixed(2)}|${activeId ?? ''}|${treeVisible ? 1 : 0}|${gatheringDoor?.x ?? ''}|${gatheringDoor?.z ?? ''}`;
+    const cacheKey = `${waypoint?.x},${waypoint?.z}|${playerX.toFixed(2)}|${playerZ.toFixed(2)}|${activeId ?? ''}|${treeVisible ? 1 : 0}|${gatheringDoor?.x ?? ''}|${gatheringDoor?.z ?? ''}`;
     if (cacheKey === this.lastRadarKey && this.lastRadarMarkup) {
       radarSlot.innerHTML = this.lastRadarMarkup;
       return;
@@ -2403,7 +2435,7 @@ export class GameUI {
     const toRY = (z: number) => 74 + (z - playerZ) * scale;
     const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
     let questDot = '';
-    const radarTarget = gatheringDoor ?? activeCard?.quest;
+    const radarTarget = gatheringDoor ?? waypoint ?? this.scene.getGuidancePosition?.() ?? (this.store.state.trackedQuestKind === 'none' ? null : activeCard?.quest);
     if (radarTarget) {
       const dx = radarTarget.x - playerX;
       const dz = radarTarget.z - playerZ;
@@ -3366,8 +3398,25 @@ export class GameUI {
       !this.getAnnouncedThelemaSpot();
   }
 
+  private selectQuestGuidance(): void {
+    this.stopThelemaTracking();
+    this.pinnedMapBuildingId = null;
+    this.scene.clearWaypoint?.();
+    this.lastRadarKey = '';
+    this.lastRadarX = Infinity;
+  }
+
+  private guideRapFeud(): void {
+    this.selectQuestGuidance();
+    const status = getRapFeudStatusSummary(this.store.getRapFeudStep()).status;
+    const destination = status === 'go_to_hairy' ? STREET_WANDERERS.find(w=>w.id===HAIRY_MAGG_ID)
+      : status === 'go_to_drake' ? getSecretWorldEntityById('secret_drake') : null;
+    if (destination) this.scene.pointWayTo?.(destination.pos.x,destination.pos.z,destination.name,0xffae42,'feud');
+  }
+
   private trackThelemaGathering(): void {
     if (this.isThelemaTrackingExpired()) return;
+    this.pinnedMapBuildingId = null;
     this.trackingThelema = true;
     this.scene.setThelemaTracking?.(true);
     this.modal = null;
@@ -3755,6 +3804,7 @@ export class GameUI {
     const district = getDistrictAt(s.playerX, s.playerZ);
     const activeCard = s.activeQuestCardId ? this.store.cardMap.get(s.activeQuestCardId) ?? null : null;
 
+    const waypoint = this.scene.getWayfinderTarget?.();
     const activeThelema = this.trackingThelema ? this.getAnnouncedThelemaSpot() : null;
     let distText = '';
     if (activeCard && !s.currentBuildingId) {
@@ -3775,11 +3825,12 @@ export class GameUI {
       compactChips.push(`<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="open-map" title="Open Toronno Cartography">🗺️ <strong>${exploredPct}%</strong></button>`);
     }
     const musingCount = (s.musingLog ?? []).length;
-    compactChips.push(
+    const musingChips: string[] = [];
+    musingChips.push(
       `<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="open-musings" title="Read All Past Musings &amp; Whispers">💭 <strong id="hud-musing-count">${musingCount}</strong></button>`
     );
     if (musingCount > 0) {
-      compactChips.push(
+      musingChips.push(
         `<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="replay-last-musing" title="Cycle through the last three musings" aria-label="Replay recent musings"><span aria-hidden="true" style="font-size:1.2em">↺</span> Replay musings</button>`
       );
     }
@@ -3788,13 +3839,14 @@ export class GameUI {
       ${this.sixxerCinematicActive ? '<div class="drake-nameplate">6ixxer the Drake</div>' : ''}
       <div class="hud-top-left pointer-auto">
         <div class="hud-card hud-compact-card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-            <div class="hud-location-name" style="font-size:0.98rem;flex:1 1 auto;min-width:0">
-              ${s.phase === 'modern_toronto' ? '☀️ Daytime Toronno' : curBuilding ? `🕯️ ${esc(curBuilding.name)}` : `🌙 ${esc(district.name)}`}
-            </div>
-            <span class="cosmetic-clock-pill" style="margin-top:1px" title="Toronno Night Clock">${s.phase === 'modern_toronto' ? '☀️' : '🕛'} ${esc(this.getCosmeticClock())}</span>
+          <div class="hud-location-name${curBuilding ? '' : ' hud-district'}">
+            ${s.phase === 'modern_toronto' ? '☀️ Daytime Toronno' : curBuilding ? `🕯️ ${esc(curBuilding.name)}` : `🌙 ${esc(district.name)}`}
           </div>
           ${compactChips.length > 0 ? `<div class="hud-compact-row">${compactChips.join('')}</div>` : ''}
+          <div class="hud-compact-row hud-musings">
+            <div class="hud-musing-actions">${musingChips.join('')}</div>
+            <span class="cosmetic-clock-pill" title="Toronno Night Clock">${s.phase === 'modern_toronto' ? '☀️' : '🕛'} <span data-game-clock>${esc(this.getCosmeticClock())}</span></span>
+          </div>
         </div>
 
         ${(() => {
@@ -3822,6 +3874,13 @@ export class GameUI {
                 </div>
               </div>
               ${this.hudQuestsCollapsed ? '' : tutorialHtml}`;
+          }
+          if (waypoint?.source === 'feud') {
+            const info = getRapFeudStatusSummary(this.store.getRapFeudStep());
+            return `<div class="hud-card quest-banner"><div class="quest-banner-title">🎤 ${esc(waypoint.label)} · ${info.roundNumber} / ${RAP_FEUD_ROUNDS.length}</div>
+              <div class="quest-banner-meta">${esc(info.objective)}</div>
+              <div class="quest-banner-actions"><button class="btn-secondary" data-action="open-map">Map</button>
+              <button class="btn-secondary" data-action="clear-waypoint">Stop tracking</button></div></div>`;
           }
           const trackedKind = hasQuestTracker
             ? (s.trackedQuestKind ?? (activeCard ? 'card' : s.activeSecretQuestId ? 'secret' : 'none'))
@@ -4390,7 +4449,7 @@ export class GameUI {
           : this.lastPhoneBuzzReason;
       screenHtml = `
         <div style="text-align:center;padding-top:10px">
-          <div style="font-size:2.05rem;font-weight:200;letter-spacing:0.06em;color:#f5ebd8">${esc(this.getCosmeticClock())}</div>
+          <div style="font-size:2.05rem;font-weight:200;letter-spacing:0.06em;color:#f5ebd8"><span data-game-clock>${esc(this.getCosmeticClock())}</span></div>
           <div style="font-size:0.73rem;color:#a9a2bf;margin-top:2px">Toronno, ON | ${esc(this.store.getMoodLabel())}</div>
           ${
             buzzNote
@@ -4628,7 +4687,7 @@ export class GameUI {
         </div>
         <div class="phone-status-bar">
           <span>ToronnoCell 5G</span>
-          <span>${esc(this.getCosmeticClock())} | 🔋13%</span>
+          <span><span data-game-clock>${esc(this.getCosmeticClock())}</span> | 🔋13%</span>
           <button class="modal-close" style="width:22px;height:22px;font-size:0.74rem;border-radius:999px" data-action="close-phone" title="Put Phone Away">✕</button>
         </div>
         ${
@@ -7921,6 +7980,7 @@ export class GameUI {
         const alreadyDone = this.store.isNobleCompleted(spec.id);
         const carverCooldownMs = spec.revisitable ? this.store.getEsquireCarverCooldownRemainingMs() : 0;
         const stageIdx = m.nobleStageIdx ?? -1;
+        const beat = m.nobleBeat ?? 0;
         const chosenOptIdx = m.nobleChosenOptIdx ?? null;
         const tofuOn = Boolean(this.store.state.settings.removeChickenReferences);
         const poultryLabel = tofuOn ? 'Organic Tofu' : 'Poultry';
@@ -8012,6 +8072,7 @@ export class GameUI {
                 <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>${esc(st.topicHeading)}</span></div>
                 <div class="rpg-dialog-line">“${esc(applyTofuText(st.nobleLeadIn, tofuOn))}”</div>
               </div>
+              ${beat === 0 ? '' : `
               <div style="display:flex;flex-direction:column;gap:7px;margin-top:10px">
                 ${st.options
                   .map(
@@ -8020,27 +8081,24 @@ export class GameUI {
                   )
                   .join('')}
               </div>
-              <div style="display:flex;justify-content:flex-end;margin-top:8px">
-                <button class="btn-secondary" data-action="close-modal">Step Away</button>
+              `}
+              <div class="dialog-actions-primary">
+                ${beat === 0 ? '<button class="btn-primary" data-action="noble-beat">Continue →</button>' : ''}
+                <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Step Away</button>
               </div>
             `;
           } else {
             const opt = st.options[chosenOptIdx] ?? st.options[0];
+            const line = [opt.dillonLine, opt.nobleReply, opt.dillonReaction][beat];
+            const speaker = beat === 1 ? '👑 ' + esc(spec.name) : beat === 0 ? 'Dillon' : 'Dillon (aside)';
+            const accent = beat === 1 ? esc(spec.accentColor) : 'var(--gold-soft)';
             bodyHtml = `
-              <div class="rpg-dialog-card" style="border-left-color:var(--gold);padding:9px 14px;min-height:0">
-                <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span><span>${esc(st.topicHeading)}</span></div>
-                <div class="rpg-dialog-line quiet">“${esc(applyTofuText(opt.dillonLine, tofuOn))}”</div>
+              <div class="rpg-dialog-card" style="border-left-color:${accent}">
+                <div class="rpg-speaker-name" style="color:${accent}"><span>${speaker}</span><span>${esc(st.topicHeading)}</span></div>
+                <div class="rpg-dialog-line${beat === 2 ? ' quiet' : ''}">${esc(applyTofuText(line, tofuOn))}</div>
               </div>
-              <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)};margin-top:8px">
-                <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span></div>
-                <div class="rpg-dialog-line">“${esc(applyTofuText(opt.nobleReply, tofuOn))}”</div>
-              </div>
-              <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
-                <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (aside)</span></div>
-                <div class="rpg-dialog-line quiet">${esc(applyTofuText(opt.dillonReaction, tofuOn))}</div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-                <button class="btn-primary" data-action="noble-next-stage">Continue Conversation →</button>
+              <div class="dialog-actions-primary">
+                <button class="btn-primary" data-action="${beat === 2 ? 'noble-next-stage' : 'noble-beat'}">Continue →</button>
                 <button class="btn-secondary" data-action="noble-other-replies">← Other replies</button>
                 <button class="btn-secondary" data-action="close-modal">Step Away</button>
               </div>
@@ -8048,11 +8106,16 @@ export class GameUI {
           }
         } else {
           // Final Reward / Conclusion Stage
-          bodyHtml = `
+          bodyHtml = beat === 0 ? `
             <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>Parting Gesture</span></div>
               <div class="rpg-dialog-line">“${esc(applyTofuText(spec.rewardDialogue, tofuOn))}”</div>
             </div>
+            <div class="dialog-actions-primary">
+              <button class="btn-primary" data-action="noble-beat">Continue →</button>
+              <button class="btn-secondary" data-action="close-modal">Step Away</button>
+            </div>
+          ` : `
             <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:var(--gold);margin-top:8px">
               <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
               <div class="rpg-dialog-line quiet">${esc(applyTofuText(spec.rewardDillonLine, tofuOn))}</div>
@@ -9374,12 +9437,15 @@ export class GameUI {
                   const kind=s.trackedQuestKind ?? (actCard ? 'card' : 'secret');
                   const activeSec = kind==='secret' && s.activeSecretQuestId ? getSecretQuestById(s.activeSecretQuestId) : null;
                   const secretTracked = activeSec && this.store.getSecretQuestStatus(activeSec.id) !== 'completed';
+                  const waypoint = this.scene.getWayfinderTarget?.();
                   const pinned = this.pinnedMapBuildingId ? getBuildingById(this.pinnedMapBuildingId) : null;
                   if (pinned) {
                     const door=getBuildingDoorPosition(pinned);
                     pins.push(pulse(toMapX(door.x),toMapY(door.z)));
                   } else if (trackedThelemaDoor) {
                     pins.push(pulse(toMapX(trackedThelemaDoor.x),toMapY(trackedThelemaDoor.z)));
+                  } else if (waypoint) {
+                    pins.push(pulse(toMapX(waypoint.x),toMapY(waypoint.z)));
                   } else if (actCard && !secretTracked && kind!=='none') {
                     const bld = actCard.quest.locationType === 'building' ? getBuildingById(actCard.quest.locationId) : null;
                     const target = bld ? getBuildingDoorPosition(bld) : actCard.quest;
@@ -9396,7 +9462,7 @@ export class GameUI {
                   if (pinned) {
                     const door=getBuildingDoorPosition(pinned);
                     pins.push(`<text x="${toMapX(door.x)}" y="${toMapY(door.z)+25}" fill="#a6e6ff" font-size="8.2" font-weight="700" text-anchor="middle">📍 ${esc(pinned.name)}</text>`);
-                  } else if (!trackedThelemaDoor && secretTracked) {
+                  } else if (!trackedThelemaDoor && !waypoint && secretTracked) {
                     const needsEnt =
                       Boolean(activeSec.worldEntity) &&
                       !(s.metSecretEntityIds ?? []).includes(activeSec.worldEntity!.id);
@@ -9863,7 +9929,8 @@ export class GameUI {
                 }
               </div>
               <div style="font-size:0.86rem;color:#ffe6a8;margin-top:5px">
-                ${rapFeudStep >= RAP_FEUD_COMPLETE_STEP ? '✓' : '▸'} ${esc(rapFeudInfo.objective)}
+                ${esc(rapFeudInfo.objective)}
+                ${rapFeudStep < RAP_FEUD_COMPLETE_STEP ? `<button class="btn-secondary" data-action="guide-feud">🧭 Round ${rapFeudInfo.roundNumber} / ${RAP_FEUD_ROUNDS.length} · Find ${rapFeudInfo.status==='go_to_hairy'?'Hairy Magg':'6ixxer'}</button>` : ''}
               </div>
             </div>
           `
@@ -10525,7 +10592,7 @@ export class GameUI {
           </div>
           <div class="item-card" style="border-left:3px solid #a896ff">
             <strong style="color:#d2c8ff;font-family:var(--font-serif)">📱 Phone &amp; Saving</strong>
-            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Press <strong>P</strong> for your phone (click outside it or ✕ to close). Open <strong>Menu</strong> for audio, graphics, clock (${esc(this.getCosmeticClock())}), and 6 save slots + JSON backup.</p>
+            <p style="margin:5px 0 0;font-size:0.92rem;line-height:1.56">Press <strong>P</strong> for your phone (click outside it or ✕ to close). Open <strong>Menu</strong> for audio, graphics, clock (<span data-game-clock>${esc(this.getCosmeticClock())}</span>), and 6 save slots + JSON backup.</p>
           </div>
         </div>
       `;
@@ -13279,7 +13346,7 @@ export class GameUI {
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
       this.render();
     } else if (action === 'track-card') {
-      this.stopThelemaTracking();
+      this.selectQuestGuidance();
       const cid = el.dataset.card!;
       const card = this.store.cardMap.get(cid);
       const req = this.store.checkRitualRequirements(cid);
@@ -13306,7 +13373,7 @@ export class GameUI {
       }
       this.render();
     } else if (action === 'teleport-card') {
-      this.stopThelemaTracking();
+      this.selectQuestGuidance();
       const cid = el.dataset.card!;
       const card = this.store.cardMap.get(cid);
       if (card) {
@@ -13316,7 +13383,7 @@ export class GameUI {
         this.render();
       }
     } else if (action === 'fast-travel-active') {
-      this.stopThelemaTracking();
+      this.selectQuestGuidance();
       const cid = this.store.state.activeQuestCardId;
       const card = cid ? this.store.cardMap.get(cid) : null;
       if (card) {
@@ -13341,6 +13408,7 @@ export class GameUI {
           this.store.unlockCoalbucketHint(card.quest.coalbucketHintId, true);
           this.store.saveToStorage();
         } else {
+          this.selectQuestGuidance();
           this.store.discoverQuest(card.id);
         }
         this.phoneOpen = true;
@@ -13402,6 +13470,7 @@ export class GameUI {
           !this.store.checkRitualRequirements(this.modal.selectedQuestCardId).blockedByMajorOrder
         ) {
           const wasFirst = this.store.state.discoveredQuestCardIds.length === 0;
+          this.selectQuestGuidance();
           this.store.discoverQuest(this.modal.selectedQuestCardId);
           if (wasFirst) {
             this.pushToast(
@@ -13437,6 +13506,7 @@ export class GameUI {
         this.modal.selectedQuestCardId &&
         !this.store.checkRitualRequirements(this.modal.selectedQuestCardId).blockedByMajorOrder
       ) {
+        this.selectQuestGuidance();
         this.store.discoverQuest(this.modal.selectedQuestCardId);
       }
       this.render();
@@ -13972,7 +14042,11 @@ export class GameUI {
       const z = Number(el.dataset.zoom ?? '1');
       this.mapZoomLevel = z === 2.4 ? 2.4 : z === 1.6 ? 1.6 : 1;
       this.render();
+    } else if (action === 'clear-waypoint') {
+      this.selectQuestGuidance();
+      this.render();
     } else if (action === 'untrack-quest') {
+      this.selectQuestGuidance();
       this.store.untrackCurrentQuest();
       this.pushToast('📋 Quest Untracked', 'Hidden from HUD. You can re-track it anytime in the Quest Log.', 'info');
       this.render();
@@ -14212,18 +14286,25 @@ export class GameUI {
         this.lastSpokenSignature = '';
         this.render();
       }
+    } else if (action === 'noble-beat' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
+      this.modal.nobleBeat = (this.modal.nobleBeat ?? 0) + 1;
+      this.lastSpokenSignature = '';
+      this.render();
     } else if (action === 'noble-next-stage' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
       const cur = this.modal.nobleStageIdx ?? -1;
+      this.modal.nobleBeat = 0;
       this.modal.nobleStageIdx = cur + 1;
       this.modal.nobleChosenOptIdx = null;
       this.lastSpokenSignature = '';
       this.render();
     } else if (action === 'noble-other-replies' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
+      this.modal.nobleBeat = 1;
       this.modal.nobleChosenOptIdx = null;
       this.render();
     } else if (action === 'noble-choose-option' && this.modal?.kind === 'wanderer' && isNobleId(this.modal.wandererId)) {
       this.getSelectedTopics(this.modal.wandererId).add('audience:' + (this.modal.nobleStageIdx ?? -1) + ':' + (el.dataset.opt ?? '0'));
       const optIdx = Number(el.dataset.opt ?? 0);
+      this.modal.nobleBeat = 0;
       this.modal.nobleChosenOptIdx = Number.isFinite(optIdx) ? optIdx : 0;
       this.lastSpokenSignature = '';
       this.render();
@@ -14250,12 +14331,17 @@ export class GameUI {
       }
       this.lastSpokenSignature = '';
       this.render();
+    } else if (action === 'guide-feud') {
+      this.guideRapFeud();
+      this.closeCurrentModal();
     } else if (action === 'rap-feud-advance') {
       const prevStep = this.store.getRapFeudStep();
       const res = this.store.advanceRapFeud();
+      if (res.ok) this.guideRapFeud();
       this.scene.syncProgressVisuals();
       if (res.ok) {
         if (this.modal?.kind === 'secret_entity' && this.modal.entityId === 'secret_drake') {
+          this.modal.step = 0;
           if (res.step >= RAP_FEUD_COMPLETE_STEP) {
             const finalRd = RAP_FEUD_ROUNDS[RAP_FEUD_ROUNDS.length - 1];
             this.modal.rapFeudReaction = finalRd.drakeFlusteredReaction;
@@ -14307,12 +14393,12 @@ export class GameUI {
       this.modal=null;
       this.render();
     } else if (action === 'track-secret-quest') {
-      this.stopThelemaTracking();
+      this.selectQuestGuidance();
       const secretId = (el.dataset.secret || null) as SecretQuestId | null;
       this.store.setActiveSecretQuest(secretId);
       this.render();
     } else if (action === 'walk-secret-active') {
-      this.stopThelemaTracking();
+      this.selectQuestGuidance();
       const secretId = (el.dataset.secret || this.store.state.activeSecretQuestId || '') as SecretQuestId;
       const sq = getSecretQuestById(secretId);
       if (sq) {
@@ -14685,13 +14771,13 @@ export class GameUI {
     if (card.quest.locationType === 'building') {
       const b = getBuildingById(card.quest.locationId);
       if (b) {
-        const door = getBuildingDoorPosition(b);
+        const door = this.scene.getGuidancePosition?.() ?? getBuildingDoorPosition(b);
         tx = door.x;
         tz = door.z;
         targetName = b.name;
       }
     }
-    this.scene.pointWayTo?.(tx, tz, targetName, 0xf4cc70);
+    // The persistent quest already drives the arrow. A second waypoint would mask future selections.
     const bearing = this.formatCompassBearing(this.store.state.playerX, this.store.state.playerZ, tx, tz);
     this.pushToast(
       `🧭 Wayfinder Set: ${targetName}`,

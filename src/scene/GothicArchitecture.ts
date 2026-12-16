@@ -288,7 +288,7 @@ export function createArchitecture() {
     const style=ward ? (id.startsWith('ward_bay_') ? 4 : id.startsWith('ward_attic_') ? 0 :
       id.startsWith('ward_hall_') ? 3 : 2) : seed%7;
     const chapel=/chapel|nave|cloister|crypt/.test(id);
-    const books=id.includes('bookstore'), produce=id.startsWith('produce'), shop=books||produce;
+    const books=id.includes('bookstore') && (id!=='dillon_bookstore'||enter), produce=id.startsWith('produce'), shop=books||produce;
     const mill=/sweatshop|crucible|foundry|ward_works_/.test(id);
     const tower=chapel || style===1 || style===5 || id==='casa_loma';
     const masonry=ward ? [0xac604c,0x985948,0x915658,0x877b84,0x926b58][seed%5] : [0xafa1a0,0xa65d50,0x927c86,0x7d7797,0xa76f59,0x7a8591,0x806064][style];
@@ -670,6 +670,10 @@ export function createArchitecture() {
     update(dt:number,x:number,z:number) {
       for(const door of doors){
         const {leaf,world}=door;
+        if(!leaf.parent!.visible){
+          door.open=leaf.rotation.y=0;
+          continue;
+        }
         world.set(0,0,leaf.position.z).applyMatrix4(leaf.parent!.matrixWorld);
         const near=(world.x-x)**2+(world.z-z)**2<12;
         if(!near && !door.open)continue;

@@ -492,7 +492,7 @@ export function createWandererMesh(spec: StreetWanderer, glowTex?: THREE.Texture
   // Position Barnaby the Lakeside Non-Fisherman right on the southern lip of the cedar boardwalk
   // (boardwalk edge z = 138.7; boots at z = 138.54) so his rod tip & hookless line drop straight IN Lake Aleister!
   if (spec.id === 'wanderer_non_fisherman') {
-    bodyVisual.position.set(0, 0.36, 0.94);
+    // The controller already raises the whole group to boardwalk height.
     bodyVisual.rotation.y = 0;
 
     // Visible shimmering monofilament line dropping from GLB rod tip (local z ≈ 1.26 -> world z ≈ 139.8) directly into Lake Aleister
@@ -537,7 +537,7 @@ export function createWandererMesh(spec: StreetWanderer, glowTex?: THREE.Texture
     const treasurePile = createBillionaireTreasurePile(billionaireSpec.accentHex);
     group.add(treasurePile);
   }
-  group.position.set(spec.pos.x, 0, spec.pos.z);
+  group.position.set(spec.pos.x, 0, spec.pos.z + (spec.id === 'wanderer_non_fisherman' ? .94 : 0));
   group.userData = { interactType: 'wanderer', wandererId: spec.id };
   return entry;
 }

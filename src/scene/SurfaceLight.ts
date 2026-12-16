@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 
-// Static bounce and contact shade in local room coordinates. The side walls
-// share geometry. Compute once on entry, without additional light uniforms.
+// Static bounce and contact shade in local room coordinates. Compute once on entry, without additional light uniforms.
 export function bakeSurfaceLight(
   geometry: THREE.BufferGeometry, surface: 'floor'|'back'|'side',
-  width: number, depth: number, height: number, parlour: boolean, lamps: number[]
+  width: number, depth: number, height: number, parlour: boolean
 ) {
   const pos = geometry.getAttribute('position');
   const colors = new THREE.BufferAttribute(new Float32Array(pos.count*3),3);
@@ -24,9 +23,6 @@ export function bakeSurfaceLight(
       const h = y+height/2;
       shade = .78 - .37*Math.exp(-Math.max(0,Math.min(edge,h,height-h)));
       warmth = 0;
-      for (const lamp of lamps) {
-        warmth += 1.15*Math.exp(-((horizontal-lamp)**2/2.5+(h-(parlour?3.9:4.35))**2/4));
-      }
     }
     colors.setXYZ(i,shade*.92+warmth,shade+.63*warmth,shade*1.1+.29*warmth);
   }

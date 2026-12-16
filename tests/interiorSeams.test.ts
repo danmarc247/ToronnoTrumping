@@ -2,6 +2,7 @@
 import {expect,it} from 'vitest';
 import * as THREE from 'three';
 import {createInteriorScene} from '../src/scene/InteriorScene';
+import {roomLightMap} from '../src/scene/RoomLightMap';
 import {BUILDINGS} from '../src/data/worldMap';
 
 it('exposes just one top face above walls, pilasters and both rear corners',()=>{
@@ -34,4 +35,38 @@ it('shades the floor perimeter and warms the parlour beside the hearth',()=>{
   expect(c.getX(hearth)).toBeGreaterThan(c.getZ(hearth));
   room.dispose();
   glow.dispose();
+});
+
+it('keeps baked wall and floor UVs through batching and retires the atlas with the room',()=>{
+  const glow=new THREE.Texture();
+  for(const interiorTheme of ['dillon_shop','parlour'] as const) {
+    const room=createInteriorScene({...BUILDINGS[0],interiorTheme},[],[],glow);
+    const floor=room.group.getObjectByName('interior_floor') as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshStandardMaterial>;
+    const map=floor.material.lightMap!;
+    expect(map.channel).toBe(1);
+    let receivers=0;
+    room.group.traverse(o=>{
+      if(o instanceof THREE.Mesh && o.material.lightMap===map) {
+        expect(o.geometry.attributes.uv1.count).toBe(o.geometry.attributes.position.count);
+        receivers++;
+      }
+    });
+    expect(receivers).toBeGreaterThanOrEqual(2);
+    let disposed=0;
+    map.addEventListener('dispose',()=>disposed++);
+    room.dispose();
+    expect(disposed).toBe(1);
+  }
+  glow.dispose();
+});
+
+it('projects a post shadow between brighter shoulders and fades with distance',()=>{
+  const map=roomLightMap(24,20,9.02,[{
+    wall:0,position:new THREE.Vector3(0,4.4,-8.72),postHalfWidth:.425,postDepth:.625
+  }]);
+  const red=(x:number)=>(map.image.data as Uint8Array)[4*(23*map.image.width+x)];
+  expect(red(72)).toBeGreaterThan(red(64));
+  expect(red(72)).toBeGreaterThan(red(90));
+  expect(red(72)).toBe(red(55));
+  map.dispose();
 });

@@ -101,3 +101,15 @@ it('uses short prop candles rather than floor stands on a suspended chandelier',
   room.dispose();
   glow.dispose();
 });
+
+it('fits the custom Royal York, wings and dormers within its landmark lot', async () => {
+  const {royalYork} = await import('../src/scene/RoyalYork');
+  const mat = () => new THREE.MeshBasicMaterial();
+  const hotel = royalYork(12.5,5.8,22,mat(),mat(),mat(),mat());
+  const bounds = new THREE.Box3().setFromObject(hotel);
+  expect(bounds.max.y).toBeCloseTo(22);
+  expect(bounds.min.y).toBeCloseTo(0);
+  expect(Math.max(-bounds.min.x,bounds.max.x)).toBeLessThanOrEqual(6.25);
+  expect(Math.max(-bounds.min.z,bounds.max.z)).toBeLessThanOrEqual(2.9);
+  expect(hotel.children.length).toBe(4);
+});

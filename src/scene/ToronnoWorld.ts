@@ -1,3 +1,4 @@
+import { royalYork } from './RoyalYork';
 import {DistrictStream} from './DistrictStream';
 import {railBed} from './RailBed';
 import {standingSeam} from './StandingSeam';
@@ -133,7 +134,7 @@ export interface ToronnoWorldHandle {
   glowTexture: THREE.Texture;
   getLiveTramColliders: () => LiveTramCollider[];
   setImmaculateLadyCandles: (count: number) => void;
-  setDreamBookstoreProgress: (ownedBooks: number, isDaylight: boolean) => void;
+  setDreamBookstoreProgress: (ownedBooks: number, unlocked: boolean, isDaylight: boolean) => void;
   setWeatherMode: (mode: ToronnoWeatherMode) => void;
   setMajorProgress: (majorCount: number) => void;
   setTreeGrowth: (growth01: number) => void;
@@ -1684,15 +1685,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       clockRoof.rotation.y = Math.PI / 4;
       lmGroup.add(hallBase, clockShaft, clockFace, clockRoof);
     } else if (lm.style === 'chateau_hotel') {
-      // Châteauesque Gothic Palace with Copper Roof
-      const body = new THREE.Mesh(new THREE.BoxGeometry(lm.width, lm.height * 0.78, lm.depth), heritageBrickMat);
-      body.position.y = (lm.height * 0.78) / 2;
-      const copperRoof = new THREE.Mesh(new THREE.ConeGeometry(lm.width * 0.56, 6.4, 4), patinaCopperMat);
-      copperRoof.position.y = lm.height * 0.78 + 3.2;
-      copperRoof.rotation.y = Math.PI / 4;
-      // Match the narrow hotel footprint instead of spanning the adjacent blocks.
-      copperRoof.scale.set((lm.width+.36)/(Math.SQRT2*lm.width*.56),1,(lm.depth+.36)/(Math.SQRT2*lm.width*.56));
-      lmGroup.add(body, copperRoof);
+      const hotelWalls = districtWall(gothicMonolithTex,dayLimestoneTex,0xfff8ec);
+      const trim = createFastAmbientCGLambert('StoneWall016',0xd1bfa6,2,1);
+      lmGroup.add(royalYork(lm.width,lm.depth,lm.height,hotelWalls,trim,patinaCopperMat,warmAmberGlowMat));
     } else if (lm.style === 'island_lighthouse') {
       // Toronno Islands silhouette across Lake Aleister with candle beacon!
       const isle = new THREE.Mesh(
@@ -4879,7 +4874,24 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const dillonBookstoreGroup = new THREE.Group();
   dillonBookstoreGroup.position.set(-66.5, 0, 62);
   const dillonShopShell = new THREE.Group();
-  dillonShopShell.add(architecture.build('dillon_bookstore',7.6,7.6,9.4,'east'));
+  // Same elevation seed in both states. The vacant facade has a fixed door and no display stock.
+  const vacantShop = architecture.build('dillon_bookstore',7.6,7.6,9.4,'east',false);
+  const openShop = architecture.build('dillon_bookstore',7.6,7.6,9.4,'east');
+  openShop.visible = false;
+  const lock = new THREE.Group();
+  lock.name = 'Vacant bookstore padlock';
+  lock.position.set(0, 1.48, 4.12);
+  const lockBrass = new THREE.MeshStandardMaterial({color:0xe9b358, emissive:0x68401a, roughness:0.46});
+  const iron = new THREE.MeshStandardMaterial({color:0x201727});
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.05,1.3,0.08),iron);
+  plaque.position.set(0,0.16,-0.1);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.24,0.06,8,20,Math.PI),lockBrass);
+  shackle.position.y = 0.24;
+  const keyhole = new THREE.Mesh(new THREE.CircleGeometry(0.085,16),iron);
+  keyhole.position.z = 0.09;
+  lock.add(plaque,shackle,new THREE.Mesh(new THREE.BoxGeometry(0.74,0.52,0.14),lockBrass),keyhole);
+  vacantShop.add(lock);
+  dillonShopShell.add(vacantShop,openShop);
   const dillonWindowMat = new THREE.MeshBasicMaterial({
     color: 0xffcf7a,
     transparent: true,
@@ -4902,6 +4914,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const dillonPortalRing = createAnimatedEntryCircle('bookstore', 3.25, 2.2);
   dillonPortalRing.position.set(6.1, 0.16, 0);
   dillonPortalRing.userData = { ...dillonPortalRing.userData, interactType: 'dillon_bookstore' };
+  dillonWindowPane.visible = dillonWindowGlow.visible = dillonPortalRing.visible = false;
   dillonBookstoreGroup.add(dillonShopShell, dillonWindowPane, dillonWindowGlow, dillonPortalRing);
   dillonBookstoreGroup.userData = { interactType: 'dillon_bookstore' };
   group.add(dillonBookstoreGroup);
@@ -5860,13 +5873,43 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const viaductGroup = new THREE.Group();
   const viaductDeckY = 11.4;
   // Main monumental North-South Ravine Viaduct spanning the entire eastern border (x = 352, z = -300..142)
-  const eastViaductDeck = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.25, 442), cobbleCurbMat);
-  eastViaductDeck.position.set(352, viaductDeckY, -79);
-  const eastParapetW = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.35, 442), corniceStoneMat);
-  eastParapetW.position.set(348.6, viaductDeckY + 1.15, -79);
+  // Repeat the Union ballast and riveted girder atlas at sleeper scale.
+  // Keep the Don line cooler and dimmer, with its own rail and masonry tint.
+  const eastStone = bridgeStone.clone();
+  eastStone.color.setHex(0x807e95);
+  eastStone.emissiveIntensity = .24;
+  const eastBed = bed.material.clone();
+  eastBed.emissiveIntensity = .29;
+  const eastSpan = 442 / 28;
+  const eastRailY = viaductDeckY + .755;
+  const eastDeck = new THREE.InstancedMesh(bed.geometry,eastBed,28);
+  eastDeck.name = 'Don viaduct';
+  const spanPose = new THREE.Matrix4().makeRotationY(Math.PI/2)
+    .scale(new THREE.Vector3(eastSpan/16,1,1));
+  for(let i=0;i<28;i++){
+    eastDeck.setMatrixAt(i,spanPose.setPosition(352,eastRailY-.49,-300+(i+.5)*eastSpan));
+    eastDeck.setColorAt(i,new THREE.Color([0xa3abc8,0xb7b6c8,0xb0a7b0,0xaaaac0][i%4]));
+  }
+  const eastRails = new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.13,442),railHeads.material,2);
+  eastRails.name = 'Don rails';
+  for(let i=0;i<2;i++)
+    eastRails.setMatrixAt(i,matrix.makeTranslation(352+(i?1:-1)*gauge*3.3/3.4,eastRailY-.065,-79));
+  const beam = (w:number,h:number) => {
+    const geometry = new THREE.BoxGeometry(w,h,442);
+    const {uv,normal} = geometry.attributes;
+    for(let i=0;i<uv.count;i++){
+      if(normal.getX(i)) uv.setX(i,uv.getX(i)*55);
+      if(normal.getY(i)) uv.setY(i,uv.getY(i)*55);
+    }
+    return new THREE.Mesh(geometry,eastStone);
+  };
+  const eastViaductDeck = beam(7.2,.53);
+  eastViaductDeck.position.set(352,viaductDeckY-.36,-79);
+  const eastParapetW = beam(.55,1.35);
+  eastParapetW.position.set(348.6,viaductDeckY+.54,-79);
   const eastParapetE = eastParapetW.clone();
   eastParapetE.position.x = 355.4;
-  viaductGroup.add(eastViaductDeck, eastParapetW, eastParapetE);
+  viaductGroup.add(eastDeck,eastRails,eastViaductDeck,eastParapetW,eastParapetE);
 
   // Instanced massive gothic piers + soaring semicircular arches + viaduct lamps along the Eastern Viaduct!
   const nsPierZs: number[] = [];
@@ -5874,8 +5917,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const nsArchZs: number[] = [];
   for (let vz = -286; vz <= 128; vz += 16) nsArchZs.push(vz);
 
-  const viaductPierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(7.6, viaductDeckY, 2.4), darkObsidianMat, nsPierZs.length);
-  const viaductArchInst = new THREE.InstancedMesh(new THREE.TorusGeometry(6.8, 1.05, 6, 14, Math.PI), darkObsidianMat, nsArchZs.length * 2);
+  const viaductPierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(7.6, viaductDeckY, 2.4), eastStone, nsPierZs.length);
+  const viaductArchInst = new THREE.InstancedMesh(new THREE.TorusGeometry(6.8, 1.05, 6, 14, Math.PI), eastStone, nsArchZs.length * 2);
   const viaductLampInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.42, 0), warmAmberGlowMat, nsPierZs.length);
 
   nsPierZs.forEach((vz, idx) => {
@@ -5885,7 +5928,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     borderDummy.updateMatrix();
     viaductPierInst.setMatrixAt(idx, borderDummy.matrix);
 
-    borderDummy.position.set(348.6, viaductDeckY + 2.4, vz);
+    borderDummy.position.set(348.6, viaductDeckY + 1.53, vz);
     borderDummy.updateMatrix();
     viaductLampInst.setMatrixAt(idx, borderDummy.matrix);
   });
@@ -5907,11 +5950,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // Iconic Prince Edward / Bloor Viaduct stone parapets & flanking gothic arches crossing the Lower Don Valley (x = 112..140, z = -62)!
   // Strictly positioned along north/south sidewalks (z = -67.6 and -56.4) so Bloor St stays 100% open & walkable!
   for (const pz of [-67.6, -56.4]) {
-    const donParapet = new THREE.Mesh(new THREE.BoxGeometry(30, 1.35, 0.72), corniceStoneMat);
+    const donParapet = new THREE.Mesh(new THREE.BoxGeometry(30, 1.35, 0.72), eastStone);
     donParapet.position.set(126, 0.72, pz);
     viaductGroup.add(donParapet);
     for (let dx = 112; dx <= 140; dx += 7) {
-      const donPillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.9, 1.15), darkObsidianMat);
+      const donPillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.9, 1.15), eastStone);
       donPillar.position.set(dx, 1.45, pz);
       viaductGroup.add(donPillar);
       if (dx < 140) {
@@ -5924,15 +5967,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Monumental East-West Bloor/Bluffs Viaduct arch span leaping across the eastern ravine at z = -62 (x = 324..376)!
   const bloorSpanY = 9.4;
-  const bloorSpanDeck = new THREE.Mesh(new THREE.BoxGeometry(56, 1.1, 7.6), cobbleCurbMat);
+  const bloorSpanDeck = new THREE.Mesh(new THREE.BoxGeometry(56, 1.1, 7.6), eastStone);
   bloorSpanDeck.position.set(350, bloorSpanY, -62);
   viaductGroup.add(bloorSpanDeck);
   for (let bx = 326; bx <= 374; bx += 12) {
-    const bp = new THREE.Mesh(new THREE.BoxGeometry(2.1, bloorSpanY, 8.0), darkObsidianMat);
+    const bp = new THREE.Mesh(new THREE.BoxGeometry(2.1, bloorSpanY, 8.0), eastStone);
     bp.position.set(bx, bloorSpanY / 2, -62);
     viaductGroup.add(bp);
     if (bx < 374) {
-      const arch = new THREE.Mesh(new THREE.TorusGeometry(5.1, 0.85, 6, 12, Math.PI), darkObsidianMat);
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(5.1, 0.85, 6, 12, Math.PI), eastStone);
       arch.position.set(bx + 6, bloorSpanY - 5.1, -62);
       viaductGroup.add(arch);
     }
@@ -5941,8 +5984,22 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Glowing Nocturnal Subway Train gliding smoothly along the Eastern Bluffs Viaduct arches! (tram_car.glb with on-demand fallback!)
   const viaductSubway = new THREE.Group();
-  viaductSubway.position.set(352, viaductDeckY + 0.72, -79);
-  const subwayBodyMat = new THREE.MeshStandardMaterial({ color: 0x261626, roughness: 0.42, metalness: 0.45 });
+  viaductSubway.position.set(352, eastRailY, -79);
+  const eastCarMats = new Map<THREE.Material,THREE.Material>();
+  function eastCarFinish(original:THREE.Material) {
+    const cached = eastCarMats.get(original);
+    if(cached) return cached;
+    if(!(original instanceof THREE.MeshStandardMaterial || original instanceof THREE.MeshLambertMaterial)) return original;
+    const finish = original.clone();
+    if(finish.map){
+      finish.emissiveMap = finish.map;
+      finish.emissive.setHex(0xb8b3c4);
+      finish.emissiveIntensity = currentDaylight>.55 ? 0 : .19;
+    }
+    eastCarMats.set(original,finish);
+    return finish;
+  }
+  const subwayBodyMat = new THREE.MeshStandardMaterial({ color: 0x594051, emissive:0x251923, roughness: 0.42, metalness: 0.45 });
   const subCarGeo = new THREE.BoxGeometry(10.4, 3.2, 2.8);
   for (let c = 0; c < 5; c++) {
     const cz = (c - 2) * 11.4;
@@ -5954,6 +6011,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         const car = new THREE.Mesh(subCarGeo, subwayBodyMat);
         car.position.set(0, 1.6, 0);
         carGroup.add(car);
+      } else {
+        carGroup.traverse(obj=>{
+          if(obj instanceof THREE.Mesh)
+            obj.material = Array.isArray(obj.material) ? obj.material.map(eastCarFinish) : eastCarFinish(obj.material);
+        });
       }
     });
     viaductSubway.add(carGroup);
@@ -6875,7 +6937,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
       updateLadyCandleFlames(0);
     },
-    setDreamBookstoreProgress(ownedBooks: number, isDaylight: boolean) {
+    setDreamBookstoreProgress(ownedBooks: number, unlocked: boolean, isDaylight: boolean) {
+      vacantShop.visible = !unlocked;
+      openShop.visible = dillonWindowPane.visible = dillonWindowGlow.visible = dillonPortalRing.visible = unlocked;
       const progress = Math.min(1, ownedBooks / 8);
       dillonWindowMat.opacity = isDaylight ? 0.92 : 0.25 + progress * 0.65;
       dillonWindowMat.color.setHex(isDaylight ? 0xfff3d1 : progress > 0.5 ? 0xffd578 : 0xe8b566);
@@ -7143,6 +7207,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         darkObsidianMat.color.setHex(isDay ? 0xcfd6e0 : 0x2a2638);
         districtRoofMat.emissiveIntensity = isDay ? 0 : .37;
         patinaCopperMat.emissiveIntensity = isDay ? 0 : .28;
+        eastStone.emissiveIntensity = isDay ? 0 : .24;
+        eastStone.color.setHex(isDay ? 0xbfc4ce : 0x807e95);
+        eastBed.emissiveIntensity = isDay ? 0 : .29;
+        for(const mat of eastCarMats.values())
+          if((mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshLambertMaterial) && mat.map)
+            mat.emissiveIntensity = isDay ? 0 : .19;
         bridgeStone.emissiveIntensity = isDay ? 0 : .31;
         bridgeStone.color.setHex(isDay ? 0xd4d8de : 0x958ca0);
         slateRoofMat.color.setHex(isDay ? 0x8b99ad : 0x242034);

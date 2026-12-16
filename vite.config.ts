@@ -11,6 +11,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    reportCompressedSize: false,
     sourcemap: false,
     cssMinify: 'esbuild',
     modulePreload: { polyfill: false },
@@ -20,6 +21,10 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('node_modules/three')) return 'three';
           if (id.includes('/src/audio/')) return 'audio';
+          // Cache large, infrequently edited artwork and dialogue independently.
+          if (id.endsWith('/src/ui/tarotRenderer.ts') || id.endsWith('/src/ui/PhoneAppsRenderer.ts')) return 'readers';
+          if (id.endsWith('/src/scene/CrowleyFloorSigils.ts') || id.endsWith('/src/scene/ArcaneTextures.ts')) return 'artwork';
+          if (id.endsWith('/src/data/noblesNpcs.ts') || id.endsWith('/src/data/billionairesNpcs.ts')) return 'lore-audiences';
           if (id.includes('/src/ui/')) return 'ui';
           if (id.includes('/src/scene/')) return 'scene';
           if (id.includes('/src/data/minorArcana')) return 'lore-minor';
@@ -64,6 +69,9 @@ export default defineConfig({
     }
   },
   server: {
+    warmup: {
+      clientFiles: ['./src/main.ts', './src/ui/GameUI.ts', './src/scene/GameSceneController.ts', './src/scene/ToronnoWorld.ts']
+    },
     port: 5173,
     strictPort: false
   }

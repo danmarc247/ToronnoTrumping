@@ -169,14 +169,14 @@ export const ANDY_RYAN_RECURRING_RENT_PER_ARCANA = 45;
 /**
  * Purely cosmetic Toronno clock:
  * - Night phases (`title`, `exploring_night`, `tree_awakened`, `burning_finale`):
- *   loops endlessly 23:00 -> 23:59 -> 00:00 -> 01:00 -> 23:00 (121-minute cycle,
+ *   loops endlessly 23:00 -> 23:59 -> 00:00 -> 00:59 -> 23:00 (120-minute cycle,
  *   advancing 1 cosmetic minute every 3 real seconds).
  * - Daylight phase (`modern_toronto`):
  *   gentle sunny afternoon clock looping 11:00 -> 13:00 (121-minute cycle).
  */
 export function getCosmeticToronnoTime(elapsedSeconds: number, phase: GamePhase): string {
   const safeElapsed = Number.isFinite(elapsedSeconds) && elapsedSeconds > 0 ? elapsedSeconds : 0;
-  const minuteOffset = Math.floor(safeElapsed / 3) % 121;
+  const minuteOffset = Math.floor(safeElapsed / 3) % (phase === 'modern_toronto' ? 121 : 120);
   const startMinute = phase === 'modern_toronto' ? 11 * 60 : 23 * 60;
   const totalMinutes = (startMinute + minuteOffset) % (24 * 60);
   const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');

@@ -122,6 +122,8 @@ export interface PbrMaterialOptions {
   emissiveHex?: number;
   emissiveIntensity?: number;
   vertexColors?: boolean;
+  /** Room-owned material and atlas. The underlying PBR textures remain shared. */
+  localLightMap?: boolean;
 }
 
 const sharedLoader = new THREE.TextureLoader();
@@ -923,7 +925,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
     opts.emissiveIntensity ?? '', opts.vertexColors ?? false
   ].join('|');
 
-  const cachedMat = materialCache.get(matKey);
+  const cachedMat = opts.localLightMap ? undefined : materialCache.get(matKey);
   if (cachedMat) return cachedMat;
 
   const seed = getAssetSeed(opts.assetId);
@@ -964,7 +966,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
     ...(opts.emissiveIntensity !== undefined ? { emissiveIntensity: opts.emissiveIntensity } : {})
   });
 
-  materialCache.set(matKey, mat);
+  if (!opts.localLightMap) materialCache.set(matKey, mat);
   mat.addEventListener('dispose', () => {
     if (materialCache.get(matKey) === mat) materialCache.delete(matKey);
   });

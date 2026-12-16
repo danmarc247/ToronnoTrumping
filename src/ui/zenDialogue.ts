@@ -25,7 +25,7 @@ export function zenDialogue(master:ZenMaster,step:number,choice:number|undefined
           <div class="rpg-speaker-name" style="color:${dillon?'var(--gold)':accent}">${dillon?'Dillon':master.name}</div>
           <div class="rpg-dialog-line">${gesture?'<em>'+lines[step]+'</em>':'“'+lines[step]+'”'}</div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+        <div class="dialog-actions-primary" style="margin-top:12px">
           ${choosing ? master.choices.map(([label],i)=>`<button class="btn-secondary" data-action="zen-choice" data-choice="${i}">${label}</button>`).join('')
             : last?'':'<button class="btn-primary" data-action="zen-next">Continue →</button>'}
           <button class="btn-secondary" style="margin-left:auto" data-action="close-modal">Leave</button>

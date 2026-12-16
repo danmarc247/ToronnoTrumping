@@ -309,6 +309,8 @@ export interface SceneCallbacks {
   onSpaceZoomComplete?: () => void;
   onTreeOrbitChange?: (active: boolean) => void;
   onSixxerCinematicChange?: (active: boolean) => void;
+  onWaypointReached?: () => void;
+  onWhiteout?: (opacity: number) => void;
   onCinematicTourChange?: (mode: 'tree' | 'daylight' | null) => void;
   onOverlayTick?: (labels: FloatingWorldLabel[], playerX: number, playerZ: number) => void;
   isUiBlockingWorld?: () => boolean;
@@ -372,7 +374,7 @@ export class GameSceneController {
   // 3D Golden Wayfinder Compass Arrow orbiting Dillon's feet (replaces quest teleports!)
   private wayfinderGroup!: THREE.Group;
   private wayfinderMat!: THREE.MeshBasicMaterial;
-  private wayfinderTarget: { x: number; z: number; label: string; accentHex: number } | null = null;
+  private wayfinderTarget: { source?: 'feud'; x: number; z: number; label: string; accentHex: number } | null = null;
   private wayfinderPulse = 0;
   // Smooth NPC turn-toward-Dillon animation map (rotates clicked NPCs cleanly toward player)
   private speaker = '';
@@ -516,6 +518,7 @@ export class GameSceneController {
   private shorelineGulls: AmbientCrow[] = [];
   private gullMusingIndex = 0;
   private clickMarker: THREE.Mesh;
+  private markerScale = 1;
   private footstepSplashRing: THREE.Mesh;
   private footstepSplashMat: THREE.MeshBasicMaterial;
   private footstepSplashAge = 99;
@@ -1151,7 +1154,7 @@ export class GameSceneController {
       this.wayfinderMat
     );
     arcRing.rotation.x = -Math.PI / 2;
-    arcRing.rotation.z = Math.PI / 2;
+    arcRing.rotation.z = -Math.PI / 2; // Centre the arc behind the tip on local +Z.
     arcRing.position.set(0, 0.19, 0);
     this.wayfinderGroup.add(arrowMesh, arcRing);
     this.wayfinderGroup.visible = false;
@@ -1458,6 +1461,7 @@ export class GameSceneController {
   private isWandererUnlocked(wandererId: string): boolean {
     if (this.isForceSpawnSecondaryActive()) return true;
     if (GameSceneController.ALWAYS_PRESENT_WANDERERS.has(wandererId)) return true;
+    if (wandererId === 'wanderer_hairy_magg' && this.store.state.rapFeudStep) return true;
     const storeAny = this.store as unknown as { isSecondaryWandererUnlocked?: (id: string) => boolean };
     return typeof storeAny.isSecondaryWandererUnlocked === 'function'
       ? storeAny.isSecondaryWandererUnlocked(wandererId)
@@ -1664,7 +1668,7 @@ export class GameSceneController {
     this.world.setImmaculateLadyCandles(this.store.state.candlesLitForImmaculateLady ?? 0);
     const isDay = this.store.state.phase === 'modern_toronto';
     const isRented = Boolean(this.store.state.dillonStoreRented) || isDay;
-    this.world.setDreamBookstoreProgress(this.store.state.ownedBookIds.length, isRented);
+    this.world.setDreamBookstoreProgress(this.store.state.ownedBookIds.length, isRented, isDay);
     this.dillonBookstoreLabel.text = isRented
       ? this.store.state.dreamBookstoreName || "Dillon's Quiet Pages"
       : 'Vacant Spad-Aina Storefront';
@@ -2004,7 +2008,7 @@ export class GameSceneController {
         const c = THREE.MathUtils.clamp(u, 0, 1);
         return c * c * c * (c * (c * 6 - 15) + 10);
       };
-      const t = this.cinematicTourElapsed;
+      const t = Math.max(0, this.cinematicTourElapsed);
       const camOut = this.cinematicTourCamPosScratch;
       const lookOut = this.cinematicTourLookScratch;
 
@@ -2567,9 +2571,9 @@ export class GameSceneController {
     this.sound.playDaylightEndingChoir?.(30.0);
 
     this.cinematicTourMode = 'daylight';
-    this.cinematicTourElapsed = 0;
+    this.cinematicTourElapsed = -3;
     this.cinematicTourDuration = 30.0;
-    this.cinematicTourLastBeat = 0;
+    this.cinematicTourLastBeat = -1;
     this.cinematicTourOnBeat = onBeat ?? null;
     this.cinematicTourOnComplete = onComplete ?? null;
     this.cinematicTourDayMusicSwitched = false;
@@ -2577,7 +2581,7 @@ export class GameSceneController {
 
     this.callbacks.onCinematicTourChange?.('daylight');
     this.callbacks.onOverlayTick?.([], pierX, pierZ);
-    onBeat?.(0);
+    this.callbacks.onWhiteout?.(0);
   }
 
   private ensureAstralTeleportFx(): void {
@@ -2887,6 +2891,8 @@ export class GameSceneController {
   }
 
   public syncLoadedSavePosition(): void {
+    this.wayfinderTarget = null;
+    this.trackingGathering = false;
     this.isBurningSequence = false;
     if (this.store.state.currentBuildingId) {
       this.enterBuildingScene(this.store.state.currentBuildingId, false);
@@ -2904,6 +2910,7 @@ export class GameSceneController {
     this.moveTargetBuf.set(x, 0, z);
     this.moveTarget = this.moveTargetBuf;
     this.pendingAction = null;
+    this.markerScale = 1;
     this.clickMarker.position.set(x, walkSurfaceY(x, z) + 0.08, z);
     this.clickMarker.visible = true;
   }
@@ -3332,6 +3339,7 @@ export class GameSceneController {
       this.moveTargetBuf.set(pt.x, 0, pt.z);
       this.moveTarget = this.moveTargetBuf;
       this.pendingAction = null;
+      this.markerScale = 1;
       this.clickMarker.position.set(pt.x, this.currentInterior ? 0.08 : walkSurfaceY(pt.x, pt.z) + 0.08, pt.z);
       this.clickMarker.visible = true;
     }
@@ -3528,7 +3536,7 @@ export class GameSceneController {
         this.callbacks.onInteractWanderer?.(wandererId);
       });
     } else if (type === 'immaculate_lady') {
-      this.walkToAndDo(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 2.6, 4.2, () =>
+      this.approachObject(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z, 2.6, 4.2, () =>
         this.callbacks.onInteractImmaculateLady?.()
       );
     } else if (type === 'shoreline_gull') {
@@ -3551,7 +3559,7 @@ export class GameSceneController {
           (this.store.state.startedSecretQuestIds ?? []).includes(MODEST_MOUSE_QUEST_ID) &&
           !(this.store.state.completedSecretQuestIds ?? []).includes(MODEST_MOUSE_QUEST_ID);
         if (modestActive && getQuestNamedMouseByRatIdx(critterIdx)) {
-          this.walkToAndDo(worldPos.x, worldPos.z + 1.4, 3.6, () => {
+          this.approachObject(worldPos.x, worldPos.z, 1.4, 3.6, () => {
             this.callbacks.onInteractQuestMouse?.(critterIdx);
           });
         } else {
@@ -3563,7 +3571,7 @@ export class GameSceneController {
       const seNode = this.world.secretEntityNodes.find((s) => s.spec.id === entityId);
       if (seNode?.mesh.userData.perchedOnRim) return;
       this.faceSecretEntityById(entityId);
-      this.walkToAndDo(worldPos.x, worldPos.z + 2.2, 4.4, () => {
+      this.approachObject(worldPos.x, worldPos.z, 2.2, 4.4, () => {
         this.faceSecretEntityById(entityId);
         this.callbacks.onInteractSecretEntity?.(entityId);
       });
@@ -3582,7 +3590,7 @@ export class GameSceneController {
       }
     } else if (type === 'altar') {
       const buildingId = obj.userData.buildingId as BuildingId;
-      this.walkToAndDo(worldPos.x, worldPos.z + 1.5, 3.0, () => this.callbacks.onInteractAltar(buildingId));
+      this.approachObject(worldPos.x, worldPos.z, 1.5, 3.0, () => this.callbacks.onInteractAltar(buildingId));
     } else if (type === 'exit_building') {
       this.walkToAndDo(worldPos.x, worldPos.z, 2.5, () => {
         this.exitBuildingScene(true, () => this.callbacks.onExitBuilding());
@@ -3594,7 +3602,7 @@ export class GameSceneController {
       const shopId = obj.userData.shopId as string;
       const shopTab = obj.userData.shopTab as string;
       const forceTomato = Boolean(obj.userData.forceTomato);
-      this.walkToAndDo(worldPos.x, worldPos.z + 1.8, 3.6, () => {
+      this.approachObject(worldPos.x, worldPos.z, 1.8, 3.6, () => {
         if (shopKind === 'bookstore') {
           this.callbacks.onInteractBookstore?.(shopId, shopTab as 'books' | 'shopkeeper' | 'lore' | 'errands');
         } else {
@@ -3606,13 +3614,13 @@ export class GameSceneController {
       const cinemaId = obj.userData.cinemaId as string;
       const reelId = obj.userData.reelId as string;
       const dirEntry = this.currentInterior?.cinemaDirector;
-      this.walkToAndDo(worldPos.x, worldPos.z + 1.9, 3.8, () => {
+      this.approachObject(worldPos.x, worldPos.z, 1.9, 3.8, () => {
         if (dirEntry) this.faceObjectTowardPlayer(dirEntry.group);
         this.callbacks.onInteractCinemaDirector?.(directorId, cinemaId, reelId);
       });
     } else if (type === 'signpost') {
       const streetLabel = (obj.userData.streetLabel as string) ?? 'TORONNO';
-      this.walkToAndDo(worldPos.x, worldPos.z + 2.2, 5.5, () => this.callbacks.onInteractSignpost?.(streetLabel));
+      this.approachObject(worldPos.x, worldPos.z, 2.2, 5.5, () => this.callbacks.onInteractSignpost?.(streetLabel));
     } else if (type === 'thelema_gathering') {
       const doorOff = this.getThelemaDoorWorldPos();
       this.walkToAndDo(doorOff.x, doorOff.z, 4.4, () => {
@@ -3644,13 +3652,13 @@ export class GameSceneController {
       }
     } else if (type === 'payphone') {
       const spotId = obj.userData.payphoneId as string;
-      this.walkToAndDo(worldPos.x, worldPos.z + 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(spotId));
+      this.approachObject(worldPos.x, worldPos.z, 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(spotId));
     } else if (type === 'marginalia') {
       const mId = obj.userData.marginaliaId as string;
-      this.walkToAndDo(worldPos.x, worldPos.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mId));
+      this.approachObject(worldPos.x, worldPos.z, 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(mId));
     } else if (type === 'dillon_self_book') {
       const bookId = obj.userData.selfBookId as string;
-      this.walkToAndDo(worldPos.x, worldPos.z + 1.3, 3.8, () => this.callbacks.onInteractSelfBook?.(bookId));
+      this.approachObject(worldPos.x, worldPos.z, 1.3, 3.8, () => this.callbacks.onInteractSelfBook?.(bookId));
     } else if (type === 'streetcar') {
       const tramIdx = (obj.userData.tramIndex as number) ?? 0;
       const routeLabel = (obj.userData.routeLabel as string) ?? '501 Queen Streetcar';
@@ -3662,7 +3670,11 @@ export class GameSceneController {
     }
   }
 
-  private walkToAndDo(tx: number, tz: number, range: number, action: () => void): void {
+  private approachObject(x: number, z: number, clearance: number, range: number, action: () => void): void {
+    this.walkToAndDo(x, z + clearance, range, action, z);
+  }
+
+  private walkToAndDo(tx: number, tz: number, range: number, action: () => void, markerZ = tz): void {
     if (this.ridingTramIndex !== null) {
       this.dismountStreetcar();
     }
@@ -3680,7 +3692,8 @@ export class GameSceneController {
       this.pendingAction = action;
       this.pendingActionRange = Math.max(2.6, range);
       this.pendingStallTimer = 0;
-      this.clickMarker.position.set(tx, 0.08, tz);
+      this.markerScale = markerZ === tz ? 1 : 1.9;
+      this.clickMarker.position.set(tx, this.currentInterior ? 0.08 : walkSurfaceY(tx, markerZ) + 0.08, markerZ);
       this.clickMarker.visible = true;
     }
   }
@@ -4165,39 +4178,10 @@ export class GameSceneController {
 
       // 3D Golden Wayfinder Compass Arrow orbiting Dillon's feet pointing straight toward tracked target
       if (this.wayfinderGroup) {
-        let tgtX: number | null = null;
-        let tgtZ: number | null = null;
-        let tgtColor = 0xf4cc70;
-        const secret = this.trackedSecretPosition();
-        if (this.trackingGathering && this.activeThelemaSpot) {
-          const door=this.getThelemaDoorWorldPos();
-          tgtX=door.x;
-          tgtZ=door.z;
-          tgtColor=0xffac55;
-        } else if (this.wayfinderTarget) {
-          tgtX = this.wayfinderTarget.x;
-          tgtZ = this.wayfinderTarget.z;
-          tgtColor = this.wayfinderTarget.accentHex;
-        } else if (secret) {
-          tgtX = secret.x;
-          tgtZ = secret.z;
-        } else if (this.store.state.trackedQuestKind !== 'none' && this.store.state.activeQuestCardId) {
-          const ac = this.store.cardMap.get(this.store.state.activeQuestCardId);
-          if (ac) {
-            if (ac.quest.locationType === 'building' && ac.quest.locationId) {
-              const b = getBuildingById(ac.quest.locationId);
-              if (b) {
-                const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
-                tgtX = door.x;
-                tgtZ = door.z;
-              }
-            }
-            if (tgtX === null || tgtZ === null) {
-              tgtX = ac.quest.x;
-              tgtZ = ac.quest.z;
-            }
-          }
-        }
+        const target = this.guidanceTarget;
+        const tgtX = target?.x ?? null;
+        const tgtZ = target?.z ?? null;
+        const tgtColor = target?.accentHex ?? 0xf4cc70;
         if (
           tgtX !== null &&
           tgtZ !== null &&
@@ -4208,9 +4192,9 @@ export class GameSceneController {
           const dx = tgtX - px;
           const dz = tgtZ - pz;
           const dist = Math.hypot(dx, dz);
-          if (dist < 4.5 && !this.trackingGathering && this.wayfinderTarget) {
-            this.wayfinderTarget = null;
-            this.syncQuestBeacon();
+          if (dist < 4.5 && !this.trackingGathering && this.wayfinderTarget && this.wayfinderTarget.source !== 'feud') {
+            this.clearWaypoint();
+            this.callbacks.onWaypointReached?.();
             this.wayfinderGroup.visible = false;
           } else if (dist >= 3.2) {
             this.wayfinderGroup.visible = true;
@@ -4392,31 +4376,23 @@ export class GameSceneController {
           cb?.();
         }
       } else if (this.cinematicTourMode === 'daylight') {
-        const beat = t < 7.5 ? 0 : t < 15.0 ? 1 : t < 22.5 ? 2 : 3;
+        // A three-second prelude. Keep the screen opaque across the material swap
+        // and its first rendered frames, then give every caption its full reading time.
+        if (this.cinematicTourLastBeat < 0) {
+          const white = THREE.MathUtils.smoothstep(t, -3, -1.85) * (1 - THREE.MathUtils.smoothstep(t, -1.45, 0));
+          this.callbacks.onWhiteout?.(white);
+          if (!this.cinematicTourDayMusicSwitched && t >= -1.7) {
+            this.cinematicTourDayMusicSwitched = true;
+            this.burnProgress = 0;
+            this.daylightProgress = 1;
+            this.applyEnvironmentState(0, 1);
+            this.sound.setMode('daytime_toronto');
+          }
+        }
+        const beat = t < 0 ? -1 : t < 7.5 ? 0 : t < 15 ? 1 : t < 22.5 ? 2 : 3;
         if (beat !== this.cinematicTourLastBeat) {
           this.cinematicTourLastBeat = beat;
           this.cinematicTourOnBeat?.(beat);
-        }
-
-        // Smooth burn -> sunlit daylight sky transformation synced unhurriedly across Beats 0 & 1
-        if (t < 6.0) {
-          const u = THREE.MathUtils.clamp(t / 6.0, 0, 1);
-          this.burnProgress = u * u * (3 - 2 * u);
-          this.daylightProgress = u * 0.2;
-        } else if (t < 13.5) {
-          const u = THREE.MathUtils.clamp((t - 6.0) / 7.5, 0, 1);
-          const e = u * u * (3 - 2 * u);
-          this.daylightProgress = 0.2 + e * 0.8;
-          this.burnProgress = Math.max(0, 1 - e * 1.25);
-        } else {
-          this.burnProgress = 0;
-          this.daylightProgress = 1;
-        }
-        this.applyEnvironmentState(this.burnProgress, this.daylightProgress);
-
-        if (!this.cinematicTourDayMusicSwitched && this.daylightProgress >= 0.62) {
-          this.cinematicTourDayMusicSwitched = true;
-          this.sound.setMode('daytime_toronto');
         }
         if (!this.cinematicTourDillonRelocated && t >= 14.5) {
           this.cinematicTourDillonRelocated = true;
@@ -4768,7 +4744,7 @@ export class GameSceneController {
     }
 
     if (this.clickMarker.visible) {
-      const s = 1 + Math.sin(this.elapsed * 8) * 0.15;
+      const s = this.markerScale * (1 + Math.sin(this.elapsed * 8) * 0.15);
       this.clickMarker.scale.set(s, s, 1);
     }
 
@@ -4820,6 +4796,9 @@ export class GameSceneController {
         this.lastOverlayCamZ = this.camera.position.z;
         this.lastOverlayPlayerX = px;
         this.lastOverlayPlayerZ = pz;
+        if (this.store.state.trackedQuestKind === 'secret' &&
+            this.store.state.activeSecretQuestId === MODEST_MOUSE_QUEST_ID && !this.trackingGathering && !this.wayfinderTarget)
+          this.syncQuestBeacon();
         this.emitOverlayTick(px, pz);
       }
     }
@@ -5326,45 +5305,42 @@ export class GameSceneController {
     return mouse ?? (entity && !s.metSecretEntityIds?.includes(entity.id) ? entity.pos : quest.giverPos);
   }
 
-  private syncQuestBeacon():void {
-    if(this.trackingGathering && this.activeThelemaSpot){
-      const door=this.getThelemaDoorWorldPos();
-      this.world.setActiveQuestBeacon(door.x,door.z,true,'thelema_lodge');
-      return;
-    }
-    if(this.wayfinderTarget){
-      this.world.setActiveQuestBeacon(this.wayfinderTarget.x,this.wayfinderTarget.z,true);
-      return;
-    }
+  // Resolve once on quest changes. Both the arrow and beacon consume the same
+  // world point, including adjusted building entrances and temporary detours.
+  private guidanceTarget: {x:number; z:number; accentHex?:number; buildingId?:string} | null = null;
+  private resolveGuidance(): typeof this.guidanceTarget {
+    if (this.trackingGathering && this.activeThelemaSpot)
+      return {...this.getThelemaDoorWorldPos(), accentHex:0xffac55, buildingId:'thelema_lodge'};
+    if (this.wayfinderTarget) return this.wayfinderTarget;
+    const s = this.store.state;
+    if (s.phase === 'modern_toronto') return null;
     const secret = this.trackedSecretPosition();
-    if (secret) {
-      this.world.setActiveQuestBeacon(secret.x,secret.z,true);
-      return;
-    }
-    const activeId = this.store.state.trackedQuestKind === 'none' ? null : this.store.state.activeQuestCardId;
-    const activeCard = activeId ? this.store.cardMap.get(activeId) : null;
-    const readyForLakeScatter =
-      this.store.getCollectedSet().size >= 78 &&
-      !this.store.state.endingSeen &&
-      this.store.state.phase !== 'modern_toronto';
-    if (activeCard && this.store.state.phase !== 'modern_toronto') {
-      if (activeCard.quest.locationType === 'building') {
-        const b = getBuildingById(activeCard.quest.locationId);
-        if (b) {
-          const door = this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b);
-          this.world.setActiveQuestBeacon(door.x, door.z, true, b.id);
-        } else {
-          this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
-        }
-      } else {
-        this.world.setActiveQuestBeacon(activeCard.quest.x, activeCard.quest.z, true);
+    if (secret) return secret;
+    if (s.trackedQuestKind !== 'none' && s.activeQuestCardId) {
+      const quest = this.store.cardMap.get(s.activeQuestCardId)?.quest;
+      if (quest) {
+        const b = quest.locationType === 'building' && getBuildingById(quest.locationId);
+        if (b) return {...(this.getLiveBuildingDoorPosition(b.id) ?? getBuildingDoorPosition(b)),buildingId:b.id};
+        return {x:quest.x,z:quest.z};
       }
-    } else if (readyForLakeScatter) {
-      this.world.setActiveQuestBeacon(-36, 132, true);
-    } else {
-      this.world.setActiveQuestBeacon(0, 0, false);
     }
+    return this.store.getCollectedSet().size >= 78 && !s.endingSeen ? {x:-36,z:132} : null;
+  }
 
+  public getGuidancePosition() { return this.guidanceTarget; }
+
+  private syncQuestBeacon(): void {
+    const next = this.resolveGuidance();
+    if (next?.x !== this.guidanceTarget?.x || next?.z !== this.guidanceTarget?.z) this.wayfinderPulse = 1;
+    this.guidanceTarget = next;
+    if (!next) this.world.setActiveQuestBeacon(0,0,false);
+    else if (next.buildingId) this.world.setActiveQuestBeacon(next.x,next.z,true,next.buildingId);
+    else this.world.setActiveQuestBeacon(next.x,next.z,true);
+  }
+
+  public clearWaypoint(): void {
+    this.wayfinderTarget = null;
+    this.syncQuestBeacon();
   }
 
   private trackingGathering = false;
@@ -5463,13 +5439,13 @@ export class GameSceneController {
     return this.weatherMode;
   }
 
-  public pointWayTo(x: number, z: number, label: string, accentHex = 0xf4cc70): void {
-    this.wayfinderTarget = { x, z, label, accentHex };
+  public pointWayTo(x: number, z: number, label: string, accentHex = 0xf4cc70, source?: 'feud'): void {
+    this.wayfinderTarget = { x, z, label, accentHex, source };
     this.wayfinderPulse = 1.0;
     this.syncQuestBeacon();
   }
 
-  public getWayfinderTarget(): { x: number; z: number; label: string; accentHex: number } | null {
+  public getWayfinderTarget(): typeof this.wayfinderTarget {
     return this.wayfinderTarget;
   }
 
@@ -5538,7 +5514,7 @@ export class GameSceneController {
       return;
     }
     if (kind === 'immaculate_lady') {
-      this.walkToAndDo(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z + 2.6, 4.4, () =>
+      this.approachObject(IMMACULATE_LADY_BENCH_POS.x, IMMACULATE_LADY_BENCH_POS.z, 2.6, 4.4, () =>
         this.callbacks.onInteractImmaculateLady?.()
       );
       return;
@@ -5571,7 +5547,7 @@ export class GameSceneController {
     if (kind === 'cinema_director') {
       const cd = this.currentInterior?.cinemaDirector;
       if (cd) {
-        this.walkToAndDo(cd.x, cd.z + 1.9, 3.8, () => {
+        this.approachObject(cd.x, cd.z, 1.9, 3.8, () => {
           this.faceObjectTowardPlayer(cd.group);
           this.callbacks.onInteractCinemaDirector?.(
             cd.director.id,
@@ -5585,7 +5561,7 @@ export class GameSceneController {
     if (kind === 'shop_station') {
       const st = this.currentInterior?.shopStations?.find((s) => s.id === targetId);
       if (st) {
-        this.walkToAndDo(st.x, st.z + 1.8, 3.6, () => {
+        this.approachObject(st.x, st.z, 1.8, 3.6, () => {
           if (st.shopKind === 'bookstore') {
             this.callbacks.onInteractBookstore?.(
               st.shopId,
@@ -5637,18 +5613,18 @@ export class GameSceneController {
     }
     if (kind === 'payphone') {
       const sp = PAYPHONE_SPOTS.find((p) => p.id === targetId);
-      if (sp) this.walkToAndDo(sp.x, sp.z + 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(sp.id));
+      if (sp) this.approachObject(sp.x, sp.z, 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(sp.id));
       return;
     }
     if (kind === 'marginalia') {
       const mg = this.world.marginaliaNodes.find((m) => m.item.id === targetId)?.mesh.position;
-      if (mg) this.walkToAndDo(mg.x, mg.z + 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(targetId));
+      if (mg) this.approachObject(mg.x, mg.z, 1.4, 3.6, () => this.callbacks.onInteractMarginalia?.(targetId));
       return;
     }
     if (kind === 'dillon_self_book') {
       const sb = this.world.selfBookNodes.find((n) => n.spec.id === targetId);
       if (sb && sb.mesh.visible) {
-        this.walkToAndDo(sb.mesh.position.x, sb.mesh.position.z + 1.3, 3.8, () =>
+        this.approachObject(sb.mesh.position.x, sb.mesh.position.z, 1.3, 3.8, () =>
           this.callbacks.onInteractSelfBook?.(targetId)
         );
       }
@@ -5659,7 +5635,7 @@ export class GameSceneController {
       const critter = this.critters.find((c) => c.kind === 'rat' && c.index === ratIdx);
       if (critter) {
         this.sound.playMouseSqueak(0.95);
-        this.walkToAndDo(critter.group.position.x, critter.group.position.z + 1.4, 3.8, () => {
+        this.approachObject(critter.group.position.x, critter.group.position.z, 1.4, 3.8, () => {
           this.callbacks.onInteractQuestMouse?.(ratIdx);
         });
       }
@@ -5669,7 +5645,7 @@ export class GameSceneController {
       const se = SECRET_WORLD_ENTITIES.find((s) => s.id === targetId);
       if (se) {
         this.faceSecretEntityById(se.id);
-        this.walkToAndDo(se.pos.x, se.pos.z + 2.2, 4.4, () => {
+        this.approachObject(se.pos.x, se.pos.z, 2.2, 4.4, () => {
           this.faceSecretEntityById(se.id);
           this.callbacks.onInteractSecretEntity?.(se.id);
         });
