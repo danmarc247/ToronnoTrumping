@@ -1,3 +1,4 @@
+import { winning } from '../data/winning';
 import { MAJOR_ARCANA } from '../data/majorArcana';
 import { MINOR_ARCANA } from '../data/minorArcana';
 import { COLLECTIBLES } from '../data/collectibles';
@@ -603,6 +604,8 @@ export function normalizeSaveState(parsed: unknown): SaveState | null {
 
 export type GameEvent =
   | { type: 'state_changed' }
+  | { type: 'hunger_relieved' }
+  | { type: 'winning_message'; text: string }
   | { type: 'item_collected'; item: CollectibleItem }
   | { type: 'card_unlocked'; card: TarotCard }
   | { type: 'disbar_new_message'; entry: CoalbucketEntry }
@@ -706,6 +709,13 @@ const GRAPHICS_KEY = 'toronno.graphics.v1';
 export class GameStore {
   public shadowsEnabled = true;
   public worldReflections = false;
+  public readonly visualExtras = { bloom:false, depthOfField:false, surfaceRelief:false };
+
+  public toggleVisualExtra(key: keyof GameStore['visualExtras']) {
+    this.visualExtras[key] = !this.visualExtras[key];
+    this.rememberGraphics();
+    this.emit({type:'state_changed'});
+  }
 
   // Temporary showcase startup. Keep the saved preferences intact until the
   // player changes a control, and keep the session preset through slot loads.
@@ -732,18 +742,22 @@ export class GameStore {
       if (isQualityTier(prefs.detailQuality)) settings.detailQuality = prefs.detailQuality;
       if (typeof prefs.lowPerformanceMode === 'boolean') settings.lowPerformanceMode = prefs.lowPerformanceMode;
       if (isBrowserEngineMode(prefs.browserEngineMode)) settings.browserEngineMode = prefs.browserEngineMode;
+      for (const key of Object.keys(this.visualExtras) as (keyof GameStore['visualExtras'])[]) {
+        if (typeof prefs[key] === 'boolean') this.visualExtras[key] = prefs[key];
+      }
       if(typeof prefs.worldReflections==='boolean') this.worldReflections=prefs.worldReflections;
       if (typeof prefs.shadows === 'boolean') this.shadowsEnabled = prefs.shadows;
     } catch { /* Storage can be unavailable in private windows. */ }
   }
 
   private rememberGraphics() {
+    if (this.storageMode === 'memory') return;
     this.showcaseGraphics=false;
     const {textureQuality, detailQuality, lowPerformanceMode, browserEngineMode} = this.state.settings;
     try {
       localStorage.setItem(GRAPHICS_KEY, JSON.stringify({
         textureQuality, detailQuality, lowPerformanceMode, browserEngineMode, shadows:this.shadowsEnabled,
-        worldReflections:this.worldReflections
+        worldReflections:this.worldReflections, ...this.visualExtras
       }));
     } catch { /* Retain the current choices in memory. */ }
   }
@@ -771,7 +785,7 @@ export class GameStore {
   public readonly npcMap: Map<string, NpcSpec>;
   public readonly coalbucketMap: Map<string, CoalbucketEntry>;
 
-  constructor(initialState?: SaveState) {
+  constructor(initialState?: SaveState, private readonly storageMode: 'persistent' | 'memory' = 'persistent') {
     this.majorCards = [...MAJOR_ARCANA].sort((a, b) => (a.mainOrder ?? 99) - (b.mainOrder ?? 99));
     this.minorCards = [...MINOR_ARCANA];
     this.allCards = [...this.majorCards, ...this.minorCards];
@@ -780,6 +794,10 @@ export class GameStore {
     this.npcMap = new Map(NPCS.map((n) => [n.id, n]));
     this.coalbucketMap = new Map(COALBUCKET_ENTRIES.map((e) => [e.id, e]));
 
+    if (this.storageMode === 'memory') {
+      this.state = initialState ?? createInitialSaveState();
+      return;
+    }
     if (initialState) {
       this.state = initialState;
     } else {
@@ -799,6 +817,7 @@ export class GameStore {
   }
 
   public saveToStorage(): void {
+    if (this.storageMode === 'memory') return;
     try {
       if (typeof localStorage !== 'undefined') {
         const stamped: SaveState = {
@@ -856,6 +875,7 @@ export class GameStore {
   }
 
   private writeAllSlotRecords(records: Partial<Record<SaveSlotId, SaveSlotRecord>>): void {
+    if (this.storageMode === 'memory') return;
     try {
       if (typeof localStorage !== 'undefined') {
         const payload = JSON.stringify(records);
@@ -965,6 +985,7 @@ export class GameStore {
       phase: clonedState.phase,
       state: clonedState
     };
+    if (this.storageMode === 'memory') return record;
     try {
       if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
         localStorage.setItem(PRE_DAWN_SAVE_KEY, JSON.stringify(record));
@@ -1344,8 +1365,8 @@ export class GameStore {
     // Gently wind down organic produce nourishment as Dillon walks (zero-fail, only slows boots & increases sweatshop laments)
     if (this.state.totalStepsInBlood % 12 === 0) {
       const cur = this.state.organicNourishment ?? 68;
-      if (cur > 8) {
-        this.state.organicNourishment = Math.max(8, cur - 1);
+      if (cur > 0) {
+        this.state.organicNourishment = Math.max(0, cur - 1);
       }
     }
     if (this.state.totalStepsInBlood === 48) {
@@ -1365,15 +1386,44 @@ export class GameStore {
     return Math.max(0, Math.min(100, Math.round(this.state.organicNourishment ?? 68)));
   }
 
+  public newspaperAvailable(now = Date.now()): boolean {
+    return !(Number(this.state.patchFlags?.nextIssueAt) > now);
+  }
+
+  public coffeeBoost(now = Date.now()): number {
+    const remaining = Number(this.state.patchFlags?.coffeeUntil ?? 0) - now;
+    return remaining > 60000 ? 0.25 : remaining > 0 ? 0.10 : 0;
+  }
+
+  public buyMushroomCoffee(): boolean {
+    if (this.state.dollars < 5 || this.coffeeBoost()) return false;
+    this.state.dollars -= 5;
+    const flags = this.state.patchFlags ??= {};
+    flags.coffeeUntil = Date.now() + 90000;
+    flags.coffeeCups = (Number(flags.coffeeCups) || 0) + 1;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+    return true;
+  }
+
   public getWalkSpeedMultiplier(): number {
-    const n = this.getOrganicNourishment();
-    if (n < 25) return 0.78;
-    if (n < 48) return 0.88;
-    return 1.0;
+    // Energy adjusts pace only. Every destination is still reachable at zero.
+    const base = Math.min(1, (32 + this.getOrganicNourishment()) / 80);
+    return base * (1 + this.coffeeBoost());
   }
 
   public isHungryForProduce(): boolean {
-    return this.getOrganicNourishment() < 42;
+    return this.getOrganicNourishment() < 48;
+  }
+
+  public isVeryHungry(): boolean {
+    return this.getOrganicNourishment() < 25;
+  }
+
+  private restoreNourishment(points: number): void {
+    const hungry = this.isHungryForProduce();
+    this.state.organicNourishment = Math.min(100, this.getOrganicNourishment() + points);
+    if (hungry && !this.isHungryForProduce()) this.emit({ type: 'hunger_relieved' });
   }
 
   public getMoodLabel(): string {
@@ -2080,7 +2130,7 @@ export class GameStore {
     }
     this.state.ownedProduceIds.push(produceId);
     if (prod.isTomato) {
-      const nextNourishment = Math.max(10, (this.state.organicNourishment ?? 68) - 24);
+      const nextNourishment = Math.max(0, this.getOrganicNourishment() - 24);
       this.state.organicNourishment = nextNourishment;
       const msg = `🍅 Tomato Misery (Nourishment -24, now ${nextNourishment}%): ${prod.dillonOutrage}`;
       this.saveToStorage();
@@ -2093,7 +2143,7 @@ export class GameStore {
       this.emit({ type: 'state_changed' });
       return { ok: true, message: msg, isTomato: true };
     }
-    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 38);
+    this.restoreNourishment(38);
     const feelBetterNotes = [
       'You feel a little better. Warm organic vegetables take the edge off the wet Toronno night.',
       'You feel noticeably steadier. Expensive, yes, yet somehow worth it after twelve hours on Spadina.',
@@ -2134,7 +2184,7 @@ export class GameStore {
     } else {
       return { ok: false, message: `Costs $14 or 🍗 1 poultry. You have $${curDollars} and 🍗 ${curChicken}.` };
     }
-    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 38);
+    this.restoreNourishment(38);
     this.saveToStorage();
     this.emit({
       type: 'toast',
@@ -2169,7 +2219,7 @@ export class GameStore {
     const devotion = IMMACULATE_LADY_DEVOTIONS[idx];
     this.state.candlesLitForImmaculateLady = nextCount;
     this.state.immaculateLadyDevotionIdx = (idx + 1) % IMMACULATE_LADY_DEVOTIONS.length;
-    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + 15);
+    this.restoreNourishment(15);
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
     return { count: nextCount, devotion };
@@ -2325,8 +2375,31 @@ export class GameStore {
     this.emit({ type: 'state_changed' });
   }
 
+  public winningProgress() {
+    const flags = this.state.patchFlags;
+    const clamp = (n: unknown, limit: number) => Math.min(limit, Math.max(0, Math.floor(Number(n) || 0)));
+    const sent = clamp(flags?.winningSent, winning.length);
+    const answered = clamp(flags?.winningAnswered, sent);
+    return { sent, answered, unread: sent - answered };
+  }
+
+  private sendWinningMessage(): void {
+    const { sent } = this.winningProgress();
+    if (sent === winning.length) return;
+    (this.state.patchFlags ??= {}).winningSent = sent + 1;
+    this.emit({ type: 'winning_message', text: winning[sent][0] });
+  }
+
+  public replyToWinning(index: number): void {
+    const { answered, sent } = this.winningProgress();
+    if (index !== answered || index >= sent) return;
+    (this.state.patchFlags ??= {}).winningAnswered = answered + 1;
+    this.saveToStorage();
+    this.emit({ type: 'state_changed' });
+  }
+
   public getUnreadCoalbucketCount(): number {
-    return this.state.unlockedCoalbucketIds.filter((id) => !this.state.readCoalbucketIds.includes(id)).length;
+    return this.winningProgress().unread + this.state.unlockedCoalbucketIds.filter((id) => !this.state.readCoalbucketIds.includes(id)).length;
   }
 
   public checkRitualRequirements(cardId: string): {
@@ -2491,6 +2564,7 @@ export class GameStore {
       triggeredScatterReady = true;
     }
 
+    this.sendWinningMessage();
     this.saveToStorage();
     this.emit({ type: 'card_unlocked', card });
     if (rentThreatText) {
@@ -2585,7 +2659,10 @@ export class GameStore {
         ? lowPerformanceMode
         : textureQuality === 'low' && detailQuality === 'low';
     this.shadowsEnabled = !nextLowPerf && detailQuality !== 'low';
-    if (nextLowPerf) this.worldReflections = false;
+    if (nextLowPerf) {
+      this.worldReflections = false;
+      Object.assign(this.visualExtras,{bloom:false,depthOfField:false,surfaceRelief:false});
+    }
     this.state.settings = {
       ...this.state.settings,
       textureQuality,
@@ -2855,6 +2932,7 @@ export class GameStore {
         this.state.trackedQuestKind = this.state.activeQuestCardId ? 'card' : 'none';
       }
     }
+    if (!bypassRequirements) this.sendWinningMessage();
     this.saveToStorage();
     this.emit({
       type: 'toast',
@@ -3500,7 +3578,7 @@ export class GameStore {
       this.state.dollars = (this.state.dollars ?? 0) + cashAwarded;
     }
     if (nourishmentAwarded > 0) {
-      this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 68) + nourishmentAwarded);
+      this.restoreNourishment(nourishmentAwarded);
     }
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
@@ -3550,7 +3628,7 @@ export class GameStore {
     this.state.tobleronnoMoodUntilMs = nowMs + TOBLERONNO_SPEC.durationMs;
     this.state.tobleronnoBarsEaten = (this.state.tobleronnoBarsEaten ?? 0) + 1;
     // Also boosts Dillon's nourishment so hunger laments step aside during his bliss!
-    this.state.organicNourishment = Math.min(100, (this.state.organicNourishment ?? 70) + 32);
+    this.restoreNourishment(32);
     this.saveToStorage();
     this.emit({ type: 'state_changed' });
     return {

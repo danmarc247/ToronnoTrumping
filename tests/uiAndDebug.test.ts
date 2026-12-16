@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore } from '../src/engine/gameState';
 import { GameUI } from '../src/ui/GameUI';
+import { STREET_WANDERERS } from '../src/data/extraWanderers';
 import { BUILDINGS } from '../src/data/worldMap';
 import { Y_APP_BARKS } from '../src/data/yAppBarks';
 import { COALBUCKET_BICKERING_EXCHANGES } from '../src/data/coalbucketBickering';
@@ -138,7 +139,9 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     expect(root.querySelectorAll('[data-action="debug-jump-wanderer"][data-wanderer^="zen_"]')).toHaveLength(5);
 
     const roster = root.querySelectorAll('.lore-disclosure .item-card strong .debug-role-icon');
-    expect(roster).toHaveLength(222);
+    const jumpIds = [...root.querySelectorAll<HTMLElement>('[data-action="debug-jump-wanderer"]')].map(b=>b.dataset.wanderer);
+    expect(jumpIds.sort()).toEqual(STREET_WANDERERS.map(w=>w.id).sort());
+    expect(root.querySelector('[data-action="debug-nollid"]')).toBeTruthy();
     expect([...roster].filter(icon => icon.textContent === '🧘')).toHaveLength(5);
     expect(root.textContent).toContain('Zen Masters (5)');
     root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="stats"]')!.click();

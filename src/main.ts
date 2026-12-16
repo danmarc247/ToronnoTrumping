@@ -103,6 +103,9 @@ function bootstrap(): void {
       onInteractThelema() {
         ui?.openThelemaGathering();
       },
+      onBookshelf() { ui?.openBookshelf(); },
+      onNollid() { ui?.openNollid(); },
+      onReadPaper() { ui?.openPaper(); },
       onInteractPayphone(spotId) {
         ui?.openPayphone(spotId);
       },
@@ -163,8 +166,9 @@ function bootstrap(): void {
       onThelemaGatheringSpawned(spotName, x, z) {
         ui?.notifyThelemaGathering(spotName, x, z);
       },
-      onEnterBuilding() {
-        ui?.render();
+      onEnterBuilding(id) {
+        if (id === 'dillon_bookstore') ui?.visitOwnShop();
+        else ui?.render();
       },
       onCitadelSealed() {
         ui?.openCitadelSealedNotice();

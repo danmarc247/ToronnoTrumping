@@ -868,6 +868,7 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
         expect(res.triggeredTree).toBe(false);
       }
       expect(store.getMajorCollectedCount()).toBe(21);
+      expect(store.winningProgress().sent).toBe(5);
 
       // Complete 22nd Major: Atu 0 The Fool -> MUST show Atu 0 card_reveal FIRST (never clobbered!)
       const fool = store.majorCards[21];

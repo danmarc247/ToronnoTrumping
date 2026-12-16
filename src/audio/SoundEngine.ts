@@ -529,7 +529,7 @@ export const GOTHIC_SUBTLE_SFX: Readonly<Record<GothicSubtleCue, GothicSubtleSpe
   }
 };
 
-const CROW_CAW_SAMPLE_URLS: readonly string[] = [
+export const CROW_CAW_SAMPLE_URLS: readonly string[] = [
   './audio/sfx/crow_caw_1.mp3',
   './audio/sfx/crow_caw_2.mp3',
   './audio/sfx/crow_caw_3.mp3',
@@ -3998,6 +3998,44 @@ export class SoundEngine {
    * with randomized speed (slower & faster) and randomized volume (very low to a bit louder).
    * Enforces a natural cooldown so waves never play constantly.
    */
+  public playHungerRelief(): void {
+    const ctx = this.ctx, bus = this.sfxGain;
+    if (!ctx || !bus || this.muted || ctx.state !== 'running') return;
+    // A soft D major arpeggio. Leave a little room for the shop bell.
+    [587.33, 739.99, 880, 1174.66].forEach((hz, i) => {
+      const start = ctx.currentTime + 0.32 + i * 0.115;
+      const end = start + (i === 3 ? 0.78 : 0.46);
+      const note = ctx.createOscillator(), envelope = ctx.createGain();
+      note.frequency.value = hz;
+      envelope.gain.setValueAtTime(0, start);
+      envelope.gain.linearRampToValueAtTime(0.073 - i * 0.008, start + 0.018);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+      note.connect(envelope).connect(bus);
+      note.start(start);
+      note.stop(end);
+    });
+  }
+
+  public playSaxBreak(): void {
+    const ctx=this.ctx, bus=this.sfxGain;
+    if(!ctx || !bus || this.muted || ctx.state !== 'running')return;
+    const reed=ctx.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.6,.35,.4,.18,.1]));
+    [196,233,294,349,330].forEach((hz,i)=>{
+      const start=ctx.currentTime+i*.14;
+      const note=ctx.createOscillator(), gain=ctx.createGain();
+      note.setPeriodicWave(reed);
+      note.frequency.setValueAtTime(hz*.94,start);
+      note.frequency.exponentialRampToValueAtTime(hz,start+.05);
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(.065,start+.025);
+      const end=start+(i === 4 ? .36 : .16);
+      gain.gain.linearRampToValueAtTime(0,end);
+      note.connect(gain).connect(bus);
+      note.start(start);
+      note.stop(end);
+    });
+  }
+
   public playLakeShoreWaves(force = false): void {
     if (this.muted || !this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const nowMs = Date.now();

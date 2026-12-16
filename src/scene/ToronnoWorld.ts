@@ -122,6 +122,9 @@ export interface ToronnoWorldHandle {
   bookstoreNodes: { spec: BookstoreSpec; mesh: THREE.Group }[];
   produceNodes: { spec: ProduceShopSpec; mesh: THREE.Group }[];
   signpostNodes: { label: string; x: number; z: number; mesh: THREE.Group }[];
+  canStandHere: (x:number,z:number)=>boolean;
+  newsBoxes: THREE.Mesh[];
+  setNightSigns: (cards:number)=>void;
   payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[];
   marginaliaNodes: { item: AlleyMarginalia; mesh: THREE.Object3D }[];
   selfBookNodes: { spec: DillonSelfBookSpec; mesh: THREE.Object3D }[];
@@ -1758,7 +1761,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const atlasRows = Math.ceil(streetSignSpecs.length / atlasCols);
   const cellW = signAtlasCanvas.width / atlasCols;
   const cellH = signAtlasCanvas.height / atlasRows;
-  if (signAtlasCtx) {
+  const paintSigns = (labels:string[]) => {
+    if (!signAtlasCtx) return;
     signAtlasCtx.fillStyle = '#0f0c18';
     signAtlasCtx.fillRect(0, 0, signAtlasCanvas.width, signAtlasCanvas.height);
     for (let sIdx = 0; sIdx < streetSignSpecs.length; sIdx++) {
@@ -1775,9 +1779,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       signAtlasCtx.font = 'bold 20px Georgia, serif';
       signAtlasCtx.textAlign = 'center';
       signAtlasCtx.textBaseline = 'middle';
-      signAtlasCtx.fillText(streetSignSpecs[sIdx][2], cx + cellW * 0.5, cy + cellH * 0.52);
+      signAtlasCtx.fillText(labels[sIdx], cx + cellW * 0.5, cy + cellH * 0.52, cellW-26);
     }
   }
+  paintSigns(streetSignSpecs.map(s=>s[2]));
   const signAtlasTex = new THREE.CanvasTexture(signAtlasCanvas);
   signAtlasTex.colorSpace = THREE.SRGBColorSpace;
   signAtlasTex.needsUpdate = true;
@@ -1853,6 +1858,27 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     signGroup.userData = { interactType: 'signpost', streetLabel: label };
     group.add(signGroup);
     signpostNodes.push({ label, x: sx, z: sz, mesh: signGroup });
+  }
+  // Keep the crossing names legible as the city starts giving impossible directions.
+  const omens = [
+    [48, 1, 'YESTERDAY →'], [54, 6, '↑ BELOW'], [60, 3, '← BOTH WAYS →'],
+    [66, 4, 'MIDNIGHT AGAIN'], [72, 0, 'ONE STEP BACK'], [76, 7, 'THE LAKE REMEMBERS']
+  ] as const;
+  let previousStage = 0;
+  function setNightSigns(cards:number) {
+    const stage = omens.filter(([at])=>cards>=at).length;
+    if (stage===previousStage) return;
+    previousStage=stage;
+    const labels=streetSignSpecs.map(s=>s[2]);
+    for (const [,i,hint] of omens.slice(0,stage)) labels[i]+='  ·  '+hint;
+    paintSigns(labels);
+    signAtlasTex.needsUpdate=true;
+    signpostNodes.forEach((node,i)=>{
+      node.mesh.userData.streetLabel=labels[i];
+      for (const child of node.mesh.children) {
+        if (child.userData.interactType === 'signpost') child.userData.streetLabel = labels[i];
+      }
+    });
   }
   signpostPoleInst.instanceMatrix.needsUpdate = true;
   group.add(signpostPoleInst);
@@ -3654,6 +3680,15 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }
   }
 
+  // Keep newsstands clear of street furniture, including paired corner boxes.
+  for (let i = newsBoxSpecs.length - 1; i >= 0; i--) {
+    const { x, z } = newsBoxSpecs[i];
+    const distance = (b: { x:number; z:number }) => Math.hypot(b.x - x, b.z - z);
+    if (benchSpecs.some(b => distance(b) < 2.1) || bikeRingSpecs.some(b => distance(b) < 1)
+      || bollardSpecs.some(([bx,bz]) => Math.hypot(bx-x,bz-z) < .9)
+      || newsBoxSpecs.some((b, j) => j < i && distance(b) < .9)) newsBoxSpecs.splice(i, 1);
+  }
+
   // Build Real Wrought-Iron & Timber Park Benches via distance-culled GPU-Instanced bench.glb!
   benchSpecs.forEach((b) => {
     addDecorPlacement('bench', {
@@ -5182,6 +5217,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   // 6a4. SIX RINGING NOCTURNAL PAYPHONES (1 InstancedMesh + 6 zero-draw-call raycast click targets!)
   const payphoneNodes: { spot: PayphoneSpot; mesh: THREE.Object3D }[] = [];
   const phoneBoxes = addPhoneBoxes(group,PAYPHONE_SPOTS);
+  const paperHitGeo=new THREE.BoxGeometry(.91,1.42,.84);
+  const newsBoxes=newsBoxSpecs.map(({x,z,rotY})=>{
+    const hit=new THREE.Mesh(paperHitGeo,signHitMat);
+    hit.position.set(x,.71,z);
+    hit.rotation.y=rotY;
+    hit.userData.interactType='newsbox';
+    raycastHitGroup.add(hit);
+    hit.updateMatrixWorld(true);
+    return hit;
+  });
   const payphoneHitGeo = new THREE.BoxGeometry(1.4, 2.6, 1.4);
   const payphoneDummy = new THREE.Object3D();
   PAYPHONE_SPOTS.forEach(spot => {
@@ -6902,6 +6947,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     bookstoreNodes,
     produceNodes,
     signpostNodes,
+    canStandHere: (x,z)=>isPropSpotClear(x,z,1.15) &&
+      !pedestrianProps.some(b=>x>b.minX-.8 && x<b.maxX+.8 && z>b.minZ-.8 && z<b.maxZ+.8) &&
+      !benchSpecs.some(b=>Math.hypot(b.x-x,b.z-z)<2.6),
+    newsBoxes, setNightSigns,
     payphoneNodes,
     marginaliaNodes,
     selfBookNodes,

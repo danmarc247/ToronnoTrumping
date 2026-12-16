@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore, createInitialSaveState } from '../src/engine/gameState';
+import { BILLIONAIRE_SPECS } from '../src/data/billionairesNpcs';
+import { NOBLE_SPECS } from '../src/data/noblesNpcs';
+import { argumentsWithNollid } from '../src/data/nollid';
+import { EDGY_BOOKS } from '../src/data/shopsAndEvents';
 import { GameUI } from '../src/ui/GameUI';
 import { PRODUCE_SHOPS } from '../src/data/shopsAndEvents';
 import {
@@ -127,6 +131,253 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
+  });
+
+  function setupNight() {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const store = new GameStore(createInitialSaveState());
+    store.startGame();
+    const scene = Object.assign(createMockScene(), { pointWayTo: vi.fn(), vanishNollid: vi.fn() });
+    const sound = Object.assign(createMockSound(), { playHungerRelief: vi.fn() });
+    const ui = new GameUI(root, store, scene, sound);
+    const click = (action: string) => {
+      const button = root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
+      expect(button, action).toBeTruthy();
+      button!.click();
+    };
+    return { root, store, scene, sound, ui, click };
+  }
+
+  it('shows a single side turn and returns to the same conversation without changing any quest', () => {
+    const {ui, root, store, click} = setupNight();
+    ui.openWanderer('wanderer_the_workds');
+    while (root.querySelector('[data-action="wanderer-beat-next"]')) click('wanderer-beat-next');
+    const line = () => {
+      const shown = [...root.querySelectorAll('.conversation-panel .rpg-dialog-card')].filter(c=>!c.closest('[data-turn-hidden]'));
+      expect(shown).toHaveLength(1);
+      return shown[0].querySelector('.rpg-dialog-line')?.textContent;
+    };
+    const greeting = line();
+    const before = structuredClone(store.state);
+    click('workds-copium-habit');
+    const answer = line();
+    expect(answer).not.toBe(greeting);
+    expect(root.querySelector('[data-action="wanderer-aside-back"]')?.closest('[data-turn-hidden]')).toBeTruthy();
+    click('dialog-turn-next');
+    expect(line()).toContain('Crowley');
+    ui.render();
+    expect(line()).toContain('Crowley');
+    click('dialog-turn-prev');
+    expect(line()).toBe(answer);
+    click('dialog-turn-next');
+    click('wanderer-aside-back');
+    expect(line()).toBe(greeting);
+    expect(store.state).toEqual(before);
+  });
+
+  it('persists optional rendering locally and disables it in low performance mode', () => {
+    const {store} = setupNight();
+    const before = structuredClone(store.state);
+    store.toggleVisualExtra('surfaceRelief');
+    store.toggleVisualExtra('bloom');
+    store.toggleVisualExtra('depthOfField');
+    expect(store.state).toEqual(before);
+    const fresh = new GameStore(createInitialSaveState());
+    expect(fresh.visualExtras).toEqual({bloom:true,depthOfField:true,surfaceRelief:true});
+    fresh.setLowPerformanceMode(true);
+    expect(fresh.visualExtras).toEqual({bloom:false,depthOfField:false,surfaceRelief:false});
+  });
+
+  it('reads from shelves, records each volume once when paging or closing and varies rereads', () => {
+    const {ui, root, store, click} = setupNight();
+    const [one,two] = EDGY_BOOKS;
+    store.state.ownedBookIds = [one.id,two.id];
+    ui.openBookshelf();
+    expect(root.querySelector<HTMLElement>('[data-action="relics-tab"]')?.dataset.tab).toBe('books');
+    const read = () => root.querySelector<HTMLElement>(`[data-open-book="${one.id}"]`)!.click();
+    read();
+    click('book-reader-step');
+    const note = store.state.musingLog?.at(-1)?.text;
+    expect(note).toContain(one.title);
+    click('close-book-reader');
+    expect(root.querySelector('.reading-note')?.textContent).toContain(two.title);
+    read();
+    click('close-book-reader');
+    expect(store.state.musingLog?.at(-1)?.text).not.toEqual(note);
+    expect(store.loadFromStorage()?.musingLog?.slice(-3)).toEqual(store.state.musingLog?.slice(-3));
+  });
+
+  it('replaces an audience with an inner thought and returns without advancing it', () => {
+    const {ui, root, store, click} = setupNight();
+    store.state.collectedCardIds = ['major_21','major_20'];
+    for (const spec of [BILLIONAIRE_SPECS[0],NOBLE_SPECS[0]]) {
+      ui.openWanderer(spec.id);
+      const greeting = root.querySelector('.rpg-dialog-line')!.textContent;
+      click('reveal-inner-voice');
+      expect(root.textContent).not.toContain(greeting);
+      expect(root.querySelectorAll('.rpg-dialog-card')).toHaveLength(1);
+      click('conversation-back');
+      expect(root.textContent).toContain(greeting);
+      click('close-modal');
+    }
+  });
+
+  it('routes all eight complaints through saved referrals and pays only Carver’s five dollars', () => {
+    const {ui, store, click, scene} = setupNight();
+    const initial = store.state.dollars;
+    const visited = new Set<string>();
+    for (let i=0; i<NOBLE_SPECS.length; i++) {
+      const id = BILLIONAIRE_SPECS[i%BILLIONAIRE_SPECS.length].id;
+      store.state.billionaireCooldownUntil = {[id]: Date.now()+100000};
+      ui.openWanderer(id);
+      for (let j=0;j<5;j++) click('shift-next');
+      const target = String(store.loadFromStorage()?.patchFlags?.shiftTarget);
+      expect(visited.has(target)).toBe(false);
+      visited.add(target);
+      ui.openWanderer(target);
+      for (let j=0;j<5;j++) click('shift-next');
+      expect(store.state.patchFlags?.shiftTarget).toBeUndefined();
+      expect(store.state.dollars).toBe(initial + (visited.has('wanderer_esquire_carver') ? 5 : 0));
+    }
+    expect(scene.pointWayTo).toHaveBeenCalledTimes(8);
+  });
+
+  it('cycles five doubles and remembers a linked call, a newspaper and a shop customer', () => {
+    const {ui, store, click, scene} = setupNight();
+    for (const lines of argumentsWithNollid) {
+      ui.openNollid();
+      for (const _line of lines) click('nollid-next');
+    }
+    expect(scene.vanishNollid).toHaveBeenCalledTimes(5);
+    ui.openPaper();
+    click('close-modal');
+    ui.openPayphone('pp_spadina_dundas');
+    click('payphone-next');
+    click('payphone-next');
+    click('close-modal');
+    store.state.currentBuildingId = 'dillon_bookstore';
+    store.state.dillonStoreRented = true;
+    ui.visitOwnShop();
+    click('customer-answer');
+    expect(store.loadFromStorage()?.patchFlags).toMatchObject({
+      nollidVisits:5, wireTarget:'pp_harbourfront_pier', customers:1, pressSeen:expect.any(String)
+    });
+  });
+
+  it('rolls coffee once per shop visit and restores the correct pace at both boundaries', () => {
+    const {store, ui, click, root} = setupNight();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.06);
+    ui.openProduceShop(PRODUCE_SHOPS[0].id);
+    random.mockRestore();
+    const priceBefore = store.state.dollars;
+    click('produce-coffee');
+    expect(store.state.dollars).toBe(priceBefore - 5);
+    expect(root.querySelector('[data-action="produce-coffee"]')).toBeNull();
+    expect(store.buyMushroomCoffee()).toBe(false);
+    expect(store.loadFromStorage()?.patchFlags?.coffeeUntil).toBe(Date.now()+90000);
+    const start = Date.now();
+    vi.setSystemTime(start + 29999);
+    expect(store.getWalkSpeedMultiplier()).toBe(1.25);
+    vi.setSystemTime(start + 30000);
+    expect(store.getWalkSpeedMultiplier()).toBe(1.1);
+    click('close-modal');
+    ui.updateOverlay([],0,0);
+    expect(store.state.musingLog?.at(-1)?.text).toContain('MAGICK');
+    vi.setSystemTime(start + 89999);
+    expect(store.getWalkSpeedMultiplier()).toBe(1.1);
+    vi.setSystemTime(start + 90000);
+    expect(store.getWalkSpeedMultiplier()).toBe(1);
+  });
+
+  it('keeps energy visible and maps produce even at zero energy', () => {
+    const {store, root, ui} = setupNight();
+    const energy = () => root.querySelector<HTMLButtonElement>('[data-filter="produce"]')!;
+    expect(energy().textContent).toContain('68%');
+    store.state.organicNourishment = 8;
+    expect(store.getWalkSpeedMultiplier()).toBe(0.5);
+    for(let i=0;i<120;i++) store.recordWetStep();
+    ui.updateOverlay([],0,0);
+    expect(energy().textContent).toContain('0%');
+    expect(store.getWalkSpeedMultiplier()).toBe(0.4);
+    energy().click();
+    expect(root.querySelector('[data-action="map-list-tab"][data-tab="produce"].active')).toBeTruthy();
+  });
+
+  it('keeps the same issue sold out across all boxes and reloads for two minutes', () => {
+    const {store, root, ui, click} = setupNight();
+    ui.openPaper();
+    const first = root.querySelector('.press-sheet h2')!.textContent;
+    click('close-modal');
+    expect(store.loadFromStorage()?.patchFlags?.nextIssueAt).toBe(Date.now()+120000);
+    vi.setSystemTime(Date.now()+119999);
+    ui.openPaper();
+    expect(root.querySelector('.press-sheet')).toBeNull();
+    vi.setSystemTime(Date.now()+1);
+    ui.openPaper();
+    expect(root.querySelector('.press-sheet h2')!.textContent).not.toBe(first);
+  });
+
+  it('gives three different leads to repeat billionaire visits', () => {
+    const {ui, root, click} = setupNight();
+    const lines = new Set<string>();
+    for (const id of ['npc_shiva_broker', 'npc_ignis', 'npc_quack']) {
+      ui.openNpc(id);
+      const text = root.querySelector('.rpg-dialog-line')!.textContent!;
+      expect(text).toContain('billionaire');
+      lines.add(text);
+      click('close-modal');
+    }
+    expect(lines.size).toBe(3);
+  });
+
+  it('lets Stephen continually ignore Dillon and leave the conversation at any point', () => {
+    const {ui, root, click} = setupNight();
+    ui.openWanderer('wanderer_stephen_innerrims');
+    expect(root.textContent).toContain('Stephen Innerrims');
+    for(let i=0;i<8;i++) click('stephen-next');
+    expect(root.textContent).toContain('tofu hot dog');
+    click('close-modal');
+    expect(root.querySelector('[data-action="stephen-next"]')).toBeNull();
+  });
+
+  it('unlocks Winning only on successful new quests and keeps replies across saves', () => {
+    const {store, root, click} = setupNight();
+    store.state.totalStepsInBlood = 90;
+    store.state.chickenCount = 100;
+    const card = store.majorCards[0];
+    const correct = card.quest.riddleChoices.findIndex(c=>c.correct);
+    vi.spyOn(store,'checkRitualRequirements').mockReturnValue({...store.checkRitualRequirements(card.id), ready:true});
+    store.attemptCardRitual(card.id,-1);
+    expect(store.winningProgress().sent).toBe(0);
+    expect(store.attemptCardRitual(card.id,correct).ok).toBe(true);
+    store.attemptCardRitual(card.id,correct);
+    expect(store.winningProgress().sent).toBe(1);
+    click('close-modal');
+    click('toggle-phone');
+    root.querySelector<HTMLButtonElement>('[data-app="disbar"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-ch="winning"]')!.click();
+    expect(root.textContent).toContain('winning is the only option');
+    click('winning-reply');
+    expect(root.textContent).toContain('managed a draw');
+    expect(store.loadFromStorage()?.patchFlags?.winningAnswered).toBe(1);
+  });
+
+  it('warns at both slower speeds, complains when desperate and chimes once on recovery', () => {
+    const {store, sound, root, ui} = setupNight();
+    store.debugSetNourishment(47);
+    expect(root.querySelector('[data-hunger]')?.textContent).toContain('99%');
+    store.debugSetNourishment(9);
+    expect(root.querySelector('.hunger-warning.urgent')?.textContent).toContain('51%');
+    ui.triggerAmbientThought(true);
+    expect(store.state.musingLog?.at(-1)?.text).toContain('🥬');
+    store.state.chickenCount = 3;
+    store.buyStapleGreens('barter');
+    expect(sound.playHungerRelief).not.toHaveBeenCalled();
+    store.buyStapleGreens('barter');
+    store.buyStapleGreens('barter');
+    expect(sound.playHungerRelief).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.hunger-warning')).toBeNull();
   });
 
   it('slowly introduces HUD features, hides controls hint after 3 clicks, does not interrupt step 0 with Phone, and shows buzz reason + NEW badge on Disbar message', () => {
@@ -438,7 +689,7 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(store.getOrganicNourishment()).toBe(16);
     expect(store.isHungryForProduce()).toBe(true);
     expect(store.getWalkSpeedMultiplier()).toBeLessThan(1.0);
-    expect(store.getWalkSpeedMultiplier()).toBe(0.78);
+    expect(store.getWalkSpeedMultiplier()).toBe(0.6);
 
     // 5. Buying organic produce via Basket & Checkout restores organicNourishment (+38 -> 54%) and walk speed to 1.0!
     root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();

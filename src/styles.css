@@ -3499,8 +3499,10 @@ summary:focus-visible {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
+
+.settings-col > .settings-card:last-child { flex: 1; }
 
 .settings-col {
   display: flex;
@@ -4136,7 +4138,39 @@ summary:focus-visible {
 .visual-settings { display: grid; gap: .65rem; }
 .visual-heading { display: flex; justify-content: space-between; align-items: center; gap: .6rem; color: var(--gold); }
 .visual-settings small { display: block; color: var(--text-muted); font-size: .75rem; }
-#reflections-warning { color: #ffbc83; margin-top: .2rem; }
+#reflections-warning { color: #ffbc83; }
+.effect-list { padding-inline: .65rem; background: #100d1866; border-radius: .35rem; }
+.effect-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.1rem;
+  gap: .6rem;
+  align-items: center;
+  padding-block: .6rem;
+  color: var(--gold);
+  font: 600 .87rem/1.2 var(--font-serif);
+}
+.effect-row + .effect-row { border-top: 1px solid #e8bd6829; }
+.effect-row small { margin-top: .15rem; font: .74rem/1.25 var(--font-sans); }
+.effect-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  width: 100%;
+  height: 2rem;
+  padding: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  font: 600 .72rem/1 var(--font-sans);
+  letter-spacing: .06em;
+  border-radius: 2rem;
+  border: 1px solid #e8bd6866;
+  color: var(--text-muted);
+  background: #100d18;
+}
+.effect-switch::before { content: ''; width: .56rem; height: .56rem; border-radius: 50%; background: currentColor; }
+.effect-switch[aria-pressed=true] { flex-direction: row-reverse; border-color: var(--gold); color: var(--gold); background: #501828; }
+.effect-switch:hover, .effect-switch:focus-visible { border-color: var(--gold); color: #fff3da; }
 .visual-mode {
   width: 100%; display: grid; grid-template-columns: 4.5rem 1fr; gap: .55rem;
   padding: .65rem; align-items: center; text-align: left; cursor: pointer;
@@ -4212,4 +4246,92 @@ summary:focus-visible {
   letter-spacing: .075em;
   overflow-wrap: anywhere;
   transform: none;
+}
+
+/* The press spins to a stop once, leaving a still page for reading. */
+.press-veil { background: radial-gradient(ellipse, #271d1740, #090605e8); }
+.modal-backdrop .press-sheet {
+  position: relative; display: block; width: min(94vw, 37rem); max-height: 91dvh;
+  overflow: auto; padding: 1.15rem clamp(1rem, 4vw, 2rem); text-align: center;
+  font: 600 1rem Georgia, serif; color: #281e14; border-radius: 2px;
+  border: 1px solid #aa956e; outline: 1px solid #493923; outline-offset: -9px;
+  box-shadow: 0 20px 70px #000b, inset 0 0 60px #70492047;
+  background: repeating-linear-gradient(3deg,#74522f09 0 1px,transparent 1px 4px),
+    linear-gradient(90deg,#d9c596,#f4e7c7 48%,#ddcea8 50%,#f4e7c7 53%,#e1cfa7);
+}
+.press-sheet .modal-close { position:absolute; inset: 14px 14px auto auto; color:#332217; background:none; border-color:#563b22; }
+.press-sheet header { font: bold clamp(1.6rem,6vw,3.55rem)/1 Georgia,serif; letter-spacing:-.06em; margin:.4rem auto; }
+.press-sheet h2 { font: 1000 clamp(1.4rem,5vw,3.2rem)/.98 Georgia,serif; letter-spacing:-.045em; margin:.8rem 0; color:inherit; text-transform:uppercase; }
+.press-extra { color:#8a2918; letter-spacing:.18em; }
+.press-rule { display:flex; justify-content:space-around; border-block: 3px double; padding:.32rem 0; text-transform:uppercase; font: bold .72rem Georgia,serif; letter-spacing:.09em; }
+.press-report { display:flex; align-items:center; gap:1rem; text-align:left; border-top:1px solid; padding:.7rem 0; }
+.press-report span { display:grid; place-items:center; width:23%; flex:none; background:radial-gradient(#493322 1px,#271b11 1px) 0 0/4px 4px; color:#f1dfb8; font:3.5rem Georgia,serif; }
+.press-report p { font: 1.15rem/1.26 Georgia,serif; margin:0; }
+.press-sheet .btn-secondary { margin-top:.7rem; background:#271d12; color:#fff1cd; }
+@media (prefers-reduced-motion:no-preference) {
+  .press-veil.is-entering .press-sheet { animation: rotary-press 1.1s cubic-bezier(.15,.55,.18,1) both; }
+}
+@keyframes rotary-press {
+  from { opacity:.15; transform:rotate(-940deg) scale(.05); }
+  82% { opacity:1; transform:rotate(3deg) scale(1.03); }
+  to { transform:rotate(0) scale(1); }
+}
+.reading-note {
+  padding: .8rem 1rem;
+  margin: 0 0 .85rem;
+  color: #f4e4cb;
+  background: #261b29;
+  border-left: 3px solid var(--gold);
+  font: italic 1.07rem/1.45 var(--font-serif);
+}
+.reading-note strong { display: block; color: var(--gold-soft); font-style: normal; }
+.book-card-interactive [data-action="open-book-reader"] {
+  color: var(--gold-soft);
+  border-color: var(--gold);
+  min-height: 32px;
+}
+.hunger-warning {
+  padding: .42rem .65rem;
+  color: #f5dfb9;
+  background: #48291177;
+  border-left: 3px solid #deb573;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.hunger-warning.urgent { color: #ffd2be; background: #55192899; border-color: #fa7e64; }
+[data-hunger]:empty { display: none; }
+.dialog-submenu-btns:has([data-action="ask-npc-relation"]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.dialog-submenu-btns button { min-height: 2.5rem; white-space: normal; }
+[data-coffee]:empty { display: none; }
+[data-coffee] { color: var(--gold-soft); font-size: .86rem; }
+.coffee-special { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-bottom: .8rem; }
+.coffee-special strong { color: var(--gold-soft); }
+.coffee-special button { margin-left: auto; }
+.hunger-warning { margin-top: .6rem; }
+.energy-chip { cursor: pointer; color: #ffe09c; border-color: #b88c4a99; }
+.energy-chip:is(:hover, :focus-visible) { background: #482b22; border-color: #f6c773; }
+
+.conversation-panel [data-turn-hidden] { display: none !important; }
+.conversation-panel :is(.rpg-dialog-card,.dialogue-bubble) {
+  padding: clamp(12px, 1.5vw, 20px);
+  border-radius: 10px;
+  line-height: 1.55;
+}
+.conversation-panel .rpg-speaker-name { letter-spacing: .075em; }
+.conversation-panel :is(.dialog-actions-primary,.dialog-action-row,.conversation-pager) > button {
+  min-height: 2.6rem;
+  padding-block: .48rem !important;
+  line-height: 1.25;
+}
+.conversation-pager {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap: .75rem;
+  margin-block: .65rem;
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
 }

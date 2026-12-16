@@ -10,6 +10,8 @@ it('exposes just one top face above walls, pilasters and both rear corners',()=>
   for(const interiorTheme of ['dillon_shop','parlour'] as const) {
     const room=createInteriorScene({...BUILDINGS[0],interiorTheme},[],[],glow);
     room.group.updateMatrixWorld(true);
+    expect(room.shelfTargets.length).toBeGreaterThanOrEqual(4);
+    expect(room.shelfTargets.every(o => o.userData.interactType === 'bookshelf')).toBe(true);
     const meshes:THREE.Mesh[]=[];
     room.group.traverse(o=>{if(o instanceof THREE.Mesh) meshes.push(o);});
     for(const [x,z] of [[11.93,2.1],[-12.02,1.5],[11.89,-9.87],[-11.77,-9.68],[3,-9.8],[.31,-10.07]]) {

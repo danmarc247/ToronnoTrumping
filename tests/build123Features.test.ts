@@ -152,7 +152,7 @@ describe('Build 123 — A.C. Epigraph, Shortcuts & Guide, Book/Arcana Paging, In
     root.querySelector<HTMLButtonElement>('[data-action="open-relics"]')!.click();
     root.querySelector<HTMLButtonElement>('[data-action="relics-tab"][data-tab="books"]')!.click();
     root.querySelector<HTMLElement>(`[data-open-book="${bookA.id}"]`)!.dispatchEvent(
-      new MouseEvent('dblclick', { bubbles: true })
+      new MouseEvent('click', { bubbles: true })
     );
     expect(root.querySelector('.book-spread')!.textContent).toContain(bookA.title);
     expect(root.querySelector('.book-reader-counter')!.textContent).toContain('Book 1 / 2');

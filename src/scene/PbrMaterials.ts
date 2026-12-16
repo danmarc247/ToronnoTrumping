@@ -135,6 +135,16 @@ const normalCanvasCache = new Map<string, HTMLCanvasElement>();
 const albedoCanvasCache = new Map<string, HTMLCanvasElement>();
 const roughnessCanvasCache = new Map<string, HTMLCanvasElement>();
 const proceduralCache = new Map<string, THREE.CanvasTexture>();
+// Retain the authored scale, including for materials loaded while the option is on.
+const reliefMaterials = new Map<THREE.MeshStandardMaterial,number>();
+let reliefFactor = 1;
+export function setSurfaceRelief(enabled: boolean) {
+  const factor = enabled ? 1.24 : 1;
+  if (factor === reliefFactor) return;
+  reliefFactor = factor;
+  for (const [material, base] of reliefMaterials) material.normalScale.setScalar(base * factor);
+}
+
 const materialCache = new Map<string, THREE.MeshStandardMaterial>();
 const lambertCache = new Map<string, THREE.MeshLambertMaterial>();
 
@@ -958,7 +968,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
     metalness: opts.metalness,
     envMapIntensity: getEnvMapIntensity(kind),
     normalMap: fallbackNormal,
-    normalScale: new THREE.Vector2(scale, scale),
+    normalScale: new THREE.Vector2(scale, scale).multiplyScalar(reliefFactor),
     roughnessMap: fallbackRoughness,
     ...(initialMap ? { map: initialMap } : {}),
     ...(opts.emissiveMap ? { emissiveMap: opts.emissiveMap } : {}),
@@ -966,8 +976,10 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
     ...(opts.emissiveIntensity !== undefined ? { emissiveIntensity: opts.emissiveIntensity } : {})
   });
 
+  reliefMaterials.set(mat,scale);
   if (!opts.localLightMap) materialCache.set(matKey, mat);
   mat.addEventListener('dispose', () => {
+    reliefMaterials.delete(mat);
     if (materialCache.get(matKey) === mat) materialCache.delete(matKey);
   });
 
@@ -984,7 +996,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
         loadCachedTexture(localPbrPack.normal, opts.repeatX, opts.repeatY, false, (tex) => {
           const hadNormal = mat.normalMap !== null;
           mat.normalMap = tex;
-          mat.normalScale.set(scale, scale);
+          mat.normalScale.setScalar(scale * reliefFactor);
           if (!hadNormal) mat.needsUpdate = true;
         });
         loadCachedTexture(localPbrPack.roughness, opts.repeatX, opts.repeatY, false, (tex) => {
@@ -1012,7 +1024,7 @@ export function createAmbientCGMaterial(opts: PbrMaterialOptions): THREE.MeshSta
           loadCachedTexture(`${base}_NormalGL.jpg`, opts.repeatX, opts.repeatY, false, (tex) => {
             const hadNormal = mat.normalMap !== null;
             mat.normalMap = tex;
-            mat.normalScale.set(scale, scale);
+            mat.normalScale.setScalar(scale * reliefFactor);
             if (!hadNormal) mat.needsUpdate = true;
           });
         }

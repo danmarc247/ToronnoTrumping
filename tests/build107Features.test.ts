@@ -361,22 +361,24 @@ describe('Build 107 — Hairy Magg, 6 Billionaires, Withheld Names, Opaque Minor
       expect(BILLIONAIRE_ABSURD_MUSINGS.length).toBeGreaterThanOrEqual(15);
     });
 
-    it('gates secondary NPCs progressively until quests progress or Debug Force Spawn is triggered', () => {
+    it('shows permanent NPCs immediately and keeps only encounter summons', () => {
       const { root, store, scene } = createHarness();
       // Build 116: All secondary NPCs launch directly at start so Toronno feels lively everywhere
       expect(store.isSecondaryWandererUnlocked('wanderer_will_gatekeeper')).toBe(true);
       expect(store.isSecondaryWandererUnlocked(ANDY_RYAN_WANDERER_ID)).toBe(true);
 
-      // Unlock Debug -> click Force Spawn Secondary NPCs
+      // Inspect current summons
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
       root.querySelector<HTMLButtonElement>('[data-action="open-debug"]')?.click();
       root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="npcs"]')?.click();
-      root.querySelector<HTMLButtonElement>('[data-action="debug-force-spawn-secondary"]')?.click();
+      expect(root.querySelector('[data-action="debug-force-spawn-secondary"]')).toBeNull();
+      expect(root.querySelector('[data-action="debug-nollid"]')).toBeTruthy();
+      expect(root.textContent).toContain('Stephen Innerrims');
 
       expect(store.isSecondaryWandererUnlocked('wanderer_will_gatekeeper')).toBe(true);
-      expect(scene.forceSpawnSecondaryNpcs).toHaveBeenCalled();
+      expect(scene.forceSpawnSecondaryNpcs).not.toHaveBeenCalled();
     });
 
     it('closes Phone on click-outside backdrop, doomscrolls Y/FinsterGram, blocks map teleport outside Debug, and runs paid Astral Uber teleport', () => {

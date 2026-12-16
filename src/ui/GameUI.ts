@@ -1,3 +1,11 @@
+import { fullWalkthrough, type WalkthroughStep } from '../engine/fullWalkthrough';
+import { winning } from '../data/winning';
+import { stephen, stephenLines } from '../data/stephen';
+import { CROW_CAW_SAMPLE_URLS } from '../audio/SoundEngine';
+import { readingThought } from '../data/readingThought';
+import { audiences, evasions, petitions } from '../data/twelveHours';
+import { nextIssue, stories, customers, choices, rememberedLine, wireAt } from '../data/nightEdition';
+import { argumentsWithNollid, afterNollid } from '../data/nollid';
 import {PaintingMusings} from './PaintingMusings';
 import { endingSeal } from './endingSeal';
 import { gatheringHint } from '../data/gatheringNights';
@@ -281,6 +289,7 @@ type ActiveModal =
   | { kind: 'citadel_sealed' }
   | {
       kind: 'npc';
+      memory?:string;
       npcId: string;
       stage: 'greeting' | 'talk' | 'cards' | 'ritual';
       ritualTab?: 'riddle' | 'clues';
@@ -329,6 +338,8 @@ type ActiveModal =
       hairyMaggSeenIds?: string[];
       hairyMaggBarsDropped?: number;
       nobleStageIdx?: number;
+      shiftBeat?: number;
+      referral?: string;
       nobleBeat?: number;
       nobleChosenOptIdx?: number | null;
       nobleRewardSummary?: string | null;
@@ -390,6 +401,7 @@ type ActiveModal =
       checkoutSummary: { items: string[]; note: string; hadTomato: boolean } | null;
       feedback: string | null;
       tomatoSpecialId: string | null;
+      coffeeAvailable?: boolean;
       tobleronnoAvailable?: boolean;
       tobleronnoConsidered?: boolean;
       tobleronnoJokeIdx?: number;
@@ -397,7 +409,10 @@ type ActiveModal =
       clerkStep?: 0 | 1 | 2;
       objectedToPrice?: boolean;
     }
-  | { kind: 'payphone'; spotId: string; callIdx: number; step: 0 | 1 | 2 }
+  | { kind: 'nollid'; variant:number; step:number }
+  | { kind: 'customer'; index:number; book:string; answer?:number }
+  | { kind: 'paper'; index:number }
+  | { kind: 'payphone'; relay?:ReturnType<typeof wireAt>; spotId: string; callIdx: number; step: 0 | 1 | 2 }
   | { kind: 'marginalia'; marginaliaId: string; step: 0 | 1 }
   | { kind: 'cat_spot'; catId: string; name: string; locationLabel: string; whisperText: string; feedback: string | null }
   | { kind: 'dillon_bookstore'; feedback: string | null }
@@ -416,12 +431,12 @@ type ActiveModal =
     }
   | { kind: 'map' }
   | { kind: 'settings' }
-  | { kind: 'debug'; tab: 'perf' | 'buildings' | 'arcana' | 'quests' | 'npcs' | 'stats' | 'events'; feedback: string | null }
+  | { kind: 'debug'; progress?: WalkthroughStep; tab: 'perf' | 'buildings' | 'arcana' | 'quests' | 'npcs' | 'stats' | 'events'; feedback: string | null }
   | { kind: 'card_reveal'; card: TarotCard }
   | { kind: 'tree_milestone'; step?: number }
   | { kind: 'ending_milestone'; step?: number; pendingScatter?: boolean };
 
-type DisbarView = 'archive' | 'coalbucket' | 'general-admonition' | 'occult-help-pls' | 'chicken-sightings' | 'sweatshop-venting';
+type DisbarView = 'winning' | 'archive' | 'coalbucket' | 'general-admonition' | 'occult-help-pls' | 'chicken-sightings' | 'sweatshop-venting';
 
 const MODEST_MOUSE_PHILOSOPHER_HINTS: Record<string, string> = {
   wanderer_diogenes_di_no_genes: 'Why aren’t more animals modest, for example like mice? Ask Neil Old what he’s heard.',
@@ -663,6 +678,8 @@ export class GameUI {
   private introWelcomeHost: HTMLDivElement;
   private cinematicTourHost: HTMLDivElement;
   private lastClockTick = -1;
+  private lastEnergyStatus = '';
+  private lastCoffeeSecond = -1;
   private gameStartPerfMs = performance.now();
   private cinematicTourMode: 'tree' | 'daylight' | null = null;
   private cinematicBeatSubTimer: number | null = null;
@@ -733,7 +750,14 @@ export class GameUI {
   private lastRadarMarkup = '';
   private openBookReaderId: string | null = null;
   private openBookReaderCloseTimer: number | null = null;
-  private activeRelationKey: string | null = null;
+  private conversationAside: { owner: ActiveModal; content: string } | null = null;
+
+  private showConversationAside(content: string): void {
+    if (!this.modal || !content) return;
+    this.conversationAside = { owner: this.modal, content };
+    this.lastSpokenSignature = '';
+    this.render();
+  }
   private debugButtonVisible = false;
   private debugKeyPresses: number[] = [];
 
@@ -776,6 +800,11 @@ export class GameUI {
             'relic'
           );
         }
+      } else if (ev.type === 'winning_message') {
+        this.sound.playDisbarPing?.();
+        this.lastPhoneBuzzReason = 'coalbucket · Winning · ' + ev.text;
+        this.pushToast('Disbar · coalbucket · Winning', ev.text, 'info');
+        return;
       } else if (ev.type === 'disbar_new_message') {
         this.sound.playDisbarPing();
         this.lastPhoneBuzzReason = `New Disbar message from coalbucket: ${ev.entry.zenParadoxTitle}`;
@@ -814,6 +843,10 @@ export class GameUI {
         } else {
           this.modal = { kind: 'ending_milestone', step: 0 };
         }
+      } else if (ev.type === 'hunger_relieved') {
+        this.sound.playHungerRelief?.();
+        this.pushToast('Fed again', 'Dillon is back to full walking speed.', 'gold');
+        return;
       } else if (ev.type === 'toast') {
         if (ev.title.startsWith('New Ward Charted:')) {
           this.pushPickupNotice(`🗺️ ${ev.title}`, ev.body, 'relic');
@@ -936,10 +969,10 @@ export class GameUI {
         } else if (this.store.isGrimoireRevealed()) {
           this.toggleGrimoire('major');
         } else {
-          this.toggleRelics('relics');
+          this.toggleRelics();
         }
       } else if (k === 'r' || k === 'i') {
-        this.toggleRelics('relics');
+        this.toggleRelics();
       } else if (k === 'm') {
         const opening = this.modal?.kind !== 'map';
         this.stopThelemaLiveTimer();
@@ -1372,12 +1405,24 @@ export class GameUI {
   }
 
   private closeCurrentModal(): void {
+    if(this.modal?.kind==='nollid'){
+      const s=this.store.state;
+      const f=s.patchFlags ??= {};
+      const count=Number(f.nollidVisits)||0;
+      f.nollidVisits=count+1;
+      this.store.saveToStorage();
+      this.scene.vanishNollid?.();
+      window.setTimeout(()=>{
+        if(s===this.store.state && s.phase!=='title' && !this.modal && !this.phoneOpen)
+          this.showInnerThought(afterNollid[count%afterNollid.length]);
+      },1900);
+    }
     if (this.modal && this.replayModal === this.modal) {
       this.setConversationArchiveOpen(false);
       return;
     }
     this.revealedVoiceKey = null;
-    this.activeRelationKey = null;
+    this.conversationAside = null;
     this.openBookReaderId = null;
     const closingTycoonOrLandlord =
       this.modal?.kind === 'wanderer' &&
@@ -1626,7 +1671,7 @@ export class GameUI {
     const out: { el: HTMLElement; textEl: HTMLElement | null; fullText: string; isRichHtml?: boolean }[] = [];
 
     const addCandidate = (container: HTMLElement, textEl: HTMLElement | null) => {
-      if (container === primaryCard) return;
+      if (container === primaryCard || container.closest('[data-turn-hidden]')) return;
       if (textEl && (textEl === primaryEl || primaryEl.contains(textEl) || textEl.contains(primaryEl))) return;
       if (seen.has(container) || (textEl && seen.has(textEl))) return;
       const target = textEl ?? container;
@@ -1798,6 +1843,53 @@ export class GameUI {
     revealIndex(0);
   }
 
+  // Pagination is local to this view. Only the original actions can advance a quest.
+  private turnPage?: { owner: ActiveModal; signature: string; index: number };
+
+  private prepareConversationTurns(): void {
+    const m = this.modal;
+    if (!m || m === this.replayModal) return;
+    if (this.conversationAside?.owner === m) {
+      this.root.querySelector('.dialog-bottom-box .modal-body')?.classList.add('conversation-panel');
+      return;
+    }
+    if (!(m.kind === 'bookstore' && m.tab === 'shopkeeper') &&
+        !(m.kind === 'produce' && m.tab === 'trade') &&
+        !['npc','wanderer','secret_entity','quest_mouse','nollid','customer','payphone','cinema_director','immaculate_lady'].includes(m.kind)) return;
+    const body = this.root.querySelector<HTMLElement>(':is(.dialog-bottom-box,.modal-box) .modal-body');
+    if (!body) return;
+    body.classList.add('conversation-panel');
+    const selector = '.rpg-dialog-card, .dialogue-bubble';
+    const cards = Array.from(body.querySelectorAll<HTMLElement>(selector)).filter(card =>
+      !card.parentElement?.closest(selector) && !card.closest('details,[hidden]') &&
+      !card.querySelector('button,input,select,[data-action]') && card.textContent?.trim());
+    if (cards.length < 2) {
+      this.turnPage = undefined;
+      return;
+    }
+    const signature = JSON.stringify(cards.map(card => card.textContent));
+    if (this.turnPage?.owner !== m || this.turnPage.signature !== signature) {
+      const priority = cards.findIndex(card => card.dataset.speakPriority === '1');
+      this.turnPage = { owner: m, signature, index: Math.max(0, priority) };
+    }
+    this.turnPage.index = Math.min(cards.length - 1, Math.max(0, this.turnPage.index));
+    const { index } = this.turnPage;
+    const last = index === cards.length - 1;
+    cards.forEach((card, i) => card.toggleAttribute('data-turn-hidden', i !== index));
+    if (!last) {
+      // Keep choices attached to their original handlers until the exchange is complete.
+      for (const control of body.querySelectorAll<HTMLElement>('.dialog-action-deck,.dialog-actions-primary,.hairy-magg-cue-section,[data-action]')) {
+        if (!control.contains(cards[index]) && !control.matches('[data-action="close-modal"],[data-action="conversation-archive"]'))
+          control.toggleAttribute('data-turn-hidden', true);
+      }
+    }
+    cards[index].insertAdjacentHTML('afterend', `<div class="conversation-pager">
+      ${index ? '<button class="btn-secondary" data-action="dialog-turn-prev">← Previous</button>' : ''}
+      <span>${index + 1} / ${cards.length}</span>
+      ${last ? '' : '<button class="btn-primary" data-action="dialog-turn-next">Continue →</button>'}
+    </div>`);
+  }
+
   private startNpcTypewriterIfNeeded(): void {
     if (!this.modal) {
       this.stopNpcTypewriter();
@@ -1917,6 +2009,8 @@ export class GameUI {
       this.modal.kind === 'wanderer' ||
       this.modal.kind === 'secret_entity' ||
       this.modal.kind === 'quest_mouse' ||
+      this.modal.kind === 'nollid' ||
+      this.modal.kind === 'customer' ||
       this.modal.kind === 'payphone' ||
       this.modal.kind === 'cinema_director' ||
       (this.modal.kind === 'bookstore' && this.modal.tab === 'shopkeeper') ||
@@ -1924,6 +2018,8 @@ export class GameUI {
 
     if (isSpokenModal) {
       const speakerId =
+        this.modal.kind==='nollid' ? 'dillon' :
+        this.modal.kind==='customer' ? 'visitor_'+this.modal.index :
         this.modal.kind === 'npc'
           ? this.modal.npcId
           : this.modal.kind === 'wanderer'
@@ -1947,7 +2043,7 @@ export class GameUI {
 
       const dialogCards = Array.from(
         this.root.querySelectorAll<HTMLElement>('.dialog-bottom-box .rpg-dialog-card, .modal-box .rpg-dialog-card')
-      );
+      ).filter(card => !card.closest('[data-turn-hidden]'));
       let lineEl: HTMLElement | null = null;
       let primaryIsDillon = false;
 
@@ -1956,7 +2052,7 @@ export class GameUI {
       const priorityCard = this.root.querySelector<HTMLElement>(
         '.dialog-bottom-box [data-speak-priority="1"], .modal-box [data-speak-priority="1"]'
       );
-      if (priorityCard) {
+      if (priorityCard && !priorityCard.closest('[data-turn-hidden]')) {
         const speakerLabel = (priorityCard.querySelector('.rpg-speaker-name')?.textContent ?? '').trim();
         const candidate = priorityCard.querySelector<HTMLElement>('.rpg-dialog-line') ?? priorityCard;
         if (candidate && candidate.children.length === 0 && (candidate.textContent ?? '').trim().length > 2) {
@@ -2089,16 +2185,10 @@ export class GameUI {
       return;
     }
 
-    const priorityReadable = this.root.querySelector<HTMLElement>(
-      '.dialog-bottom-box [data-speak-priority="1"] .rpg-dialog-line, .modal-box [data-speak-priority="1"] .rpg-dialog-line'
-    );
-    const lineEl =
-      priorityReadable ??
-      this.root.querySelector<HTMLElement>('.dialog-bottom-box .rpg-dialog-line') ??
-      this.root.querySelector<HTMLElement>('.modal-box .rpg-dialog-line') ??
-      this.root.querySelector<HTMLElement>('.dialog-bottom-box .dialogue-bubble') ??
-      this.root.querySelector<HTMLElement>('.modal-box .dialogue-bubble') ??
-      this.root.querySelector<HTMLElement>('.modal-box .modal-body p');
+    const lineEl = ['[data-speak-priority="1"] .rpg-dialog-line', '.rpg-dialog-line', '.dialogue-bubble', '.modal-body p']
+      .map(selector => Array.from(this.root.querySelectorAll<HTMLElement>(`:is(.dialog-bottom-box,.modal-box) ${selector}`))
+        .find(node => !node.closest('[data-turn-hidden]')))
+      .find(Boolean);
     if (!lineEl) {
       this.stopNpcTypewriter();
       this.lastSpokenSignature = '';
@@ -2315,6 +2405,23 @@ export class GameUI {
         const bearing = this.formatCompassBearing(playerX, playerZ, mouse.x, mouse.z);
         if (label.textContent !== bearing) label.textContent = bearing;
       }
+    }
+
+    const energy = this.store.getOrganicNourishment();
+    const status = energy + ':' + this.store.coffeeBoost();
+    if (this.lastEnergyStatus !== status) {
+      this.lastEnergyStatus = status;
+      const chip = this.root.querySelector('[data-energy]');
+      if (chip) chip.textContent = energy + '%';
+      const hunger = this.root.querySelector('[data-hunger]');
+      if (hunger) hunger.innerHTML = this.hungerHud();
+    }
+    const second = Math.floor(Date.now() / 1000);
+    if (this.lastCoffeeSecond !== second) {
+      this.lastCoffeeSecond = second;
+      const coffee = this.root.querySelector<HTMLElement>('[data-coffee]');
+      if (coffee && (coffee.textContent || this.store.coffeeBoost())) coffee.textContent = this.coffeeHud();
+      this.updateCoffee();
     }
 
     // Advance the HUD and phone without rebuilding either panel or resetting dialogue.
@@ -2572,6 +2679,12 @@ export class GameUI {
   }
 
   public openNpc(npcId: string): void {
+    const s=this.store.state;
+    const key='topic_'+npcId;
+    const topic=this.store.npcMap.get(npcId)?.dialogueTopics.find(t=>t.id===s.patchFlags?.[key]);
+    if (topic && s.patchFlags) delete s.patchFlags[key];
+    const memory=topic && !/beer|lager|dr[iu]nk|pub|\bale\b|wine|intox/i.test(topic.label) ? 'Last time you asked me about “'+topic.label+'”. Have you been turning that over all this time?' :
+      rememberedLine(s,npcId,this.store.hasSpokenToNpc(npcId));
     this.suppressStateRender = true;
     try {
       this.store.recordSpokenNpc(npcId);
@@ -2589,7 +2702,7 @@ export class GameUI {
     this.sound.playUiOpen?.('dialog');
     this.modal = {
       kind: 'npc',
-      npcId,
+      memory, npcId,
       stage: 'greeting',
       clueStep: 0,
       beatStep: 0,
@@ -2725,6 +2838,7 @@ export class GameUI {
           : 'The glass cloche on the central pedestal is still empty for now. A tiny chalk card reads: "Arriving later tonight: extremely overpriced heirloom nightshade." Dillon exhales in relief.'
         : null,
       tomatoSpecialId,
+      coffeeAvailable: !this.store.coffeeBoost() && Math.random() < 0.1,
       tobleronnoAvailable,
       tobleronnoConsidered: false,
       tobleronnoJokeIdx: (this.produceVisitCounter + shopHash) % TOBLERONNO_CONSIDER_JOKES.length,
@@ -2765,7 +2879,7 @@ export class GameUI {
     } finally {
       this.suppressStateRender = false;
     }
-    if(w.discipline!=='zen') this.crowleyWhisperEncounters += 1;
+    if(w.discipline!=='zen' && w.id !== stephen.id) this.crowleyWhisperEncounters += 1;
     this.stopThelemaLiveTimer();
     this.dialogZoomOn = true;
     this.scene.setDialogZoom?.(true);
@@ -2855,6 +2969,149 @@ export class GameUI {
     }
   }
 
+  private guideShift() {
+    const target=getNobleById(String(this.store.state.patchFlags?.shiftTarget));
+    if(!target)return;
+    this.selectQuestGuidance();
+    this.scene.pointWayTo?.(target.pos.x,target.pos.z,target.name,0xefbc73);
+    this.closeCurrentModal();
+  }
+
+  private renderShift(name:string,lines:string[],beat:number,referral:boolean){
+    const last=beat===lines.length-1;
+    return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box">
+      <div class="modal-header"><div class="modal-title">Twelve Hours · ${esc(name)}</div>
+      <button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+      <div class="modal-body"><div class="rpg-dialog-card">
+        <div class="rpg-speaker-name">${beat%2?esc(name):'Dillon'} <span>${beat+1} / ${lines.length}</span></div>
+        <div class="rpg-dialog-line">“${esc(lines[beat])}”</div></div>
+        <div class="dialog-actions-primary"><button class="btn-primary" data-action="shift-next">${last?(referral?'Get directions →':'Finish conversation'):'Continue →'}</button>
+        <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button></div>
+      </div></section></div>`;
+  }
+
+  private advanceShift(m:Extract<ActiveModal,{kind:'wanderer'}>){
+    const id=m.wandererId;
+    const f=this.store.state.patchFlags ??= {};
+    const referral=isBillionaireId(id);
+    const target=NOBLE_SPECS.find(n=>n.id===f.shiftTarget);
+    if(m.shiftBeat===undefined){
+      if(referral){
+        if(target || this.store.getBillionaireCooldownRemainingMs(id)<=0)return;
+        const remaining=NOBLE_SPECS.filter(n=>!f['shift_'+n.id]);
+        if(!remaining.length)return;
+        m.referral=remaining[Math.floor(Math.random()*remaining.length)].id;
+      }else if(target?.id!==id)return;
+      m.shiftBeat=0;
+    }else if(m.shiftBeat<3){
+      m.shiftBeat++;
+      if(id==='wanderer_marques_klingon' && m.shiftBeat%2) this.sound.playSaxBreak?.();
+      if(referral && m.shiftBeat===3 && m.referral){
+        f.shiftTarget=m.referral;
+        this.store.saveToStorage();
+        this.pushToast('Secret quest · Twelve Hours','Take your complaint to '+getNobleById(m.referral)!.name+'.','gold');
+      }
+    }else if(referral){
+      this.guideShift();
+      return;
+    }else if(target?.id===id){
+      const gift=id==='wanderer_esquire_carver' && !f['shift_'+id];
+      if(gift) this.store.state.dollars=(this.store.state.dollars??0)+5;
+      f['shift_'+id]=true;
+      delete f.shiftTarget;
+      if(this.scene.getWayfinderTarget?.()?.label===target.name) this.scene.clearWaypoint?.();
+      this.store.saveToStorage();
+      this.closeCurrentModal();
+      this.pushToast('Twelve Hours', gift?'Johnny Carver presses his last $5 into your hand.':'The factory whistle will still sound at six.','gold');
+      return;
+    }
+    this.render();
+  }
+
+  public openNollid(): void {
+    if(this.modal) return;
+    const count=Number(this.store.state.patchFlags?.nollidVisits)||0;
+    this.modal={kind:'nollid',variant:count%argumentsWithNollid.length,step:0};
+    this.sound.playUiOpen?.('dialog');
+    this.render();
+  }
+
+  public openPaper(): void {
+    if (this.modal || this.phoneOpen) return;
+    if (!this.store.newspaperAvailable()) {
+      this.showInnerThought('Same headline, same ink stain. I’ll try again when the next edition comes out.', true);
+      return;
+    }
+    const index=nextIssue(this.store.state);
+    (this.store.state.patchFlags ??= {}).nextIssueAt = Date.now() + 120000;
+    this.modal={kind:'paper',index};
+    this.store.saveToStorage();
+    this.sound.playGothicCue?.('page_turn');
+    this.render();
+  }
+
+  public visitOwnShop(): void {
+    const s=this.store.state;
+    if(s.currentBuildingId!=='dillon_bookstore' || !s.dillonStoreRented || this.modal) {
+      this.render();
+      return;
+    }
+    const f=s.patchFlags ??= {};
+    const visit=Number(f.shopVisits)||0;
+    f.shopVisits=visit+1;
+    if(visit===0 || Math.random()<.42) this.serveCustomer();
+    else this.render();
+    this.store.saveToStorage();
+  }
+
+  private serveCustomer() {
+    const s=this.store.state;
+    if(!s.dillonStoreRented || s.currentBuildingId!=='dillon_bookstore')return;
+    const count=Number(s.patchFlags?.customers)||0;
+    const book=[...EDGY_BOOKS,...EXTRA_EDGY_BOOKS,...LEXICON_BOOKS,...CINEMA_DIRECTOR_BOOKS,...DILLON_SELF_BOOKS]
+      .find(b=>s.ownedBookIds.includes(b.id))?.title ?? 'The Book of the Law';
+    this.modal={kind:'customer',index:count%customers.length,book};
+    this.sound.playGothicCue?.('iron_chime');
+    this.render();
+  }
+
+  private renderStreetStory(m:Extract<ActiveModal,{kind:'nollid'|'customer'|'paper'}>) {
+    if(m.kind==='paper'){
+      const [headline,report]=stories[m.index];
+      return `<div class="modal-backdrop pointer-auto press-veil">
+        <article class="modal-box press-sheet" role="dialog" aria-label="Toronno Tattler">
+        <button class="modal-close" data-action="close-modal" aria-label="Close newspaper">×</button>
+        <div class="press-extra">★ EXTRA ★</div>
+        <header>Toronno Tattler</header>
+        <div class="press-rule"><span>Vol. XCIII</span><span>City Edition</span><span>Free</span></div>
+        <h2>${esc(headline)}</h2>
+        <div class="press-report"><span aria-hidden="true">${['☞','✵','☾'][m.index%3]}</span><p>${esc(report)}</p></div>
+        <div class="press-rule">All the news that fits the box</div>
+        <button class="btn-secondary" data-action="close-modal">Fold paper</button></article></div>`;
+    }
+    let title:string, speaker:string, line:string, controls:string;
+    if(m.kind==='nollid'){
+      const lines=argumentsWithNollid[m.variant];
+      title='Nollid · '+(m.step+1)+' / '+lines.length;
+      speaker=m.step%2?'Dillon':'Nollid';
+      line=lines[m.step];
+      controls=`<button class="btn-primary" data-action="nollid-next">${m.step===lines.length-1?'Watch him dissolve':'Continue →'}</button>`;
+    }else{
+      const customer=customers[m.index];
+      title='At the bookshop counter';
+      speaker=customer[0];
+      line=customer[m.answer===undefined?1:m.answer+2];
+      const options=['Recommend “'+m.book+'”', ['Offer a timetable','Offer a blank notebook','Hand over a tram ticket','Suggest a mirror','Suggest a bridge','Show a coat hanger'][m.index],'Keep my favourite copy'];
+      controls=m.answer===undefined?options.map((v,i)=>`<button class="btn-secondary" data-action="customer-answer" data-index="${i}">${esc(v)}</button>`).join(''):'';
+    }
+    return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box" role="dialog">
+      <div class="modal-header"><div class="modal-title">${esc(title)}</div><button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+      <div class="modal-body"><div class="rpg-dialog-card"><div class="rpg-speaker-name">${esc(speaker)}</div>
+      <div class="rpg-dialog-line">“${esc(line)}”</div></div>
+      <div class="dialog-actions-primary">${controls}<button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button></div></div>
+    </section></div>`;
+  }
+
   public openPayphone(spotId: string): void {
     const idx = this.payphoneCallSeq % PAYPHONE_CALLS.length;
     this.payphoneCallSeq += 1;
@@ -2865,7 +3122,7 @@ export class GameUI {
       this.suppressStateRender = false;
     }
     this.sound.playUiOpen?.('dialog');
-    this.modal = { kind: 'payphone', spotId, callIdx: idx, step: 0 };
+    this.modal = { kind: 'payphone', relay:wireAt(this.store.state,spotId), spotId, callIdx: idx, step: 0 };
     this.render();
   }
 
@@ -2889,7 +3146,7 @@ export class GameUI {
       this.sound.playTarotUnlocked?.(false);
       this.pushPickupNotice(
         `✒️ Recovered Your Own Book: ${spec.title}`,
-        `${spec.subtitle} — safely tucked back into Dillon’s Book Collection (double-click in Relics → Book Collection to read).`,
+        `${spec.subtitle} — safely tucked back into Dillon’s Book Collection (click in Relics → Book Collection to read).`,
         'relic'
       );
       this.showInnerThought(`📖 Dillon grins warmly: “${spec.pickupJoyLine}”`, true);
@@ -3004,13 +3261,46 @@ export class GameUI {
     if (feed) feed.scrollTop = feed.scrollHeight;
   }
 
+  private coffeeHud(now = Date.now()): string {
+    const boost = this.store.coffeeBoost(now);
+    if (!boost) return '';
+    const seconds = Math.ceil((Number(this.store.state.patchFlags?.coffeeUntil) - now) / 1000);
+    return `☕ Pace +${boost * 100}% · ${boost === 0.25 ? seconds - 60 : seconds}s`;
+  }
+
+  private updateCoffee(): void {
+    const flags = this.store.state.patchFlags;
+    if (!flags?.coffeeUntil || flags.coffeeFaded === flags.coffeeUntil) return;
+    const left = Number(flags.coffeeUntil) - Date.now();
+    if (left > 60000 || left < -15000 || this.modal || this.phoneOpen ||
+        this.thoughtHost.children.length || this.cinematicTourMode || this.sixxerCinematicActive) return;
+    flags.coffeeFaded = flags.coffeeUntil;
+    const wishes = [
+      'I wish these were MAGICK mushrooms. My feet have slowed down and I’m still on the same plane.',
+      'Less spring in the step already. Perhaps the MAGICK mushrooms are on a higher shelf.',
+      'If only they’d put MAGICK mushrooms in the mix. I might have walked straight through the veil instead of into that door.'
+    ];
+    this.showInnerThought('☕ ' + wishes[(Number(flags.coffeeCups) - 1) % wishes.length]);
+  }
+
+  private hungerCursor = 0;
+  private hungerHud(): string {
+    if (!this.store.isHungryForProduce()) return '';
+    const urgent = this.store.isVeryHungry();
+    const speed = Math.round(this.store.getWalkSpeedMultiplier() * 100);
+    return `<div class="hunger-warning${urgent ? ' urgent' : ''}">
+      <strong>${urgent ? 'Very hungry' : 'Hungry'}</strong> · Pace ${speed}%
+      <div>Buy greens at a produce shop to eat.</div>
+    </div>`;
+  }
+
   public triggerAmbientThought(force = false): void {
     if (this.modal || this.phoneOpen || this.sixxerCinematicActive || this.cinematicTourMode || this.store.state.phase === 'title') return;
     // Calm breathing buffer: never interrupt an active musing or fire right after one fades or a dialog closes (unless player pressed Space!)
     if (!force && !this.isHeadlessTestEnv()) {
       if (this.thoughtHost.children.length > 0) return;
       if (Date.now() - this.lastModalClosedAtMs < 6000) return;
-      if (this.lastThoughtClearedAtMs > 0 && Date.now() - this.lastThoughtClearedAtMs < 8500) return;
+      if (this.lastThoughtClearedAtMs > 0 && Date.now() - this.lastThoughtClearedAtMs < (this.store.isVeryHungry() ? 1800 : 8500)) return;
     }
     if (force) {
       this.clearInnerThoughtImmediate();
@@ -3021,6 +3311,20 @@ export class GameUI {
     }
     if (this.store.state.phase === 'modern_toronto') {
       this.showInnerThought(DAYLIGHT_MUSINGS[this.daylightThoughtCursor++ % DAYLIGHT_MUSINGS.length]);
+      return;
+    }
+    if (this.store.isVeryHungry() && ++this.hungerCursor % 5 !== 0) {
+      const pleas = [
+        'Food. Please. Even the word “produce” is beginning to smell delicious.',
+        'Was that a bell? No, my stomach again. Greens. Broth. Now.',
+        'I’ve just read “Bookshop” as “Broth shop” twice. Please take me to the greengrocer.',
+        'Twelve hours sewing pockets. Not one of them has a sandwich in it.',
+        'I cannot walk any faster on a theory of lunch.',
+        'Will. Love. Cabbage. I am quite certain of the third one.',
+        'For the love of every god in every book I own, buy me some greens.',
+        'My stomach has taken up chanting. Soup, soup, soup, soup.'
+      ];
+      this.showInnerThought('🥬 ' + pleas[(this.hungerCursor - 1) % pleas.length]);
       return;
     }
     if (this.tomatoMiseryActive) {
@@ -3064,7 +3368,7 @@ export class GameUI {
 
     // When hungry for organic vegetarian produce, Dillon laments his imaginary sewing sweatshop even more!
     if (this.store.isHungryForProduce() && step % 2 === 0) {
-      this.showInnerThought(HUNGRY_SWEATSHOP_LAMENTS[step % HUNGRY_SWEATSHOP_LAMENTS.length]);
+      this.showInnerThought(HUNGRY_SWEATSHOP_LAMENTS[Math.floor(step / 2) % HUNGRY_SWEATSHOP_LAMENTS.length]);
       return;
     }
 
@@ -3489,7 +3793,12 @@ export class GameUI {
     this.render();
   }
 
-  private toggleRelics(tab: 'relics' | 'books' | 'notes' = 'relics'): void {
+  public openBookshelf(): void {
+    if (!this.modal && !this.phoneOpen) this.toggleRelics();
+  }
+
+  private toggleRelics(tab: 'relics' | 'books' | 'notes' = 'books'): void {
+    this.readingNote = '';
     if (this.modal?.kind === 'relics') {
       this.sound.playUiClose?.();
       this.modal = null;
@@ -3524,11 +3833,12 @@ export class GameUI {
   }
 
   private stepOpenBookReader(dir: -1 | 1): void {
-    if (!this.openBookReaderId) return;
+    if (!this.openBookReaderId || this.openBookReaderCloseTimer !== null) return;
     const ids = this.getOwnedReadableBookIds();
     if (ids.length <= 1) return;
     const idx = ids.indexOf(this.openBookReaderId);
     const nextIdx = idx < 0 ? 0 : (idx + dir + ids.length) % ids.length;
+    this.reflectOnVolume();
     this.openBookReaderId = ids[nextIdx];
     this.sound.playGothicCue?.('page_turn', { volumeScale: 0.85 });
     this.render();
@@ -3574,16 +3884,16 @@ export class GameUI {
     const html = ops
       .map((op) => {
         this.offerConversationAside('relation:' + op.targetId);
-        const isActive = this.activeRelationKey === `${speakerId}::${op.targetId}`;
-        return `<button type="button" class="btn-secondary ${isActive ? 'active' : ''}" style="font-size:0.84rem;padding:7px 12px;border-color:rgba(168,205,255,0.46);color:#dcecff" data-action="ask-npc-relation" data-speaker="${esc(speakerId)}" data-target="${esc(op.targetId)}">🗣️ Did you know about ${esc(op.targetName)}?</button>`;
+        return `<button type="button" class="btn-secondary" style="font-size:0.84rem;padding:7px 12px;border-color:rgba(168,205,255,0.46);color:#dcecff" data-action="ask-npc-relation" data-speaker="${esc(speakerId)}" data-target="${esc(op.targetId)}">🗣️ Did you know about ${esc(op.targetName)}?</button>`;
       })
       .join('');
     return { html, count: ops.length };
   }
 
-  private renderRelationOpinionCard(speakerId: string, speakerName: string, accentColor: string): string {
-    if (!this.activeRelationKey || !this.activeRelationKey.startsWith(`${speakerId}::`)) return '';
-    const targetId = this.activeRelationKey.slice(speakerId.length + 2);
+  private renderRelationOpinionCard(speakerId: string, targetId: string): string {
+    const speaker = this.store.npcMap.get(speakerId) ?? STREET_WANDERERS.find(w => w.id === speakerId);
+    const speakerName = speaker?.name ?? CINEMA_DIRECTORS.find(d => d.id === speakerId)?.name ?? 'The director';
+    const accentColor = speaker && 'accentColor' in speaker ? speaker.accentColor : '#edc678';
     const op = getRelationshipOpinionsForNpc(speakerId).find((o) => o.targetId === targetId);
     if (!op) return '';
     const stanceTag =
@@ -3603,12 +3913,30 @@ export class GameUI {
     `;
   }
 
+  private readingNote = '';
+  private readingCounts = new Map<string, number>();
+
+  private reflectOnVolume(): void {
+    const book = this.openBookReaderId && this.getReadableBookDetails(this.openBookReaderId);
+    if (!book) return;
+    const count = this.readingCounts.get(book.id) ?? 0;
+    this.readingCounts.set(book.id, count + 1);
+    this.readingNote = applyTofuText(readingThought(book, count, DILLON_SELF_BOOK_BY_ID.has(book.id)),
+      Boolean(this.store.state.settings.removeChickenReferences));
+    this.showInnerThought(this.readingNote);
+  }
+
+  private readingAside(): string {
+    return this.readingNote ? `<aside class="reading-note" role="status"><strong>Dillon · After reading</strong> ${esc(this.readingNote)}</aside>` : '';
+  }
+
   private openBookReader(bookId: string): void {
     if (!this.getReadableBookDetails(bookId)) return;
     if (this.openBookReaderCloseTimer !== null) {
       window.clearTimeout(this.openBookReaderCloseTimer);
       this.openBookReaderCloseTimer = null;
     }
+    this.readingNote = '';
     this.openBookReaderId = bookId;
     this.sound.playGothicCue?.('page_turn', { volumeScale: 0.92 });
     this.render();
@@ -3616,6 +3944,8 @@ export class GameUI {
 
   private closeBookReader(): void {
     if (!this.openBookReaderId) return;
+    if (this.openBookReaderCloseTimer !== null) return;
+    this.reflectOnVolume();
     this.sound.playGothicCue?.('page_turn', { volumeScale: 0.62 });
     const overlay = this.root.querySelector<HTMLElement>('.book-reader-backdrop');
     if (!overlay || this.isHeadlessTestEnv()) {
@@ -3826,6 +4156,8 @@ export class GameUI {
     if (hasExploreTools || (s.dollars ?? 0) > 0) {
       compactChips.push(`<span class="hud-compact-chip" style="border-color:rgba(130,224,154,0.45);color:#c8f7d4" title="Dillon's Cash on Hand">💵 <strong>$${s.dollars ?? 0}</strong></span>`);
     }
+    compactChips.push(`<button type="button" class="hud-compact-chip energy-chip" data-action="energy-map" data-filter="produce" title="Energy · Find produce shops" aria-label="Energy · Find produce shops">
+      ⚡ <strong data-energy>${this.store.getOrganicNourishment()}%</strong></button>`);
     if (hasExploreTools && !curBuilding) {
       compactChips.push(`<button type="button" class="hud-compact-chip" style="cursor:pointer" data-action="open-map" title="Open Toronno Cartography">🗺️ <strong>${exploredPct}%</strong></button>`);
     }
@@ -3848,6 +4180,8 @@ export class GameUI {
             ${s.phase === 'modern_toronto' ? '☀️ Daytime Toronno' : curBuilding ? `🕯️ ${esc(curBuilding.name)}` : `🌙 ${esc(district.name)}`}
           </div>
           ${compactChips.length > 0 ? `<div class="hud-compact-row">${compactChips.join('')}</div>` : ''}
+          <div data-coffee>${this.coffeeHud()}</div>
+          <div data-hunger role="status">${this.hungerHud()}</div>
           <div class="hud-compact-row hud-musings">
             <div class="hud-musing-actions">${musingChips.join('')}</div>
             <span class="cosmetic-clock-pill" title="Toronno Night Clock">${s.phase === 'modern_toronto' ? '☀️' : '🕛'} <span data-game-clock>${esc(this.getCosmeticClock())}</span></span>
@@ -4061,7 +4395,7 @@ export class GameUI {
         ${
           hasExploreTools
             ? `<button class="dock-btn ${this.modal?.kind === 'relics' ? 'active' : ''}" data-action="open-relics">
-                🕯️ Relics
+                📚 Relics &amp; Books
               </button>
               <button class="dock-btn ${this.modal?.kind === 'map' ? 'active' : ''}" data-action="open-map">
                 🗺️ Map
@@ -4099,6 +4433,7 @@ export class GameUI {
     const prevPhoneScrollTop = prevPhoneScreen ? prevPhoneScreen.scrollTop : null;
     this.root.innerHTML = applyTofuHtml(renderedHtml, Boolean(s.settings.removeChickenReferences));
 
+    this.prepareConversationTurns();
     const nextArchive = this.root.querySelector<HTMLElement>('[data-replay-scope]');
     if (previousArchive && nextArchive && nextArchive.dataset.replayScope === previousArchive.dataset.replayScope) {
       nextArchive.querySelectorAll('details').forEach((topic, index) => {
@@ -4490,8 +4825,19 @@ export class GameUI {
         { id: 'archive', label: '#archive' }
       ];
 
+      const { sent, answered, unread } = this.store.winningProgress();
+      if (sent) channels.splice(1, 0, { id: 'winning', label: 'Winning' + (unread ? ' · ' + unread + ' NEW' : '') });
       let feedHtml = '';
-      if (this.disbarView === 'coalbucket') {
+      if (this.disbarView === 'winning' && sent) {
+        const bubble = (speaker: string, text: string) => `<div class="disbar-msg ${speaker === 'coalbucket' ? 'coalbucket' : ''}">
+          <div class="disbar-author">${speaker}</div><div class="disbar-text">${esc(text)}</div></div>`;
+        feedHtml = winning.slice(0, sent).map(([opener, reply, comeback], index) => {
+          const message = bubble('coalbucket', opener);
+          if (index < answered) return message + bubble('Dillon', reply) + bubble('coalbucket', comeback);
+          return message + (index === answered
+            ? `<button class="disbar-reply-btn" data-action="winning-reply" data-index="${index}">↳ ${esc(reply)}</button>` : '');
+        }).join('');
+      } else if (this.disbarView === 'coalbucket' || this.disbarView === 'winning') {
         const activeCard = s.activeQuestCardId ? this.store.cardMap.get(s.activeQuestCardId) : this.store.getNextMajorArcana();
         feedHtml = `
           <div style="font-size:0.73rem;color:#a9a3c2;margin-bottom:8px;display:flex;align-items:center;gap:6px">
@@ -5072,12 +5418,24 @@ export class GameUI {
   // ===== MODALS =====
   private renderModal(): string {
     if (!this.modal) return '';
+    if (this.conversationAside?.owner === this.modal) {
+      return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box">
+        <div class="modal-header"><div class="modal-title">Conversation · Aside</div>
+          <button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+        <div class="modal-body">${this.conversationAside.content}
+          <div class="dialog-actions-primary">
+            <button class="btn-primary" data-action="conversation-back">← Back to conversation</button>
+            <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button>
+          </div>
+        </div></section></div>`;
+    }
 
+    if (this.modal.kind==='paper' || this.modal.kind==='customer' || this.modal.kind==='nollid') return this.renderStreetStory(this.modal);
     if (this.modal.kind === 'grimoire') return this.renderGrimoireModal();
     if (this.modal.kind === 'relics') return this.renderRelicsModal();
     if (this.modal.kind === 'citadel_sealed') return this.renderCitadelSealedModal();
     if (this.modal.kind === 'npc' || this.modal.kind === 'wanderer') {
-      if(this.modal.kind==='wanderer' && zenMaster(this.modal.wandererId)) return this.renderWandererModal();
+      if(this.modal.kind==='wanderer' && (this.modal.wandererId === stephen.id || zenMaster(this.modal.wandererId))) return this.renderWandererModal();
       if (this.replayModal === this.modal) return this.renderConversationArchive(this.modal);
       const liveDialog = this.modal.kind === 'npc' ? this.renderNpcModal() : this.renderWandererModal();
       if (!this.canReplayConversation(this.modal)) return liveDialog;
@@ -5113,11 +5471,12 @@ export class GameUI {
     return '';
   }
 
-  private renderMindOutcomesHtml(context: VoiceContextTag, speakerKey: string): string {
+  private renderMindOutcomesHtml(key: string, kind: 'voice' | 'gambit'): string {
     if (this.store.state.phase === 'modern_toronto') return '';
     const parts: string[] = [];
-    const voiceKey = `${context}:${speakerKey}`;
-    if (this.revealedVoiceKey === voiceKey) {
+    if (kind === 'voice') {
+      const context = key.split(':')[0] as VoiceContextTag;
+      const speakerKey = key.slice(context.length + 1);
       const hit = pickOccultVoiceInterjection(context, speakerKey, this.store.getPlayerAspects());
       const outcomeTag = `${hit.difficultyLabel}: ${hit.passed ? 'Success' : 'Failure'}`;
       parts.push(`
@@ -5130,8 +5489,7 @@ export class GameUI {
         </div>
       `);
     }
-    const checkKey = `${context}:${speakerKey}`;
-    if (this.lastGambitResult && this.lastGambitResult.key === checkKey) {
+    if (kind === 'gambit' && this.lastGambitResult?.key === key) {
       const r = this.lastGambitResult;
       const col = r.passed ? '#7be396' : '#ffcf70';
       const bonusParts: string[] = [];
@@ -5184,6 +5542,15 @@ export class GameUI {
     }
 
     return { html: btns.join(''), count: btns.length };
+  }
+
+  private audienceOptions(context: 'noble' | 'billionaire', id: string): string {
+    const mind = this.getMindTriggerButtons(context, id);
+    const relations = this.getRelationTriggerButtons(id);
+    return this.renderDialogSubmenuHtml([
+      { label: 'Dillon’s Mind', buttonsHtml: mind.html, count: mind.count },
+      { label: 'Ask about someone', buttonsHtml: relations.html, count: relations.count }
+    ], 'Other topics');
   }
 
   private renderDialogSubmenuHtml(
@@ -5876,7 +6243,7 @@ export class GameUI {
                 .join('')}
               <div class="book-margin-note-box">
                 <div class="book-margin-note-label">✒️ Dillon’s Pencilled Margin Note</div>
-                <div class="book-margin-note-text">“${esc(book.marginNote)}”</div>
+                ${this.readingAside()}<div class="book-margin-note-text">“${esc(book.marginNote)}”</div>
               </div>
               <div class="book-colophon">
                 <span>${this.store.state.dillonStoreRented ? 'Shelved in Dillon’s Spad-Aina Bookshop' : 'Carried in Dillon’s Overcoat Pocket'}</span>
@@ -5986,7 +6353,7 @@ export class GameUI {
             unlockedSecretBooks.length > 0
               ? ` · Rare Folios: <strong style="color:#f5b841">${unlockedSecretBooks.length}</strong>`
               : ''
-          }. <span style="color:var(--gold-soft)">Double-click any book to open it full-spread.</span>
+          }. <span style="color:var(--gold-soft)">Select any volume to read it.</span>
         </p>
         ${
           totalBooksOwned === 0
@@ -6004,7 +6371,7 @@ export class GameUI {
                 const rarity = getBookRarity(sb.id);
                 const rMeta = BOOK_RARITY_META[rarity];
                 return `
-              <div class="item-card book-card-interactive" data-open-book="${esc(sb.id)}" title="Double-click to open ${esc(sb.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
+              <div class="item-card book-card-interactive" data-open-book="${esc(sb.id)}" title="Click to open ${esc(sb.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
                   <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(rMeta.color)};font-weight:700">${esc(sb.title)}</div>
                   <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
@@ -6013,8 +6380,8 @@ export class GameUI {
                 <div style="font-size:0.88rem;line-height:1.5;margin-bottom:8px">${esc(sb.introText)}</div>
                 <div style="font-size:0.86rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(sb.dillonComment)}</div>
                 <div class="book-card-open-hint">
-                  <span>Double-click to open spread</span>
-                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(sb.id)}">📖 Open</button>
+                  <span>Click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(sb.id)}">📖 Read</button>
                 </div>
               </div>
             `;
@@ -6036,7 +6403,7 @@ export class GameUI {
                 const rarity = getBookRarity(bk.id);
                 const rMeta = BOOK_RARITY_META[rarity];
                 return `
-              <div class="item-card book-card-interactive" data-open-book="${esc(bk.id)}" title="Double-click to open ${esc(bk.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
+              <div class="item-card book-card-interactive" data-open-book="${esc(bk.id)}" title="Click to open ${esc(bk.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
                   <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(rMeta.color)};font-weight:700">${esc(bk.title)}</div>
                   <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
@@ -6045,8 +6412,8 @@ export class GameUI {
                 <div style="font-size:0.88rem;line-height:1.5;margin-bottom:8px">${esc(bk.synopsis)}</div>
                 <div style="font-size:0.86rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(bk.dillonMarginNote)}</div>
                 <div class="book-card-open-hint">
-                  <span>Double-click to open spread</span>
-                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(bk.id)}">📖 Open</button>
+                  <span>Click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(bk.id)}">📖 Read</button>
                 </div>
               </div>
             `;
@@ -6068,7 +6435,7 @@ export class GameUI {
                 const rarity = getBookRarity(lb.id);
                 const rMeta = BOOK_RARITY_META[rarity];
                 return `
-              <div class="item-card book-card-interactive" data-open-book="${esc(lb.id)}" title="Double-click to open ${esc(lb.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
+              <div class="item-card book-card-interactive" data-open-book="${esc(lb.id)}" title="Click to open ${esc(lb.title)}" style="border-color:${esc(rMeta.color)}88;border-left:4px solid ${esc(rMeta.color)}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
                   <div style="font-family:var(--font-serif);font-size:1.02rem;color:${esc(rMeta.color)};font-weight:700">${esc(lb.title)}</div>
                   <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
@@ -6077,8 +6444,8 @@ export class GameUI {
                 <div style="font-size:0.88rem;line-height:1.5;margin-bottom:8px">${esc(lb.introText)}</div>
                 <div style="font-size:0.86rem;color:#f2e4c8;font-style:italic;margin-top:4px">Dillon’s margin note: ${esc(lb.dillonComment)}</div>
                 <div class="book-card-open-hint">
-                  <span>Double-click to open spread</span>
-                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(lb.id)}">📖 Open</button>
+                  <span>Click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(lb.id)}">📖 Read</button>
                 </div>
               </div>
             `;
@@ -6100,7 +6467,7 @@ export class GameUI {
                 const rarity = getBookRarity(b.id, parseBaseDollar(b.dollarDisplay));
                 const rMeta = BOOK_RARITY_META[rarity];
                 return `
-              <div class="item-card book-card-interactive" data-open-book="${esc(b.id)}" title="Double-click to open ${esc(b.title)}" style="border-color:${esc(rMeta.color)}88;border-left:3px solid ${esc(rMeta.color)}">
+              <div class="item-card book-card-interactive" data-open-book="${esc(b.id)}" title="Click to open ${esc(b.title)}" style="border-color:${esc(rMeta.color)}88;border-left:3px solid ${esc(rMeta.color)}">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
                   <strong style="color:${esc(rMeta.color)};font-family:var(--font-serif)">📚 ${esc(b.title)}</strong>
                   <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
@@ -6109,8 +6476,8 @@ export class GameUI {
                 <div style="font-size:0.84rem;margin:6px 0">${esc(b.synopsis)}</div>
                 <div style="font-size:0.82rem;color:#f2e4c8;font-style:italic;margin:4px 0">Dillon’s margin note: ${esc(b.dillonComment)}</div>
                 <div class="book-card-open-hint">
-                  <span>Double-click to open spread</span>
-                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(b.id)}">📖 Open</button>
+                  <span>Click to open spread</span>
+                  <button class="btn-secondary" style="font-size:0.72rem;padding:3px 9px" data-action="open-book-reader" data-book="${esc(b.id)}">📖 Read</button>
                 </div>
               </div>
             `;
@@ -6210,11 +6577,12 @@ export class GameUI {
           </div>
           <div class="modal-body">
             <div class="tabs-row">
-              <button class="tab-btn ${m.tab === 'relics' ? 'active' : ''}" data-action="relics-tab" data-tab="relics">🕯️ Relics &amp; Provisions (${owned.length})</button>
               <button class="tab-btn ${m.tab === 'books' ? 'active' : ''}" data-action="relics-tab" data-tab="books">📚 Book Collection (${totalBooksOwned})</button>
+              <button class="tab-btn ${m.tab === 'relics' ? 'active' : ''}" data-action="relics-tab" data-tab="relics">🕯️ Relics &amp; Provisions (${owned.length})</button>
               <button class="tab-btn ${m.tab === 'notes' ? 'active' : ''}" data-action="relics-tab" data-tab="notes">📑 Passages &amp; Footnotes</button>
             </div>
             <div class="tab-panel-animated" data-tab-key="relics-${esc(m.tab)}">
+              ${m.tab === 'books' && !this.openBookReaderId ? this.readingAside() : ''}
               ${bodyHtml}
             </div>
           </div>
@@ -6393,6 +6761,7 @@ export class GameUI {
       `;
     } else if (m.stage === 'greeting') {
       const rawBeats = splitIntoCalmBeats(npc.greeting, 160);
+      if(m.memory) rawBeats.unshift(m.memory);
       const greetingBeats: { text: string; isWhisper?: boolean; isAside?: boolean }[] = rawBeats.map((text) => ({ text }));
       if (whisper) {
         greetingBeats.push({ text: whisper.hesitantSlip, isWhisper: true });
@@ -6432,7 +6801,6 @@ export class GameUI {
           <div class="rpg-dialog-line">“${esc(curBeat.text)}”</div>
           ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(npc.greeting)}”</span>` : ''}
         </div>
-        ${this.renderRelationOpinionCard(npc.id, npc.name, npc.accentColor)}
         <div class="dialog-action-deck">
           <div class="dialog-actions-primary">
             ${hasMoreGreeting ? `<button class="btn-primary" style="font-size:0.9rem;padding:9px 20px" data-action="npc-beat-next">Continue →</button>` : ''}
@@ -7110,6 +7478,11 @@ export class GameUI {
         unownedCount === 0 || this.tomatoMiseryActive || this.store.isHungryForProduce();
       const stapleInBasket = basketIds.includes('__staple_greens__');
       tabBody = `
+        ${m.coffeeAvailable ? `<div class="item-card coffee-special">
+          <div><strong>☕ Mushroom Coffee Mix · Rare</strong>
+            <div>Walk 25% faster for 30 seconds, then 10% faster for one minute.</div></div>
+          <button class="btn-primary" data-action="produce-coffee" ${this.store.state.dollars < 5 ? 'disabled' : ''}>Drink · $5</button>
+        </div>` : ''}
         ${
           this.tomatoMiseryActive
             ? `<div class="item-card" style="border:1.5px solid #e04858;background:rgba(140,18,30,0.28);padding:8px 12px;margin-bottom:10px;color:#ffd0d4;font-size:0.86rem">
@@ -7145,6 +7518,7 @@ export class GameUI {
                           <strong style="color:#8ee8a6;font-family:var(--font-serif);font-size:1rem">${esc(p.name)}</strong>
                           <span class="hud-pill" style="border-color:${esc(econTier.accentColor)};color:${esc(econTier.accentColor)};white-space:nowrap">${esc(price.dollarDisplay)}</span>
                         </div>
+                        <div style="color:#a8f5be;font-size:.84rem">Eat at checkout · ${p.isTomato ? 'Tomato Misery' : '+38 energy'}</div>
                         <div style="font-size:0.84rem;color:var(--text-muted);margin:6px 0 10px;line-height:1.45">${esc(p.description)}</div>
                       </div>
                       <div style="display:flex;gap:6px">
@@ -7164,7 +7538,7 @@ export class GameUI {
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div>
                     <strong style="color:#a8f5be;font-family:var(--font-serif);font-size:0.98rem">🌿 Spadina Staple Greens &amp; Broth</strong>
-                    <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px">Always in stock. Restores +38% energy and clears Tomato Misery.</div>
+                    <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px">Eat at checkout · +38 energy · Clears Tomato Misery.</div>
                   </div>
                   <button class="${stapleInBasket ? 'btn-secondary' : 'btn-primary'}" style="font-size:0.82rem;padding:7px 12px" data-action="produce-toggle-basket" data-produce="__staple_greens__">
                     ${stapleInBasket ? '✓ In Basket' : '+ Add ($14 / 🍗 1)'}
@@ -7383,7 +7757,7 @@ export class GameUI {
             <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(123,227,150,0.42);background:linear-gradient(135deg,rgba(18,42,28,0.74),rgba(12,18,16,0.9))">
               <span style="font-size:0.94rem;color:#b8f7c8">💵 Cash: <strong style="color:#e6ffec">$${curDollars}</strong></span>
               <span style="font-size:0.9rem;color:#ffd8a6">🍗 Poultry: <strong style="color:#fff0d4">${curChicken}</strong></span>
-              <span style="font-size:0.88rem;color:#9de8bc">🌿 Energy: <strong>${Math.round(this.store.state.organicNourishment ?? 100)}%</strong> (${this.store.getWalkSpeedMultiplier().toFixed(2)}×)</span>
+              <span style="font-size:0.88rem;color:#9de8bc">🌿 Energy: <strong>${this.store.getOrganicNourishment()}%</strong> (${this.store.getWalkSpeedMultiplier().toFixed(2)}×)</span>
             </div>
             <div class="tabs-row" style="margin-bottom:10px">
               <button class="tab-btn ${activeTab === 'browse' ? 'active' : ''}" data-action="produce-tab" data-tab="browse">🛒 Browse Crates</button>
@@ -7636,7 +8010,7 @@ export class GameUI {
     const displayName =
       this.store.state.phase === 'modern_toronto' ? getGenericDaytimeName(entity.id) : entity.name;
     const displaySub =
-      this.store.state.phase === 'modern_toronto' ? 'Toronto Local' : entity.subtitle;
+      this.store.state.phase === 'modern_toronto' ? 'Toronno Local' : entity.subtitle;
     const accent = `#${entity.accentHex.toString(16).padStart(6, '0')}`;
     const alreadyMet = (this.store.state.metSecretEntityIds ?? []).includes(entity.id);
     const isSixxer = entity.id === 'secret_drake';
@@ -7771,13 +8145,39 @@ export class GameUI {
 
   private renderWandererModal(): string {
     const m = this.modal as Extract<ActiveModal, { kind: 'wanderer' }>;
+    if (m.wandererId === stephen.id) {
+      const i = m.dialogStep ?? 0;
+      return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box">
+        <div class="modal-header"><div class="modal-title">${stephen.name}</div>
+          <button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+        <div class="modal-body">
+          <div class="rpg-dialog-card ${i % 2 ? 'dillon-followup-thought' : ''}">
+            <div class="rpg-speaker-name">${i % 2 ? 'Dillon' : stephen.name}<span>${i+1} / ${stephenLines.length}</span></div>
+            <div class="rpg-dialog-line">“${esc(stephenLines[i])}”</div>
+          </div>
+          <div class="dialog-actions-primary">
+            ${i + 1 < stephenLines.length ? '<button class="btn-primary" data-action="stephen-next">Continue →</button>' : ''}
+            <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button>
+          </div>
+        </div></section></div>`;
+    }
     const master=zenMaster(m.wandererId);
     if(master) return zenDialogue(master,m.dialogStep??0,m.zenChoice);
     const w = EXTRA_WANDERERS.find((x) => x.id === m.wandererId);
     if (!w) return '';
+    const flags=this.store.state.patchFlags;
+    const count=NOBLE_SPECS.filter(n=>flags?.['shift_'+n.id]).length;
+    const complaint=petitions[count%petitions.length];
+    if(m.shiftBeat!==undefined){
+      if(isBillionaireId(w.id) && m.referral){
+        const [excuse,reply,deflect]=evasions[w.id];
+        return this.renderShift(w.name,[complaint,excuse,reply,deflect+' '+getNobleById(m.referral)!.name+'.'],m.shiftBeat,true);
+      }
+      if(isNobleId(w.id))return this.renderShift(w.name,[complaint,...audiences[w.id]],m.shiftBeat,false);
+    }
     // After the Hard Ending (daytime modern Toronno), wanderers switch to everyday talk
     // EXCEPT if the player explicitly entered an unfinished Secret Quest thread!
-    if (this.store.state.phase === 'modern_toronto' && m.stage !== 'secret') {
+    if (this.store.state.phase === 'modern_toronto' && m.stage !== 'secret' && flags?.shiftTarget!==w.id) {
       return this.renderDaytimeMundaneDialog(
         w.id,
         w.name,
@@ -7953,7 +8353,6 @@ export class GameUI {
                 </div>
               `
               }
-              ${this.renderMindOutcomesHtml('myhat', MYHAT_MYCANDY_ID)}
               <div style="font-size:0.82rem;color:var(--gold-soft);margin:12px 0 7px">Ask the Oracle about any tribe in Toronno:</div>
               <div style="display:flex;gap:7px;flex-wrap:wrap">
                 ${MYHAT_TRIBE_ORACLES.map(
@@ -7991,13 +8390,15 @@ export class GameUI {
         const poultryLabel = tofuOn ? 'Organic Tofu' : 'Poultry';
         let bodyHtml = '';
 
+        const shiftButton = flags?.shiftTarget === w.id
+          ? '<button class="btn-primary" data-action="shift-next">Tell him about my twelve-hour shift</button>' : '';
         if (alreadyDone && !spec.revisitable && !m.nobleRewardClaimed) {
           bodyHtml = `
             <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>Audience Concluded</span></div>
               <div class="rpg-dialog-line">“${esc(applyTofuText(spec.postCompleteLine, tofuOn))}”</div>
             </div>
-            <div style="display:flex;justify-content:flex-end;margin-top:12px">
+            <div class="dialog-actions-primary">${shiftButton}
               <button class="btn-secondary" data-action="close-modal">Take Your Leave</button>
             </div>
           `;
@@ -8011,7 +8412,7 @@ export class GameUI {
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>Revisit in ${esc(waitLabel)}</span></div>
               <div class="rpg-dialog-line">“${esc(spec.cooldownLine ?? spec.postCompleteLine)}”</div>
             </div>
-            <div style="display:flex;justify-content:flex-end;margin-top:12px">
+            <div class="dialog-actions-primary">${shiftButton}
               <button class="btn-secondary" data-action="close-modal">Wave Goodbye Warmly</button>
             </div>
           `;
@@ -8024,6 +8425,7 @@ export class GameUI {
             </div>
             <div style="font-size:0.84rem;color:var(--gold-soft);margin:10px 0 6px">Esquire Johnny Carver insists on helping you once again — choose a gift:</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${shiftButton}
               <button class="btn-primary" data-action="noble-claim-reward" data-choice="cash">💵 Accept $20 CAD</button>
               <button class="btn-primary" data-action="noble-claim-reward" data-choice="book">📖 Accept a Missing Book</button>
               <button class="btn-primary" data-action="noble-claim-reward" data-choice="poultry">${tofuOn ? '🧊' : '🍗'} Accept 10 ${esc(poultryLabel)}</button>
@@ -8041,32 +8443,21 @@ export class GameUI {
                 ? `<div class="dialogue-bubble" style="border-left-color:#ffcf70;margin-top:8px;color:#fff0d4">${esc(applyTofuText(m.nobleRewardSummary, tofuOn))}</div>`
                 : ''
             }
-            <div style="display:flex;justify-content:flex-end;margin-top:12px">
+            <div class="dialog-actions-primary">${shiftButton}
               <button class="btn-primary" data-action="close-modal">Take Your Leave</button>
             </div>
           `;
         } else if (stageIdx < 0) {
-          const nobleMind = this.getMindTriggerButtons('noble', spec.id);
-          const nobleRels = this.getRelationTriggerButtons(spec.id);
           bodyHtml = `
             <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>👑 ${esc(spec.name)}</span><span>${esc(spec.district)}</span></div>
               <div class="rpg-dialog-line">“${esc(applyTofuText(spec.greeting, tofuOn))}”</div>
             </div>
-            ${this.renderRelationOpinionCard(spec.id, spec.name, spec.accentColor)}
-            ${this.renderMindOutcomesHtml('noble', spec.id)}
             <div class="dialog-action-deck">
               <div class="dialog-actions-primary">
-                <button class="btn-primary" data-action="noble-next-stage">💬 Speak With ${esc(spec.name)} →</button>
+                ${shiftButton}<button class="btn-primary" data-action="noble-next-stage">Speak →</button>
                 <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Step Back</button>
               </div>
-              ${this.renderDialogSubmenuHtml(
-                [
-                  { label: 'Did You Know About…', buttonsHtml: nobleRels.html, count: nobleRels.count },
-                  { label: 'Dillon’s Mind', buttonsHtml: nobleMind.html, count: nobleMind.count }
-                ],
-                nobleRels.count > 0 ? 'More Topics & Inner Mind' : 'Dillon’s Mind'
-              )}
             </div>
           `;
         } else if (stageIdx < spec.stages.length) {
@@ -8153,7 +8544,9 @@ export class GameUI {
                 </div>
                 <button class="modal-close" data-action="close-modal">✕</button>
               </div>
-              <div class="modal-body">${bodyHtml}</div>
+              <div class="modal-body">
+                ${bodyHtml}
+                ${stageIdx === -1 && !m.nobleRewardClaimed ? this.audienceOptions('noble', spec.id) : ''}</div>
             </div>
           </div>
         `;
@@ -8185,12 +8578,13 @@ export class GameUI {
               <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (relieved for once)</span></div>
               <div class="rpg-dialog-line quiet">${esc(spec.dillonReluctance)}</div>
             </div>
-            <div style="display:flex;justify-content:flex-end;margin-top:12px">
-              <button class="btn-secondary" data-action="close-modal">Leave Him to His Gold Sack</button>
+            <div class="dialog-actions-primary">
+              ${flags?.shiftTarget ? '<button class="btn-secondary" data-action="shift-guide">Who did you send me to?</button>' : count<NOBLE_SPECS.length ? '<button class="btn-primary" data-action="shift-next">Tell him about my twelve-hour shift</button>' : ''}
+              <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button>
             </div>
+            ${this.audienceOptions('billionaire', spec.id)}
           `;
         } else if (stage === 'intro') {
-          const billMind = this.getMindTriggerButtons('billionaire', spec.id);
           bodyHtml = `
             <div class="rpg-dialog-card" style="border-left-color:${esc(spec.accentColor)}">
               <div class="rpg-speaker-name" style="color:${esc(spec.accentColor)}"><span>💼 ${esc(spec.name)}</span><span>${esc(challengeLabel)}</span></div>
@@ -8200,23 +8594,12 @@ export class GameUI {
               <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon (grimacing)</span></div>
               <div class="rpg-dialog-line quiet">${esc(spec.dillonReluctance)}</div>
             </div>
-            ${this.renderMindOutcomesHtml('billionaire', spec.id)}
             <div class="dialog-action-deck">
               <div class="dialog-actions-primary">
                 <button class="btn-primary" data-action="billionaire-start-test">💼 Endure His Test — ${esc(activeTest.round.topicLabel)}</button>
                 <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Walk Away Quietly</button>
               </div>
-              ${this.renderRelationOpinionCard(spec.id, spec.name, spec.accentColor)}
-              ${(() => {
-                const billRels = this.getRelationTriggerButtons(spec.id);
-                return this.renderDialogSubmenuHtml(
-                  [
-                    { label: 'Did You Know About…', buttonsHtml: billRels.html, count: billRels.count },
-                    { label: 'Dillon’s Mind', buttonsHtml: billMind.html, count: billMind.count }
-                  ],
-                  billRels.count > 0 ? 'More Topics & Inner Mind' : 'Dillon’s Mind'
-                );
-              })()}
+              ${this.audienceOptions('billionaire', spec.id)}
             </div>
           `;
         } else if (stage === 'test') {
@@ -8386,7 +8769,6 @@ export class GameUI {
                  </div>`
               : ''
           }
-          ${this.renderMindOutcomesHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
           <div class="dialog-action-deck">
             <div class="dialog-actions-primary">
               ${
@@ -8440,7 +8822,6 @@ export class GameUI {
             <div class="rpg-dialog-line quiet">${esc(ex.dillonOverwhelmedAside)}</div>
           </div>
           ${m.andyFeedback ? `<div class="dialogue-bubble" style="border-left-color:${accent};margin-top:8px">${esc(m.andyFeedback)}</div>` : ''}
-          ${this.renderMindOutcomesHtml('andy_ryan', ANDY_RYAN_WANDERER_ID)}
           <div class="dialog-action-deck">
             <div class="dialog-actions-primary">
               ${
@@ -8673,50 +9054,6 @@ export class GameUI {
           ${greetingBeats.length > 1 ? `<span hidden style="display:none" aria-hidden="true">“${esc(w.greeting)}”</span>` : ''}
         </div>
         ${
-          !hasMore && m.musicianRumorReply
-            ? (() => {
-                const isCitadel = m.musicianRumorReply.includes('6ixxer');
-                const col = isCitadel ? '#f0c35a' : '#ff7c5c';
-                const heading = isCitadel
-                  ? `🗼 ${esc(w.name)} on 6ixxer the Drake`
-                  : `🐭 ${esc(w.name)} on the "Modest Mouse"`;
-                return `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${col};margin-top:8px">
-                 <div class="rpg-speaker-name" style="color:${col}"><span>${heading}</span></div>
-                 <div class="rpg-dialog-line">“${esc(m.musicianRumorReply)}”</div>
-               </div>`;
-              })()
-            : ''
-        }
-        ${
-          !hasMore && m.said93Reply
-            ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:var(--gold);margin-top:8px">
-                 <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
-                 <div class="rpg-dialog-line">“${esc(m.said93Reply.dillonLine)}”</div>
-               </div>
-               <div class="rpg-dialog-card" style="border-left-color:${accent};margin-top:8px">
-                 <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)} (baffled)</span></div>
-                 <div class="rpg-dialog-line">“${esc(m.said93Reply.confusedNpcLine)}”</div>
-               </div>`
-            : ''
-        }
-        ${
-          !hasMore && m.workdsCopiumAsked && w.id === 'wanderer_the_workds'
-            ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#d9385a;margin-top:8px">
-                 <div class="rpg-speaker-name" style="color:#ff8ea6"><span>💉 ${esc(w.name)} on Copium &amp; Herojuice</span></div>
-                 <div class="rpg-dialog-line">“Look, tailor, I won’t lie—back in the dark mixtape years I was injecting copium and herojuice like it was studio espresso. Thought it kept the falsetto hovering over Queen West. Dropped the whole habit clean, though—zero needles, zero copium, just peppermint tea and overpriced vintage reverb now.”</div>
-               </div>
-               <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
-                 <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
-                 <div class="rpg-dialog-line quiet">Good for him. Half the goofy paperbacks in town try to claim Aleister Crowley was addicted to copium and herojuice too—I don’t believe it and I genuinely don’t care.</div>
-               </div>`
-            : ''
-        }
-        ${
-          !hasMore
-            ? this.renderMindOutcomesHtml(w.discipline === 'musician' ? 'musician' : 'wanderer', w.id)
-            : ''
-        }
-        ${
           hasMore
             ? `
           <div class="dialog-action-deck">
@@ -8780,7 +9117,7 @@ export class GameUI {
                   );
                 }
                 if (
-                  !m.said93Reply &&
+                  !this.getSelectedTopics(w.id).has('93') &&
                   this.store.state.phase !== 'modern_toronto' &&
                   (cardCount >= 2 || metCount >= 6) &&
                   (() => {
@@ -8812,12 +9149,6 @@ export class GameUI {
                 );
 
                 return `
-                  ${this.renderRelationOpinionCard(w.id, w.name, accent)}
-                  ${m.modestMouseLead && mouseHint ? `<div class="rpg-dialog-card">
-                    <div class="rpg-speaker-name"><span>${esc(w.name)}</span></div>
-                    <div class="rpg-dialog-line">“${esc(mouseHint)}”</div>
-                    <button type="button" class="btn-secondary" data-action="point-way-neil-old">🧭 Point the way to Neil Old</button>
-                  </div>` : ''}
                   <div class="dialog-action-deck">
                     ${
                       questBtns.length > 0
@@ -8844,6 +9175,59 @@ export class GameUI {
               })()
         }
       `;
+      // Build the normal topics first so the archive still tracks every available lead.
+      const mouseHint = MODEST_MOUSE_PHILOSOPHER_HINTS[w.id];
+      const sideReply = `
+        ${
+          !hasMore && m.musicianRumorReply
+            ? (() => {
+                const isCitadel = m.musicianRumorReply.includes('6ixxer');
+                const col = isCitadel ? '#f0c35a' : '#ff7c5c';
+                const heading = isCitadel
+                  ? `🗼 ${esc(w.name)} on 6ixxer the Drake`
+                  : `🐭 ${esc(w.name)} on the "Modest Mouse"`;
+                return `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:${col};margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:${col}"><span>${heading}</span></div>
+                 <div class="rpg-dialog-line">“${esc(m.musicianRumorReply)}”</div>
+               </div>`;
+              })()
+            : ''
+        }
+        ${
+          !hasMore && m.said93Reply
+            ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:var(--gold);margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+                 <div class="rpg-dialog-line">“${esc(m.said93Reply.dillonLine)}”</div>
+               </div>
+               <div class="rpg-dialog-card" style="border-left-color:${accent};margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:${accent}"><span>${esc(w.name)} (baffled)</span></div>
+                 <div class="rpg-dialog-line">“${esc(m.said93Reply.confusedNpcLine)}”</div>
+               </div>`
+            : ''
+        }
+        ${
+          !hasMore && m.workdsCopiumAsked && w.id === 'wanderer_the_workds'
+            ? `<div class="rpg-dialog-card" data-speak-priority="1" style="border-left-color:#d9385a;margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:#ff8ea6"><span>💉 ${esc(w.name)} on Copium &amp; Herojuice</span></div>
+                 <div class="rpg-dialog-line">“Look, tailor, I won’t lie—back in the dark mixtape years I was injecting copium and herojuice like it was studio espresso. Thought it kept the falsetto hovering over Queen West. Dropped the whole habit clean, though—zero needles, zero copium, just peppermint tea and overpriced vintage reverb now.”</div>
+               </div>
+               <div class="rpg-dialog-card dillon-followup-thought" style="border-left-color:#8a7f9e;margin-top:8px">
+                 <div class="rpg-speaker-name" style="color:var(--gold-soft)"><span>Dillon</span></div>
+                 <div class="rpg-dialog-line quiet">Good for him. Half the goofy paperbacks in town try to claim Aleister Crowley was addicted to copium and herojuice too—I don’t believe it and I genuinely don’t care.</div>
+               </div>`
+            : ''
+        }
+                  ${m.modestMouseLead && mouseHint ? `<div class="rpg-dialog-card">
+                    <div class="rpg-speaker-name"><span>${esc(w.name)}</span></div>
+                    <div class="rpg-dialog-line">“${esc(mouseHint)}”</div>
+                    <button type="button" class="btn-secondary" data-action="point-way-neil-old">🧭 Point the way to Neil Old</button>
+                  </div>` : ''}
+      `.trim();
+      if (sideReply) bodyHtml = sideReply + `
+        <div class="dialog-actions-primary">
+          <button class="btn-primary" data-action="wanderer-aside-back">← Back to conversation</button>
+          <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button>
+        </div>`;
     } else if (m.stage === 'theory') {
       const hintStep = Math.max(0, Math.min(2, m.hintStep ?? 0));
       const activeText =
@@ -9709,6 +10093,8 @@ export class GameUI {
     const nextMajor = this.store.getNextMajorArcana();
     const announcedThelema = this.getAnnouncedThelemaSpot();
 
+    const shift=getNobleById(String(s.patchFlags?.shiftTarget));
+    const phone=PAYPHONE_SPOTS.find(p=>p.id===s.patchFlags?.wireTarget);
     const buildChecklistSteps = (card: TarotCard): string[] => {
       const req = this.store.checkRitualRequirements(card.id);
       const giver = this.store.npcMap.get(card.quest.giverNpcId);
@@ -10120,6 +10506,8 @@ export class GameUI {
               <button class="tab-btn ${m.tab === 'activities' ? 'active' : ''}" data-action="quest-log-tab" data-tab="activities">🍗 Errands</button>
               <button class="tab-btn ${m.tab === 'musings' ? 'active' : ''}" data-action="quest-log-tab" data-tab="musings">💭 Musings (${(s.musingLog ?? []).length})</button>
             </div>
+            ${shift ? `<div class="item-card thelema-quest-log"><div><strong>Secret quest · Twelve Hours</strong><br>Tell ${esc(shift.name)} about the factory · ${esc(shift.locationLabel)}</div><button class="btn-secondary" data-action="shift-guide">Track</button></div>` : ''}
+            ${phone ? `<div class="item-card thelema-quest-log"><div><strong>Unfinished call</strong><br>${esc(phone.label)}</div><button class="btn-secondary" data-action="wire-track">Track</button></div>` : ''}
             ${announcedThelema && !this.isThelemaTrackingExpired() ? `
               <div class="item-card thelema-quest-log">
                 <div><strong>🕯️ Toronno Thelema Gathering</strong><br>${esc(announcedThelema.name)}</div>
@@ -10138,7 +10526,7 @@ export class GameUI {
   private renderPayphoneModal(): string {
     const m = this.modal as Extract<ActiveModal, { kind: 'payphone' }>;
     const spot = PAYPHONE_SPOTS.find((p) => p.id === m.spotId) ?? PAYPHONE_SPOTS[0];
-    const call = PAYPHONE_CALLS[m.callIdx % PAYPHONE_CALLS.length];
+    const call = m.relay ?? PAYPHONE_CALLS[m.callIdx % PAYPHONE_CALLS.length];
     return `
       <div class="dialog-bottom-backdrop pointer-auto">
         <div class="dialog-bottom-box" style="border-color:#72b8eb">
@@ -10177,6 +10565,7 @@ export class GameUI {
                        <div class="rpg-dialog-line">${esc(call.dillonAfterthought)}</div>
                      </div>
                      <div style="margin-top:10px;display:flex;gap:8px">
+                       ${this.store.state.patchFlags?.wireTarget ? '<button class="btn-primary" data-action="wire-track">Point me to the next phone</button>' : ''}
                        <button class="btn-secondary" data-action="close-modal">Walk On</button>
                      </div>`
             }
@@ -10308,6 +10697,7 @@ export class GameUI {
                        <button class="btn-secondary" data-action="cycle-bookstore-name">🏷️ Try Another Shop Name</button>`
                     : `<button class="btn-primary" data-action="cycle-bookstore-name">🏷️ Try Another Shop Name</button>`
               }
+              ${isInside && isRented ? '<button class="btn-secondary" data-action="serve-customer">Ring the counter bell</button>' : ''}
               <button class="btn-secondary" data-action="close-modal">${isInside ? 'Stay in the Shop' : 'Step Back'}</button>
             </div>
           </div>
@@ -10357,7 +10747,6 @@ export class GameUI {
           <div class="rpg-speaker-name" style="color:${esc(accent)}"><span>🎬 ${esc(dir.name)}</span><span>${dir.isMime ? 'Silent Pantomime' : 'Candlelit Screening'}</span></div>
           <div class="rpg-dialog-line">${dir.isMime ? esc(dir.greeting) : `“${esc(dir.greeting)}”`}</div>
         </div>
-        ${this.renderRelationOpinionCard(dir.id, dir.name, accent)}
         <div class="dialog-action-deck">
           <div class="dialog-actions-primary">
             <button type="button" class="btn-primary" style="border-color:${esc(accent)}" data-action="cinema-dir-start">🎬 Sit Beside Him &amp; Talk Cinema →</button>
@@ -10505,7 +10894,7 @@ export class GameUI {
     for (const w of STREET_WANDERERS) {
       if (!spokenSet.has(w.id) || seen.has(w.id)) continue;
       seen.add(w.id);
-      const group = w.discipline==='zen'?'Zen Masters':isBillionaireId(w.id)
+      const group = w.id === stephen.id ? 'Toronno Locals' : w.discipline==='zen'?'Zen Masters':isBillionaireId(w.id)
         ? 'Billionaires'
         : w.id === MYHAT_MYCANDY_ID
           ? 'Super-Rare Oracle'
@@ -10824,11 +11213,22 @@ export class GameUI {
                           <strong>${label}</strong><span>${description}</span>
                         </button>`).join('')}
                     </div>
-                    <div class="visual-heading">
-                      <div><span id="worldReflections-label">World reflections · streets and lake</span>
-                        <small id="reflections-warning">⚠ Warning — May significantly reduce frame rate.</small>
-                      </div>
-                      <button class="btn-secondary" data-action="worldReflections" aria-labelledby="worldReflections-label" aria-describedby="reflections-warning" aria-pressed="${this.store.worldReflections}">${this.store.worldReflections?'ON':'OFF'}</button>
+                    <div class="effect-list" role="group" aria-label="Optional effects">
+                      ${([
+                        ['surfaceRelief','Surface relief','Accentuate texture detail.'],
+                        ['bloom','Bloom','Add a soft halo to lights.'],
+                        ['depthOfField','Depth of field','Blur distant scenery.'],
+                        ['worldReflections','World reflections','⚠ May significantly reduce frame rate.']
+                      ] as const).map(([key,title,note]) => {
+                        const reflections = key === 'worldReflections';
+                        const enabled = reflections ? this.store.worldReflections : this.store.visualExtras[key];
+                        const description = reflections ? 'reflections-warning' : key + '-note';
+                        return `<div class="effect-row">
+                          <div><span id="${key}-label">${title}</span><small id="${description}">${note}</small></div>
+                          <button type="button" class="effect-switch" data-action="${reflections ? key : 'visual-extra'}" data-extra="${key}"
+                            aria-labelledby="${key}-label" aria-describedby="${description}" aria-pressed="${enabled}">${enabled ? 'ON' : 'OFF'}</button>
+                        </div>`;
+                      }).join('')}
                     </div>
                     <small>Each launch starts on High with reflections off.</small>
                     ${(() => {
@@ -10891,6 +11291,40 @@ export class GameUI {
     `;
   }
 
+  private startFullWalkthrough(): void {
+    const owner: Extract<ActiveModal, {kind:'debug'}> = {kind:'debug', tab:'arcana', feedback:null};
+    this.modal = owner;
+    const run = fullWalkthrough(this.scene.getQuestMouseWorldPos?.());
+    const advance = () => {
+      if (this.modal !== owner || owner.tab !== 'arcana') return;
+      try {
+        const next = run.next();
+        if (next.done) return;
+        owner.progress = next.value;
+        if (!next.value.finished) window.setTimeout(advance, 55);
+      } catch (error) {
+        owner.feedback = 'Walkthrough stopped · ' + String(error);
+      }
+      this.render();
+    };
+    advance();
+  }
+
+  private renderWalkthrough(step: WalkthroughStep, stopped: boolean): string {
+    const {audit, x, z, label, finished} = step;
+    const {minX,minZ,maxX,maxZ} = WORLD_BOUNDS;
+    return `<div class="item-card" aria-label="Full walkthrough">
+      <strong>FULL WALKTHROUGH · ${audit.totalDone} / ${audit.totalQuests}</strong>
+      <p>Major ${audit.majorDone}/${audit.majorTotal} · Minor ${audit.minorDone}/${audit.minorTotal} · Secret ${audit.secretDone}/${audit.secretTotal}</p>
+      <svg viewBox="${minX} ${minZ} ${maxX-minX} ${maxZ-minZ}" style="width:100%;height:30vh;background:#100d19" aria-hidden="true">
+        ${STREETS.map(st => `<path stroke="#504159" stroke-width="${st.width}" d="${st.axis === 'ew' ? `M${st.start} ${st.coord}H${st.end}` : `M${st.coord} ${st.start}V${st.end}`}"/>`).join('')}
+        <circle cx="${x}" cy="${z}" r="16" stroke="#ffe0a0" stroke-width="3" fill="#ff3750"/>
+      </svg>
+      <p>${esc(label)}</p>
+      <button class="btn-secondary" data-action="debug-walkthrough-stop">${finished || stopped ? 'Back to Debug' : 'Stop walkthrough'}</button>
+    </div>`;
+  }
+
   private renderDebugModal(): string {
     const roleIcon = (symbol: string) => `<span class="debug-role-icon" aria-hidden="true">${symbol}</span>`;
     const wandererIcon = (w: typeof STREET_WANDERERS[number]) => {
@@ -10899,7 +11333,7 @@ export class GameUI {
       if (w.id === NON_FISHERMAN_WANDERER_ID) return '🎣';
       if (isBillionaireId(w.id)) return '💰';
       if (isNobleId(w.id)) return '👑';
-      return { zen:'🧘', philosopher:'🦉', psychologist:'🧠', hypnotist:'🌀', musician:'🎸', noble:'👑' }[w.discipline];
+      return { local:'🌭', zen:'🧘', philosopher:'🦉', psychologist:'🧠', hypnotist:'🌀', musician:'🎸', noble:'👑' }[w.discipline];
     };
     const secretIcon = (id: string) => id === 'secret_drake' ? '🐉' : id === 'secret_ice_prince' ? '⛸️' : '🐗';
 
@@ -10943,7 +11377,7 @@ export class GameUI {
           Location: <strong style="color:#f5ebd8">${esc(stats.location)}</strong> |
           District: <strong style="color:var(--gold)">${esc(district.name)}</strong> |
           Pos: (${Math.round(s.playerX)}, ${Math.round(s.playerZ)}) |
-          Phase: <strong>${esc(s.phase)}</strong> |
+          Phase: <strong>${s.phase === 'modern_toronto' ? 'Modern Toronno' : esc(s.phase)}</strong> |
           Quality: ${esc(stats.textureQuality)}/${esc(stats.detailQuality)}<br/>
           GPU: <strong style="color:${(stats as { isSoftwareWebGL?: boolean }).isSoftwareWebGL ? '#ff8a8a' : '#7be396'}">${esc((stats as { gpuRenderer?: string }).gpuRenderer ?? 'WebGL GPU')}</strong>
           ${(stats as { isSoftwareWebGL?: boolean }).isSoftwareWebGL ? ' — ⚠️ Software WebGL detected! Enable Hardware Acceleration in Firefox Settings -> General -> Performance.' : ' (Hardware Accelerated)'}
@@ -11077,7 +11511,7 @@ export class GameUI {
       `;
     } else if (m.tab === 'quests') {
       bodyHtml = `
-        <div style="font-size:0.84rem;color:var(--gold);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em">✦ 5 Secret Questlines &amp; Assigned NPCs</div>
+        <div style="font-size:0.84rem;color:var(--gold);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em">✦ ${SECRET_QUESTS.length} Secret Questlines &amp; Assigned NPCs</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
           ${SECRET_QUESTS.map((sq) => {
             const st = this.store.getSecretQuestStatus(sq.id);
@@ -11144,7 +11578,7 @@ export class GameUI {
       const nobles = EXTRA_WANDERERS.filter((w) => isNobleId(w.id) || w.discipline === 'noble');
       const oracles = EXTRA_WANDERERS.filter((w) => w.id === MYHAT_MYCANDY_ID);
       const musicians = EXTRA_WANDERERS.filter((w) => w.discipline === 'musician');
-      const locals = EXTRA_WANDERERS.filter((w) => w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID);
+      const locals = STREET_WANDERERS.filter((w) => w.id === stephen.id || w.id === ANDY_RYAN_WANDERER_ID || w.id === NON_FISHERMAN_WANDERER_ID);
       const philosophers = EXTRA_WANDERERS.filter(
         (w) =>
           w.discipline === 'philosopher' &&
@@ -11187,12 +11621,14 @@ export class GameUI {
             <button class="btn-primary" style="font-size:0.76rem;padding:5px 11px;border-color:#f2d194" data-action="debug-summon-hidden-npc">
               🕊️ Summon Hidden NPC (Myhat) Here
             </button>
-            <button class="btn-primary" style="font-size:0.76rem;padding:5px 11px" data-action="debug-force-spawn-secondary">
-              ${s.forceSpawnAllSecondaryNpcs ? '✓ Secondary NPCs Force-Spawned' : '✨ Force Spawn All Secondary NPCs'}
-            </button>
           </div>
         </div>
         <div style="max-height:430px;overflow-y:auto;padding-right:4px">
+          <details class="lore-disclosure" open><summary>Rare encounters</summary>
+            <div class="item-card"><strong>${roleIcon('✦')}Nollid</strong>
+              <button class="btn-secondary" data-action="debug-nollid">Summon here</button>
+            </div>
+          </details>
           ${renderWandererGroup('🕊️ Oracle', '#f2d194', oracles, true)}
           <details class="lore-disclosure" style="margin-bottom:8px" open>
             <summary style="color:#ff9ab5;font-weight:600">🎬 Film Directors (${CINEMA_DIRECTORS.length})</summary>
@@ -11322,31 +11758,14 @@ export class GameUI {
         (n) => !INDOOR_RESIDENTS.some((r) => r.id === n.id) && !CROWLEY_SALON_NPCS.some((sn) => sn.id === n.id)
       );
       const allBookstoresList = [...BOOKSTORES, ...EXTRA_BOOKSTORES];
-      const totalDialogEntries =
-        allCoreNpcs.reduce((sum, n) => sum + 1 + n.dialogueTopics.length + this.getNpcExchanges(n.id).length * 3, 0) +
-        INDOOR_RESIDENTS.reduce((sum, r) => sum + 1 + r.dialogueTopics.length * 2, 0) +
-        CROWLEY_SALON_NPCS.reduce((sum, sn) => sum + 1 + sn.dialogueTopics.length * 2, 0) +
-        EXTRA_WANDERERS.length * 5 + ZEN_MASTERS.reduce((n, m) => n + 2 + 2 * (m.turns.length + m.choices.length), 0) +
-        BILLIONAIRE_SPECS.reduce((sum, b) => sum + b.rounds.length * 4, 0) +
-        NOBLE_SPECS.reduce((sum, nb) => sum + nb.stages.length * 4, 0) +
-        CINEMA_DIRECTORS.reduce((sum, d) => sum + d.stages.length * 4, 0) +
-        RAP_FEUD_ROUNDS.length * 4 +
-        COALBUCKET_ENTRIES.length +
-        COALBUCKET_BICKERING_EXCHANGES.length * 4 +
-        COALBUCKET_CROWLEY_RUMOR_THREADS.length * 2;
-      const totalHouses =
-        BUILDINGS.length +
-        PARLOUR_BUILDINGS.length +
-        NEIGHBOURHOOD_HOUSES.length +
-        CINEMA_BUILDINGS.length +
-        allBookstoresList.length +
-        PRODUCE_SHOPS.length +
-        SPECIAL_BUILDINGS.length + 1; // Ordo Templi Orientis
+      const totalDialogEntries = [...this.store.npcMap.values()].reduce((sum, npc) => sum + npc.dialogueTopics.length, 0);
+      const totalHouses = new Set([...BUILDINGS, ...PARLOUR_BUILDINGS, ...NEIGHBOURHOOD_HOUSES,
+        ...CINEMA_BUILDINGS, ...allBookstoresList, ...PRODUCE_SHOPS, ...SPECIAL_BUILDINGS, ORDO].map(b => b.id)).size;
       // Count persistent roles once. Special wanderer groups already belong to STREET_WANDERERS.
       const totalChars = new Set([
         ...allCoreNpcs, ...INDOOR_RESIDENTS, ...CROWLEY_SALON_NPCS, ...STREET_WANDERERS,
         ...CINEMA_DIRECTORS, ...SECRET_WORLD_ENTITIES, ...THELEMA_WIZARDS,
-        ...allBookstoresList, ...PRODUCE_SHOPS
+        ...allBookstoresList, ...PRODUCE_SHOPS, {id:'nollid'}
       ].map(person => person.id)).size;
 
       // Exact live book census by rarity across all bookstore, lexicon, director, Dillon self-written, billionaire & secret collections
@@ -11357,6 +11776,8 @@ export class GameUI {
         ...CINEMA_DIRECTOR_BOOKS,
         ...DILLON_SELF_BOOKS
       ];
+      const folios = [...SECRET_QUESTS.map(q => q.rewardBook), ...BILLIONAIRE_RARE_BOOKS, RAP_FEUD_BOOK, BARRON_OBORMA_BOOK];
+      const catalog = new Map([...allShopBooks, ...folios].map(b => [b.id, b]));
       const rarityCounts: Record<BookRarity, number> = {
         common: 0,
         uncommon: 0,
@@ -11364,22 +11785,20 @@ export class GameUI {
         epic: 0,
         legendary: 0
       };
-      for (const bk of allShopBooks) {
-        const r = getBookRarity(bk.id);
+      for (const bk of catalog.values()) {
+        const r = getBookRarity(bk.id, 'dollarDisplay' in bk ? parseBaseDollar(bk.dollarDisplay) : undefined);
         rarityCounts[r] = (rarityCounts[r] ?? 0) + 1;
       }
-      const secretFolioCount =
-        SECRET_QUESTS.length + BILLIONAIRE_RARE_BOOKS.length + 2; // + Rap Feud Book + Barron O'Borma Book
-      const totalBooksAll = allShopBooks.length + secretFolioCount;
+      const secretFolioCount = new Set(folios.map(b => b.id)).size;
+      const totalBooksAll = catalog.size;
       const billionaireRoundCount = BILLIONAIRE_SPECS.reduce((sum, b) => sum + b.rounds.length, 0);
       const totalQuestArcs =
-        22 + // Major Arcana
-        56 + // Minor Arcana
+        this.store.allCards.length +
         SECRET_QUESTS.length +
         billionaireRoundCount +
         NOBLE_SPECS.length +
         CINEMA_DIRECTORS.length +
-        1; // Arcane Rap Feud
+        2; // Arcane Rap Feud and Twelve Hours
       const totalMusings =
         DAYLIGHT_MUSINGS.length + animalMusings.length +
         DILLON_IDEAS_SHORT_MUSINGS.length +
@@ -11394,8 +11813,8 @@ export class GameUI {
           <div class="debug-stat-card"><div class="debug-stat-label">Total Quests &amp; Arcs</div><div class="debug-stat-value">${totalQuestArcs}</div></div>
           <div class="debug-stat-card"><div class="debug-stat-label">Buildings &amp; Shops</div><div class="debug-stat-value">${totalHouses}</div></div>
           <div class="debug-stat-card"><div class="debug-stat-label">Total Books &amp; Folios</div><div class="debug-stat-value">${totalBooksAll}</div></div>
-          <div class="debug-stat-card"><div class="debug-stat-label">Estimated Dialogue Beats</div><div class="debug-stat-value">${totalDialogEntries.toLocaleString()}</div></div>
-          <div class="debug-stat-card"><div class="debug-stat-label">Guitar Tracks / SFX</div><div class="debug-stat-value">${GUITAR_SAMPLE_TRACKS.length} / ${sfxEntries.length + 6}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">NPC dialogue topics</div><div class="debug-stat-value">${totalDialogEntries.toLocaleString()}</div></div>
+          <div class="debug-stat-card"><div class="debug-stat-label">Guitar tracks / sampled cues</div><div class="debug-stat-value">${GUITAR_SAMPLE_TRACKS.length} / ${sfxEntries.length + CROW_CAW_SAMPLE_URLS.length}</div></div>
         </div>
 
         <details class="lore-disclosure" open style="margin-bottom:10px">
@@ -11405,6 +11824,7 @@ export class GameUI {
               <strong style="color:#ffd882">👥 Characters (${totalChars})</strong>
               <div>• Core Arcana Keepers: <strong>${allCoreNpcs.length}</strong></div>
               <div>• House Residents &amp; Salon: <strong>${INDOOR_RESIDENTS.length}</strong> + <strong>${CROWLEY_SALON_NPCS.length}</strong></div>
+              <div>• Rare double: Nollid</div>
               <div>• Street Wanderers: <strong>${STREET_WANDERERS.length}</strong> (includes ${ZEN_MASTERS.length} Zen Masters, nobles, billionaires and the Oracle)</div>
               <div>• Film Directors: <strong>${CINEMA_DIRECTORS.length}</strong></div>
               <div>• Rare Entities: <strong>${SECRET_WORLD_ENTITIES.length}</strong></div>
@@ -11414,8 +11834,8 @@ export class GameUI {
             </div>
             <div class="item-card" style="padding:8px 10px">
               <strong style="color:#9ad4ff">🗺️ Quests &amp; Arcs (${totalQuestArcs})</strong>
-              <div>• Major / Minor Arcana: <strong>22</strong> / <strong>56</strong> (78 Deck)</div>
-              <div>• Secret Quests + Rap Feud: <strong>${SECRET_QUESTS.length}</strong> + <strong>1</strong> (7 rounds)</div>
+              <div>• Major / Minor Arcana: <strong>${this.store.majorCards.length}</strong> / <strong>${this.store.minorCards.length}</strong> (${this.store.allCards.length} Deck)</div>
+              <div>• Secret Quests + Rap Feud: <strong>${SECRET_QUESTS.length}</strong> + <strong>1</strong> (${RAP_FEUD_ROUNDS.length} rounds) + Twelve Hours</div>
               <div>• Billionaire Challenges: <strong>${billionaireRoundCount}</strong></div>
               <div>• Noble &amp; Director Storylines: <strong>${NOBLE_SPECS.length}</strong> + <strong>${CINEMA_DIRECTORS.length}</strong></div>
             </div>
@@ -11434,9 +11854,11 @@ export class GameUI {
             </div>
             <div class="item-card" style="padding:8px 10px">
               <strong style="color:#ffb878">💬 Conversations &amp; World Text</strong>
-              <div>• Estimated Dialogue Beats: <strong>${totalDialogEntries.toLocaleString()}</strong></div>
-              <div>• Dillon Inner Musings: <strong>${totalMusings}</strong></div>
+              <div>• NPC dialogue topics: <strong>${totalDialogEntries.toLocaleString()}</strong></div>
+              <div>• Selected ambient musing pools: <strong>${totalMusings}</strong></div>
               <div>• Alley Chalk / Payphones: <strong>${ALLEY_MARGINALIA.length}</strong> / <strong>${PAYPHONE_SPOTS.length}</strong></div>
+              <div>• Winning / Nollid / Customers: ${winning.length} / ${argumentsWithNollid.length} / ${customers.length}</div>
+              <div>• Newspaper stories: ${stories.length}</div>
               <div>• Phone Feeds (Y / Finster / Disbar): <strong>${Y_APP_BARKS.length}</strong> / <strong>${FINSTERGRAM_POSTS.length}</strong> / <strong>${COALBUCKET_ENTRIES.length}</strong></div>
             </div>
           </div>
@@ -11462,7 +11884,7 @@ export class GameUI {
         </details>
 
         <details class="lore-disclosure" style="margin-bottom:10px">
-          <summary style="color:#ffd882;font-weight:600">🔊 Sound Effects (${sfxEntries.length} Gothic Cues + 5 Crow Caws — click to play)</summary>
+          <summary style="color:#ffd882;font-weight:600">🔊 Sound Effects (${sfxEntries.length} Gothic Cues + ${CROW_CAW_SAMPLE_URLS.length} Crow Caws — click to play)</summary>
           <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:210px;overflow-y:auto;margin-top:8px;padding-right:4px">
             ${sfxEntries
               .map(([cue, spec]) => {
@@ -11470,7 +11892,7 @@ export class GameUI {
                 return `<button class="btn-secondary" style="font-size:0.8rem;padding:5px 9px" data-action="debug-play-sfx" data-cue="${esc(cue)}" title="${esc(spec.url)}">▶ ${esc(cue)} <span style="opacity:0.65">(${esc(fname)})</span></button>`;
               })
               .join('')}
-            <button class="btn-secondary" style="font-size:0.8rem;padding:5px 9px;border-color:#9fc5e8" data-action="debug-play-crow">▶ crow_caw (5 real samples)</button>
+            <button class="btn-secondary" style="font-size:0.8rem;padding:5px 9px;border-color:#9fc5e8" data-action="debug-play-crow">▶ crow_caw (${CROW_CAW_SAMPLE_URLS.length} real samples)</button>
           </div>
         </details>
 
@@ -11542,7 +11964,7 @@ export class GameUI {
 
             <div style="font-size:0.82rem;color:#ffd099;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">coalbucket (Disbar)</div>
             <details class="item-card" style="padding:7px 10px">
-              <summary style="cursor:pointer;font-size:0.88rem;color:#ffd8a8"><strong>coalbucket</strong> — ${COALBUCKET_ENTRIES.length} quest hints, ${COALBUCKET_BICKERING_EXCHANGES.length} bickering threads, ${COALBUCKET_CROWLEY_RUMOR_THREADS.length} Crowley-identity rumors</summary>
+              <summary style="cursor:pointer;font-size:0.88rem;color:#ffd8a8"><strong>coalbucket</strong> — ${COALBUCKET_ENTRIES.length} quest hints, ${COALBUCKET_BICKERING_EXCHANGES.length} bickering threads, ${COALBUCKET_CROWLEY_RUMOR_THREADS.length} Crowley-identity rumors, ${winning.length} Winning exchanges</summary>
               <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
                 ${COALBUCKET_BICKERING_EXCHANGES.slice(0, 12).map((b) => `<div style="margin-top:4px"><strong>${esc(b.topic)}:</strong> ${esc(b.turns[0].text)} → <em>${esc(b.turns[1].text)}</em></div>`).join('')}
               </div>
@@ -11553,16 +11975,16 @@ export class GameUI {
     } else if (m.tab === 'arcana') {
       bodyHtml = `
         <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px">
-          Current Deck: <strong style="color:var(--gold)">${majorCount}/22 Major</strong> &amp; <strong style="color:#c8d8ff">${minorCount}/56 Minor</strong> (${majorCount + minorCount}/78 total)
+          Current Deck: <strong style="color:var(--gold)">${majorCount}/${this.store.majorCards.length} Major</strong> &amp; <strong style="color:#c8d8ff">${minorCount}/${this.store.minorCards.length} Minor</strong> (${majorCount + minorCount}/${this.store.allCards.length} total)
         </div>
         <div class="debug-grid">
-          <button class="btn-primary" data-action="debug-grant-all-arcana">🃏 Grant All 78 Arcana Easily</button>
+          <button class="btn-primary" data-action="debug-grant-all-arcana">🃏 Grant All ${this.store.allCards.length} Arcana</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#4f2e78,#c48b3b)" data-action="debug-unlock-citadel">🗼 Unlock &amp; Open The Citadel (Bypass 20 Cards)</button>
-          <button class="btn-primary" style="background:linear-gradient(135deg,#664212,#c98a2e)" data-action="debug-all-22-majors">🌟 Trigger All 22 Greater Arcana (Tree Awakens!)</button>
-          <button class="btn-primary" style="background:linear-gradient(135deg,#2a4f6d,#d98a2e)" data-action="debug-before-daytime-scatter">🌊 Lake Pier — Final Choice (78/78)</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#664212,#c98a2e)" data-action="debug-all-22-majors">🌟 Trigger All ${this.store.majorCards.length} Greater Arcana (Tree Awakens!)</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#2a4f6d,#d98a2e)" data-action="debug-before-daytime-scatter">🌊 Lake Pier — Final Choice (${this.store.allCards.length}/${this.store.allCards.length})</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#8f2618,#e37c2d)" data-action="debug-ending-burn">✦ Play True Ending</button>
           <button class="btn-secondary" data-action="debug-ending-light">⏩ Jump to Epilogue</button>
-          <button class="btn-secondary" data-action="debug-boost-resources">🍗 +25 Poultry, +$250 &amp; All 14 Miracles</button>
+          <button class="btn-secondary" data-action="debug-boost-resources">🍗 +25 Poultry, +$250 &amp; All ${BUILDINGS.length} Miracles</button>
           <button class="btn-secondary" data-action="debug-add-all-books">📚 Add All Books in Game to Collection</button>
           <button class="btn-secondary" data-action="reset-save">🧹 Reset Progress to Fresh Night</button>
         </div>
@@ -11591,6 +12013,7 @@ export class GameUI {
           <button class="btn-secondary" data-action="debug-event-thought">💭 Trigger Inner Thought</button>
           <button class="btn-secondary" data-action="debug-trigger-misadventure" data-misadventure="misadv_atlas_shrugged">🧱 Atlas Shrugged Detour</button>
           <button class="btn-secondary" data-action="debug-trigger-not-die">🛡️ Trigger "YOU DID NOT DIE" Parody</button>
+          <button class="btn-secondary" data-action="debug-nollid">✦ Summon Nollid Here</button>
           <button class="btn-secondary" data-action="debug-summon-hidden-npc">🕊️ Summon Hidden NPC (Myhat Mycandy) Here</button>
           <button class="btn-secondary" data-action="debug-unlock-citadel">🗼 Unlock &amp; Open The Citadel (Bypass 20 Cards)</button>
           <button class="btn-secondary" data-action="debug-discover-all-thoughts">🧠 Discover All Overcoat Thoughts</button>
@@ -11603,8 +12026,8 @@ export class GameUI {
           <button class="btn-secondary" data-action="debug-space-zoom">🚀 Replay Space Zoom-In</button>
           <button class="btn-secondary" data-action="debug-add-all-books">📚 Add All Books in Game to Collection</button>
           <button class="btn-secondary" data-action="debug-unlock-all-books">📖 Unlock All Books &amp; Produce</button>
-          <button class="btn-secondary" data-action="debug-spawn-all-secrets">✨ Spawn All 3 Secret Entities</button>
-          <button class="btn-secondary" data-action="debug-complete-all-secrets">🔮 Complete All 5 Secret Quests</button>
+          <button class="btn-secondary" data-action="debug-spawn-all-secrets">✨ Start All ${SECRET_QUESTS.length} Secret Quests</button>
+          <button class="btn-secondary" data-action="debug-complete-all-secrets">🔮 Complete All ${SECRET_QUESTS.length} Secret Quests</button>
         </div>
         <div style="font-size:0.82rem;color:var(--gold);margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">🔮 Quick Jump to Secret Quests</div>
         <div class="debug-grid">
@@ -11627,6 +12050,9 @@ export class GameUI {
             <button class="modal-close" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
+            ${m.progress ? this.renderWalkthrough(m.progress, !!m.feedback) : `
+            <button type="button" class="btn-primary" data-action="debug-walkthrough">FULL WALKTHROUGH</button>
+            <small>Fresh temporary game · Your saves stay untouched</small>
             <div class="tabs-row">
               <button class="tab-btn ${m.tab === 'events' ? 'active' : ''}" data-action="debug-tab" data-tab="events">🎭 Events</button>
               <button class="tab-btn ${m.tab === 'npcs' ? 'active' : ''}" data-action="debug-tab" data-tab="npcs">👥 NPCs by Group</button>
@@ -11636,8 +12062,8 @@ export class GameUI {
               <button class="tab-btn ${m.tab === 'arcana' ? 'active' : ''}" data-action="debug-tab" data-tab="arcana">🃏 Arcana &amp; Endings</button>
               <button class="tab-btn ${m.tab === 'perf' ? 'active' : ''}" data-action="debug-tab" data-tab="perf">⚡ Perf</button>
             </div>
+            ${bodyHtml}`}
             ${m.feedback ? `<div style="margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--gold);background:rgba(232,189,104,0.12);font-size:0.85rem;color:#fff0d4">${esc(m.feedback)}</div>` : ''}
-            ${bodyHtml}
           </div>
         </div>
       </div>
@@ -11744,7 +12170,7 @@ export class GameUI {
     });
 
     this.root.querySelectorAll<HTMLElement>('[data-open-book]').forEach((card) => {
-      card.addEventListener('dblclick', (e) => {
+      card.addEventListener('click', (e) => {
         e.stopPropagation();
         const bookId = card.dataset.openBook;
         if (bookId) this.openBookReader(bookId);
@@ -12196,7 +12622,7 @@ export class GameUI {
     } else if (action === 'enter-dillon-store-now') {
       this.modal = null;
     this.openBookReaderId = null;
-      this.scene.enterBuildingScene('dillon_bookstore', true, () => this.render());
+      this.scene.enterBuildingScene('dillon_bookstore', true, () => this.visitOwnShop());
     } else if (action === 'open-andy-ryan') {
       this.openWanderer(ANDY_RYAN_WANDERER_ID);
     } else if (action === 'andy-next-lecture' && this.modal?.kind === 'wanderer') {
@@ -12334,7 +12760,7 @@ export class GameUI {
             nourishmentAwarded: res.nourishmentAwarded
           };
           this.sound.playGambitRoll?.(res.passed);
-          this.render();
+          this.showConversationAside(this.renderMindOutcomesHtml(key, 'gambit'));
         }
       }
     } else if (action === 'debug-trigger-misadventure') {
@@ -12825,6 +13251,9 @@ export class GameUI {
       }
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.64 });
       this.render();
+    } else if (action === 'winning-reply') {
+      this.store.replyToWinning(Number(el.dataset.index));
+      this.root.querySelector('[data-action="winning-reply"]')?.scrollIntoView?.({ block: 'nearest' });
     } else if (action === 'disbar-channel') {
       const nextView = (el.dataset.ch as DisbarView) ?? 'coalbucket';
       if (nextView !== this.disbarView) this.archivePlayback = null;
@@ -12833,7 +13262,7 @@ export class GameUI {
       this.disbarView = nextView;
       this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.68 });
       this.render();
-      if (archiveChanged) {
+      if (archiveChanged || nextView === 'winning') {
         const screen = this.root.querySelector<HTMLElement>('.phone-screen');
         if (screen) screen.scrollTop = 0;
         screen?.querySelector<HTMLElement>(`[data-action="disbar-channel"][data-ch="${nextView}"]`)?.focus();
@@ -12900,7 +13329,7 @@ export class GameUI {
     } else if (action === 'open-grimoire') {
       this.toggleGrimoire('major');
     } else if (action === 'open-relics') {
-      this.toggleRelics('relics');
+      this.toggleRelics();
     } else if (action === 'relics-tab' && this.modal?.kind === 'relics') {
       this.modal.tab = (el.dataset.tab as 'relics' | 'books' | 'notes') ?? 'relics';
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.72 });
@@ -12916,15 +13345,26 @@ export class GameUI {
     } else if (action === 'grimoire-card-step') {
       const dir: -1 | 1 = Number(el.dataset.dir) < 0 ? -1 : 1;
       this.stepGrimoireSelectedCard(dir);
+    } else if ((action === 'dialog-turn-next' || action === 'dialog-turn-prev') && this.turnPage && this.turnPage.owner === this.modal) {
+      this.turnPage.index += action === 'dialog-turn-next' ? 1 : -1;
+      this.render();
+    } else if (action === 'wanderer-aside-back' && this.modal?.kind === 'wanderer') {
+      this.modal.said93Reply = null;
+      this.modal.modestMouseLead = false;
+      this.modal.workdsCopiumAsked = false;
+      this.modal.musicianRumorReply = null;
+      this.render();
+    } else if (action === 'conversation-back') {
+      this.conversationAside = null;
+      this.lastSpokenSignature = '';
+      this.render();
     } else if (action === 'ask-npc-relation') {
       const spk = el.dataset.speaker ?? '';
       const tgt = el.dataset.target ?? '';
       if (spk && tgt) {
         this.getSelectedTopics(spk).add('relation:' + tgt);
-        this.activeRelationKey = `${spk}::${tgt}`;
-        this.lastSpokenSignature = '';
         this.sound.playGothicCue?.('clock_tick', { volumeScale: 0.6 });
-        this.render();
+        this.showConversationAside(this.renderRelationOpinionCard(spk, tgt));
       }
     } else if (action === 'debug-teleport-secret-entity') {
       const entityId = el.dataset.entity ?? '';
@@ -12937,8 +13377,9 @@ export class GameUI {
         this.scene.teleportExterior(se.pos.x, se.pos.z + 2.4);
         this.openSecretEntity(se.id);
       }
-    } else if (action === 'open-map') {
-      const opening = this.modal?.kind !== 'map';
+    } else if (action === 'open-map' || action === 'energy-map') {
+      if (el.dataset.filter === 'produce') this.mapListTab = 'produce';
+      const opening = this.modal?.kind !== 'map' || el.dataset.filter === 'produce';
       this.stopThelemaLiveTimer();
       if (opening) {
         this.sound.playUiOpen?.('map');
@@ -12965,6 +13406,11 @@ export class GameUI {
       if (opening) this.sound.playUiOpen?.('debug');
       else this.sound.playUiClose?.();
       this.modal = opening ? { kind: 'debug', tab: 'events', feedback: null } : null;
+      this.render();
+    } else if (action === 'debug-walkthrough' && this.modal?.kind === 'debug') {
+      this.startFullWalkthrough();
+    } else if (action === 'debug-walkthrough-stop' && this.modal?.kind === 'debug') {
+      this.modal = {kind:'debug', tab:'arcana', feedback:null};
       this.render();
     } else if (action === 'debug-tab' && this.modal?.kind === 'debug') {
       this.modal.tab = (el.dataset.tab as 'perf' | 'buildings' | 'arcana' | 'quests' | 'npcs' | 'stats' | 'events') ?? 'events';
@@ -13005,7 +13451,7 @@ export class GameUI {
       this.store.debugBoostResources();
       this.sound.playRegisterChime();
       if (this.modal?.kind === 'debug') {
-        this.modal.feedback = 'Added +25 poultry, +$250, and completed all 14 building miracles (maxed aspects).';
+        this.modal.feedback = `Added +25 poultry, +$250, and completed all ${BUILDINGS.length} building miracles.`;
       }
       this.render();
     } else if (action === 'debug-enter-building') {
@@ -13050,15 +13496,7 @@ export class GameUI {
         this.modal.feedback = 'All 78 Arcana (22 Major + 56 Minor) granted into your Grimoire!';
       }
       this.render();
-    } else if (action === 'debug-force-spawn-secondary') {
-      this.store.setForceSpawnAllSecondaryNpcs(true);
-      this.scene.forceSpawnSecondaryNpcs?.();
-      if (this.modal?.kind === 'debug') {
-        this.modal.feedback = 'All secondary characters (billionaires, musicians, nobles, philosophers, oracle) force-spawned onto Toronno streets.';
-      }
-      this.render();
     } else if (action === 'debug-summon-hidden-npc') {
-      this.store.setForceSpawnAllSecondaryNpcs(true);
       this.modal = null;
     this.openBookReaderId = null;
       const pos = this.scene.summonHiddenNpcNearPlayer?.();
@@ -13066,8 +13504,8 @@ export class GameUI {
       this.pushToast(
         '🕊️ Hidden Oracle Summoned',
         pos
-          ? `Myhat Mycandy materialized nearby (${Math.round(pos.x)}, ${Math.round(pos.z)}) — and all hidden secondary NPCs are now active.`
-          : 'Myhat Mycandy and all hidden secondary NPCs are now active in Toronno.',
+          ? `Myhat Mycandy materialized nearby (${Math.round(pos.x)}, ${Math.round(pos.z)}).`
+          : 'Myhat Mycandy is in Toronno.',
         'gold'
       );
       this.render();
@@ -13180,7 +13618,47 @@ export class GameUI {
     } else if (action === 'next-pirate-bulletin') {
       this.phoneState.pirateRadioCursor += 1;
       this.render();
+    } else if(action==='shift-next' && this.modal?.kind==='wanderer'){
+      this.advanceShift(this.modal);
+    } else if(action==='shift-guide'){
+      this.guideShift();
+    } else if (action === 'debug-nollid') {
+      this.modal=null;
+      if(!this.scene.summonNollid(true)) this.pushToast('Nollid','No clear spot nearby. Try another street.','info');
+      this.render();
+    } else if (action === 'stephen-next' && this.modal?.kind === 'wanderer' && this.modal.wandererId === stephen.id) {
+      this.modal.dialogStep = Math.min(stephenLines.length - 1, (this.modal.dialogStep ?? 0) + 1);
+      this.render();
+    } else if (action === 'nollid-next' && this.modal?.kind==='nollid'){
+      if(++this.modal.step>=argumentsWithNollid[this.modal.variant].length) this.closeCurrentModal();
+      else this.render();
+    } else if(action==='serve-customer') {
+      this.serveCustomer();
+    } else if(action==='customer-answer' && this.modal?.kind==='customer' && this.modal.answer===undefined){
+      const f=this.store.state.patchFlags ??= {};
+      this.modal.answer=Number(el.dataset.index);
+      f.shopChoice=choices[this.modal.answer];
+      f.customers=(Number(f.customers)||0)+1;
+      this.store.saveToStorage();
+      this.render();
+    } else if(action==='wire-track'){
+      const next=PAYPHONE_SPOTS.find(p=>p.id===this.store.state.patchFlags?.wireTarget);
+      if(next){
+        this.selectQuestGuidance();
+        this.scene.pointWayTo?.(next.x,next.z,next.label,0x82c4f5);
+      }
+      this.closeCurrentModal();
     } else if (action === 'payphone-next' && this.modal?.kind === 'payphone') {
+      const relay=this.modal.relay;
+      if(relay && this.modal.step===1){
+        const f=this.store.state.patchFlags ??= {};
+        if(relay.ending){
+          delete f.wireTarget;
+          f['wire_'+relay.wire.from]=true;
+          f.wireDone=true;
+        }else f.wireTarget=relay.wire.to;
+        this.store.saveToStorage();
+      }
       this.modal.step = (Math.min(2, this.modal.step + 1) as 0 | 1 | 2);
       this.render();
     } else if (action === 'marginalia-next' && this.modal?.kind === 'marginalia') {
@@ -13203,7 +13681,7 @@ export class GameUI {
       const vk = el.dataset.voiceKey ?? null;
       this.revealedVoiceKey = vk;
       this.sound.playTextRevealTick?.('parchment');
-      this.render();
+      if (vk) this.showConversationAside(this.renderMindOutcomesHtml(vk, 'voice'));
     } else if (action === 'say-93-greeting' && this.modal?.kind === 'wanderer') {
       this.getSelectedTopics(this.modal.wandererId).add('93');
       const salutations = [
@@ -13507,6 +13985,8 @@ export class GameUI {
         getSalonNpcById(this.modal.npcId);
       const topic = npc?.dialogueTopics.find((t) => t.id === el.dataset.topic);
       if (topic) {
+        (this.store.state.patchFlags ??= {})['topic_'+this.modal.npcId]=topic.id;
+        this.store.saveToStorage();
         this.modal.activeTopicReply = topic.reply;
         this.getSelectedTopics(this.modal.npcId).add('topic:' + topic.id);
         this.modal.activeTopicQuote = topic.quote;
@@ -13617,6 +14097,10 @@ export class GameUI {
         this.pushToast('🧭 Following Professor Com-Pleted', `Walking toward ${lbl}.`, 'gold');
         this.render();
       }
+    } else if (action === 'visual-extra') {
+      const key = el.dataset.extra;
+      if (key === 'bloom' || key === 'depthOfField' || key === 'surfaceRelief') this.store.toggleVisualExtra(key);
+      this.render();
     } else if (action === 'worldReflections') {
       this.store.setWorldReflections(!this.store.worldReflections);
       this.render();
@@ -13867,6 +14351,17 @@ export class GameUI {
       this.modal.tobleronnoJokeIdx = this.tobleronnoJokeCursor % TOBLERONNO_CONSIDER_JOKES.length;
       this.tobleronnoJokeCursor += 1;
       this.sound.playDillonSigh?.();
+      this.render();
+    } else if (action === 'produce-coffee' && this.modal?.kind === 'produce' && this.modal.coffeeAvailable) {
+      if (!this.store.buyMushroomCoffee()) return;
+      this.modal.coffeeAvailable = false;
+      this.sound.playRegisterChime();
+      const praise = [
+        'Oh, I love this stuff. Coffee, a little forest floor, and suddenly my boots have discovered their True Will.',
+        'Mushroom coffee! I’d trade my best edition of Liber AL for a second cup. Well, my second-best edition.'
+      ];
+      this.modal.feedback = '☕ ' + praise[(Number(this.store.state.patchFlags?.coffeeCups) - 1) % praise.length];
+      this.showInnerThought(this.modal.feedback);
       this.render();
     } else if (action === 'produce-buy-tobleronno' && this.modal?.kind === 'produce') {
       const res = this.store.buyAndEatTobleronno();
@@ -14702,7 +15197,7 @@ export class GameUI {
       }
       this.scene.syncProgressVisuals();
       if (this.modal?.kind === 'debug') {
-        this.modal.feedback = '✨ Started all 5 Secret Quests and spawned 6ixxer the Drake, Ice Prince, and Lost Black Pig!';
+        this.modal.feedback = `Started all ${SECRET_QUESTS.length} secret quests.`;
       }
       this.render();
     } else if (action === 'debug-complete-all-secrets') {
@@ -14718,7 +15213,7 @@ export class GameUI {
       }
       this.scene.syncProgressVisuals();
       if (this.modal?.kind === 'debug') {
-        this.modal.feedback = '🔮 Completed all 5 Secret Quests and granted all 5 Secret Folios!';
+        this.modal.feedback = `Completed all ${SECRET_QUESTS.length} secret quests and granted their folios.`;
       }
       this.render();
     } else if (action === 'debug-open-npc') {
@@ -14730,10 +15225,6 @@ export class GameUI {
       const wid = el.dataset.wanderer ?? '';
       const w = STREET_WANDERERS.find((x) => x.id === wid);
       if (w) {
-        if(w.discipline!=='zen'){
-          this.store.setForceSpawnAllSecondaryNpcs(true);
-          this.scene.forceSpawnSecondaryNpcs?.();
-        }
         this.modal = null;
         this.openBookReaderId = null;
         const targetPos = wid === MYHAT_MYCANDY_ID ? this.store.getMyhatCurrentSpot() : w.pos;

@@ -279,6 +279,19 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
     const controller=Object.assign(Object.create(GameSceneController.prototype),{
       world, walkToAndDo, clickWorldPosBuf:new THREE.Vector3(), cinematicTourMode:null, sound:{unlock:vi.fn()}
     });
+    expect(world.newsBoxes.length).toBeGreaterThan(30);
+    world.newsBoxes.forEach((box,i) => {
+      expect(world.canStandHere(box.position.x,box.position.z)).toBe(false);
+      expect(world.newsBoxes.slice(i+1).every(b => b.position.distanceTo(box.position) >= 0.9)).toBe(true);
+    });
+    const sign = world.signpostNodes[1].mesh;
+    const label = sign.userData.streetLabel;
+    world.setNightSigns(47);
+    expect(sign.userData.streetLabel).toBe(label);
+    world.setNightSigns(78);
+    expect(sign.userData.streetLabel).toContain('YESTERDAY');
+    world.setNightSigns(0);
+    expect(sign.userData.streetLabel).toBe(label);
     const phone = world.payphoneNodes[0];
     controller.handleObjectClick(phone.mesh);
     controller.interactByLabel('payphone',phone.spot.id);

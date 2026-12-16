@@ -22,6 +22,7 @@ export class StreetPicking {
     for(const n of world.doorPortals) add(n.mesh,n.doorX,n.doorZ);
     for(const n of [...world.bookstoreNodes,...world.produceNodes]) add(n.mesh,n.spec.x,n.spec.z);
     for(const n of world.signpostNodes) add(n.mesh,n.x,n.z);
+    for(const n of world.newsBoxes) add(n,n.position.x,n.position.z,true);
     for(const n of world.payphoneNodes) add(n.mesh,n.spot.x,n.spot.z,true);
     for(const n of world.marginaliaNodes) add(n.mesh,n.mesh.position.x,n.mesh.position.z,true);
     for(const n of world.selfBookNodes) add(n.mesh,n.mesh.position.x,n.mesh.position.z);

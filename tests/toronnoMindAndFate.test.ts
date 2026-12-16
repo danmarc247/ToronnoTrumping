@@ -536,8 +536,9 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
     openDebugTab(root, 'npcs');
     const summonBtn = root.querySelector('[data-action="debug-summon-hidden-npc"]') as HTMLElement | null;
     expect(summonBtn).toBeTruthy();
+    const priorSpawnSetting = store.state.forceSpawnAllSecondaryNpcs;
     summonBtn!.click();
-    expect(store.state.forceSpawnAllSecondaryNpcs).toBe(true);
+    expect(store.state.forceSpawnAllSecondaryNpcs).toBe(priorSpawnSetting);
     expect(scene.summonHiddenNpcNearPlayer).toHaveBeenCalledTimes(1);
   });
 

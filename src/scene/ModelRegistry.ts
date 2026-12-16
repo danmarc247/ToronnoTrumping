@@ -88,6 +88,8 @@ export type ModelSlotId =
   | 'interior_prop_bookshelf'
   | 'interior_prop_armchair'
   | 'interior_prop_clock'
+  | 'round_wooden_table_01'
+  | 'wooden_table_02'
   | 'interior_prop_table'
   | 'interior_prop_chest'
   | 'interior_prop_cabinet'
@@ -250,6 +252,8 @@ export const MODEL_SLOT_PATHS: Record<ModelSlotId, string> = {
   interior_prop_bookshelf: '/models/interior_prop_bookshelf.glb',
   interior_prop_armchair: '/models/interior_prop_armchair.glb',
   interior_prop_clock: '/models/interior_prop_clock.glb',
+  round_wooden_table_01: '/models/round_wooden_table_01.glb',
+  wooden_table_02: '/models/wooden_table_02.glb',
   interior_prop_table: '/models/interior_prop_table.glb',
   interior_prop_chest: '/models/interior_prop_chest.glb',
   interior_prop_cabinet: '/models/interior_prop_cabinet.glb',
@@ -422,6 +426,8 @@ export const MODEL_POLY_BUDGETS: Record<ModelSlotId, ModelPolyBudget> = {
   interior_prop_bookshelf: { maxTriangles: 2500, maxTextureSize: 256, fixUntexturedWhite: true },
   interior_prop_armchair: { maxTriangles: 2500, maxTextureSize: 256, fixUntexturedWhite: true },
   interior_prop_clock: { maxTriangles: 2500, maxTextureSize: 256, fixUntexturedWhite: true },
+  round_wooden_table_01: { maxTriangles: 9000, maxTextureSize: 512 },
+  wooden_table_02: { maxTriangles: 250, maxTextureSize: 512 },
   interior_prop_table: { maxTriangles: 2500, maxTextureSize: 256, fixUntexturedWhite: true },
   interior_prop_chest: { maxTriangles: 2500, maxTextureSize: 256, fixUntexturedWhite: true },
   interior_prop_cabinet: { maxTriangles: 2500, maxTextureSize: 256, fixUntexturedWhite: true },

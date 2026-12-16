@@ -60,6 +60,7 @@ export interface InteriorCinemaDirector {
 }
 
 export interface InteriorHandle {
+  shelfTargets: THREE.Object3D[];
   portraitFrames: THREE.Group[];
   furnitureShadows: THREE.InstancedMesh;
   group: THREE.Group;
@@ -487,14 +488,7 @@ const THEME_PROP_ANCHORS: Record<InteriorTheme, InteriorPropAnchor[]> = {
     { x: -9.8, z: 5.9, rotY: Math.PI * 0.6, allowTall: false },
     { x: 9.8, z: 5.9, rotY: -Math.PI * 0.6, allowTall: false },
   ],
-  dillon_shop: [
-    { x: -6.2, z: -8.4, rotY: 0, allowTall: true },
-    { x: 6.2, z: -8.4, rotY: 0, allowTall: true },
-    { x: -9.6, z: 4.4, rotY: Math.PI * 0.5, allowTall: true },
-    { x: 9.6, z: 4.4, rotY: -Math.PI * 0.5, allowTall: true },
-    { x: -6.0, z: 7.0, rotY: Math.PI * 0.75, allowTall: false },
-    { x: 6.0, z: 7.0, rotY: -Math.PI * 0.75, allowTall: false },
-  ],
+  dillon_shop: [], // Bespoke furniture occupies these anchors.
   parlour: [
     { x: -9.3, z: -8.1, rotY: Math.PI * 0.22, allowTall: true },
     { x: 9.3, z: -8.1, rotY: -Math.PI * 0.22, allowTall: true },
@@ -893,7 +887,8 @@ export function createInteriorScene(
   glowTex: THREE.Texture,
   cinemaOpts?: { director: CinemaDirectorSpec; reel: CinemaCartoonReel },
   ownedBookCount = 0,
-  collectionMoved = false
+  collectionMoved = false,
+  daylight = false
 ): InteriorHandle {
   const group = new THREE.Group();
   const roomW = 24;
@@ -909,6 +904,8 @@ export function createInteriorScene(
   const capInset = .12;
   const sideStart = capInset + capDepth / 2;
   const theme = building.interiorTheme;
+  const dim = !daylight && theme !== 'cinema' && theme !== 'produce_shop';
+  const nightShop = dim && theme === 'dillon_shop';
   const tryAttachGlbModel:typeof attachModel=(slot,holder,options)=>{
     const loading=attachModel(slot,holder,options);
     if(theme!=='cinema' && isFurniture(slot)) {
@@ -923,6 +920,12 @@ export function createInteriorScene(
   let tendFire: ((time:number)=>void) | undefined;
   const palette = THEME_PALETTES[theme];
   const accent = new THREE.Color(building.accentColor);
+  const shelfTargets: THREE.Object3D[] = [];
+  function registerShelf(target: THREE.Object3D): void {
+    target.userData.interactType = 'bookshelf';
+    target.userData.noBatch = true;
+    shelfTargets.push(target);
+  }
   const portraitFrames: THREE.Group[] = [];
   function registerPainting(frame: THREE.Group, index: number) {
     frame.userData = {interactType:'painting', index};
@@ -1241,6 +1244,7 @@ export function createInteriorScene(
   // 3. SINGLE WARM CENTRAL POINTLIGHT (Max 1 PointLight for locked 60fps on Firefox!)
   const roomLight = new THREE.PointLight(gallery ? 0xffb45c : shaded ? 0xfbb974 : 0xfdb969, gallery ? 14 : shaded ? 20 : 25, 36, 1.2);
   roomLight.position.set(0, 7.5, -1.2);
+  if(dim) roomLight.intensity *= .75;
   group.add(roomLight);
 
   // Helper: Wrought-iron chandelier (upgraded with real 8-arm brass candle chandelier GLB)
@@ -1343,7 +1347,7 @@ export function createInteriorScene(
     const shelf = new THREE.Group();
     shelf.position.set(bx, 0, bz);
     shelf.rotation.y = rotY;
-    shelf.userData.noBatch = true;
+    registerShelf(shelf);
 
     const fallback = new THREE.Group();
     const frame = new THREE.Mesh(sharedShelfUnitGeo, fastLambert('Planks021',0xf5c49e));
@@ -2643,10 +2647,20 @@ export function createInteriorScene(
     const sunFill = new THREE.HemisphereLight(0xfff6e0, 0xb88b5a, 1.35);
     const sunBeamLight = new THREE.PointLight(0xffe7b3, 2.6, 28, 1.2);
     sunBeamLight.position.set(0, 6.8, 1.8);
-    group.add(sunFill, sunBeamLight);
+    if(nightShop) {
+      roomLight.position.set(-3.75,2.1,-2.8);
+      roomLight.intensity=4.2;
+      roomLight.distance=9;
+      roomLight.decay=1.8;
+      sunBeamLight.position.set(3.6,2.4,-2.5);
+      sunBeamLight.color.setHex(0xf2aa64);
+      sunBeamLight.intensity=1.85;
+      sunBeamLight.distance=8;
+      group.add(sunBeamLight);
+    } else group.add(sunFill, sunBeamLight);
 
     // Tall sunlit storefront windows along the back wall with warm morning sky glow
-    const skyGlassMat = new THREE.MeshBasicMaterial({ color: 0xffeec9 });
+    const skyGlassMat = new THREE.MeshBasicMaterial({ color: nightShop ? 0x182439 : 0xffeec9 });
     const windowFrameMat = new THREE.MeshLambertMaterial({ color: 0x5c3e26 });
     for (const wx of [-5.2, 0, 5.2]) {
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.4), skyGlassMat);
@@ -2659,6 +2673,7 @@ export function createInteriorScene(
     }
 
     // Slanted golden sunlight pools on the cedar floor
+    if (!nightShop) {
     const sunPoolMat = new THREE.MeshBasicMaterial({
       color: 0xffebb8,
       transparent: true,
@@ -2670,6 +2685,7 @@ export function createInteriorScene(
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(wx, 0.03, -2.2);
       group.add(pool);
+    }
     }
 
     // Cedar bookcases progressively filling with colorful arcane spines as Dillon collects more books!
@@ -2696,6 +2712,10 @@ export function createInteriorScene(
           const caseBack = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.9, 9.2), darkWoodMat);
           caseBack.position.set(bx + side * 0.34, 2.45, -0.4);
           group.add(caseBack);
+          const hit = new THREE.Mesh(new THREE.BoxGeometry(0.94, 4.9, 9.2), new THREE.MeshBasicMaterial({ visible: false }));
+          hit.position.set(bx, 2.45, -0.4);
+          registerShelf(hit);
+          group.add(hit);
         }
         const plank = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.08, 9.0), planksMat);
         plank.position.set(bx - side * 0.06, sy, -0.4);
@@ -2737,14 +2757,14 @@ export function createInteriorScene(
 
     // Progressive floor, window-table & counter folio stacks appearing as Dillon's personal collection grows!
     const stackSpots: Array<{ x: number; z: number; baseY: number; minBooks: number; count: number }> = [
-      { x: -0.75, z: -5.15, baseY: 1.16, minBooks: 2, count: 5 },
-      { x: 0.72, z: -5.25, baseY: 1.16, minBooks: 4, count: 6 },
-      { x: -4.2, z: -3.2, baseY: 0, minBooks: 6, count: 7 },
+      { x: -0.43, z: -5.15, baseY: 1.16, minBooks: 2, count: 5 },
+      { x: 0.43, z: -5.25, baseY: 1.16, minBooks: 4, count: 6 },
+      { x: -4.6, z: -3.7, baseY: 0, minBooks: 6, count: 7 },
       { x: 4.3, z: -1.1, baseY: 0, minBooks: 10, count: 8 },
       { x: -5.6, z: 0.5, baseY: 0, minBooks: 15, count: 9 },
       { x: 5.2, z: -3.8, baseY: 0, minBooks: 20, count: 9 },
-      { x: -2.4, z: 2.2, baseY: 0, minBooks: 26, count: 10 },
-      { x: 2.6, z: 2.4, baseY: 0, minBooks: 32, count: 10 },
+      { x: -3.25, z: 2.2, baseY: 0, minBooks: 26, count: 10 },
+      { x: 3.25, z: 2.4, baseY: 0, minBooks: 32, count: 10 },
       { x: -7.1, z: -3.0, baseY: 0, minBooks: 40, count: 11 },
       { x: 7.1, z: -3.0, baseY: 0, minBooks: 48, count: 11 },
       { x: -3.8, z: 4.1, baseY: 0, minBooks: 58, count: 12 },
@@ -2788,7 +2808,13 @@ export function createInteriorScene(
     });
     const mintBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.14, 12), copperMat);
     mintBowl.position.set(0.38, 1.14, 0.22);
-    oakTable.add(tableTop, tableLeg, shopDeskLamp, mintBowl);
+    const tableBase=new THREE.Group();
+    tableBase.userData.noBatch=true;
+    tableBase.add(tableTop,tableLeg);
+    oakTable.add(tableBase, shopDeskLamp, mintBowl);
+    void tryAttachGlbModel('round_wooden_table_01',tableBase,{
+      targetHeight:1.07,maxExtent:2.3,hideFallbackChildren:true
+    });
     group.add(oakTable);
 
     // Steaming copper kettle on a carved wooden side table + animated steam puff (upgraded with real GLBs!)
@@ -2798,7 +2824,7 @@ export function createInteriorScene(
     const kettleCounter = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.05, 1.1), planksMat);
     kettleCounter.position.y = 0.525;
     kettleCounterHolder.add(kettleCounter);
-    void tryAttachGlbModel('interior_prop_table', kettleCounterHolder, {
+    void tryAttachGlbModel('wooden_table_02', kettleCounterHolder, {
       targetHeight: 1.05,
       maxExtent: 2.4,
       hideFallbackChildren: true
@@ -2852,7 +2878,7 @@ export function createInteriorScene(
       { slot: 'interior_prop_bookshelf', x: -8.6, z: 1.4, rotY: Math.PI / 2, h: 3.1, maxE: 3.4 },
       { slot: 'interior_prop_bookshelf', x: 8.6, z: -5.4, rotY: -Math.PI / 2, h: 3.1, maxE: 3.4 },
       { slot: 'interior_prop_bookshelf', x: 8.6, z: 1.4, rotY: -Math.PI / 2, h: 3.1, maxE: 3.4 },
-      { slot: 'interior_prop_table', x: 0, z: -5.2, rotY: 0, h: 1.15, maxE: 2.6 },
+      { slot: 'wooden_table_02', x: 0, z: -5.2, rotY: 0, h: 1.15, maxE: 2.6 },
       { slot: 'interior_prop_armchair', x: -5.2, z: -1.4, rotY: 0.7, h: 1.45, maxE: 1.7 },
       { slot: 'interior_prop_settee', x: 5.4, z: 1.8, rotY: -2.2, h: 1.35, maxE: 2.5 },
       { slot: 'interior_prop_clock', x: -6.2, z: -8.0, rotY: 0.15, h: 2.85, maxE: 2.9 },
@@ -2865,6 +2891,7 @@ export function createInteriorScene(
       fh.position.set(item.x, 0, item.z);
       fh.rotation.y = item.rotY;
       fh.userData.noBatch = true;
+      if (item.slot === 'interior_prop_bookshelf') registerShelf(fh);
       group.add(fh);
       void tryAttachGlbModel(item.slot, fh, { targetHeight: item.h, maxExtent: item.maxE, hideFallbackChildren: false });
     }
@@ -2880,10 +2907,10 @@ export function createInteriorScene(
   } else if (theme === 'parlour') {
     // Warm drawing-room salon: fireplace mantle, framed portraits, bookcases,
     // soft area rugs, velvet lounge armchairs, low tea tables with teacups, and warm lamps.
-    const parlourFill = new THREE.HemisphereLight(0xfff1e6, 0x83748f, .6);
+    const parlourFill = new THREE.HemisphereLight(0xfff1e6, 0x83748f, dim ? .38 : .6);
     group.add(parlourFill);
     roomLight.color.setHex(0xfbd6ad);
-    roomLight.intensity = 12.5;
+    roomLight.intensity = dim ? 9 : 12.5;
 
     const velvetColor = houseProfile?.carpetColor ?? 0x6b2f26;
     const rugBorderColor = houseProfile?.carpetBorderColor ?? 0xe6c17d;
@@ -3711,6 +3738,7 @@ export function createInteriorScene(
     holder.rotation.y = anchor.rotY + jitterYaw;
     holder.userData.noBatch = true;
     group.add(holder);
+    if (spec.slot === 'interior_prop_bookshelf') registerShelf(holder);
     void tryAttachGlbModel(spec.slot, holder, {
       targetHeight: spec.targetHeight * (0.94 + propRng() * 0.12),
       maxExtent: spec.maxExtent,
@@ -3872,7 +3900,7 @@ export function createInteriorScene(
       wallShelves.forEach(([sx, sz, sRot], idx) => {
         const shelfSlot: ModelSlotId =
           (idx + shopSeed) % 2 === 0 ? 'prop_bookshop_shelf_full' : 'prop_bookshop_shelf_tall';
-        placeStoreGlb(group, shelfSlot, sx, sz, sRot, 2.68, 2.7);
+        registerShelf(placeStoreGlb(group, shelfSlot, sx, sz, sRot, 2.68, 2.7));
       });
 
       // Library ladders leaning against the back wall bookshelves
@@ -4429,8 +4457,12 @@ export function createInteriorScene(
     const atlas = roomLightMap(roomW,roomD,wallBodyH,sconces);
     localTextures.push(atlas);
     wallMat.lightMap = floorMat.lightMap = atlas;
-    wallMat.lightMapIntensity = 4.8;
-    floorMat.lightMapIntensity = 3.2;
+    wallMat.lightMapIntensity = dim ? 5.7 : 4.8;
+    floorMat.lightMapIntensity = dim ? 4.1 : 3.2;
+    if(dim) for(const mat of [wallMat,floorMat]){
+      mat.color.multiplyScalar(nightShop ? .56 : .86);
+      mat.emissiveIntensity *= nightShop ? .34 : .75;
+    }
     assignLightUV(backWall.geometry,0,roomW,roomD,wallBodyH);
     assignLightUV(leftWall.geometry,1,roomW,roomD,wallBodyH);
     assignLightUV(rightWall.geometry,2,roomW,roomD,wallBodyH);
@@ -4458,6 +4490,7 @@ export function createInteriorScene(
 
   let disposed = false;
   return {
+    shelfTargets,
     portraitFrames,
     furnitureShadows: shadows.mesh,
     group,

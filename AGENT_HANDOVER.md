@@ -2,6 +2,16 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Local build 243
+
+The release hold still applies. Never push to main or deploy without explicit permission. Keep the serialized saves compatible and all older fixtures immutable. Build 243 uses optional patchFlags for new progression, timestamps and dialogue counters. Preserve stable IDs, including the legacy force-spawn setting whose Debug control is retired. Never seed new rewards from old quest completions.
+
+- FULL WALKTHROUGH starts a fresh memory-only GameStore. It teleports between objectives on the Debug map, uses ordinary game rules for ingredients, miracles, errands, rituals, six secret quests, lease and final confirmation. No card grants or requirement overrides. It does not exercise navigation, animations or every dialogue choice. Stop, close or reopen to discard it. Never pass the live store into the iterator. Keep all storage writes guarded, including backup, graphics and slot records. Run tests/fullWalkthrough.test.ts and the historic fixture suite on changes.
+- Dialogue turns and side replies are transient. Test forward and backward navigation, archive replay, relationships, the mouse clue, 93 and Copium. Preserve the active quest, topic list and NPC stage. The live group conversation keeps its chat format.
+- Check all Debug tabs for stale counters on every update. Recheck Nollid, Stephen, the six tycoon referrals to eight nobles, Coalbucket's Winning messages, news cadence, customer visits, phone relays, first-click book reading, hunger and timed coffee. Keep the shared phone cooldown and separate follow-up target. Use Toronno for player-facing city text except Crowley's original opening quote.
+- Bloom, depth of field and surface relief are local preferences, initially off. Low quality clears them. The lens pass uses Three's display-target path to retain the original tone mapping on mixed lit and unlit materials. Recheck output on Three upgrades, including turning both passes off, resize, reflections and interior transitions. Compare Firefox first, then Chrome. Check the original street exposure and visible signs before increasing bloom.
+- The bookshop uses CC0 Poly Haven tables from [Wooden Table 02](https://polyhaven.com/a/wooden_table_02) and [Round Wooden Table 01](https://polyhaven.com/a/round_wooden_table_01). Keep the cinema and produce lighting exceptions.
+
 ## Local build 242
 
 Deployment remains paused. A full deck unlocks the pier. A missing shop lease can be signed there before the warning, including on an older save with no cash. Late rent caps at 56, 66, 72 and 78 cards are $25, $10, $5 and $1 respectively, waived at 78 with an empty wallet. Use the existing dillonStoreRented field. The lease persists independently of the ending.

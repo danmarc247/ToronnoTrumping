@@ -38,12 +38,19 @@ function setup(...collectedCardIds: string[]) {
 
 function selectConversationAsides(root: HTMLElement, click: (selector: string) => void) {
   const targets = Array.from(root.querySelectorAll<HTMLElement>('[data-action="ask-npc-relation"]'), (button) => button.dataset.target);
-  for (const target of targets) click(`[data-action="ask-npc-relation"][data-target="${target}"]`);
+  for (const target of targets) {
+    click(`[data-action="ask-npc-relation"][data-target="${target}"]`);
+    click('[data-action="conversation-back"]');
+  }
   if (root.querySelector('[data-action="wanderer-cinema"]')) {
     click('[data-action="wanderer-cinema"]');
     click('[data-action="wanderer-cinema-back"]');
   }
-  if (root.querySelector('[data-action="say-93-greeting"]')) click('[data-action="say-93-greeting"]');
+  if (root.querySelector('[data-action="say-93-greeting"]')) {
+    click('[data-action="say-93-greeting"]');
+    click('[data-action="dialog-turn-next"]');
+    click('[data-action="wanderer-aside-back"]');
+  }
   for (const prefix of ['npc', 'wanderer']) {
     if (root.querySelector(`[data-action="${prefix}-whisper-probe"]`)) {
       click(`[data-action="${prefix}-whisper-probe"]`);

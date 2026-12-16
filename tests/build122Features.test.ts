@@ -145,7 +145,7 @@ describe('Build 122 — Epigraph, Musings, Separated Grimoire/Relics, Open Book 
     expect(uncleAlBicker.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('9 & 15) separates Grimoire and Relics tabs completely and opens an animated Open Book spread on double-click', () => {
+  it('9 & 15) separates Grimoire and Relics tabs completely and opens an animated Open Book spread on single-click', () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
     const store = new GameStore(createInitialSaveState());
@@ -169,11 +169,11 @@ describe('Build 122 — Epigraph, Musings, Separated Grimoire/Relics, Open Book 
     expect(root.querySelector('[data-action="relics-tab"][data-tab="notes"]')).not.toBeNull();
     expect(root.querySelector('[data-action="grimoire-tab"]')).toBeNull();
 
-    // Switch to Book Collection and double-click the book card -> Open Book Spread appears
+    // Switch to Book Collection and single-click the book card -> Open Book Spread appears
     root.querySelector<HTMLButtonElement>('[data-action="relics-tab"][data-tab="books"]')!.click();
     const card = root.querySelector<HTMLElement>(`[data-open-book="${sampleBook.id}"]`);
     expect(card).not.toBeNull();
-    card!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    card!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     const spread = root.querySelector('.book-spread');
     expect(spread).not.toBeNull();

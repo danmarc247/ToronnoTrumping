@@ -1,3 +1,5 @@
+import { LensEffects } from './LensEffects';
+import { setSurfaceRelief } from './PbrMaterials';
 import {walkSurfaceY,nearestPierX} from './WalkSurface';
 import {StreetPicking} from './StreetPicking';
 import { WorldEffects } from './WorldEffects';
@@ -245,6 +247,8 @@ export interface FloatingWorldLabel {
     | 'produce'
     | 'thelema'
     | 'immaculate_lady'
+    | 'nollid'
+    | 'newsbox'
     | 'payphone'
     | 'marginalia'
     | 'dillon_self_book'
@@ -287,6 +291,9 @@ export interface SceneCallbacks {
   onInteractProduce?: (produceId: string, initialTab?: 'browse' | 'basket' | 'trade', forceTomato?: boolean) => void;
   onInteractSignpost?: (streetLabel: string) => void;
   onInteractThelema?: () => void;
+  onBookshelf?: () => void;
+  onNollid?: () => void;
+  onReadPaper?: () => void;
   onInteractPayphone?: (spotId: string) => void;
   onInteractMarginalia?: (marginaliaId: string) => void;
   onPainting?: (index:number) => void;
@@ -340,6 +347,8 @@ export class GameSceneController {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
+  private lens?: LensEffects;
+  private lensDepth = false;
   private ambientLight: THREE.AmbientLight;
   private hemiLight: THREE.HemisphereLight;
   private readonly effects=new WorldEffects();
@@ -417,10 +426,14 @@ export class GameSceneController {
     kind: 'dillon_bookstore',
     targetId: 'dillon_bookstore'
   };
+  private pressLabel: FloatingWorldLabel = {
+    id:'night-edition',text:'📰 Toronno Tattler',sub:'CLICK TO READ · FREE',
+    screenX:0,screenY:0,accent:'#ffd588',kind:'newsbox',targetId:''
+  };
   private payphoneLabels: FloatingWorldLabel[] = PAYPHONE_SPOTS.map((spot) => ({
     id: `lbl_pp_${spot.id}`,
     text: spot.label,
-    sub: 'RINGING PAYPHONE',
+    sub: 'PAYPHONE',
     screenX: 0,
     screenY: 0,
     accent: '#82c4f5',
@@ -468,6 +481,101 @@ export class GameSceneController {
     kind: 'quest_mouse',
     targetId: String(qm.ratIdx)
   }));
+  private double?: PlayerAvatar;
+  private nextDouble = 75 + Math.random()*105;
+  private doubleLife = 0;
+  private ashTime = 0;
+  private ash?: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+  private doubleLabel: FloatingWorldLabel = {
+    id:'nollid',targetId:'nollid',text:'Nollid',sub:'A VERY FAMILIAR STRANGER',
+    screenX:0,screenY:0,accent:'#dfabfa',kind:'nollid'
+  };
+
+  public summonNollid(debug=false): boolean {
+    if (this.currentInterior) {
+      if (!debug) return false;
+      this.exitBuildingScene(false);
+    }
+    const p=this.player.group.position;
+    const start=Math.random()*Math.PI*2;
+    for(let i=0;i<48;i++){
+      const radius=(debug ? 4 : 9)+Math.floor(i/12)*2;
+      const a=start+i*Math.PI/6;
+      const x=p.x+radius*Math.sin(a), z=p.z+radius*Math.cos(a);
+      if (x<WORLD_BOUNDS.minX+1 || x>WORLD_BOUNDS.maxX-1 || z<WORLD_BOUNDS.minZ+1 ||
+        z>WORLD_BOUNDS.lakeStartZ-2 || !this.world.canStandHere(x,z)) continue;
+      const near=(o:THREE.Object3D)=>o.visible && Math.hypot(x-o.position.x,z-o.position.z)<2.5;
+      if(this.streetNpcs.some(n=>near(n.group)) || this.wandererNpcs.some(n=>near(n.group)) ||
+        this.pedestrians.group.children.some(near) || this.streetCollectibles.some(c=>near(c.mesh))) continue;
+      if(!this.double){
+        this.double=createDillonAvatar(this.world.glowTexture);
+        this.double.lanternLight.removeFromParent();
+        this.double.group.userData.interactType='nollid';
+        this.exteriorGroup.add(this.double.group);
+      }
+      const g=this.double.group;
+      g.visible=true;
+      g.position.set(x,walkSurfaceY(x,z),z);
+      g.rotation.y=Math.atan2(p.x-x,p.z-z);
+      this.doubleLife=55;
+      this.nextDouble=210+Math.random()*240;
+      return true;
+    }
+    return false;
+  }
+
+  private meetNollid() {
+    const g=this.double?.group;
+    if(!g?.visible)return;
+    const {x,z}=g.position;
+    this.approachObject(x,z,1.8,4,()=>{
+      if(!g.visible || g.position.x!==x || g.position.z!==z)return;
+      this.faceObjectTowardPlayer(g);
+      this.callbacks.onNollid?.();
+    });
+  }
+
+  public vanishNollid() {
+    const g=this.double?.group;
+    if(!g?.visible)return;
+    g.visible=false;
+    if(!this.ash){
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(360),3));
+      this.ash=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffcb89,size:.11,transparent:true,depthWrite:false}));
+      this.ash.frustumCulled=false;
+      this.exteriorGroup.add(this.ash);
+    }
+    this.ash.position.copy(g.position);
+    this.ash.visible=true;
+    this.ashTime=1.5;
+  }
+
+  private updateNollid(dt:number,blocked:boolean) {
+    if(this.ash?.visible){
+      this.ashTime=Math.max(0,this.ashTime-dt);
+      const t=1-this.ashTime/1.5;
+      const pos=this.ash.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const r=(.38+t*1.35)*((i*37)%101)/101;
+        pos.setXYZ(i,r*Math.cos(i*13+t)+t*t,.15+(i%19)*.105+t*(1+i%4*.35),r*Math.sin(i*13+t));
+      }
+      pos.needsUpdate=true;
+      this.ash.material.opacity=1-t*t;
+      this.ash.visible=this.ashTime>0;
+    }
+    if(this.currentInterior || this.cinematicTourMode || this.astralTeleportActive)return;
+    if(this.double?.group.visible){
+      this.double.update(dt,false,this.elapsed);
+      const g=this.double.group;
+      g.position.y=walkSurfaceY(g.position.x,g.position.z);
+      if(!blocked && (this.doubleLife-=dt)<0 && g.position.distanceTo(this.player.group.position)>26) g.visible=false;
+    } else if(!blocked && !this.ash?.visible && ['exploring_night','tree_awakened'].includes(this.store.state.phase)){
+      this.nextDouble-=dt;
+      if(this.nextDouble<=0 && !this.summonNollid()) this.nextDouble=15;
+    }
+  }
+
   private player: PlayerAvatar;
   private exteriorGroup: THREE.Group;
   private streetNpcs: NpcMeshEntry[] = [];
@@ -885,6 +993,7 @@ export class GameSceneController {
   private weatherMode: ToronnoWeatherMode = 'clear';
   private weatherTimer = 28;
   private payphoneRingCooldown = 35;
+  private ringingSpot?: string;
 
   constructor(container: HTMLElement, store: GameStore, sound: SoundEngine, callbacks: SceneCallbacks) {
     this.container = container;
@@ -1501,11 +1610,10 @@ export class GameSceneController {
   }
 
   /**
-   * Debug helper: reveals all secondary/hidden wanderers and summons the super-rare
+   * Debug helper: summons the super-rare
    * Oracle Myhat Mycandy right beside Dillon's current outdoor spot (safely clear of colliders).
    */
   public summonHiddenNpcNearPlayer(): { x: number; z: number } {
-    this.forceSpawnSecondaryNpcs();
     if (this.currentInterior) {
       const spot = this.store.getMyhatCurrentSpot();
       this.exitBuildingScene();
@@ -1667,6 +1775,7 @@ export class GameSceneController {
     this.world.setMajorProgress(this.store.state.treeAwakenedSeen ? 22 : majors);
     this.world.setImmaculateLadyCandles(this.store.state.candlesLitForImmaculateLady ?? 0);
     const isDay = this.store.state.phase === 'modern_toronto';
+    this.world.setNightSigns?.(isDay ? 0 : this.store.getTotalCollectedCount());
     const isRented = Boolean(this.store.state.dillonStoreRented) || isDay;
     this.world.setDreamBookstoreProgress(this.store.state.ownedBookIds.length, isRented, isDay);
     this.dillonBookstoreLabel.text = isRented
@@ -1716,7 +1825,7 @@ export class GameSceneController {
           [],
           this.world.glowTexture,
           undefined,
-          totalOwnedBooks
+          totalOwnedBooks, false, isDay
         );
         this.scene.add(this.currentInterior.group);
         this.dillonShopRenderedBookCount = totalOwnedBooks;
@@ -2891,6 +3000,9 @@ export class GameSceneController {
   }
 
   public syncLoadedSavePosition(): void {
+    if(this.double) this.double.group.visible=false;
+    if(this.ash) this.ash.visible=false;
+    this.nextDouble=75+Math.random()*105;
     this.wayfinderTarget = null;
     this.trackingGathering = false;
     this.isBurningSequence = false;
@@ -3028,7 +3140,7 @@ export class GameSceneController {
         roomItems,
         this.world.glowTexture,
         cinemaOpts,
-        ownedBookCount, this.store.getMajorCollectedCount() >= 22
+        ownedBookCount, this.store.getMajorCollectedCount() >= 22, this.store.state.phase === 'modern_toronto'
       );
       this.interiorNpcLabels = this.currentInterior.npcs.map((n) => ({
         id: `npc_${n.spec.id}`,
@@ -3256,7 +3368,7 @@ export class GameSceneController {
       if (this.currentInterior.altarMesh.visible) {
         interactTargets.push(this.currentInterior.altarMesh);
       }
-      interactTargets.push(...this.currentInterior.portraitFrames, this.currentInterior.exitPortal);
+      interactTargets.push(...this.currentInterior.shelfTargets, ...this.currentInterior.portraitFrames, this.currentInterior.exitPortal);
     } else {
       // Tighter distance-gate for hover (38m) vs click (54m) so raycasts never traverse distant GLB meshes!
       const px = this.player.group.position.x;
@@ -3282,6 +3394,7 @@ export class GameSceneController {
         const c = this.streetCollectibles[i];
         if (c.mesh.visible && near(c.x, c.z)) interactTargets.push(c.mesh);
       }
+      if(this.double?.group.visible) interactTargets.push(this.double.group);
       this.streetPicking.append(interactTargets,px,pz,includeSecretCritters ? 54 : 38);
       for (let i = 0; i < this.world.streetcarMeshes.length; i++) {
         const sc = this.world.streetcarMeshes[i];
@@ -3506,6 +3619,10 @@ export class GameSceneController {
 
   private handleObjectClick(obj: THREE.Object3D): void {
     const type = obj.userData.interactType as string;
+    if (type === 'bookshelf') {
+      this.callbacks.onBookshelf?.();
+      return;
+    }
     if (type === 'painting') {
       this.callbacks.onPainting?.(obj.userData.index);
       return;
@@ -3650,6 +3767,10 @@ export class GameSceneController {
           }
         });
       }
+    } else if (type === 'nollid') {
+      this.meetNollid();
+    } else if (type === 'newsbox') {
+      this.approachObject(worldPos.x,worldPos.z,1.3,3.8,()=>this.callbacks.onReadPaper?.());
     } else if (type === 'payphone') {
       const spotId = obj.userData.payphoneId as string;
       this.approachObject(worldPos.x, worldPos.z, 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(spotId));
@@ -3931,7 +4052,7 @@ export class GameSceneController {
     // Purely Diablo-style Click-to-Move (click or hold-click on the streets/floor)
     let vx = 0;
     let vz = 0;
-    const speed = this.currentInterior ? 9.5 : 14.5 * this.store.getWalkSpeedMultiplier();
+    const speed = (this.currentInterior ? 9.5 : 14.5) * this.store.getWalkSpeedMultiplier();
     let isMoving = false;
     let dirX = 0;
     let dirZ = 0;
@@ -4062,6 +4183,7 @@ export class GameSceneController {
 
     // Update avatars, world, critters, crows, skeletal GLB mixers, interiors
     const speaker = this.dialogZoomActive && this.elapsed < this.speechEnd ? this.speaker : '';
+    this.updateNollid(dt,uiBlocking);
     this.player.update(dt, isMoving, this.elapsed, Number(speaker === 'dillon'));
     // Smoothly turn any recently clicked NPC/wanderer/acolyte toward Dillon
     if (this.npcTurnTargets.size > 0) {
@@ -4288,10 +4410,11 @@ export class GameSceneController {
           const answered = this.store.state.answeredPayphoneIds ?? [];
           for (let i = 0; i < PAYPHONE_SPOTS.length; i++) {
             const sp = PAYPHONE_SPOTS[i];
-            if (answered.includes(sp.id)) continue;
+            if (answered.includes(sp.id) && this.store.state.patchFlags?.wireTarget !== sp.id) continue;
             const ddx = px - sp.x;
             const ddz = pz - sp.z;
             if (ddx * ddx + ddz * ddz < 324) {
+              this.ringingSpot = sp.id;
               this.payphoneRingCooldown = 22;
               this.sound.playPayphoneRing?.(0.17 * .85);
               break;
@@ -4659,9 +4782,12 @@ export class GameSceneController {
     // Gentle ambient walking thoughts & atmospheric random Toronto city sounds
     if (this.store.state.phase !== 'title') {
       if (isMoving) {
+        const hungry = this.store.state.phase !== 'modern_toronto' && this.store.isHungryForProduce();
+        const urgent = hungry && this.store.isVeryHungry();
+        if (hungry) this.ambientThoughtTimer = Math.min(this.ambientThoughtTimer, urgent ? 10 : 24);
         this.ambientThoughtTimer -= dt;
         if (this.ambientThoughtTimer <= 0) {
-          this.ambientThoughtTimer = 38 + Math.random() * 18;
+          this.ambientThoughtTimer = urgent ? 10 : hungry ? 24 : 38 + Math.random() * 18;
           this.callbacks.onAmbientThought?.();
         }
       }
@@ -4765,7 +4891,19 @@ export class GameSceneController {
 
     this.updateShadows();
     this.effects.update(this.scene, px, pz, this.store.worldReflections && !this.currentInterior);
-    this.renderer.render(this.scene, this.camera);
+    const {bloom, depthOfField, surfaceRelief} = this.store.visualExtras;
+    setSurfaceRelief(surfaceRelief);
+    if (this.lens && ((!bloom && !depthOfField) || this.lensDepth !== depthOfField)) {
+      this.lens.dispose();
+      this.lens = undefined;
+    }
+    if (bloom || depthOfField) {
+      this.lensDepth = depthOfField;
+      this.lens ??= new LensEffects(this.renderer,depthOfField);
+      this.lens.render(this.renderer,this.scene,this.camera,this.player.group.position,bloom);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
 
     // Project floating labels in exact 1:1 lockstep with every rendered frame while moving/zooming/orbiting
     // (zero jitter/lag behind 3D characters & buildings!), throttled gently only when completely idle!
@@ -5125,11 +5263,32 @@ export class GameSceneController {
         const dz = pz - 62;
         this.pushLabelIfOnScreen(-66.5, 5.2, 62, dx * dx + dz * dz, 36, 1296, this.dillonBookstoreLabel);
       }
+      if(this.double?.group.visible){
+        const p=this.double.group.position;
+        this.pushLabelIfOnScreen(p.x,p.y+2.7,p.z,(px-p.x)**2+(pz-p.z)**2,30,900,this.doubleLabel);
+      }
+      // Twin dispensers share a single nearby prompt.
+      let nearest=-1, distance=16*16;
+      for(let i=0;i<this.world.newsBoxes.length;i++){
+        const p=this.world.newsBoxes[i].position;
+        const d=(p.x-px)**2+(p.z-pz)**2;
+        if(d<distance){nearest=i;distance=d;}
+      }
+      if(nearest>=0){
+        const p=this.world.newsBoxes[nearest].position;
+        this.pressLabel.sub = this.store.newspaperAvailable() ? 'CLICK TO READ · FREE' : 'NEXT EDITION COMING SOON';
+        this.pressLabel.id='night-edition-'+nearest;
+        this.pressLabel.targetId=String(nearest);
+        this.pushLabelIfOnScreen(p.x,1.8,p.z,distance,16,256,this.pressLabel);
+      }
       // Nearby Ringing Payphones (6 corners)
       for (let i = 0; i < PAYPHONE_SPOTS.length; i++) {
         const sp = PAYPHONE_SPOTS[i];
         const dx = px - sp.x;
         const dz = pz - sp.z;
+        const ringing = this.ringingSpot === sp.id && this.payphoneRingCooldown > 19.6;
+        this.payphoneLabels[i].sub = this.store.state.patchFlags?.wireTarget === sp.id
+          ? 'YOUR CALL · ANSWER HERE' : ringing ? 'RINGING PAYPHONE' : 'PAYPHONE';
         this.pushLabelIfOnScreen(sp.x, 3.1, sp.z, dx * dx + dz * dz, 24, 576, this.payphoneLabels[i]);
       }
       // Nearby Alleyway Chalk Marginalia (12 spots)
@@ -5188,7 +5347,7 @@ export class GameSceneController {
         const yOff = se.visualKind === 'drake' ? 3.8 : se.visualKind === 'ice_prince' ? 3.4 : 2.1;
         const seLbl = this.secretEntityLabels[i];
         seLbl.text = `✦ ${getDisplayNameForPhase(se.id, se.name, this.store.state.phase)}`;
-        seLbl.sub = this.store.state.phase === 'modern_toronto' ? 'Toronto Local' : se.subtitle;
+        seLbl.sub = this.store.state.phase === 'modern_toronto' ? 'Toronno Local' : se.subtitle;
         this.pushLabelIfOnScreen(se.pos.x, yOff, se.pos.z, dx * dx + dz * dz, 48, 2304, seLbl);
       }
       // Named Street Mice (visible nameplates ONLY while "The Modest Mouse" secret quest is active!)
@@ -5611,6 +5770,12 @@ export class GameSceneController {
       }
       return;
     }
+    if (kind === 'nollid') { this.meetNollid(); return; }
+    if (kind === 'newsbox') {
+      const p=this.world.newsBoxes[Number(targetId)]?.position;
+      if(p) this.approachObject(p.x,p.z,1.3,3.8,()=>this.callbacks.onReadPaper?.());
+      return;
+    }
     if (kind === 'payphone') {
       const sp = PAYPHONE_SPOTS.find((p) => p.id === targetId);
       if (sp) this.approachObject(sp.x, sp.z, 1.6, 3.8, () => this.callbacks.onInteractPayphone?.(sp.id));
@@ -5927,6 +6092,8 @@ export class GameSceneController {
       this.currentInterior.dispose();
       this.currentInterior = null;
     }
+    this.ash?.geometry.dispose();
+    this.ash?.material.dispose();
     this.actorShadows.dispose();
     this.pedestrians.dispose();
     this.world.liquidMaterial.dispose();
@@ -5956,6 +6123,7 @@ export class GameSceneController {
     this.fadeCurtain.remove();
     this.orbitalLake.dispose();
     this.effects.update(this.scene, 0, 0, false);
+    this.lens?.dispose();
     this.renderer.dispose();
     dom.remove();
   }
