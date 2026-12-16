@@ -2,6 +2,12 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Local build 242
+
+Deployment remains paused. A full deck unlocks the pier. A missing shop lease can be signed there before the warning, including on an older save with no cash. Late rent caps at 56, 66, 72 and 78 cards are $25, $10, $5 and $1 respectively, waived at 78 with an empty wallet. Use the existing dillonStoreRented field. The lease persists independently of the ending.
+
+Keep pendingScatter transient. The warning pages must be cancellable even during text reveal. Only the final confirmation calls confirmScatterArcanaIntoLakeAleister, which validates the lease and writes the safety backup before changing phase. Test both cancellation and backup recovery. The map pin control shares the filter grid dimensions.
+
 ## Local builds 240 and 241
 
 Deployment remains paused. Builds 240 and 241 add synthetic fixtures without changing the save schema. Build 241 passed the production build, all 403 Vitest tests in 64 files and 20 Electron bundle checks. Electron binaries were unavailable. Headless Firefox and Chrome exercised WebGL startup, HUD layout, Drake voice routing, interior light map bindings and the white transition before the first ending caption. Review appearance, audio and physical routes manually before release.

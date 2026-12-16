@@ -454,6 +454,8 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
       const preDawnBtn = root.querySelector('[data-action="debug-before-daytime-scatter"]') as HTMLElement | null;
       expect(preDawnBtn).toBeTruthy();
       preDawnBtn!.click();
+      root.querySelector<HTMLButtonElement>('[data-action="sign-pier-lease"]')!.click();
+      expect(store.state.dillonStoreRented).toBe(true);
 
       // Step 1/3 -> Step 2/3 -> Step 3/3: calm step-by-step reveal with ZERO daytime/dawn spoilers!
       expect(root.innerHTML).toContain('1 / 3');
@@ -475,12 +477,18 @@ describe('Toronno Mind, Fate, Non-Overlapping Pacing & Thelema Variance', () => 
       const confirmBtn = root.querySelector('[data-action="confirm-lake-scatter"]') as HTMLElement | null;
       expect(confirmBtn).toBeTruthy();
       confirmBtn!.click();
+      expect(store.state.endingSeen).toBe(false);
+      expect(store.getPreDawnBackupSlot()).toBeFalsy();
+      Object.assign(scene, { startBurningFinale: vi.fn() });
+      for (let i=0; i<3; i++) root.querySelector<HTMLButtonElement>('[data-action="milestone-next"]')!.click();
+      root.querySelector<HTMLButtonElement>('[data-action="trigger-burn-ending"]')!.click();
       expect(store.state.endingSeen).toBe(true);
 
       // Dedicated automatic safety savegame was created and restores cleanly!
       const backup = store.getPreDawnBackupSlot();
       expect(backup).toBeTruthy();
       expect(backup!.totalCards).toBe(78);
+      expect(backup!.state.dillonStoreRented).toBe(true);
       expect(backup!.state.endingSeen).toBe(false);
 
       expect(store.loadPreDawnBackupSlot()).toBe(true);

@@ -419,7 +419,7 @@ type ActiveModal =
   | { kind: 'debug'; tab: 'perf' | 'buildings' | 'arcana' | 'quests' | 'npcs' | 'stats' | 'events'; feedback: string | null }
   | { kind: 'card_reveal'; card: TarotCard }
   | { kind: 'tree_milestone'; step?: number }
-  | { kind: 'ending_milestone'; step?: number };
+  | { kind: 'ending_milestone'; step?: number; pendingScatter?: boolean };
 
 type DisbarView = 'archive' | 'coalbucket' | 'general-admonition' | 'occult-help-pls' | 'chicken-sightings' | 'sweatshop-venting';
 
@@ -806,6 +806,7 @@ export class GameUI {
           'All seventy-eight cards are heavy in my coat now. Whenever I am ready, I can walk down to Lake Aleister Pier and scatter them into the water.'
         );
       } else if (ev.type === 'full_deck_finale') {
+        if (this.modal?.kind === 'ending_milestone' && this.modal.pendingScatter) return;
         if (this.modal?.kind === 'card_reveal' || this.modal?.kind === 'tree_milestone') {
           if (!this.pendingMilestones.includes('ending_milestone')) {
             this.pendingMilestones.push('ending_milestone');
@@ -833,7 +834,11 @@ export class GameUI {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (this.store.state.phase === 'title') return;
       if (this.thelemapediaHandle) return;
-      // Block hotkeys during BOTH the 22-Major Tree Awakening and 78-card Finale milestones (no skipping!).
+      if (e.key === 'Escape' && this.modal?.kind === 'ending_milestone' && this.modal.pendingScatter) {
+        this.closeCurrentModal();
+        return;
+      }
+      // Keep other hotkeys out of the milestone sequence.
       if (this.modal?.kind === 'ending_milestone' || this.modal?.kind === 'tree_milestone') return;
       const k = e.key.toLowerCase();
       if (k === '9' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.isComposing &&
@@ -9513,11 +9518,11 @@ export class GameUI {
               </div>
 
               <div class="toronno-map-sidebar">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
-                  <div style="font-family:var(--font-serif);color:var(--gold);font-size:0.9rem">Places passed</div>
-                  <button class="btn-secondary" style="font-size:0.7rem;padding:4px 8px;border-color:${this.showQuestMapPins ? '#ffd45c' : 'rgba(255,255,255,0.2)'}" data-action="toggle-map-quest-pins">${this.showQuestMapPins ? '📍 Quest Pins: ON' : '📍 Quest Pins: OFF'}</button>
+                <div class="map-pin-row">
+                  <span>Places passed</span>
+                  <button class="tab-btn ${this.showQuestMapPins ? 'active' : ''}" aria-pressed="${this.showQuestMapPins}" data-action="toggle-map-quest-pins">📍 Quest Pins: ${this.showQuestMapPins ? 'ON' : 'OFF'}</button>
                 </div>
-                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;flex-shrink:0">
+                <div class="map-place-filters">
                   <button class="tab-btn ${this.mapListTab === 'houses' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="houses">All buildings (${discoveredHouses.length})</button>
                   ${buildingFilters.map(([id,label,places]) => `<button class="tab-btn ${this.mapListTab === id ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="${id}">${label} (${discoveredHouses.filter(b => places.some(p => p.id === b.id)).length})</button>`).join('')}
                   <button class="tab-btn ${this.mapListTab === 'books' ? 'active' : ''}" style="font-size:0.74rem;padding:5px 6px" data-action="map-list-tab" data-tab="books">📚 Books (${discoveredBookstores.length})</button>
@@ -10424,6 +10429,16 @@ export class GameUI {
     const m = this.modal as Extract<ActiveModal, { kind: 'lake_scatter_confirm' }>;
     const step = Math.max(0, Math.min(2, m.step ?? 0));
 
+    if (!this.store.state.dillonStoreRented) {
+      const rent = this.store.getCurrentStoreRent();
+      return this.endingPage('Lake Aleister Pier', 'One last signature', 'lake', 0, 1,
+        `<p class="cinematic-para">In the pocket beside the deck, Dillon finds Andy Ryan’s last offer for the empty bookshop on Spad-Aina.</p>
+         <p class="cinematic-para">“${rent ? 'One dollar' : 'First rent waived'}. Sign here. The brass key’s in the envelope.”</p>
+         <p class="cinematic-para">I’d like to have a door of my own to come back to.</p>`,
+        `<button class="btn-secondary" data-action="close-modal">Step away</button>
+         <button class="btn-primary" data-action="sign-pier-lease">Sign the lease · ${rent ? '$1' : 'Free'}</button>`);
+    }
+
     let speaker = 'Lake Aleister Pier';
     let paras: string[] = [];
     let actionsHtml = '';
@@ -10449,14 +10464,14 @@ export class GameUI {
         <button class="btn-primary" data-action="lake-scatter-next">Take Them Out →</button>
       `;
     } else {
-      speaker = 'Letting Go';
+      speaker = 'Before Letting Go';
       paras = [
-        'Once the cards leave your hands, this choice cannot be undone.',
+        'You can still step away. Scattering the cards at the final choice cannot be undone.',
         'A savegame is created automatically beforehand.'
       ];
       actionsHtml = `
         <button class="btn-secondary" data-action="close-modal">Not Yet</button>
-        <button class="btn-primary" style="background:linear-gradient(135deg,#8f2a1d,#d98a2e)" data-action="confirm-lake-scatter">🌊 Let Them Go</button>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#8f2a1d,#d98a2e)" data-action="confirm-lake-scatter">Read the warning →</button>
       `;
     }
 
@@ -11677,7 +11692,7 @@ export class GameUI {
       <div class="modal-backdrop pointer-auto fate-veil">
         <section class="modal-box cinematic-milestone-box fate-card ending-card ending-${seal}"
           role="dialog" aria-modal="true" aria-labelledby="ending-heading">
-          ${seal === 'lake' ? '<button class="modal-close" aria-label="Close" data-action="close-modal">✕</button>' : ''}
+          ${seal === 'lake' || (this.modal?.kind === 'ending_milestone' && this.modal.pendingScatter) ? '<button class="modal-close" aria-label="Close" data-action="close-modal">✕</button>' : ''}
           <div class="modal-body">
             ${endingSeal(seal)}
             <div class="fate-kicker">${esc(title)}</div>
@@ -11706,10 +11721,12 @@ export class GameUI {
     ];
     const [speaker, ...paragraphs] = pages[step];
     const letter = step === 2;
-    const actions = (step ? '<button class="btn-secondary" data-action="milestone-prev">← Back</button>' : '') +
+    const cancel = this.modal?.kind === 'ending_milestone' && this.modal.pendingScatter
+      ? '<button class="btn-secondary" data-action="close-modal">Not yet</button>' : '';
+    const actions = cancel + (step ? '<button class="btn-secondary" data-action="milestone-prev">← Back</button>' : '') +
       (step < pages.length - 1 ? '<button class="btn-primary" data-action="milestone-next">Continue →</button>'
         : tree ? '<button class="btn-primary" data-action="visit-tree">Watch the Tree Awaken</button><button class="btn-secondary" data-action="visit-tree">Continue Seeking the 56 Minors</button>'
-        : '<button class="btn-primary" data-action="trigger-burn-ending">Let the Crimson Night Burn</button>');
+        : '<button class="btn-primary" data-action="trigger-burn-ending">Scatter the cards and let the crimson night burn</button>');
     return this.endingPage(tree ? "THE TREE OF LIFE AWAKENS IN QUEEN'S PARK" : 'ALL SEVENTY-EIGHT ARCANA COLLECTED',
       speaker, letter ? 'letter' : tree ? 'tree' : 'fire', step, pages.length,
       paragraphs.map(p => this.formatParagraphsHtml(p, 2)).join(''), actions);
@@ -14071,9 +14088,16 @@ export class GameUI {
       this.modal.step = Math.max(0, (this.modal.step ?? 0) - 1);
       this.sound.playGothicCue?.('page_turn', { volumeScale: 0.48 });
       this.render();
-    } else if (action === 'confirm-lake-scatter') {
-      // full_deck_finale opens the first page. Only the last page starts the tour.
-      this.store.confirmScatterArcanaIntoLakeAleister();
+    } else if (action === 'sign-pier-lease' && this.modal?.kind === 'lake_scatter_confirm' &&
+        this.store.isReadyToScatterArcana() && !this.store.state.dillonStoreRented) {
+      const result = this.store.payDillonStoreRent();
+      if (result.ok) this.scene.syncProgressVisuals();
+      else this.pushToast('Bookshop lease', result.message, 'info');
+      this.render();
+    } else if (action === 'confirm-lake-scatter' && this.modal?.kind === 'lake_scatter_confirm' &&
+        this.modal.step === 2 && this.store.state.dillonStoreRented) {
+      this.modal = { kind: 'ending_milestone', step: 0, pendingScatter: true };
+      this.render();
     } else if (action === 'visit-tree') {
       this.modal = null;
     this.openBookReaderId = null;
@@ -14086,9 +14110,16 @@ export class GameUI {
         this.scene.playSpaceZoomIntro?.(225, 2.5);
       }
       this.render();
-    } else if (action === 'trigger-burn-ending') {
+    } else if (action === 'trigger-burn-ending' && this.modal?.kind === 'ending_milestone' && this.modal.step === 3) {
+      if (this.modal.pendingScatter) {
+        const result = this.store.confirmScatterArcanaIntoLakeAleister();
+        if (!result.ok) {
+          this.pushToast('Lake Aleister Pier', result.message, 'info');
+          return;
+        }
+      }
       this.modal = null;
-    this.openBookReaderId = null;
+      this.openBookReaderId = null;
       if (typeof this.scene.playDaylightEndingTour === 'function') {
         this.startDaylightEndingAerialSequence();
       } else {

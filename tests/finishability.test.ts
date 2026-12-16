@@ -121,6 +121,10 @@ describe('Toronno Trumping — Natural 0 → 22 → 78 Finishability Audit (ZERO
     expect(store.isReadyToScatterArcana()).toBe(true);
 
     // Confirm scattering all 78 Arcana into Lake Aleister -> triggers burning finale!
+    expect(store.confirmScatterArcanaIntoLakeAleister().ok).toBe(false);
+    expect(store.state.endingSeen).toBe(false);
+    expect(store.payDillonStoreRent().ok).toBe(true);
+    expect(store.state.dillonStoreRented).toBe(true);
     const scatterRes = store.confirmScatterArcanaIntoLakeAleister();
     expect(scatterRes.ok).toBe(true);
     expect(store.state.endingSeen).toBe(true);

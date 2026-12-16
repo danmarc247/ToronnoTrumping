@@ -1451,18 +1451,23 @@ export class GameStore {
    * - Before renting:
    *   - < 3 cards: always slightly more than Dillon can currently afford (min $115, rounded up to $5)
    *   - 3 cards: just above Dillon's wallet (+10, min $105, rounded up to $5)
-   *   - 4+ cards: settles to an attainable price near his wallet ($95..$135)
-   * - Once rented: $45 CAD per unpaid Arcana rent installment due.
+   *   - 4–55 cards: settles to an attainable price near his wallet ($95..$135)
+   * - Late-game caps apply to the entire bill, including accumulated arrears.
+   *   A complete deck always qualifies, even with an empty wallet.
    */
   public getCurrentStoreRent(): number {
     const hasAtlasDiscount = (this.state.internalizedThoughtIds ?? []).includes('thought_atlas_shrugged_resistance');
     const discount = hasAtlasDiscount ? 10 : 0;
+    const cards = this.getTotalCollectedCount();
+    const wallet = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
+    if (cards >= 78) return Math.min(1, wallet);
+    if (cards >= 72) return 5;
+    if (cards >= 66) return 10;
+    if (cards >= 56) return 25;
     if (this.state.dillonStoreRented) {
       const due = Math.max(1, Math.floor(this.state.rentDueCount ?? 0));
       return Math.max(25, ANDY_RYAN_RECURRING_RENT_PER_ARCANA * due - discount);
     }
-    const cards = this.state.collectedCardIds.length;
-    const wallet = Number.isFinite(this.state.dollars) ? Math.max(0, Math.floor(this.state.dollars)) : 0;
     if (cards < 3) {
       return Math.max(115, Math.ceil((wallet + 35) / 5) * 5);
     }
@@ -1483,7 +1488,7 @@ export class GameStore {
       const dueCost =
         typeof amount === 'number' && Number.isFinite(amount) && amount > 0
           ? Math.floor(amount)
-          : ANDY_RYAN_RECURRING_RENT_PER_ARCANA * dueCount;
+          : this.getCurrentStoreRent();
       if (cash < dueCost) {
         return {
           ok: false,
@@ -2419,7 +2424,7 @@ export class GameStore {
     if (this.state.dillonStoreRented && this.state.phase !== 'modern_toronto') {
       const nextDue = (this.state.rentDueCount ?? 0) + 1;
       this.state.rentDueCount = nextDue;
-      const totalOwed = ANDY_RYAN_RECURRING_RENT_PER_ARCANA * nextDue;
+      const totalOwed = this.getCurrentStoreRent();
       const threats = [
         `Andy Ryan pounds on your Spad-Aina glass: "Another mystical card?! Rent is now $${totalOwed} CAD! Pay up or I am going to resurrect Ayn Rand right on your doorstep!"`,
         `Andy Ryan slips a crimson invoice under the door: "$${totalOwed} CAD due immediately! One more unpaid Arcana and I swear I will resurrect Ayn Rand to audit your bookshelves!"`,
@@ -2427,7 +2432,11 @@ export class GameStore {
         `Andy Ryan rattles the brass doorknob: "You think binding ${card.title} excuses $${totalOwed} CAD in back rent?! Pay me before I resurrect Ayn Rand and raise the lease to infinity!"`,
         `Andy Ryan leaves a chalk threat on the curb: "$${totalOwed} CAD owed for ${nextDue} Arcana cycle${nextDue === 1 ? '' : 's'}. Second-handers get evicted—and I'm already pricing candles to resurrect Ayn Rand!"`
       ];
-      rentThreatText = threats[(nextDue - 1) % threats.length];
+      if (totalOwed === 0) {
+        this.state.rentDueCount = 0;
+      } else {
+        rentThreatText = threats[(nextDue - 1) % threats.length];
+      }
       this.state.lastRentThreatText = rentThreatText;
     }
 
@@ -2528,6 +2537,9 @@ export class GameStore {
         ok: false,
         message: `Bind all 78 Arcana first (${this.getTotalCollectedCount()}/78 collected) before scattering the deck into Lake Aleister.`
       };
+    }
+    if (!this.state.dillonStoreRented) {
+      return { ok: false, message: 'Sign the lease for your bookshop before releasing the deck.' };
     }
     // Automatically preserve a dedicated pre-dawn safety savegame so the player can always revisit eternal night!
     this.savePreDawnSafetyBackup();
@@ -2654,6 +2666,7 @@ export class GameStore {
   }
 
   public debugTriggerTrueEnding(instantDaylight = false): void {
+    this.state.dillonStoreRented = true;
     const allIds = this.allCards.map((c) => c.id);
     this.state.collectedCardIds = Array.from(new Set([...this.state.collectedCardIds, ...allIds]));
     this.state.discoveredQuestCardIds = Array.from(new Set([...this.state.discoveredQuestCardIds, ...allIds]));

@@ -542,3 +542,19 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(root.textContent).toContain('Dillon’s Pencilled Quotations');
   });
 });
+
+it('charges the late-game quote for a new lease and for accumulated rent', () => {
+  for (const rented of [false, true]) {
+    const store = new GameStore(createInitialSaveState());
+    store.state.dollars = 100;
+    store.state.dillonStoreRented = rented;
+    store.state.rentDueCount = rented ? 12 : 0;
+    for (const [cards, price] of [[56,25],[66,10],[72,5],[78,1]]) {
+      store.state.collectedCardIds = [...store.majorCards, ...store.minorCards].slice(0,cards).map(c=>c.id);
+      expect(store.getCurrentStoreRent()).toBe(price);
+    }
+    expect(store.payDillonStoreRent().ok).toBe(true);
+    expect(store.state.dollars).toBe(99);
+    expect(store.state.rentDueCount).toBe(0);
+  }
+});

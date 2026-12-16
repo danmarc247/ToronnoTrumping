@@ -1556,6 +1556,26 @@ summary:focus-visible {
   object-fit: contain;
 }
 
+.map-pin-row, .map-place-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  flex: none;
+  margin-bottom: 8px;
+}
+
+.map-pin-row {
+  align-items: center;
+  font: .9rem var(--font-serif);
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+
+.map-pin-row .tab-btn {
+  font-size: .74rem;
+  padding: 5px 6px;
+}
+
 .toronno-map-sidebar {
   display: flex;
   flex-direction: column;

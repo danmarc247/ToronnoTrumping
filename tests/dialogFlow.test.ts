@@ -198,6 +198,8 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     store.minorCards.forEach(bind);
     expect(store.isReadyToScatterArcana()).toBe(true);
     ui.openLakeScatterConfirmation();
+    if (!store.state.dillonStoreRented) click('sign-pier-lease');
+    expect(store.state.dillonStoreRented).toBe(true);
     click('lake-scatter-next');
     click('lake-scatter-next');
     click('confirm-lake-scatter');

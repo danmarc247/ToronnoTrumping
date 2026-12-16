@@ -942,22 +942,36 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
 
       // Closing final card_reveal leaves night active until Dillon confirms scattering at Lake Aleister Pier!
       root.querySelector<HTMLButtonElement>('[data-action="close-modal"]')!.click();
+      store.state.dollars = 0;
       ui.openLakeScatterConfirmation();
-      // Step through the 3-step spoiler-free Lake Pier modal
-      root.querySelector<HTMLButtonElement>('[data-action="lake-scatter-next"]')!.click();
-      root.querySelector<HTMLButtonElement>('[data-action="lake-scatter-next"]')!.click();
-      expect(root.textContent).toContain('Let Them Go');
-      root.querySelector<HTMLButtonElement>('[data-action="confirm-lake-scatter"]')!.click();
-      expect(store.state.endingSeen).toBe(true);
-      expect(store.state.phase).toBe('burning_finale');
-      expect(root.textContent).toContain('ALL SEVENTY-EIGHT ARCANA COLLECTED');
-
-      // Escape CANNOT dismiss ending_milestone and there is NO skip button or daytime spoiler!
+      const choose = (action: string) => root.querySelector<HTMLButtonElement>('[data-action="' + action + '"]')!.click();
+      choose('close-modal');
+      expect(store.state.dillonStoreRented).toBe(false);
+      ui.openLakeScatterConfirmation();
+      choose('sign-pier-lease');
+      expect(store.state.dillonStoreRented).toBe(true);
+      expect(store.state.dollars).toBe(0);
+      const review = () => {
+        choose('lake-scatter-next');
+        choose('lake-scatter-next');
+        choose('confirm-lake-scatter');
+      };
+      review();
+      choose('milestone-next');
+      expect(root.textContent).toContain('The Warning');
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      expect(root.textContent).toContain('ALL SEVENTY-EIGHT ARCANA COLLECTED');
-      expect(root.textContent).not.toMatch(/Skip to Daybreak|Daybreak|Tuesday afternoon/i);
-      expect(root.querySelector('[data-action="trigger-burn-ending"]')).toBeNull();
-
+      expect(root.querySelector('.ending-card')).toBeNull();
+      expect(store.state.endingSeen).toBe(false);
+      expect(store.isReadyToScatterArcana()).toBe(true);
+      expect(new GameStore().loadFromStorage()?.dillonStoreRented).toBe(true);
+      ui.openLakeScatterConfirmation();
+      review();
+      for (let i=0;i<3;i++) choose('milestone-next');
+      root.querySelector<HTMLButtonElement>('.ending-card footer [data-action="close-modal"]')!.click();
+      expect(scene.startBurningFinale).not.toHaveBeenCalled();
+      expect(store.isReadyToScatterArcana()).toBe(true);
+      ui.openLakeScatterConfirmation();
+      review();
       // Step dramatically through all 4 ending_milestone beats with zero daytime spoilers
       for (let step = 0; step < 3; step++) {
         expect(root.textContent).not.toMatch(/Daybreak|Tuesday afternoon|sunlit/i);
@@ -969,6 +983,8 @@ describe('Toronno Trumping — Events, Spatial Physics, Lore Loops & Full-Deck F
       const burnBtn = root.querySelector<HTMLButtonElement>('[data-action="trigger-burn-ending"]');
       expect(burnBtn).not.toBeNull();
       burnBtn!.click();
+      expect(store.state.endingSeen).toBe(true);
+      expect(store.state.phase).toBe('burning_finale');
       expect(scene.startBurningFinale).toHaveBeenCalledTimes(1);
       expect(root.querySelector('.modal-backdrop')).toBeNull();
     }, 35000);
