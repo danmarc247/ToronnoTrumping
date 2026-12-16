@@ -271,6 +271,12 @@ import { getRelationshipOpinionsForNpc } from '../data/npcRelationships';
 import type { FloatingWorldLabel, GameSceneController } from '../scene/GameSceneController';
 import type { BrowserEngineMode, BuildingId, OccultAspect, QualityTier, SephirahId, TarotCard, TarotSuit } from '../types/game';
 
+const leaveButton = `<button type="button" class="modal-close" data-action="close-modal" aria-label="Leave">
+  <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" pointer-events="none">
+    <path d="M3 3L23 23M23 3L3 23" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</button>`;
+
 type ActiveModal =
   | null
   | {
@@ -2984,7 +2990,7 @@ export class GameUI {
     const last=beat===lines.length-1;
     return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box">
       <div class="modal-header"><div class="modal-title">Twelve Hours · ${esc(name)}</div>
-      <button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+      ${leaveButton}</div>
       <div class="modal-body"><div class="rpg-dialog-card">
         <div class="rpg-speaker-name">${beat%2?esc(name):'Dillon'} <span>${beat+1} / ${lines.length}</span></div>
         <div class="rpg-dialog-line">“${esc(lines[beat])}”</div></div>
@@ -3108,7 +3114,7 @@ export class GameUI {
       controls=m.answer===undefined?options.map((v,i)=>`<button class="btn-secondary" data-action="customer-answer" data-index="${i}">${esc(v)}</button>`).join(''):'';
     }
     return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box" role="dialog">
-      <div class="modal-header"><div class="modal-title">${esc(title)}</div><button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+      <div class="modal-header"><div class="modal-title">${esc(title)}</div>${leaveButton}</div>
       <div class="modal-body"><div class="rpg-dialog-card"><div class="rpg-speaker-name">${esc(speaker)}</div>
       <div class="rpg-dialog-line">“${esc(line)}”</div></div>
       <div class="dialog-actions-primary">${controls}<button class="btn-secondary dialog-leave-btn" data-action="close-modal">Leave</button></div></div>
@@ -5433,7 +5439,7 @@ export class GameUI {
     if (this.conversationAside?.owner === this.modal) {
       return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box">
         <div class="modal-header"><div class="modal-title">Conversation · Aside</div>
-          <button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+          ${leaveButton}</div>
         <div class="modal-body">${this.conversationAside.content}
           <div class="dialog-actions-primary">
             <button class="btn-primary" data-action="conversation-back">← Back to conversation</button>
@@ -8161,7 +8167,7 @@ export class GameUI {
       const i = m.dialogStep ?? 0;
       return `<div class="dialog-bottom-backdrop pointer-auto"><section class="dialog-bottom-box">
         <div class="modal-header"><div class="modal-title">${stephen.name}</div>
-          <button class="modal-close" data-action="close-modal" aria-label="Leave">×</button></div>
+          ${leaveButton}</div>
         <div class="modal-body">
           <div class="rpg-dialog-card ${i % 2 ? 'dillon-followup-thought' : ''}">
             <div class="rpg-speaker-name">${i % 2 ? 'Dillon' : stephen.name}<span>${i+1} / ${stephenLines.length}</span></div>

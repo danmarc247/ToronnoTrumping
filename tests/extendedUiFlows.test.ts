@@ -244,9 +244,12 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
   });
 
   it('cycles five doubles and remembers a linked call, a newspaper and a shop customer', () => {
-    const {ui, store, click, scene} = setupNight();
+    const {ui, root, store, click, scene} = setupNight();
     for (const lines of argumentsWithNollid) {
       ui.openNollid();
+      const cross = root.querySelector('.modal-close[data-action="close-modal"][aria-label="Leave"] svg');
+      expect(cross?.getAttribute('width')).toBe('26');
+      expect(cross?.getAttribute('height')).toBe('26');
       for (const _line of lines) click('nollid-next');
     }
     expect(scene.vanishNollid).toHaveBeenCalledTimes(5);
