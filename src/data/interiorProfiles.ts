@@ -46,6 +46,24 @@ export interface BuildingInteriorProfile {
  * rug & tapestry palette, lighting tint, and unique combination of items.
  */
 export const BUILDING_INTERIOR_PROFILES: Record<BuildingId, BuildingInteriorProfile> = {
+  guitar_kennel: {
+    buildingId:'guitar_kennel',moodName:'Maple and rosewood',
+    carpetColor:0x863e24,carpetBorderColor:0xca9751,bannerColor:0x624424,
+    bannerTrimColor:0xeac079,ambientTint:0xffae76,candleGlowTint:0xffbe86,
+    stainedGlassTint:0x7d6a53,wallAccentTint:0x67452b,furnitureTint:0x624130,decorItems:[]
+  },
+  coalbucket_cave: {
+    buildingId:'coalbucket_cave',moodName:'Graphite and phosphor',
+    carpetColor:0x364058,carpetBorderColor:0x887860,bannerColor:0x263244,
+    bannerTrimColor:0xac8865,ambientTint:0x9cadff,candleGlowTint:0xc2bdb6,
+    stainedGlassTint:0x78797e,wallAccentTint:0x57687a,furnitureTint:0x4d4642,decorItems:[]
+  },
+  hemp_emporium: {
+    buildingId:'hemp_emporium', moodName:'Fern and mint',
+    carpetColor:0x245439, carpetBorderColor:0xcaa565, bannerColor:0x214834,
+    bannerTrimColor:0xdbc074, ambientTint:0x87e795, candleGlowTint:0xffdd9d,
+    stainedGlassTint:0x86cf8b, wallAccentTint:0x68945d, furnitureTint:0x425738, decorItems:[]
+  },
   ordo_templi_orientis: {
     buildingId:'ordo_templi_orientis', moodName:'Amber and ink',
     carpetColor:0x321321, carpetBorderColor:0xb8863a, bannerColor:0x472640,

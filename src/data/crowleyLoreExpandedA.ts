@@ -15,7 +15,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'foreman_cl_1',
       topicTag: 'Liber AL I:44 & Sweatshop Boulema',
       dillonSpeech:
-        'Foreman, think about the Greek distinction between boulema—a rigid, calculating decree—and Thelema, the spontaneous, unforced True Will that Crowley describes in Liber AL I:44 as "pure will, unassuaged of purpose, delivered from the lust of result," which means if I sew these velvet sleeves without obsessing over your quota clock—',
+        'Foreman, I’ve been turning over those words “unassuaged of purpose” in I, 44. If I let your quota clock decide the whole purpose of my life, if I mistake somebody else’s decree, his boulema, for my Will—',
       npcInterrupt:
         'Unassuaged of purpose?! The ONLY boulema on this floor is forty-two hemmed storm-cloaks by midnight, Dillon! Save the Greek lexicon for when your thimble stops smoking!',
       dillonQuietNote:
@@ -186,9 +186,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'tahuti_cl_6',
-      topicTag: 'Boulema vs. Thelema in the Magus’s Formula',
+      topicTag: 'The Magus and the Message',
       dillonSpeech:
-        'In The Book of Thoth you quote the formula of the Magus—"Create freely; absorb joyously; divide intently; consolidate completely"—which cleanly separates anxious ego-boulema from radiant Thelema, because Mercury doesn’t hoard his tricks out of fear; he lets every message fly—',
+        'When I send a message the words leave me and go flying off to somebody who’s perfectly free to misunderstand them. That’s where I recognise the ape of Thoth. Sometimes I catch him in the act of—',
       npcInterrupt:
         'Speaking of flying messages, Cynocephalus just threw a folded paper airplane made from Liber 777 out the ventilation louvre! Catch it before it lands in Dr. Mesmer-Eyes’s oak baquet!',
       dillonQuietNote:
@@ -228,7 +228,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'tahuti_cl_10',
       topicTag: 'Aethyr 10 ZAX, Choronzon & Fractured Words',
       dillonSpeech:
-        'When Crowley and Victor Neuburg scried the Tenth Aethyr, ZAX, in the Algerian desert, Choronzon—333, the demon of dispersion—couldn’t hold a single coherent thought together, which is the exact dark parody of your Atu I: chatter severed from Will and Silence, endlessly—',
+        'I went back to the record of ZAX, the tenth Aethyr. Look how much care goes into the position of the scribe before we hear a word from Choronzon. Dispersion is easy enough to talk about until you try to—',
       npcInterrupt:
         'Hush! Never spell 333 aloud near a baboon with a loudspeaker, Dillon! The last time someone whispered "Choronzon" up here, the streetcar announcements spoke gibberish for three nights!',
       dillonQuietNote:
@@ -269,9 +269,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'mesmer_cl_2',
-      topicTag: 'Puysé-Gourd’s "Believe and Want" & Liber AL I:44',
+      topicTag: 'Puysé-Gourd and Will',
       dillonSpeech:
-        'Your student the Marquis de Puysé-Gourd boiled all of Animal Magnetism down to two words—"Believe and Want"—and when you compare that with Crowley’s "pure will, unassuaged of purpose" in Liber AL I:44, you see why anxious ego-boulema ruins hypnotic rapport while quiet certainty—',
+        'When Puysé-Gourd talks about believing and willing, I want to ask whose will we’re discussing. The operator’s intention and the subject’s True Will could be miles—',
       npcInterrupt:
         'Puysé-Gourd, Puysé-Gourd—always my earnest marquis under his elm tree! Splendid lad, yes, though if he had played the glass armonica in B-flat even once, the French Academy would have wept with envy!',
       dillonQuietNote:
@@ -392,9 +392,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'babalon_cl_2',
-      topicTag: 'Aethyr 12 LOE & the Cup of the Stolistes',
+      topicTag: 'Aethyr 12 LOE & the Chariot',
       dillonSpeech:
-        'In the Twelfth Aethyr, LOE, of The Vision and the Voice, Crowley beholds Babalon riding the Beast with her golden cup—the Cup of the Stolistes—into which the Saints pour every last drop of their blood until nothing selfish remains, which strangely rhymes with Meister Eckhart’s total detachment—',
+        'LOE opens with two pillars of flame and a chariot of white fire drawn by four sphinxes. By the time I get to the cup of Babalon I’m wondering what I’ve quietly decided to keep back for myself—',
       npcInterrupt:
         'And with clearing out your coat pockets, darling! Empty the cup completely—old guilt, wet Spadina lint, half-eaten drumsticks—so Binah’s Great Sea has room to rush in.',
       dillonQuietNote:
@@ -452,9 +452,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'babalon_cl_8',
-      topicTag: 'Boulema vs. Thelema & Trumpish Swagger',
+      topicTag: 'A loud declaration of Will',
       dillonSpeech:
-        'It’s wild how easily people confuse loud, needy ego-boulema—like some gilded braggart boasting about "the biggest, most luxurious Trumps in history"—with authentic Thelema, because Babalon’s Lust has zero insecurity to prove; she pours out her entire Grail without keeping a ledger—',
+        'A man can have his wishes printed in gold and hung above every door in town. I’d still ask him how much of his day he spends worrying about getting his way. I, 44 is particularly hard on—',
       npcInterrupt:
         'Ugh, do NOT mention tacky gold-plated braggarts in a salon draped in genuine burgundy damask! My lion just coughed up a hairball in protest.',
       dillonQuietNote:
@@ -535,9 +535,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'zarathustra_cl_4',
-      topicTag: 'Boulema vs. Thelema & the Three Metamorphoses',
+      topicTag: 'The Child and the Three Metamorphoses',
       dillonSpeech:
-        'Think of your Three Metamorphoses—Camel, Lion, Child—mapped straight onto Thelema: the Camel obeys external rules, the Lion roars "I will" as fierce boulema against old tyrants, and the Child is Horus in Atu XX, The Aeon—pure, playful Thelema creating without resentment—',
+        'Your lion can say no to the old commandment. It’s the child that interests me. I can make a comparison with the Aeon of Horus if you’ll allow me to keep your child and Crowley’s Child—',
       npcInterrupt:
         'Yes! The Child is innocence and forgetting, a wheel rolling out of its own center! Which means stop dragging twelve hours of Spadina resentments into my cloister like a sulky camel!',
       dillonQuietNote:
@@ -658,9 +658,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'ignis_cl_5',
-      topicTag: 'Wu, Agape 93 & Fire-Water Reconciliation',
+      topicTag: 'Art and the vessel',
       dillonSpeech:
-        'Look at the two streams pouring into the cauldron in Atu XIV: Fire and Water uniting into radiant steam—that’s pure Agape under Will (93) and Daoist wu-wei balance, because if you force the heat with anxious ego-boulema, the alembic cracks instead of transmuting—',
+        'I drew the fire and water in Art and forgot the vessel. Typical of me. I can work out the sum of Agape in my head and still leave a cracked copper—',
       npcInterrupt:
         'Cracked copper costs forty-eight drumsticks at the Foundry, boy! Finally someone understands proper alembic pressure—now step back before my tail knocks over the mercury flask!',
       dillonQuietNote:
@@ -781,9 +781,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'quack_cl_5',
-      topicTag: 'Boulema vs. Thelema & Neurotic Compulsion',
+      topicTag: 'The effort of trying',
       dillonSpeech:
-        'Look at how much neurotic suffering comes from confusing ego-boulema—rigid, clenched self-policing—with True Will, Thelema: Crowley says when a star moves along its true orbit there is zero friction, whereas forced ambition produces the exact Ten of Swords "Ruin" paralysis—',
+        'I’ve been keeping a list of the occasions I reproach myself for failing to do my Will. It’s an impressive record of the time I spend reproaching myself. I’m beginning to suspect the list itself—',
       npcInterrupt:
         'Bingo! Diagnosis confirmed: Acute Ten-of-Swords Overthinking complicated by Chronic Unpaid Velvet Hemming! Prescription: one bundle of vervain and twenty minutes NOT apologizing to your foreman!',
       dillonQuietNote:
@@ -904,9 +904,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'brenda_cl_6',
-      topicTag: 'Aethyr 14 UTA, City of the Pyramids & Silence',
+      topicTag: 'Aethyr 14 · The Passing Figures',
       dillonSpeech:
-        'In the Fourteenth Aethyr, UTA, of Liber 418, Crowley enters the black radiance of Binah and beholds the City of the Pyramids beneath the Night of Pan—N.O.X.—where each Master sits as a silent pyramid of dust in the urn, which connects Egyptian funerary stillness straight to—',
+        'The white goat, green dragon and tawny bull in the fourteenth Aethyr pass almost at once. Then comes that extraordinary veil of darkness. My first reading took me straight through to—',
       npcInterrupt:
         'Straight to closing time if you don’t watch the security guard! The museum night-watchman already suspects we’re running an unlicensed Theban priesthood after hours.',
       dillonQuietNote:
@@ -924,9 +924,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'brenda_cl_8',
-      topicTag: 'Wu, Agape 93 & the Veiled Moon',
+      topicTag: 'The veil of the Priestess',
       dillonSpeech:
-        'Notice how Gimel—the Priestess’s Lunar silver current—acts through effortless attraction like the tides: pure Daoist wu-wei paired with Thelemic Agape (93), pulling the wanderer smoothly across the Abyss without the tense, swaggering ego-boulema of loud terrestrial kings—',
+        'There’s a sort of authority in the stillness of the Priestess that I’ve never found in any of your loud terrestrial kings. May I move the lamp a little closer to—',
       npcInterrupt:
         'Speaking of loud terrestrial kings, yesterday a visiting developer asked if we could gold-plate the Stele and rename the Crystal Vault "The Tremendous Trump Pavilion"! I had to lock him in the Paleozoic wing!',
       dillonQuietNote:
@@ -977,9 +977,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'maat_cl_2',
-      topicTag: 'The Book of Thoth Atu VIII & Exact Jurisprudence',
+      topicTag: 'Adjustment and the court',
       dillonSpeech:
-        'In The Book of Thoth on Atu VIII Adjustment, Crowley declares "Nature is not just, according to any theological or ethical idea; but Nature is exact," which matches your Feather of Truth on the scales: unlike partisan courts driven by bitter boulema, cosmic Adjustment weighs every motion against its exact twin until illusion cancels to zero—',
+        'Crowley makes Nature exact in the chapter on Adjustment. I find that rather more frightening than an angry judge. At least with a judge you might hope for—',
       npcInterrupt:
         'Sustained! Though kindly advise Amemit behind the clerk’s desk to stop snapping at your pockets—she smells Kensington poultry and has zero patience for Hegelian synthesis!',
       dillonQuietNote:
@@ -999,7 +999,7 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
       id: 'maat_cl_4',
       topicTag: 'Aethyr 17 TAN & the Unsentimental Scales',
       dillonSpeech:
-        'In the Seventeenth Aethyr, TAN, of Liber 418, Crowley encounters the blazing Scales and Sword of Equilibrium—not vindictive human punishment, just physics of the soul—which harmonizes with Knee-Ache’s critique of slave-morality revenge and your Egyptian Declaration of Innocence—',
+        'In TAN, the seventeenth Aethyr, judgment is transformed into justice. TAN is the balances. I’ve been trying to understand that image without turning it into another morality lecture—',
       npcInterrupt:
         'Precisely, Dillon! Morality lectures are for nervous committees; Adjustment is clean as a plumb-line. Now straighten your necktie—your left collar is four degrees out of plumb!',
       dillonQuietNote:
@@ -1120,9 +1120,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vespera_cl_5',
-      topicTag: 'Aethyr 24 NIA & Moonlit Mirages',
+      topicTag: 'Aethyr 24 NIA & the Armoured Angel',
       dillonSpeech:
-        'When Crowley scried the Twenty-Fourth Aethyr, NIA, in Liber 418, he walked through silver lunar illusions where fear turns shadows into monsters unless the magician keeps his Will steady—just like crossing Atu XVIII between the two towers without mistaking fog for solid stone—',
+        'At the beginning of NIA the angel wears chain armour and grey plumes. There are scorpions and dogs at his feet. I’d like to see if I can remember the rest of the animals without—',
       npcInterrupt:
         'And without mistaking a Lower Don racoon for a minor Goetic duke! Last night a young occultist tried to bind a raccoon inside a chalk triangle and lost his entire sack of unfeathered thighs!',
       dillonQuietNote:
@@ -1150,9 +1150,9 @@ export const EXTRA_NPC_DIALOGUES_A: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vespera_cl_8',
-      topicTag: 'Wu, Agape 93 & Moving Gently Through Shadow',
+      topicTag: 'The Moon and the river',
       dillonSpeech:
-        'In Qoph’s dark water, tense ego-boulema thrashes and drowns, whereas Daoist wu-wei—floating softly with the deep current—and Thelemic Agape (93) carry you right through the midnight shadow without fighting phantoms, like Knee-Ache’s warning not to become the monster you battle—',
+        'When I look at the crayfish carrying the sun in the Moon I think of the way your rats move through the dark. I wonder what they’re bringing up from—',
       npcInterrupt:
         'Wise little tailor… though my rats still recommend carrying at least one dry crust of bread in your sleeve. Even wu-wei glides smoother after a midnight nibble.',
       dillonQuietNote:
@@ -1220,7 +1220,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'God-name Yah, Archangel Ratziel, attributed to Mazloth (the Fixed Stars / Zodiac), the Four Twos, and the Four Knights (Yod of YHVH); pure dynamic creative impulse prior to limiting form.',
     dillonConnection:
-      'Pure Thelema before anxious ego-boulema hems it in—the blazing star-field of Liber AL I:3 pulsing above Queen’s Park.',
+      'Thelema before I start second-guessing myself—the blazing star-field of Liber AL I:3 pulsing above Queen’s Park.',
     sephirahOrPath: 'Sephirah 2: Chokmah'
   },
   {
@@ -1988,7 +1988,7 @@ export const CROWLEY_CORRESPONDENCE_COMPENDIUM: CrowleyCorrespondenceNote[] = [
     crowleyTeaching:
       'Distinguishes authentic Thelema from grasping ego-desire: "For pure will, unassuaged of purpose, delivered from the lust of result, is every way perfect."',
     dillonConnection:
-      'Bridges classical Greek Thelema vs. clenched boulema, Daoist wu-wei, and Marquis de Puysé-Gourd’s calm "Believe and Want."',
+      'Compares Dillon’s plans with his Will, Daoist wu-wei, and Marquis de Puysé-Gourd’s calm "Believe and Want."',
     sephirahOrPath: 'Sephirah 1: Kether / Path 11 (Aleph)'
   },
   {

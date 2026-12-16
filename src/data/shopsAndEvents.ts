@@ -1808,6 +1808,8 @@ function hashBookId(id: string): number {
  *   by base dollar price (or deterministic ID lookup/hash).
  */
 export function getBookRarity(bookId: string, priceOrIndex?: number): BookRarity {
+  if (bookId === 'book_phelan') return 'legendary';
+  if (bookId === 'book_greenparsley') return 'uncommon';
   if (bookId in LEXICON_BOOK_RARITY_MAP) return LEXICON_BOOK_RARITY_MAP[bookId];
   const selfBk = DILLON_SELF_BOOK_BY_ID.get(bookId);
   if (selfBk) return selfBk.rarity;

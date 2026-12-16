@@ -41,6 +41,8 @@ export class DroneFlyby {
     this.group.visible = false;
   }
 
+  get active() { return this.loading || this.group.visible; }
+
   launch() {
     if (this.loading || this.group.visible || this.disposed) return false;
     this.next = 200 + Math.random()*220;

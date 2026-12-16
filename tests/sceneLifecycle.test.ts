@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { ExteriorGroup } from '../src/scene/GameSceneController';
+import { GameSceneController, ExteriorGroup } from '../src/scene/GameSceneController';
 import {
   getModelRegistryStats, registerModelMixer, tryAttachGlbModel,
   unregisterModelMixersInSubtree, updateAllModelMixers
@@ -104,4 +104,37 @@ describe('Exterior transform and mixer budgets', () => {
       vi.unstubAllGlobals();
     }
   });
+});
+
+it('reserves the oracle neighbourhood and keeps 75 seconds of free play between rare encounters',()=>{
+  const player=new THREE.Group(), oracle=new THREE.Group();
+  const drones={active:false,update:vi.fn(),launch:vi.fn(()=>true)};
+  const visitor=new THREE.Group();
+  const scene=Object.assign(Object.create(GameSceneController.prototype),{
+    drones,player:{group:player},myhatGroup:oracle,rareQuiet:0,ridingTramIndex:null,
+    store:{state:{phase:'exploring_night'},getMajorCollectedCount:()=>0},nextDouble:1,
+    nextGhost:1,elapsed:0
+  });
+  scene.updateEncounters(1,true);
+  expect(scene.launchDrones()).toBe(false);
+  expect(scene.summonNollid(true)).toBe(false);
+  oracle.position.x=100;
+  scene.updateEncounters(74,true);
+  scene.updateEncounters(20,false);
+  expect(scene.nextDouble).toBe(1);
+  expect(scene.rareQuiet).toBe(1);
+  // A drone begins loading in the very frame Nollid would otherwise spawn.
+  drones.update.mockImplementationOnce(()=>{drones.active=true;});
+  scene.updateEncounters(1,true);
+  expect(scene.nextDouble).toBe(1);
+  expect(scene.summonHiddenNpcNearPlayer()).toBeNull();
+  expect(scene.summonNollid(true)).toBe(false);
+  drones.active=false;
+  scene.double={group:visitor,update:vi.fn()};
+  visitor.position.x=60;
+  scene.doubleLife=.5;
+  expect(scene.launchDrones()).toBe(false);
+  scene.updateEncounters(1,true);
+  expect(visitor.visible).toBe(false);
+  expect(scene.rareQuiet).toBe(75);
 });

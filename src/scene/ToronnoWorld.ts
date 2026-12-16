@@ -44,6 +44,10 @@ import {
   type DillonSelfBookSpec
 } from '../data/dillonSelfBooks';
 import { PARLOUR_BUILDINGS } from '../data/crowleySalonNpcs';
+import { shopPrint } from './HempShop';
+import { KENNEL } from '../data/phelan';
+import { CAVE } from '../data/specialVisits';
+import { EMPORIUM } from '../data/greenParsley';
 import { NEIGHBOURHOOD_HOUSES } from '../data/extraEnterableBuildings';
 import { CINEMA_BUILDINGS } from '../data/cinemaDirectors';
 import {
@@ -468,6 +472,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const gothicCathedralTex = createGothicWindowTexture('#ffc966', 'cathedral');
   const gothicBrickTex = createGothicWindowTexture('#ff8e52', 'brick');
   const architecture=createArchitecture();
+  const houseLots = [...NEIGHBOURHOOD_HOUSES, EMPORIUM, KENNEL, CAVE];
   const gothicMonolithTex = architecture.towerMap(true);
   const gothicConservatoryTex = createGothicWindowTexture('#7be396', 'conservatory');
   const bookstoreFacadeTex = createBookstoreFacadeTexture();
@@ -2788,8 +2793,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       dz = z - pDoor.z;
       if (dx * dx + dz * dz < 72.25) return false;
     }
-    for (let i = 0; i < NEIGHBOURHOOD_HOUSES.length; i++) {
-      const nh = NEIGHBOURHOOD_HOUSES[i];
+    for (let i = 0; i < houseLots.length; i++) {
+      const nh = houseLots[i];
       dx = x - nh.x;
       dz = z - nh.z;
       if (dx * dx + dz * dz < 144) return false;
@@ -4995,6 +5000,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   function dressHouse(node:(typeof extraHouseNodes)[number]) {
     const {doorSide,doorPortalEntry,portal,shell}=node;
     shell.add(architecture.build(doorPortalEntry.building.id,node.width*.9,node.depth*.9,node.height,doorSide));
+    if (doorPortalEntry.building.id === EMPORIUM.id || doorPortalEntry.building.id === KENNEL.id) {
+      const sign=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.2,.16),
+        new THREE.MeshBasicMaterial({map:shopPrint(doorPortalEntry.building.id === KENNEL.id ? 'guitar' : 'sign')}));
+      sign.position.set(0,4.65,node.depth*.45+1.12);
+      shell.add(sign);
+    }
     node.group.updateMatrixWorld(true);
   }
 
@@ -5099,7 +5110,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     'building_gothic_2',
     'building_haunted_house'
   ];
-  NEIGHBOURHOOD_HOUSES.forEach((nh, hIdx) => {
+  houseLots.forEach((nh, hIdx) => {
     const hGroup = new THREE.Group();
     hGroup.position.set(nh.x, 0, nh.z);
     hGroup.userData.noBatch = true;

@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore, createInitialSaveState } from '../src/engine/gameState';
 import { BILLIONAIRE_SPECS } from '../src/data/billionairesNpcs';
 import { NOBLE_SPECS } from '../src/data/noblesNpcs';
-import { argumentsWithNollid, afterNollid } from '../src/data/nollid';
+import { transmissions } from '../src/data/uncleAl';
+import { argumentsWithNollid, afterNollid, suspectCoalbucket } from '../src/data/nollid';
+import { EMPORIUM, wares, branches, RIDDLES } from '../src/data/greenParsley';
+import { KENNEL, GUIDE, subjects, sessions } from '../src/data/phelan';
+import { CAVE, cities, exhibits, reflections } from '../src/data/specialVisits';
+import { getBookRarity } from '../src/data/shopsAndEvents';
+import { choices } from '../src/data/nightEdition';
+import { ORDO } from '../src/data/worldMap';
 import { EDGY_BOOKS } from '../src/data/shopsAndEvents';
 import { GameUI } from '../src/ui/GameUI';
 import { PRODUCE_SHOPS } from '../src/data/shopsAndEvents';
@@ -149,6 +156,278 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     return { root, store, scene, sound, ui, click };
   }
 
+  it('gives a triggered musing silence after fading while allowing a manual thought', () => {
+    const {ui,store} = setupNight();
+    ui.showInnerThought('A short reflection.');
+    const count=()=>store.state.musingLog?.length;
+    const before=count();
+    vi.advanceTimersByTime(24000);
+    ui.triggerAmbientThought();
+    expect(count()).toBe(before);
+    vi.advanceTimersByTime(2000);
+    ui.triggerAmbientThought();
+    expect(count()).toBe(Number(before)+1);
+    ui.showInnerThought('Another reflection.');
+    ui.triggerAmbientThought(true);
+    expect(count()).toBe(Number(before)+3);
+  });
+
+  it('reserves seven game-aware reactions for completed counterfeit exchanges',()=>{
+    const {ui,root,click}=setupNight();
+    expect(new Set(Object.values(suspectCoalbucket)).size).toBe(7);
+    for(const [id,line] of Object.entries(suspectCoalbucket)){
+      expect(argumentsWithNollid[Number(id)]).toBeDefined();
+      expect(line).toContain('Coalbucket');
+      expect(line).toMatch(/game/i);
+    }
+    ui.openNollid();
+    for(const _line of argumentsWithNollid[0]) click('nollid-next');
+    vi.advanceTimersByTime(2000);
+    expect(document.querySelector('.inner-thought-caption')?.textContent).toContain(suspectCoalbucket[0]);
+    ui.openNollid();
+    click('close-modal');
+    vi.advanceTimersByTime(2000);
+    expect(document.querySelector('.inner-thought-caption')?.textContent).toContain(afterNollid[1]);
+  });
+
+  it('opens the exact unread message in Disbar without clearing unrelated hints',()=>{
+    const {store,root,click}=setupNight();
+    for(let i=0;i<14;i++)store.recordWetStep();
+    store.unlockCoalbucketHint('cb_major_20');
+    store.unlockCoalbucketHint('cb_major_19');
+    click('toggle-phone');
+    root.querySelector<HTMLElement>('[data-action="phone-app"][data-app="disbar"]')!.click();
+    expect(store.getUnreadCoalbucketCount()).toBe(2);
+    root.querySelector<HTMLElement>('[data-message="cb_major_20"]')!.click();
+    expect(root.querySelector('.disbar-highlight')?.getAttribute('data-msgid')).toBe('inbox_cb_major_20');
+    expect(root.querySelector('.disbar-highlight')?.textContent).toContain(store.coalbucketMap.get('cb_major_20')!.zenParadoxTitle);
+    expect(store.getUnreadCoalbucketCount()).toBe(1);
+  });
+
+  it('opens the Menu on an idle Escape and closes an existing panel without replacing it', () => {
+    const {ui,root}=setupNight();
+    const esc=(repeat=false)=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',repeat}));
+    const menu=()=>root.querySelector('[data-action="open-settings"]')?.classList.contains('active');
+    esc();
+    expect(menu()).toBe(true);
+    esc(true);
+    expect(menu()).toBe(true);
+    esc();
+    expect(menu()).toBe(false);
+    ui.openHemp();
+    esc();
+    expect(menu()).toBe(false);
+    expect(root.querySelector('[data-action="hemp-next"]')).toBeNull();
+  });
+
+  it('refuses every displayed item, preserves the conversation, and awards the green book just once',()=>{
+    const {ui,root,store,click}=setupNight();
+    ui.openHemp();
+    click('hemp-next');
+    expect(root.textContent).toContain('69.');
+    const before=structuredClone(store.state);
+    click('hemp-browse');
+    for (const [i,[name,price,thought]] of wares.entries()){
+      const button=root.querySelector<HTMLButtonElement>(`[data-action="hemp-buy"][data-value="${i}"]`)!;
+      expect(button.closest('.item-card')?.textContent).toContain(name);
+      expect(button.textContent).toBe('Buy · $'+price);
+      button.click();
+      expect(root.textContent).toContain(thought);
+      click('hemp-browse');
+    }
+    expect(store.state).toEqual(before);
+    click('hemp-talk');
+    const topic=(id:string)=>{
+      root.querySelector<HTMLButtonElement>(`[data-action="hemp-topic"][data-value="${id}"]`)!.click();
+      for(let n=0;n<10&&root.querySelector('[data-action="hemp-next"]');n++)click('hemp-next');
+    };
+    for(const [parent,options] of Object.entries(branches))for(const [id] of options){
+      topic(parent);
+      topic(id);
+    }
+    topic('farewell');
+    topic('farewell');
+    expect(store.loadFromStorage()?.ownedBookIds).toEqual([RIDDLES.id]);
+    expect(getBookRarity(RIDDLES.id)).toBe('uncommon');
+    expect(store.state.collectedCardIds).toEqual(before.collectedCardIds);
+    click('close-modal');
+    ui.openBookshelf();
+    root.querySelector<HTMLElement>(`[data-open-book="${RIDDLES.id}"]`)!.click();
+    expect(root.textContent).toContain(RIDDLES.dillonComment);
+  });
+
+  it('lets Phelan finish each topic through dog interruptions and keeps his legendary book on reload',()=>{
+    const {ui,root,store,click,sound}=setupNight();
+    const bark=vi.fn(),play=vi.fn();
+    Object.assign(sound,{playBark:bark,playPhelan:play});
+    ui.openVisit('phelan');
+    const advance=()=>{
+      for(let i=0;i<10&&root.querySelector('[data-action="phelan-next"]');i++)click('phelan-next');
+    };
+    advance();
+    for(const [id] of subjects){
+      root.querySelector<HTMLButtonElement>(`[data-action="phelan-topic"][data-value="${id}"]`)!.click();
+      advance();
+      expect(root.textContent).toContain(sessions[id].at(-1)![1]);
+    }
+    expect(bark).toHaveBeenCalled();
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(store.loadFromStorage()?.ownedBookIds).toEqual([GUIDE.id]);
+    expect(getBookRarity(GUIDE.id)).toBe('legendary');
+    expect(store.receiveVisitBook(GUIDE.id)).toBe(false);
+    expect(store.state.collectedCardIds).toEqual([]);
+  });
+
+  it('cycles all four business addresses, with distinct inspection lines for each exhibit',()=>{
+    const {ui,root,click}=setupNight();
+    ui.openVisit('sign');
+    for(const city of cities){
+      expect(root.textContent).toContain(city);
+      expect(root.textContent).not.toContain('Four destinations');
+      click('cave-sign');
+    }
+    expect(root.textContent).toContain(cities[0]);
+    for(const [key,[,line]] of Object.entries(exhibits)){
+      if(key==='sign') continue;
+      ui.openVisit(key);
+      expect(root.textContent).toContain(line);
+    }
+  });
+
+  it.each([EMPORIUM,KENNEL,CAVE])('keeps $id optional and spaces out visit thoughts across a reload', room=>{
+    const {store}=setupNight();
+    vi.useFakeTimers();
+    const t=Date.now();
+    store.enterBuilding(room.id);
+    expect(store.loadFromStorage()?.currentBuildingId).toBe(room.id);
+    expect(store.nextVisitEvent(t+600000)).toBeUndefined();
+    store.exitBuilding();
+    const resume=new GameStore(store.loadFromStorage()!,'memory');
+    const lines=reflections[room.id as keyof typeof reflections];
+    expect(resume.nextVisitEvent(t+100)).toBeUndefined();
+    expect(resume.nextVisitEvent(t+7000)).toBe(lines[0]);
+    expect(resume.nextVisitEvent(t+10000)).toBeUndefined();
+    expect(resume.nextVisitEvent(t+133000)).toBe(lines[1]);
+    expect(resume.nextVisitEvent(t+176000)).toBe(room===CAVE?'cave-message':undefined);
+    expect(resume.nextVisitEvent(t+240000)).toBe(lines[2]);
+    expect(resume.nextVisitEvent(t+600000)).toBeUndefined();
+    expect(resume.state.collectedCardIds).toEqual([]);
+  });
+
+  it('keeps the gallery out of the revealed map until unlocked and lists it only among special buildings', () => {
+    const {store,root,click} = setupNight();
+    store.state.mapFogRevealed = true;
+    store.markAreaExplored(ORDO.x,ORDO.z);
+    const tab = (id:string) => root.querySelector<HTMLButtonElement>(`[data-action="map-list-tab"][data-tab="${id}"]`)!.click();
+    store.state.collectedCardIds = store.majorCards.slice(0,21).map(c=>c.id);
+    click('open-map');
+    tab('venues');
+    expect(root.innerHTML).not.toContain(ORDO.id);
+    expect(root.textContent).not.toContain(ORDO.name);
+    store.state.collectedCardIds = store.majorCards.map(c=>c.id);
+    tab('landmarks');
+    expect(root.textContent).not.toContain(ORDO.name);
+    tab('venues');
+    expect(root.textContent).toContain(ORDO.name);
+  });
+
+  it('lets the reader go forward and back in both bookshop conversations without buying', () => {
+    const {ui,root,store} = setupNight();
+    ui.openBookstore('book_queen');
+    const before = store.state.dollars;
+    for (const [tab, step] of [['shopkeeper','shop'],['lore','lore']]) {
+      root.querySelector<HTMLButtonElement>(`[data-action="bookstore-tab"][data-tab="${tab}"]`)!.click();
+      const page = () => root.querySelectorAll<HTMLButtonElement>(`[data-action="bookstore-${step}-step"]`);
+      const greeting = root.textContent;
+      page()[page().length-1].click();
+      expect(root.textContent).not.toBe(greeting);
+      page()[0].click();
+      expect(root.textContent).toBe(greeting);
+    }
+    expect(store.state.dollars).toBe(before);
+  });
+
+  it('keeps the basket through price objections, clerk replies and removing an item', () => {
+    const {ui,root,store,click} = setupNight();
+    const tab = (id:string) => root.querySelector<HTMLButtonElement>(`[data-action="produce-tab"][data-tab="${id}"]`)!.click();
+    const before = store.state.dollars;
+    ui.openProduceShop(PRODUCE_SHOPS[0].id);
+    click('produce-toggle-basket');
+    tab('trade');
+    click('produce-clerk-step');
+    expect(root.textContent).toContain('Back');
+    click('produce-object-price');
+    expect(root.textContent).toContain('Chat Again');
+    click('produce-clerk-step');
+    expect(root.textContent).toContain('Rough shift');
+    tab('browse');
+    expect(root.textContent).toContain('Checkout (1)');
+    click('produce-toggle-basket');
+    tab('basket');
+    expect(root.querySelector('[data-action="produce-checkout"]')).toBeNull();
+    expect(store.state.dollars).toBe(before);
+  });
+
+  it('disables unaffordable checkout and lets Dillon barter greens with his last poultry', () => {
+    const {ui,root,store} = setupNight();
+    Object.assign(store.state,{dollars:0,chickenCount:1,organicNourishment:10});
+    ui.openProduceShop(PRODUCE_SHOPS[0].id);
+    root.querySelector<HTMLButtonElement>('[data-action="produce-toggle-basket"][data-produce="__staple_greens__"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="produce-tab"][data-tab="basket"]')!.click();
+    const checkout = (mode:string) => root.querySelector<HTMLButtonElement>(`[data-action="produce-checkout"][data-mode="${mode}"]`)!;
+    expect(checkout('cash').disabled).toBe(true);
+    checkout('barter').click();
+    expect(store.state).toMatchObject({dollars:0,chickenCount:0,organicNourishment:48});
+    expect(root.querySelector('[data-action="produce-checkout"]')).toBeNull();
+  });
+
+  it('cycles the altar readings without granting or charging for shop items', () => {
+    const {ui,root,store,click} = setupNight();
+    store.state.chickenCount = 0;
+    ui.openAltar('wax_foundry');
+    const before = {...store.state.inventory};
+    click('altar-note-next');
+    click('altar-note-next');
+    expect(root.textContent).toContain('Reading 3 / 3');
+    click('altar-note-reset');
+    expect(root.textContent).toContain('Sanctuary Note');
+    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-action="buy-item"]');
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      root.querySelector<HTMLButtonElement>(`[data-action="buy-item"][data-item="${button.dataset.item}"]`)!.click();
+      expect(root.textContent).toContain('Requires');
+    }
+    expect(store.state.inventory).toEqual(before);
+    expect(store.state.chickenCount).toBe(0);
+  });
+
+  it('routes a vacant shop to the landlord and a leased shop to the interior', () => {
+    const {ui,root,store,scene,click} = setupNight();
+    ui.openDillonBookstoreWindow();
+    expect(root.querySelector('[data-action="enter-dillon-store-now"]')).toBeNull();
+    click('open-andy-ryan');
+    expect(root.textContent).toContain('Andy Ryan');
+    click('andy-next-lecture');
+    click('andy-step-next');
+    expect(root.textContent).toContain('Blocking Your Exit');
+    expect(store.state.dillonStoreRented).toBeFalsy();
+    store.state.dillonStoreRented = true;
+    ui.openDillonBookstoreWindow();
+    click('enter-dillon-store-now');
+    expect(scene.enterBuildingScene).toHaveBeenCalledWith('dillon_bookstore',true,expect.any(Function));
+  });
+
+  it.each([...choices])('saves the counter reply %s only once', choice => {
+    const {ui,root,store,click} = setupNight();
+    store.state.dillonStoreRented = true;
+    store.state.currentBuildingId = 'dillon_bookstore';
+    ui.openDillonBookstoreWindow();
+    click('serve-customer');
+    root.querySelector<HTMLButtonElement>(`[data-action="customer-answer"][data-index="${choices.indexOf(choice)}"]`)!.click();
+    expect(root.querySelector('[data-action="customer-answer"]')).toBeNull();
+    expect(store.loadFromStorage()?.patchFlags).toMatchObject({customers:1,shopChoice:choice});
+  });
+
   it('shows a single side turn and returns to the same conversation without changing any quest', () => {
     const {ui, root, store, click} = setupNight();
     ui.openWanderer('wanderer_the_workds');
@@ -237,6 +516,40 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
       expect(store.state.dollars).toBe(initial + (visited.has('wanderer_esquire_carver') ? 5 : 0));
     }
     expect(scene.pointWayTo).toHaveBeenCalledTimes(8);
+  });
+
+  it('gates Uncle Al behind the Tree and pairs all ten fragments with their own reflections',()=>{
+    const {ui,store,scene,root,click}=setupNight();
+    ui.openNollid(true);
+    expect(root.querySelector('[data-action="nollid-next"]')).toBeNull();
+    store.state.treeAwakenedSeen=true;
+    expect(new Set(transmissions.map(t=>t[3])).size).toBe(10);
+    for(const lines of transmissions){
+      ui.openNollid(true);
+      for(let i=0;i<3;i++){
+        expect(root.textContent).toContain('The Ghost of Uncle Al');
+        click('nollid-next');
+      }
+      vi.advanceTimersByTime(2000);
+      expect(store.state.musingLog?.at(-1)?.text).toBe(lines[3]);
+    }
+    expect(store.loadFromStorage()?.patchFlags?.uncleAlVisits).toBe(10);
+    expect(store.state.patchFlags?.nollidVisits).toBeUndefined();
+    expect(scene.vanishNollid).toHaveBeenCalledTimes(10);
+  });
+
+  it.each([[2,'GreenParsley'],[5,'Phelan']] as const)('keeps the reply available after contact %i', (count,name)=>{
+    const {store,root,click}=setupNight();
+    for(let i=0;i<14;i++) store.recordWetStep();
+    store.setActiveQuest('major_21');
+    store.state.patchFlags={coalAsides:count,caveContacted:true};
+    click('toggle-phone');
+    root.querySelector<HTMLElement>('[data-action="phone-app"][data-app="disbar"]')!.click();
+    expect(root.textContent).toContain('Were you in my place');
+    click('pester-coalbucket');
+    vi.advanceTimersByTime(1600);
+    expect(root.querySelector('.phone-screen')!.textContent).toContain(name);
+    expect(root.querySelector('[data-action="cb-reply"]')).toBeTruthy();
   });
 
   it('cycles fifteen doubles and remembers a linked call, a newspaper and a shop customer', () => {

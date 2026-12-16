@@ -1,3 +1,6 @@
+import { CAPTION_SECONDS, ClosingTour, CreditsReplay, flyover } from './ClosingTour';
+import { ghostAvailable } from '../data/uncleAl';
+import { makeActor } from './GothicActor';
 import { Granola } from './Granola';
 import { DroneFlyby } from './DroneFlyby';
 import { LensEffects } from './LensEffects';
@@ -294,7 +297,10 @@ export interface SceneCallbacks {
   onInteractSignpost?: (streetLabel: string) => void;
   onInteractThelema?: () => void;
   onBookshelf?: () => void;
-  onNollid?: () => void;
+  onVisit?: (station:string)=>void;
+  onHemp?: (browse:boolean) => void;
+  onHempEntry?: () => void;
+  onNollid?: (ghost:boolean) => void;
   onReadPaper?: () => void;
   onInteractPayphone?: (spotId: string) => void;
   onInteractMarginalia?: (marginaliaId: string) => void;
@@ -368,10 +374,36 @@ export class GameSceneController {
   private scene: THREE.Scene;
   private granola: Granola;
   private drones: DroneFlyby;
+  private myhatGroup?: THREE.Group;
+  private rareQuiet = 0;
+
+  // Myhat is a persistent wanderer. Reserve the area around his live position,
+  // including a debug relocation, without touching his saved spawn or quests.
+  private nearOracle(){
+    const a=this.myhatGroup?.position, b=this.player.group.position;
+    return !!this.myhatDustVanish || !!a && (a.x-b.x)**2+(a.z-b.z)**2 < 48**2;
+  }
+
+  private passingEncounter(){
+    return !!(this.double?.group.visible || this.ash?.visible || this.drones.active);
+  }
+
+  private updateEncounters(dt:number,free:boolean){
+    const oracle=!this.currentInterior && this.nearOracle();
+    const busy=this.passingEncounter();
+    if(oracle || busy) this.rareQuiet=75;
+    else if(free) this.rareQuiet=Math.max(0,this.rareQuiet-dt);
+
+    // Check twice because a flyby can start loading on this very frame.
+    this.drones.update(dt,this.player.group.position,
+      free && !oracle && (this.drones.active || this.rareQuiet===0));
+    if(oracle && this.double && free) this.double.group.visible=false;
+    this.updateNollid(dt,!free || oracle || this.drones.active);
+  }
 
   public launchDrones() {
     return !this.currentInterior && !this.cinematicTourMode && !this.astralTeleportActive &&
-      this.ridingTramIndex === null && this.drones.launch();
+      this.ridingTramIndex === null && !this.nearOracle() && !this.passingEncounter() && this.drones.launch();
   }
 
   private camera: THREE.PerspectiveCamera;
@@ -509,7 +541,11 @@ export class GameSceneController {
     kind: 'quest_mouse',
     targetId: String(qm.ratIdx)
   }));
-  private double?: PlayerAvatar;
+  private double?: Pick<PlayerAvatar,'group'|'update'>;
+  private nollid?: PlayerAvatar;
+  private ghost?: ReturnType<typeof createGhost>;
+  private ghostActive=false;
+  private nextGhost = 110 + Math.random()*210;
   private nextDouble = 75 + Math.random()*105;
   private doubleLife = 0;
   private ashTime = 0;
@@ -519,12 +555,15 @@ export class GameSceneController {
     screenX:0,screenY:0,accent:'#dfabfa',kind:'nollid'
   };
 
-  public summonNollid(debug=false): boolean {
+  public summonNollid(debug=false, ghost=false): boolean {
+    if (ghost && !ghostAvailable(this.store)) return false;
+    if(this.passingEncounter() || (!debug && this.rareQuiet>0)) return false;
     if (this.currentInterior) {
       if (!debug) return false;
       this.exitBuildingScene(false);
     }
     const p=this.player.group.position;
+    if(this.nearOracle()) return false;
     const start=Math.random()*Math.PI*2;
     for(let i=0;i<48;i++){
       const radius=(debug ? 4 : 9)+Math.floor(i/12)*2;
@@ -535,18 +574,29 @@ export class GameSceneController {
       const near=(o:THREE.Object3D)=>o.visible && Math.hypot(x-o.position.x,z-o.position.z)<2.5;
       if(this.streetNpcs.some(n=>near(n.group)) || this.wandererNpcs.some(n=>near(n.group)) ||
         this.pedestrians.group.children.some(near) || this.streetCollectibles.some(c=>near(c.mesh))) continue;
-      if(!this.double){
-        this.double=createDillonAvatar(this.world.glowTexture);
-        this.double.lanternLight.removeFromParent();
-        this.double.group.userData.interactType='nollid';
-        this.exteriorGroup.add(this.double.group);
+      if(this.double) this.double.group.visible=false;
+      this.ghostActive=ghost;
+      if(ghost){
+        this.ghost ??= createGhost(this.world.glowTexture);
+        this.double=this.ghost;
+      } else {
+        if(!this.nollid){
+          this.nollid=createDillonAvatar(this.world.glowTexture);
+          this.nollid.lanternLight.removeFromParent();
+        }
+        this.double=this.nollid;
       }
+      this.doubleLabel.text=ghost?'The Ghost of Uncle Al':'Nollid';
+      this.doubleLabel.sub=ghost?'A VOICE THROUGH THE VEIL':'A VERY FAMILIAR STRANGER';
+      this.double.group.userData.interactType='nollid';
+      this.exteriorGroup.add(this.double.group);
       const g=this.double.group;
       g.visible=true;
       g.position.set(x,walkSurfaceY(x,z),z);
       g.rotation.y=Math.atan2(p.x-x,p.z-z);
       this.doubleLife=55;
-      this.nextDouble=210+Math.random()*240;
+      if(ghost) this.nextGhost=420+Math.random()*300;
+      else this.nextDouble=210+Math.random()*240;
       return true;
     }
     return false;
@@ -559,7 +609,7 @@ export class GameSceneController {
     this.approachObject(x,z,1.8,4,()=>{
       if(!g.visible || g.position.x!==x || g.position.z!==z)return;
       this.faceObjectTowardPlayer(g);
-      this.callbacks.onNollid?.();
+      this.callbacks.onNollid?.(this.ghostActive);
     });
   }
 
@@ -574,6 +624,11 @@ export class GameSceneController {
       this.ash.frustumCulled=false;
       this.exteriorGroup.add(this.ash);
     }
+    const mat=this.ash.material;
+    mat.map=this.ghostActive?this.world.glowTexture:null;
+    mat.size=this.ghostActive?1.65:.11;
+    mat.color.setHex(this.ghostActive?0xa197c7:0xffcb89);
+    mat.needsUpdate=true;
     this.ash.position.copy(g.position);
     this.ash.visible=true;
     this.ashTime=1.5;
@@ -589,7 +644,7 @@ export class GameSceneController {
         pos.setXYZ(i,r*Math.cos(i*13+t)+t*t,.15+(i%19)*.105+t*(1+i%4*.35),r*Math.sin(i*13+t));
       }
       pos.needsUpdate=true;
-      this.ash.material.opacity=1-t*t;
+      this.ash.material.opacity=this.ash.material.map ? .23*(1-t):1-t*t;
       this.ash.visible=this.ashTime>0;
     }
     if(this.currentInterior || this.cinematicTourMode || this.astralTeleportActive)return;
@@ -598,7 +653,11 @@ export class GameSceneController {
       const g=this.double.group;
       g.position.y=walkSurfaceY(g.position.x,g.position.z);
       if(!blocked && (this.doubleLife-=dt)<0 && g.position.distanceTo(this.player.group.position)>26) g.visible=false;
-    } else if(!blocked && !this.ash?.visible && ['exploring_night','tree_awakened'].includes(this.store.state.phase)){
+    } else if(!blocked && !this.rareQuiet && !this.ash?.visible && ['exploring_night','tree_awakened'].includes(this.store.state.phase)){
+      if(ghostAvailable(this.store) && (this.nextGhost-=dt)<=0){
+        if(!this.summonNollid(false,true)) this.nextGhost=15;
+        return;
+      }
       this.nextDouble-=dt;
       if(this.nextDouble<=0 && !this.summonNollid()) this.nextDouble=15;
     }
@@ -680,6 +739,7 @@ export class GameSceneController {
   private isHoldingMove = false;
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
+  private readonly finaleStreetYaw = -0.16; // Look along the avenue, clear of the corner townhouse.
   private readonly camYaw = Math.PI * 0.21;
   private readonly camSinYaw = Math.sin(Math.PI * 0.21);
   private readonly camCosYaw = Math.cos(Math.PI * 0.21);
@@ -853,14 +913,16 @@ export class GameSceneController {
   private hasPendingSecondarySpawns = false;
   private offscreenProjBuf = new THREE.Vector3();
 
-  // Animated multi-waypoint aerial city tours (Tree Awakening 14.5s & Real Daylight Ending 17.5s)
+  // Animated multi-waypoint aerial city tours
   private cinematicTourMode: 'tree' | 'daylight' | null = null;
   private cinematicTourElapsed = 0;
+  private closingTour?: ClosingTour;
+  private readonly landingCamera = new THREE.Vector3();
   private cinematicTourDuration = 14.5;
   private cinematicTourLastBeat = -1;
   private cinematicTourOnBeat: ((beatIdx: number) => void) | null = null;
   private cinematicTourOnComplete: (() => void) | null = null;
-  private cinematicTourDayMusicSwitched = false;
+  private cinematicTourDayVisible = false;
   private cinematicTourDillonRelocated = false;
   private cinematicTourStartCamPos = new THREE.Vector3();
   private cinematicTourStartLookAt = new THREE.Vector3();
@@ -986,6 +1048,7 @@ export class GameSceneController {
     playerX: 0,
     playerZ: 0
   };
+  private barkIn = 3;
   private shopStationLabelsScratch: FloatingWorldLabel[] = [];
   private lowPerfMode = false;
   private textureQuality: QualityTier = 'medium';
@@ -1134,6 +1197,7 @@ export class GameSceneController {
       this.exteriorGroup.add(entry.group);
       this.wandererNpcs.push(entry);
       if (w.id === 'wanderer_myhat_mycandy') {
+        this.myhatGroup=entry.group;
         const myhatSpot = this.store.getMyhatCurrentSpot();
         entry.group.position.set(myhatSpot.x, walkSurfaceY(myhatSpot.x,myhatSpot.z), myhatSpot.z);
         entry.spec.pos.x = myhatSpot.x;
@@ -1644,7 +1708,8 @@ export class GameSceneController {
    * Debug helper: summons the super-rare
    * Oracle Myhat Mycandy right beside Dillon's current outdoor spot (safely clear of colliders).
    */
-  public summonHiddenNpcNearPlayer(): { x: number; z: number } {
+  public summonHiddenNpcNearPlayer(): { x: number; z: number } | null {
+    if(this.passingEncounter() || this.myhatDustVanish) return null;
     if (this.currentInterior) {
       const spot = this.store.getMyhatCurrentSpot();
       this.exitBuildingScene();
@@ -2000,7 +2065,12 @@ export class GameSceneController {
     return THREE.MathUtils.clamp(THREE.MathUtils.lerp(s5, s3, 0.22), 0, 1);
   }
 
+  private get waitingForWhiteout(): boolean {
+    return this.cinematicTourMode === 'daylight' && !this.cinematicTourDayVisible;
+  }
+
   private syncOrbitalAtmosphere(spaceZoomT?: number): void {
+    if (this.waitingForWhiteout) return;
     const isDay = this.daylightProgress > 0.01;
     const inAerialTour = this.cinematicTourMode !== null;
     const highOrbitAmt = THREE.MathUtils.clamp((this.camZoom - 52) / 185, 0, 1);
@@ -2088,6 +2158,7 @@ export class GameSceneController {
   }
 
   private applyCameraTransform(): void {
+    if (this.waitingForWhiteout) return;
     let distFactor = 0.94;
     let heightFactor = 0.84;
     let sinYaw = this.camSinYaw;
@@ -2142,13 +2213,14 @@ export class GameSceneController {
     const baseCamY = camHeight;
     const baseCamZ = focusZ + cosYaw * camDistXZ;
 
-    // Animated Multi-Waypoint Aerial City Tours (Tree Awakening 14.5s & Real Daylight Ending 17.5s)
+    // Animated Multi-Waypoint Aerial City Tours
     if (this.cinematicTourMode && !this.currentInterior) {
       const s5 = (u: number): number => {
         const c = THREE.MathUtils.clamp(u, 0, 1);
         return c * c * c * (c * (c * 6 - 15) + 10);
       };
-      const t = Math.max(0, this.cinematicTourElapsed);
+      // Map the longer plaque intervals onto the original four camera shots.
+      const t = Math.max(0, this.cinematicTourElapsed) * (this.closingTour ? 30 / CAPTION_SECONDS : 1);
       const camOut = this.cinematicTourCamPosScratch;
       const lookOut = this.cinematicTourLookScratch;
 
@@ -2255,7 +2327,7 @@ export class GameSceneController {
         const b2MidLookY = 18;
         const b2MidLookZ = TREE_OF_LIFE_POS.z;
 
-        const b2EndCamX = 12;
+        const b2EndCamX = -25;
         const b2EndCamY = 42;
         const b2EndCamZ = 34;
         const b2EndLookX = -20;
@@ -2313,9 +2385,9 @@ export class GameSceneController {
         } else {
           const e = s5((t - 22.5) / 7.5);
           const landZoom = this.computeDesiredZoom(-20, 12);
-          const landCamX = -20 + this.camSinYaw * landZoom * 0.94;
+          const landCamX = -20 + Math.sin(this.finaleStreetYaw) * landZoom * 0.94;
           const landCamY = landZoom * 0.84;
-          const landCamZ = 12 + this.camCosYaw * landZoom * 0.94;
+          const landCamZ = 12 + Math.cos(this.finaleStreetYaw) * landZoom * 0.94;
           camOut.set(
             THREE.MathUtils.lerp(b2EndCamX, landCamX, e),
             THREE.MathUtils.lerp(b2EndCamY, landCamY, e),
@@ -2329,6 +2401,10 @@ export class GameSceneController {
         }
       }
 
+      if(this.closingTour && this.closingTour.elapsed>=CAPTION_SECONDS){
+        this.landingCamera.copy(camOut);
+        flyover(this.closingTour.progress,camOut,lookOut,this.landingCamera);
+      }
       this.camera.position.copy(camOut);
       this.camera.lookAt(lookOut);
       return;
@@ -2652,7 +2728,7 @@ export class GameSceneController {
     this.cinematicTourLastBeat = 0;
     this.cinematicTourOnBeat = onBeat ?? null;
     this.cinematicTourOnComplete = onComplete ?? null;
-    this.cinematicTourDayMusicSwitched = false;
+    this.cinematicTourDayVisible = false;
     this.cinematicTourDillonRelocated = true;
 
     this.callbacks.onCinematicTourChange?.('tree');
@@ -2660,14 +2736,8 @@ export class GameSceneController {
     onBeat?.(0);
   }
 
-  /**
-   * Smooth 17.5-second multi-beat sunlit transformation & aerial city flyover:
-   * Beat 0 (0-3.5s): Swoops low over Lake Aleister as golden sparks scatter across the water (burn 0->1, daylight begins).
-   * Beat 1 (3.5-8.0s): Rises above Harbourfront & The Citadel as crimson fog burns away into crisp sunlit blue sky.
-   * Beat 2 (8.0-13.0s): Glides peacefully across sunlit downtown Toronto (King, Queen, Spad-Aina, Queen's Park, Lake Ontario).
-   * Beat 3 (13.0-17.5s): Descends gently to Dillon on the sunlit street (-20, 12), finalizing modern_toronto visuals.
-   */
-  public playDaylightEndingTour(onBeat?: (beatIdx: number) => void, onComplete?: () => void): void {
+  /** Preserve the four caption shots before handing the camera to the song clock. */
+  public playDaylightEndingTour(onBeat?: (beatIdx: number) => void, onComplete?: () => void, onCredits?: (seconds:number,duration:number)=>void): void {
     if (this.currentInterior) {
       this.exitBuildingScene(false, () => this.callbacks.onExitBuilding());
     }
@@ -2686,6 +2756,26 @@ export class GameSceneController {
     this.isHoldingMove = false;
     this.clickMarker.visible = false;
 
+    this.closingTour?.dispose();
+    this.closingTour = new ClosingTour(this.sound,onBeat,onCredits,{
+      white:opacity=>this.callbacks.onWhiteout?.(opacity),
+      swap:()=>this.revealPier()
+    });
+
+    this.cinematicTourMode = 'daylight';
+    this.cinematicTourElapsed = -3;
+    this.cinematicTourLastBeat = -1;
+    this.cinematicTourOnBeat = null;
+    this.cinematicTourOnComplete = onComplete ?? null;
+    this.cinematicTourDayVisible = false;
+    this.cinematicTourDillonRelocated = false;
+
+    this.callbacks.onCinematicTourChange?.('daylight');
+    this.callbacks.onOverlayTick?.([], this.player.group.position.x, this.player.group.position.z);
+    this.callbacks.onWhiteout?.(0);
+  }
+
+  private revealPier(): void {
     // Position Dillon at Lake Aleister Pier (-36, 126) facing south toward the water
     const pierX = -36;
     const pierZ = 126;
@@ -2703,25 +2793,11 @@ export class GameSceneController {
     this.cinematicTourStartCamPos.set(pierX - 6, 14, pierZ - 14);
     this.cinematicTourStartLookAt.set(pierX, 2.2, pierZ + 18);
 
+    this.cinematicTourLookScratch.copy(this.cinematicTourStartLookAt);
+    this.cinematicTourDayVisible = true;
     this.burnProgress = 0;
-    this.daylightProgress = 0;
-    this.applyEnvironmentState(0, 0);
-    this.sound.setMode('burning');
-    this.sound.playFireBurst();
-    this.sound.playDaylightEndingChoir?.(30.0);
-
-    this.cinematicTourMode = 'daylight';
-    this.cinematicTourElapsed = -3;
-    this.cinematicTourDuration = 30.0;
-    this.cinematicTourLastBeat = -1;
-    this.cinematicTourOnBeat = onBeat ?? null;
-    this.cinematicTourOnComplete = onComplete ?? null;
-    this.cinematicTourDayMusicSwitched = false;
-    this.cinematicTourDillonRelocated = false;
-
-    this.callbacks.onCinematicTourChange?.('daylight');
-    this.callbacks.onOverlayTick?.([], pierX, pierZ);
-    this.callbacks.onWhiteout?.(0);
+    this.daylightProgress = 1;
+    this.applyEnvironmentState(0, 1);
   }
 
   private ensureAstralTeleportFx(): void {
@@ -3005,7 +3081,7 @@ export class GameSceneController {
     }
   }
 
-  private snapCameraToPlayer(): void {
+  private snapCameraToPlayer(yawOffset = 0): void {
     if (this.currentInterior && this.spaceZoomActive) {
       this.spaceZoomActive = false;
       this.callbacks.onSpaceZoomComplete?.();
@@ -3018,29 +3094,86 @@ export class GameSceneController {
     this.camVelZ = 0;
     this.lookAheadX = 0;
     this.lookAheadZ = 0;
-    this.camYawOffset = 0;
-    this.camYawTarget = 0;
+    this.camYawOffset = yawOffset;
+    this.camYawTarget = yawOffset;
     this.isDraggingCamera = false;
     this.camZoom = this.computeDesiredZoom(px, pz);
     this.applyCameraTransform();
     this.syncOrbitalAtmosphere(undefined);
   }
 
+  private replay?:CreditsReplay;
+  private restoreReplayView?:()=>void;
+
+  public playCreditsReplay(roll:(seconds:number,duration:number)=>void):void {
+    if(this.cinematicTourMode || this.store.state.phase!=='modern_toronto')return;
+    const camera=this.camera.clone();
+    const room=this.currentInterior?.group;
+    const visible=this.player.group.visible;
+    this.restoreReplayView=()=>{
+      this.camera.copy(camera);
+      this.player.group.visible=visible;
+      this.exteriorGroup.visible=!room;
+      if(room)room.visible=true;
+      this.cullDirty=true;
+      this.lastSightlineX=NaN;
+    };
+    this.replay=new CreditsReplay(this.sound,TREE_OF_LIFE_POS,roll);
+    if(room)room.visible=false;
+    this.player.group.visible=false;
+    this.exteriorGroup.visible=true;
+    this.world.setCameraSightline(0,30,30,0,0,false);
+    this.camera.far=Math.max(1250,this.camera.far);
+    this.camera.fov=45;
+    this.camera.updateProjectionMatrix();
+    this.cinematicTourMode='daylight';
+    this.callbacks.onCinematicTourChange?.('daylight');
+    this.callbacks.onOverlayTick?.([],TREE_OF_LIFE_POS.x,TREE_OF_LIFE_POS.z);
+  }
+
+  public stopCreditsReplay():void {
+    if(!this.replay)return;
+    this.replay.dispose();
+    this.replay=undefined;
+    this.restoreReplayView?.();
+    this.restoreReplayView=undefined;
+    this.cinematicTourMode=null;
+    this.callbacks.onCinematicTourChange?.(null);
+  }
+
   public cancelBurningFinale(): void {
+    this.stopCreditsReplay();
     this.isBurningSequence = false;
+    if(this.closingTour){
+      this.closingTour.dispose();
+      this.closingTour=undefined;
+      this.cinematicTourMode=null;
+      this.cinematicTourOnComplete=null;
+      this.callbacks.onCinematicTourChange?.(null);
+    }
   }
 
   public syncLoadedSavePosition(): void {
     if(this.double) this.double.group.visible=false;
     if(this.ash) this.ash.visible=false;
     this.nextDouble=75+Math.random()*105;
+    this.nextGhost=110+Math.random()*210;
+    this.drones.update(0,this.player.group.position,false);
+    this.rareQuiet=0;
+    if(this.myhatGroup){
+      const spot=this.store.getMyhatCurrentSpot();
+      this.myhatGroup.position.set(spot.x,walkSurfaceY(spot.x,spot.z),spot.z);
+    }
     this.wayfinderTarget = null;
     this.trackingGathering = false;
     this.isBurningSequence = false;
     if (this.store.state.currentBuildingId) {
       this.enterBuildingScene(this.store.state.currentBuildingId, false);
     } else {
-      this.teleportExterior(this.store.state.playerX, this.store.state.playerZ);
+      const {playerX,playerZ}=this.store.state;
+      const inside=this.world.colliders.some(c=>playerX>c.minX && playerX<c.maxX && playerZ>c.minZ && playerZ<c.maxZ);
+      const spawn=inside?this.resolveCollisions(playerX,playerZ,this.world.colliders):{x:playerX,z:playerZ};
+      this.teleportExterior(spawn.x,spawn.z);
     }
     this.syncProgressVisuals();
   }
@@ -3210,6 +3343,14 @@ export class GameSceneController {
       this.snapCameraToPlayer();
 
       this.store.enterBuilding(buildingId,bypassLock);
+      if(buildingId==='guitar_kennel'){
+        this.sound.playBark?.();
+        this.barkIn=5+Math.random()*4;
+      }
+      if (buildingId === 'hemp_emporium') {
+        this.sound.playCough?.();
+        this.callbacks.onHempEntry?.();
+      }
       if (buildingId === 'thelema_lodge') {
         this.thelemaSim.beginVisit(performance.now() * 0.001);
         this.sound.setThelemaChorusIntensity(0);
@@ -3746,12 +3887,14 @@ export class GameSceneController {
     } else if (type === 'bookstore' || type === 'produce') {
       this.approachShop(type === 'bookstore' ? obj.userData.bookstoreId : obj.userData.produceId);
     } else if (type === 'shop_station') {
-      const shopKind = obj.userData.shopKind as 'bookstore' | 'produce';
+      const shopKind = obj.userData.shopKind as 'bookstore' | 'produce' | 'hemp' | 'kennel' | 'cave';
       const shopId = obj.userData.shopId as string;
       const shopTab = obj.userData.shopTab as string;
       const forceTomato = Boolean(obj.userData.forceTomato);
       this.approachObject(worldPos.x, worldPos.z, 1.8, 3.6, () => {
-        if (shopKind === 'bookstore') {
+        if (shopKind === 'kennel' || shopKind === 'cave') this.callbacks.onVisit?.(shopKind==='kennel'?'phelan':shopTab);
+        else if (shopKind === 'hemp') this.callbacks.onHemp?.(shopTab === 'browse');
+        else if (shopKind === 'bookstore') {
           this.callbacks.onInteractBookstore?.(shopId, shopTab as 'books' | 'shopkeeper' | 'lore' | 'errands');
         } else {
           this.callbacks.onInteractProduce?.(shopId, shopTab as 'browse' | 'basket' | 'trade', forceTomato);
@@ -4026,6 +4169,22 @@ export class GameSceneController {
     this.dampOutVal = target + (change + temp) * exp;
   }
 
+  private renderCameraView(focus:THREE.Vector3):void {
+    const {bloom, depthOfField, surfaceRelief} = this.store.visualExtras;
+    setSurfaceRelief(surfaceRelief);
+    if (this.lens && ((!bloom && !depthOfField) || this.lensDepth !== depthOfField)) {
+      this.lens.dispose();
+      this.lens = undefined;
+    }
+    if (bloom || depthOfField) {
+      this.lensDepth = depthOfField;
+      this.lens ??= new LensEffects(this.renderer,depthOfField);
+      this.lens.render(this.renderer,this.scene,this.camera,focus,bloom);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
   private animate = (): void => {
     this.animId = requestAnimationFrame(this.animate);
     // Pause GPU/CPU work completely when the browser tab is hidden
@@ -4038,6 +4197,17 @@ export class GameSceneController {
     // Completely pause 3D WebGL rendering on the opaque Title Screen so preloading gets 100% of CPU/GPU!
     const currentPhase: string = this.store.state.phase;
     if (currentPhase === 'title') {
+      return;
+    }
+    if(this.replay){
+      const ended=this.replay.update();
+      const {camera,focus}=this.replay;
+      this.camera.position.copy(camera);
+      this.camera.lookAt(focus);
+      this.elapsed+=rawDt;
+      this.world.update(rawDt,this.elapsed,focus.x,focus.z,Math.max(58,camera.y));
+      this.renderCameraView(focus);
+      if(ended)this.stopCreditsReplay();
       return;
     }
     // Measure real frame time including stalls and skipped menu frames. Simulation
@@ -4217,9 +4387,9 @@ export class GameSceneController {
     const freeRoaming = !uiBlocking && !this.currentInterior &&
       !this.cinematicTourMode && !this.astralTeleportActive && this.ridingTramIndex === null &&
       (currentPhase === 'exploring_night' || currentPhase === 'tree_awakened' || currentPhase === 'modern_toronto');
-    this.drones.update(dt, this.player.group.position, freeRoaming);
+    this.updateEncounters(dt,freeRoaming);
     if (freeRoaming && this.granola.update(dt,px,pz,isMoving)) this.store.eatGranola();
-    this.updateNollid(dt,uiBlocking);
+
     this.player.update(dt, isMoving, this.elapsed, Number(speaker === 'dillon'));
     // Smoothly turn any recently clicked NPC/wanderer/acolyte toward Dillon
     if (this.npcTurnTargets.size > 0) {
@@ -4259,6 +4429,10 @@ export class GameSceneController {
 
     if (this.currentInterior) {
       this.currentInterior.update(dt, this.elapsed);
+      if (this.currentInterior.building.id==='guitar_kennel' && !uiBlocking && (this.barkIn-=dt)<=0) {
+        this.barkIn=9+Math.random()*12;
+        this.sound.playBark?.();
+      }
     } else {
       // Fog-aligned visibility culling: throttled to ~8Hz AND skipped unless player moved > 0.45m or quality/location changed!
       this.cullCheckAccum += dt;
@@ -4273,9 +4447,10 @@ export class GameSceneController {
         }
       }
 
-      const worldFocusX = this.cinematicTourMode ? this.cinematicTourLookScratch.x : px;
-      const worldFocusZ = this.cinematicTourMode ? this.cinematicTourLookScratch.z : pz;
-      const worldZoomArg = this.cinematicTourMode ? Math.max(this.camZoom, 58) : this.camZoom;
+      const aerial = this.cinematicTourMode && !this.waitingForWhiteout;
+      const worldFocusX = aerial ? this.cinematicTourLookScratch.x : px;
+      const worldFocusZ = aerial ? this.cinematicTourLookScratch.z : pz;
+      const worldZoomArg = aerial ? Math.max(this.camZoom, 58, this.camera.position.y) : this.camZoom;
       this.world.update(dt, this.elapsed, worldFocusX, worldFocusZ, worldZoomArg);
       if (ambientStepDt>0) this.pedestrians.update(ambientStepDt,this.elapsed,px,pz);
 
@@ -4506,9 +4681,10 @@ export class GameSceneController {
       this.updateAstralTeleport(dt);
     }
 
-    // Advance Animated Aerial City Tours (Tree Awakening 14.5s & Real Daylight Ending 17.5s)
+    // Advance Animated Aerial City Tours
     if (this.cinematicTourMode) {
-      this.cinematicTourElapsed += dt;
+      const finished=this.closingTour?.update();
+      this.cinematicTourElapsed = this.closingTour?.elapsed ?? this.cinematicTourElapsed + dt;
       const t = this.cinematicTourElapsed;
 
       if (this.cinematicTourMode === 'tree') {
@@ -4535,25 +4711,7 @@ export class GameSceneController {
           cb?.();
         }
       } else if (this.cinematicTourMode === 'daylight') {
-        // A three-second prelude. Keep the screen opaque across the material swap
-        // and its first rendered frames, then give every caption its full reading time.
-        if (this.cinematicTourLastBeat < 0) {
-          const white = THREE.MathUtils.smoothstep(t, -3, -1.85) * (1 - THREE.MathUtils.smoothstep(t, -1.45, 0));
-          this.callbacks.onWhiteout?.(white);
-          if (!this.cinematicTourDayMusicSwitched && t >= -1.7) {
-            this.cinematicTourDayMusicSwitched = true;
-            this.burnProgress = 0;
-            this.daylightProgress = 1;
-            this.applyEnvironmentState(0, 1);
-            this.sound.setMode('daytime_toronto');
-          }
-        }
-        const beat = t < 0 ? -1 : t < 7.5 ? 0 : t < 15 ? 1 : t < 22.5 ? 2 : 3;
-        if (beat !== this.cinematicTourLastBeat) {
-          this.cinematicTourLastBeat = beat;
-          this.cinematicTourOnBeat?.(beat);
-        }
-        if (!this.cinematicTourDillonRelocated && t >= 14.5) {
+        if (!this.cinematicTourDillonRelocated && t >= CAPTION_SECONDS / 2 - 0.5) {
           this.cinematicTourDillonRelocated = true;
           this.player.group.position.set(-20, walkSurfaceY(-20, 12), 12);
           this.player.group.rotation.y = 0;
@@ -4562,7 +4720,9 @@ export class GameSceneController {
           this.camTargetZ = 12;
         }
 
-        if (t >= this.cinematicTourDuration) {
+        if (finished) {
+          this.closingTour?.dispose();
+          this.closingTour=undefined;
           const cb = this.cinematicTourOnComplete;
           this.cinematicTourMode = null;
           this.cinematicTourOnBeat = null;
@@ -4575,7 +4735,7 @@ export class GameSceneController {
           this.store.setPhase('modern_toronto');
           this.sound.setMode('daytime_toronto');
           this.syncProgressVisuals();
-          this.snapCameraToPlayer();
+          this.snapCameraToPlayer(this.finaleStreetYaw - this.camYaw);
           this.cullDirty = true;
           this.cullCheckAccum = 99;
           this.overlayAccum = 99;
@@ -4763,7 +4923,7 @@ export class GameSceneController {
       const sightlineActive =
         !this.spaceZoomActive &&
         !this.idleOrbitActive &&
-        this.cinematicTourMode === null &&
+        (this.cinematicTourMode === null || this.waitingForWhiteout) &&
         this.camZoom < 62;
       const slMoved =
         Number.isNaN(this.lastSightlineX) ||
@@ -4927,19 +5087,7 @@ export class GameSceneController {
 
     this.updateShadows();
     this.effects.update(this.scene, px, pz, this.store.worldReflections && !this.currentInterior);
-    const {bloom, depthOfField, surfaceRelief} = this.store.visualExtras;
-    setSurfaceRelief(surfaceRelief);
-    if (this.lens && ((!bloom && !depthOfField) || this.lensDepth !== depthOfField)) {
-      this.lens.dispose();
-      this.lens = undefined;
-    }
-    if (bloom || depthOfField) {
-      this.lensDepth = depthOfField;
-      this.lens ??= new LensEffects(this.renderer,depthOfField);
-      this.lens.render(this.renderer,this.scene,this.camera,this.player.group.position,bloom);
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderCameraView(this.player.group.position);
 
     // Project floating labels in exact 1:1 lockstep with every rendered frame while moving/zooming/orbiting
     // (zero jitter/lag behind 3D characters & buildings!), throttled gently only when completely idle!
@@ -5284,7 +5432,8 @@ export class GameSceneController {
         }
         const dx = px - p.doorX;
         const dz = pz - p.doorZ;
-        this.pushLabelIfOnScreen(p.doorX, 4.6, p.doorZ, dx * dx + dz * dz, 40, 1600, this.doorPortalLabels[i]);
+        const signedShop=p.building.id==='hemp_emporium'||p.building.id==='guitar_kennel';
+        this.pushLabelIfOnScreen(p.doorX, signedShop?8.6:4.6, p.doorZ, dx * dx + dz * dz, 40, 1600, this.doorPortalLabels[i]);
       }
       for (let i = 0; i < ALL_BOOKSTORES.length; i++) {
         const bs = ALL_BOOKSTORES[i];
@@ -5762,7 +5911,9 @@ export class GameSceneController {
       const st = this.currentInterior?.shopStations?.find((s) => s.id === targetId);
       if (st) {
         this.approachObject(st.x, st.z, 1.8, 3.6, () => {
-          if (st.shopKind === 'bookstore') {
+          if (st.shopKind === 'kennel' || st.shopKind === 'cave') this.callbacks.onVisit?.(st.shopKind==='kennel'?'phelan':st.tab);
+          else if (st.shopKind === 'hemp') this.callbacks.onHemp?.(st.tab === 'browse');
+          else if (st.shopKind === 'bookstore') {
             this.callbacks.onInteractBookstore?.(
               st.shopId,
               st.tab as 'books' | 'shopkeeper' | 'lore' | 'errands'
@@ -5919,7 +6070,7 @@ export class GameSceneController {
       nearOccluders.length > 0 &&
       !this.spaceZoomActive &&
       !this.idleOrbitActive &&
-      this.cinematicTourMode === null &&
+      (this.cinematicTourMode === null || this.waitingForWhiteout) &&
       this.camZoom < 62
     ) {
       const meshBoxScratch = this.occMeshBoxScratch;
@@ -6126,6 +6277,8 @@ export class GameSceneController {
   }
 
   public dispose(): void {
+    this.replay?.dispose();
+    this.closingTour?.dispose();
     this.granola.dispose();
     this.drones.dispose();
     cancelAnimationFrame(this.animId);
@@ -6135,6 +6288,7 @@ export class GameSceneController {
       this.currentInterior.dispose();
       this.currentInterior = null;
     }
+    this.ghost?.dispose();
     this.ash?.geometry.dispose();
     this.ash?.material.dispose();
     this.actorShadows.dispose();
@@ -6170,4 +6324,22 @@ export class GameSceneController {
     this.renderer.dispose();
     dom.remove();
   }
+}
+
+function createGhost(glow:THREE.Texture){
+  const group=new THREE.Group();
+  const actor=makeActor({id:'dillon',gender:'male',coat:0x19112b,accent:0x857aa0});
+  const veil=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x221b36,color:0xada5da,transparent:true,opacity:.65,depthWrite:false});
+  actor.mesh.material=veil;
+  const haze=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0x987cdf,transparent:true,opacity:.33,depthWrite:false}));
+  haze.scale.set(2.6,3.8,1);
+  haze.position.y=1.35;
+  group.add(actor.mesh,haze);
+  return {group,update(dt:number,_moving:boolean,time:number){
+    actor.pose(time,dt,false);
+    actor.mesh.position.y=.23+.13*Math.sin(time*2.7);
+    actor.mesh.position.x=.066*Math.sin(time*4);
+    actor.mesh.rotation.z=.045*Math.cos(time*3);
+    veil.opacity=.65+.11*Math.sin(time*4.6);
+  },dispose(){actor.dispose();veil.dispose();haze.material.dispose();}};
 }

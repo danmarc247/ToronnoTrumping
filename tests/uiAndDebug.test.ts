@@ -6,7 +6,7 @@ import { laycreek, laycreekMusings } from '../src/data/laycreek';
 import { GameStore } from '../src/engine/gameState';
 import { GameUI } from '../src/ui/GameUI';
 import { STREET_WANDERERS } from '../src/data/extraWanderers';
-import { BUILDINGS } from '../src/data/worldMap';
+import { BUILDINGS, SPECIAL_BUILDINGS, ORDO } from '../src/data/worldMap';
 import { Y_APP_BARKS } from '../src/data/yAppBarks';
 import { COALBUCKET_BICKERING_EXCHANGES } from '../src/data/coalbucketBickering';
 import { INDOOR_RESIDENTS, getIndoorResidentsForBuilding } from '../src/data/indoorResidents';
@@ -149,11 +149,16 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     expect(root.querySelector('.debug-stat-value')?.textContent).toBe(String(roster.length));
     expect(root.textContent).toContain('5 Zen Masters');
 
-    // The secret gallery comes first, followed by the regular destinations.
-    root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="buildings"]')!.click();
-    const bButtons = root.querySelectorAll('[data-action="debug-enter-building"]');
-    expect(bButtons.length).toBe(BUILDINGS.length + 8 + 20 + 2 + 1);
-    (bButtons[0] as HTMLButtonElement).click();
+    const buildings = () => root.querySelector<HTMLButtonElement>('[data-action="debug-tab"][data-tab="buildings"]')!.click();
+    const gallery = () => root.querySelector<HTMLButtonElement>(`[data-action="debug-enter-building"][data-building="${ORDO.id}"]`);
+    store.state.collectedCardIds = store.majorCards.slice(0,21).map(c=>c.id);
+    buildings();
+    expect(gallery()).toBeNull();
+    expect(root.textContent).not.toContain(ORDO.name);
+    expect(root.querySelectorAll('[data-action="debug-enter-building"]')).toHaveLength(BUILDINGS.length + 8 + 20 + 2 + SPECIAL_BUILDINGS.length - 1);
+    store.state.collectedCardIds = store.majorCards.map(c=>c.id);
+    buildings();
+    gallery()!.click();
     expect(scene.enterBuildingScene).toHaveBeenCalledWith('ordo_templi_orientis', true, undefined, true);
 
     // Re-open DEBUG -> Perf Stats tab shows live FPS & draw calls and toggles top perf pill

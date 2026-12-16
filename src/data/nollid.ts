@@ -159,3 +159,14 @@ export const afterNollid = [
   'I’ve spent three streets composing a devastating reply. Unfortunately it begins with “Because”.',
   'He got the feast wrong. He got the custard exactly right. I wish I knew why the second thing mattered more.'
 ];
+
+// Only after hearing the whole counterfeit argument. Keep the gentler encounters intact.
+export const suspectCoalbucket: Partial<Record<number,string>> = {
+  0: 'The wool of the Law. Somebody had to type that into this game. I can see Coalbucket looking up my occupation, typing “wool” and sitting back absolutely delighted with himself.',
+  1: 'Every man and every woman is a star. Coalbucket’s probably put “stair” in the game to watch me climb one. I’ve just gone up three steps to get away from him.',
+  2: 'Love under will. One extra G and I’m explaining gloves to myself in a video game. Coalbucket would spend a whole Sunday programming that just to hear me say “mittens”.',
+  3: 'Knowledge and Conversation of the Holy Guardian Angle. I suspect Coalbucket wrote that bit of the game. Whoever’s moving me, please stop turning me through ninety degrees.',
+  4: 'ABRAHADABRA has eleven letters. Coalbucket’s probably given my double a hat just to spoil the count. I’m in a game where somebody had to draw that hat. Someone was paid.',
+  6: 'Hadit. With a D. I imagine Coalbucket changed it to “Habit” in the game to make fun of me. Now here I am walking the same six paving stones while you decide what to click.',
+  10: 'I bet Coalbucket slipped that business about folding the Book into my dialogue file. You can save the game before I correct it, load it again and keep me indignant for ever.'
+};

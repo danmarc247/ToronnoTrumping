@@ -291,9 +291,9 @@ export function createArchitecture() {
     const books=id.includes('bookstore') && (id!=='dillon_bookstore'||enter), produce=id.startsWith('produce'), shop=books||produce;
     const mill=/sweatshop|crucible|foundry|ward_works_/.test(id);
     const tower=chapel || style===1 || style===5 || id==='casa_loma';
-    const masonry=ward ? [0xac604c,0x985948,0x915658,0x877b84,0x926b58][seed%5] : [0xafa1a0,0xa65d50,0x927c86,0x7d7797,0xa76f59,0x7a8591,0x806064][style];
+    const masonry=id==='guitar_kennel'?0x9f6943:id==='coalbucket_cave'?0x585761:id==='hemp_emporium'?0x599a72:ward ? [0xac604c,0x985948,0x915658,0x877b84,0x926b58][seed%5] : [0xafa1a0,0xa65d50,0x927c86,0x7d7797,0xa76f59,0x7a8591,0x806064][style];
     const stone=0xe6ceb4;
-    const slate=ward ? [0x475476,0x445470,0x554966][seed%3] : [0x495374,0x39616a,0x6a4250,0x514f72][(seed>>>7)%4];
+    const slate=id==='guitar_kennel'?0x653c32:id==='coalbucket_cave'?0x383947:id==='hemp_emporium'?0x326152:ward ? [0x475476,0x445470,0x554966][seed%3] : [0x495374,0x39616a,0x6a4250,0x514f72][(seed>>>7)%4];
     const copper=mill || (seed>>>10)%3===1;
     const trim=style%2?0xcc9862:0xb5a6a6;
     const floors=Math.max(2,Math.min(5,Math.round(height/3.8)));

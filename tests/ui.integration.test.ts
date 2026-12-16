@@ -246,6 +246,8 @@ describe('Toronno Trumping — Full DOM UI Integration Walkthrough', () => {
     root.querySelector<HTMLButtonElement>('[data-action="npc-interrupt-next"]')!.click();
     expect(root.textContent).toContain('3 / 3');
 
+    expect(store.loadFromStorage()?.patchFlags?.nextInsight_npc_foreman).toBe('foreman_ex_2');
+
     // Back to Topics -> Back to Greeting -> Stage 3: Ask about the Arcana -> Stage 4: Begin Ritual -> Solve Atu XXI!
     root.querySelector<HTMLElement>('[data-action="npc-interrupt-back"]')!.click();
     root.querySelector<HTMLElement>('[data-action="npc-stage"][data-stage="greeting"]')!.click();

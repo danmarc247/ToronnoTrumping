@@ -22,9 +22,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'barnaby_ex_b2',
-      topicTag: 'Thelema vs. Boulema in the Neon Crowd',
+      topicTag: 'The price of an ambition',
       dillonSpeech:
-        'You know what separates true Thelema from ordinary Greek boulema? Boulema is the tight, calculating spreadsheet-plan of an anxious ego trying to control outcomes, while Thelema—mathematically 93, identical to Agape—is the spontaneous, joyful orbit of Capricorn’s mountain goat leaping without a safety harness—',
+        'I had a beautiful plan for what I’d do when I was rich. I’d have time to read, I thought. Then I sold my books to finance the plan. What am I bid for—',
       npcInterrupt:
         'SOLD TO THE SAD TAILOR IN THE WET WOOL COAT! One spontaneous leap into the Dundas crosswalk, zero spreadsheets! Step right up, folks, watch Dillon calculate his own joy into a coma!',
       dillonQuietNote:
@@ -158,9 +158,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'vau_ex_b5',
-      topicTag: 'Liber Samekh & Invoking the Holy Guardian Angel',
+      topicTag: 'Liber Samekh and the voice',
       dillonSpeech:
-        'In Crowley’s Liber Samekh—adapted from the Greek Magical Papyri’s Headless Rite—barbarous names of evocation work precisely because they bypass the chatty analytical intellect and vibrate directly as pure tonal cadence, almost like Gregorian plainsong stripped of anxious boulema—',
+        'Liber Samekh is for the Knowledge and Conversation of the Holy Guardian Angel. What I came to ask you about is breath. When I sustain a vowel the way your organ does—',
       npcInterrupt:
         'A-E-I-O-U! [A WARM, RESONANT CHORD FILLS THE NAVE.] Listen to the seven planetary vowels ring off the clerestory, Dillon—not a single anxious footnote among them!',
       dillonQuietNote:
@@ -244,9 +244,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'tzaddi_ex_b3',
-      topicTag: 'Thelema vs. Boulema in Martial Command',
+      topicTag: 'The Emperor and authority',
       dillonSpeech:
-        'People mistake Thelema for bullying willpower because they confuse Greek thelema with tight-fisted boulema—boulema tries to boss the universe around like an insecure landlord, whereas true Thelema in Atu IV aligns so purely with one’s star that authority flows without—',
+        'In Thoth the Emperor has the ram and the lamb. If you only see the first you can end up mistaking an insecure landlord issuing orders for—',
       npcInterrupt:
         'SILENCE! An insecure landlord waves eviction notices; a true Archon commands himself first and lets Davenport Ridge obey by gravity! Now stop slouching against my obsidian parapet!',
       dillonQuietNote:
@@ -446,9 +446,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'porter_ex_b2',
-      topicTag: 'Wu (Emptiness) & Surrendering Boulema',
+      topicTag: 'The Hanged Man’s pockets',
       dillonSpeech:
-        'That’s why hanging upside down bridges Liber AL I:44—"delivered from the lust of result"—straight into Taoist Wu: you let go of tight, scheming Greek boulema, flip your whole perceptual coordinate system 180 degrees, and discover that surrender isn’t defeat, it’s—',
+        'I understand why Crowley gives the Hanged Man to Mem and Water. What I want to know, looking at him upside down like that, is what becomes of all the little things he’s been carrying in his—',
       npcInterrupt:
         'DING-DONG! Pocket change just fell out of your metaphor and rolled onto the third rail, Dillon! Flip your shoulders loose—you’re still gripping that invisible briefcase!',
       dillonQuietNote:
@@ -582,9 +582,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'nuit_ex_b5',
-      topicTag: 'Agape = 93 & Non-Possessive Orbit',
+      topicTag: 'Love and possession',
       dillonSpeech:
-        'People forget that Agape—93, Love under Will—in Nuit’s chapter means loving every star precisely by NOT yanking it out of its own orbit: "Every man and every woman is a star" leaves zero room for tight-fisted boulema or petty jealousy—',
+        'Thelema and Agape both come to ninety-three. I know the arithmetic. My difficulty begins when I love someone and start taking for granted that I know better than they do where they ought to—',
       npcInterrupt:
         'Well spoken, bright spark—now apply that generous rule to yourself! Stop yanking your own tired heart out of its orbit just because Foreman Malachi wants extra hems by midnight.',
       dillonQuietNote:
@@ -698,9 +698,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'twins_ex_b6',
-      topicTag: 'Thelema vs. Boulema in the Marriage of Opposites',
+      topicTag: 'The temperature of Art',
       dillonSpeech:
-        'Notice that the Chemical Wedding only works under Thelema—organic, magnetic Agape—never forced Greek boulema! Try to bolt two opposite metals together with anxious egoic calculation and the retort cracks, whereas gentle Wu-Wei warmth lets them fuse seamlessly—',
+        'In Art the marriage has already taken place. I’m still interested in the practical arrangements. When one partner brings fire and the other water, who gets to set the—',
       npcInterrupt:
         'Zain: "Tell that to the thermostat!" — Solve: "Our Victorian boiler runs on pure capricious boulema—one degree colder and the banana palms start groaning like Spadina tailors!"',
       dillonQuietNote:
@@ -784,9 +784,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'shiva_ex_b4',
-      topicTag: 'Thelema vs. Boulema in Market Crashes',
+      topicTag: 'The Tower and the market',
       dillonSpeech:
-        'What crashes in Atu XVI is always rigid, terrified boulema—the neurotic attempt to lock life inside permanent spreadsheets and leveraged granite walls—whereas supple Thelema rides the shockwave like the white dove gliding clean out of the shattered—',
+        'I’ve marked this column “boulema”. It’s my plan for the next ten years worked out to the cent. That little flash at the top of the Tower is what happened to my plan when—',
       npcInterrupt:
         'BOULEMA IS INSOLVENT! MARGINS CALLED ACROSS ASSIAH! Look at those ticker ribbons burning emerald and crimson in the rain—best fireworks south of Queen Street!',
       dillonQuietNote:
@@ -996,9 +996,9 @@ export const EXTRA_NPC_DIALOGUES_B: Record<string, DillonNpcExchange[]> = {
     },
     {
       id: 'kether_ex_b4',
-      topicTag: 'Thelema vs. Boulema & Pure Innocence',
+      topicTag: 'The child and the silence',
       dillonSpeech:
-        'All night I’ve been realizing how much of my exhaustion comes from anxious Greek boulema—trying to out-plan Foreman Malachi, out-think Coalbucket, and force the morning to arrive—when true Thelema-Agape (93) is as effortless as your small finger resting gently against—',
+        'I’ve a whole pocketful of carefully worded questions about Harpocrates. You’ve been here for five minutes and I find I’d sooner sit with you and—',
       npcInterrupt:
         '[The hooded child gently reaches up and taps the tight crease right between Dillon’s eyebrows with the stem of a green reed until Dillon’s forehead smooths out in surprise.]',
       dillonQuietNote:

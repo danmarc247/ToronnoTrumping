@@ -1,3 +1,5 @@
+import { CAPTION_SECONDS, ClosingTour, CreditsReplay, flyover } from './ClosingTour';
+import { Vector3 } from 'three';
 import { THELEMA_MEETUP_BUILDINGS } from '../data/thelemaQuarrelLines';
 import { BUILDINGS, STREETS, TREE_OF_LIFE_POS, WORLD_BOUNDS, getBuildingById, getBuildingDoorPosition } from '../data/worldMap';
 import { NPCS } from '../data/npcs';
@@ -51,7 +53,7 @@ export class Fallback2DSceneController {
 
   private onCanvasClick = (e: MouseEvent): void => {
     this.sound.unlock();
-    if (this.store.state.phase === 'title') return;
+    if (this.replay || this.tour || this.store.state.phase === 'title') return;
     const rect = this.canvas.getBoundingClientRect();
     const dx = (e.clientX - rect.left - rect.width / 2) / 5.5;
     const dz = (e.clientY - rect.top - rect.height / 2) / 5.5;
@@ -101,12 +103,49 @@ export class Fallback2DSceneController {
   public getQuestMouseWorldPos(_ratIdx?: number): { x: number; z: number; name: string } | null {
     return null;
   }
+  private replay?:CreditsReplay;
+  public playCreditsReplay(roll:(seconds:number,duration:number)=>void){
+    if(this.replay || this.tour || this.store.state.phase!=='modern_toronto')return;
+    this.replay=new CreditsReplay(this.sound,TREE_OF_LIFE_POS,roll);
+    this.callbacks.onCinematicTourChange?.('daylight');
+  }
+  public stopCreditsReplay(){
+    if(!this.replay)return;
+    this.replay.dispose();
+    this.replay=undefined;
+    this.callbacks.onCinematicTourChange?.(null);
+  }
+
+  private tour?:ClosingTour;
+  private completeTour?:(()=>void);
+  private focus=new Vector3();
+  private view=new Vector3();
+  private home=new Vector3(-20,25,30);
+
+  public playDaylightEndingTour(beat?:(index:number)=>void,complete?:()=>void,credits?:(s:number,d:number)=>void){
+    this.target=null;
+    this.burning=false;
+    this.tour=new ClosingTour(this.sound,beat,credits,{
+      white:opacity=>this.callbacks.onWhiteout?.(opacity),
+      swap:()=>{this.daylight=1;}
+    });
+    this.completeTour=complete;
+    this.callbacks.onCinematicTourChange?.('daylight');
+  }
+
   public startBurningFinale(): void {
     this.burning = true;
     this.sound.setMode('burning');
     this.sound.playFireBurst();
   }
   public cancelBurningFinale(): void {
+    if(this.tour){
+      this.tour.dispose();
+      this.tour=undefined;
+      this.completeTour=undefined;
+      this.callbacks.onWhiteout?.(0);
+      this.callbacks.onCinematicTourChange?.(null);
+    }
     this.burning = false;
   }
   public setDialogZoom(_active: boolean): void {}
@@ -173,6 +212,8 @@ export class Fallback2DSceneController {
     }
   }
   public dispose(): void {
+    this.replay?.dispose();
+    this.tour?.dispose();
     cancelAnimationFrame(this.animId);
     window.removeEventListener('resize', this.onResize);
     this.canvas.removeEventListener('click', this.onCanvasClick);
@@ -184,7 +225,7 @@ export class Fallback2DSceneController {
     const s = this.store.state;
 
     // Pure click-to-move (Diablo style)
-    if (this.target) {
+    if (!this.replay && this.target) {
       const dx = this.target.x - s.playerX;
       const dz = this.target.z - s.playerZ;
       const d = Math.hypot(dx, dz);
@@ -211,17 +252,35 @@ export class Fallback2DSceneController {
       }
     }
 
+    if(this.tour){
+      const ended=this.tour.update();
+      flyover(this.tour.progress,this.view,this.focus,this.home);
+      if(ended){
+        const done=this.completeTour;
+        this.cancelBurningFinale();
+        this.sound.setMode('daytime_toronto');
+        this.store.setPlayerPosition(-20,12);
+        done?.();
+      }
+    }
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
     ctx.fillStyle = this.daylight > 0.5 ? '#7ec0e8' : '#110a16';
     ctx.fillRect(0, 0, w, h);
 
-    const scale = 5.5;
+    if(this.replay){
+      const ended=this.replay.update();
+      this.view.copy(this.replay.camera);
+      this.focus.copy(this.replay.focus);
+      if(ended)this.stopCreditsReplay();
+    }
+    const touring=this.replay || this.tour && this.tour.elapsed>=CAPTION_SECONDS;
+    const scale = touring ? 5.5*25/this.view.y : 5.5;
     const cx = w / 2;
     const cy = h / 2;
-    const toX = (x: number) => cx + (x - s.playerX) * scale;
-    const toY = (z: number) => cy + (z - s.playerZ) * scale;
+    const toX = (x: number) => cx + (x - (touring ? this.focus.x : s.playerX)) * scale;
+    const toY = (z: number) => cy + (z - (touring ? this.focus.z : s.playerZ)) * scale;
 
     // Lake Ontario southern shoreline
     const lakeScreenY = toY(WORLD_BOUNDS.lakeStartZ);
@@ -332,12 +391,13 @@ export class Fallback2DSceneController {
         ctx.beginPath();
         ctx.arc(ix, iy, 4, 0, Math.PI * 2);
         ctx.fill();
-        if (Math.hypot(s.playerX - sp.x, s.playerZ - sp.z) < 2.2) {
+        if (!this.tour && Math.hypot(s.playerX - sp.x, s.playerZ - sp.z) < 2.2) {
           this.store.collectWorldItem(`${item.id}@${idx}`, item.id);
         }
       });
     }
 
+    if(touring) return;
     // Dillon with candle halo
     const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 55);
     grad.addColorStop(0, 'rgba(255, 195, 95, 0.55)');

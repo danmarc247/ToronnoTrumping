@@ -88,6 +88,9 @@ function bootstrap(): void {
       onInteractQuestMouse(ratIdx) {
         ui?.openQuestMouse(ratIdx);
       },
+      onVisit(station) { ui?.openVisit(station); },
+      onHemp(browse) { ui?.openHemp(browse); },
+      onHempEntry() { ui?.showInnerThought('Cough, cough! I can see the air. I should rather like to see the door.'); },
       onInteractAltar(buildingId) {
         ui?.openAltar(buildingId);
       },
@@ -104,7 +107,7 @@ function bootstrap(): void {
         ui?.openThelemaGathering();
       },
       onBookshelf() { ui?.openBookshelf(); },
-      onNollid() { ui?.openNollid(); },
+      onNollid(ghost) { ui?.openNollid(ghost); },
       onReadPaper() { ui?.openPaper(); },
       onInteractPayphone(spotId) {
         ui?.openPayphone(spotId);

@@ -59,7 +59,7 @@ describe('Thelema gathering tracking', () => {
     store.state.mapFogRevealed=true;
     expect(root.textContent).not.toContain('Quick Travel');
     for (const place of [BOOKSTORES[0],PRODUCE_SHOPS[0],CINEMA_BUILDINGS[0]]) store.markAreaExplored(place.x,place.z);
-    for(const tab of ['books','produce','special','houses','cinemas','parlours','homes','shops','landmarks']){
+    for(const tab of ['books','produce','special','houses','cinemas','parlours','homes','shops','landmarks','venues']){
       root.querySelector<HTMLElement>(`[data-action="map-list-tab"][data-tab="${tab}"]`)!.click();
       const places=root.querySelector('.toronno-map-sidebar')!.textContent;
       if(tab==='cinemas') {

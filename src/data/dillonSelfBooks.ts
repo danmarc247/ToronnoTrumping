@@ -1,3 +1,4 @@
+import { readingNotes } from './readingNotes';
 import type { BookRarity } from './shopsAndEvents';
 
 export interface DillonSelfBookSpec {
@@ -386,6 +387,11 @@ export const DILLON_SELF_BOOKS: DillonSelfBookSpec[] = [
     locationLabel: 'Liberty West Foundry Margin'
   }
 ];
+
+for (const book of DILLON_SELF_BOOKS) {
+  const notes = readingNotes.filter(note => note.book === book.id);
+  book.introText = [book.introText, ...notes.map(note => note.thought)].join('\n\n');
+}
 
 export const DILLON_SELF_BOOK_BY_ID = new Map<string, DillonSelfBookSpec>(
   DILLON_SELF_BOOKS.map((b) => [b.id, b])

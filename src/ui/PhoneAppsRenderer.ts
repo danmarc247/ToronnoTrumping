@@ -612,7 +612,7 @@ const DILLON_HANDWRITTEN_MARGINS: readonly string[] = [
   'Note for future shop: put a brass bell on the front door and a pencil cup by the register.',
   'Never argue with r/zen moderators after midnight. Their bots reply faster than light.',
   'Organic leeks and parsnips beat raw poultry every single night (sell poultry for cash, buy greens).',
-  'Was Crowley a hypnotist? Still open. Keep both sides in pencil until further notice.'
+  'Crowley practised hypnosis. How much does that explain? See my research notes.'
 ] as const;
 
 // ===== COMPASS BEARING HELPER FOR MESMERMETER =====
@@ -1775,11 +1775,11 @@ export function renderExtendedPhoneAppScreen(
       </div>
 
       <div class="disbar-msg" style="border-left-color:#9b86f5;background:rgba(155,134,245,0.08);margin-bottom:10px">
-        <div class="disbar-author" style="font-size:0.88rem"><span style="color:#d4c7ff">❓ Unresolved Question (${hypIdx + 1}/${CROWLEY_HYPNOTIST_QUESTIONS.length})</span><span style="font-size:0.78rem;opacity:0.85">Still undecided</span></div>
+        <div class="disbar-author" style="font-size:0.88rem"><span style="color:#d4c7ff">Hypnosis notebook (${hypIdx + 1}/${CROWLEY_HYPNOTIST_QUESTIONS.length})</span><span style="font-size:0.78rem;opacity:0.85">Dillon’s research</span></div>
         <div class="disbar-text" style="font-size:0.94rem;line-height:1.56">
           <strong>${esc(hypQ.question)}</strong><br/>
-          <span style="color:#b8e6c1">For:</span> ${esc(hypQ.evidenceFor)}<br/>
-          <span style="color:#f5b8b8">Against:</span> ${esc(hypQ.evidenceAgainst)}<br/>
+          <span style="color:#b8e6c1">Record</span> ${esc(hypQ.evidenceFor)}<br/>
+          <span style="color:#f5b8b8">Limit</span> ${esc(hypQ.evidenceAgainst)}<br/>
           <em style="color:var(--text-muted)">${esc(hypQ.unresolvedClosing)}</em>
         </div>
         <button class="disbar-reply-btn" style="margin-top:7px;width:100%;font-size:0.84rem" data-action="hypnotist-ponder">🔄 Turn Over Another Angle</button>

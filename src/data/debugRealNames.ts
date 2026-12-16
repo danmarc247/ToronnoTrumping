@@ -1,11 +1,4 @@
-/**
- * Debug-only reference mapping every parody / archetype NPC ID to the real-world figure
- * or inspiration behind the character.
- *
- * IMPORTANT: Never import or display this file in regular gameplay UI — ONLY inside the
- * Debug Menu's "NPCs by Group" roster.
- */
-
+// Shared by the debug roster and final cast roll. Keep identities out of ordinary dialogue.
 export const DEBUG_NPC_REAL_NAMES: Record<string, string> = {
   // === Hypnotists & Magnetists ===
   wanderer_mesmer_eyes: 'Franz Anton Mesmer',

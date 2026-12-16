@@ -6,6 +6,9 @@ import { ContactShadows } from './ContactShadows';
 import { bakeSurfaceLight, bakeFurnitureOcclusion } from './SurfaceLight';
 import {cinemaMarquee} from './CinemaMarquee';
 import { waxFlame, flameStrength } from './Candlelight';
+import { furnishKennel } from './GuitarKennel';
+import { furnishCave } from './ManCave';
+import { furnishHempShop } from './HempShop';
 import {makeActor, type GothicActor} from './GothicActor';
 import * as THREE from 'three';
 import { createRoseWindowTexture, createArcaneSigilTexture, createExitBandTexture, type ArcaneSigilKind } from './ArcaneTextures';
@@ -44,7 +47,7 @@ export interface InteriorShopStation {
   label: string;
   sub: string;
   accent: string;
-  shopKind: 'bookstore' | 'produce';
+  shopKind: 'bookstore' | 'produce' | 'hemp' | 'kennel' | 'cave';
   shopId: string;
   tab: string;
   forceTomato?: boolean;
@@ -932,6 +935,13 @@ export function createInteriorScene(
     portraitFrames.push(frame);
     group.add(frame);
   }
+  const cave = building.id==='coalbucket_cave';
+  const kennel = building.id==='guitar_kennel';
+  let pulseStudio:((time:number)=>void)|undefined;
+  let pack:ReturnType<typeof furnishKennel> | undefined;
+  const hemp = building.id === 'hemp_emporium';
+  const shopStations: InteriorShopStation[] = [];
+  const bespoke = hemp || kennel || cave;
   const gallery = building.id === 'ordo_templi_orientis';
   const houseProfile = building.id === 'ordo_templi_orientis' ? undefined : BUILDING_INTERIOR_PROFILES[building.id];
 
@@ -1119,6 +1129,11 @@ export function createInteriorScene(
     normalScale: shaded ? (timberFloor ? .48 : .62) : .56,
     emissiveHex: timberFloor ? 0x56434a : palette.floorTint, emissiveIntensity: .13
   });
+  // Equalise the two wood finishes under the common rooms’ candlelight.
+  if (theme === 'parlour' && dim && timberFloor) {
+    floorMat.color.multiplyScalar(useParquet ? .83 : 1.14);
+    floorMat.roughnessMap = null;
+  }
   const floorMesh = new THREE.Mesh(shaded
     ? bakeSurfaceLight(new THREE.PlaneGeometry(roomW, roomD, 16, 14),'floor',roomW,roomD,wallBodyH,theme==='parlour')
     : new THREE.PlaneGeometry(roomW, roomD), floorMat);
@@ -1145,7 +1160,7 @@ export function createInteriorScene(
   }
 
   // Central glowing authentic Crowley / Hermetic line-art floor sigil (cistern uses star-pool; parlours use soft salon rugs)
-  if (theme !== 'cistern' && theme !== 'parlour') {
+  if (!bespoke && theme !== 'cistern' && theme !== 'parlour') {
     const idHash = building.id.split('').reduce((acc, ch, i) => acc + ch.charCodeAt(0) * (i + 3), 0);
     const sigilId = getCrowleyFloorSigilIdByIndex(idHash);
     const sigilTex = createCrowleyFloorSigilTexture(sigilId, building.accentColor);
@@ -1408,7 +1423,22 @@ export function createInteriorScene(
   // =========================================================================
   // 4. BESPOKE ARCHITECTURAL CHARACTER FOR ALL 14 INTERIOR THEMES
   // =========================================================================
-  if (gallery) {
+  if (kennel) {
+    wallMat.color.setHex(0xc39676);
+    floorMat.color.setHex(0xa98264);
+    pack=furnishKennel(group,darkWoodMat,goldTrimMat,shopStations);
+    roomActors.push(pack.actor);
+    sharedCachedMaterials.add(pack.actor.mesh.material);
+  } else if (cave) {
+    pulseStudio=furnishCave(group,darkWoodMat,goldTrimMat,localTextures,shopStations);
+  } else if (hemp) {
+    wallMat.color.setHex(0x81b688);
+    floorMat.color.setHex(0x8db090);
+    roomLight.color.setHex(0xc0ffbf);
+    const host = furnishHempShop(group,darkWoodMat,goldTrimMat,glowTex,localTextures,shopStations,animatedProps,portraitFrames,localSpriteMats);
+    roomActors.push(host);
+    sharedCachedMaterials.add(host.mesh.material);
+  } else if (gallery) {
     // Brass braziers alternate with the framed photographs along the back arcade.
     for(const x of [-9,-3,3,9]) {
       const holder=new THREE.Group();
@@ -3252,7 +3282,7 @@ export function createInteriorScene(
   const altarMesh = new THREE.Group();
   altarMesh.position.set(0, 0, -5.8);
 
-  if (gallery || theme === 'parlour' || theme === 'dillon_shop' || theme === 'cinema') {
+  if (bespoke || gallery || theme === 'parlour' || theme === 'dillon_shop' || theme === 'cinema') {
     altarMesh.visible = false;
     group.add(altarMesh);
   } else {
@@ -3427,19 +3457,120 @@ export function createInteriorScene(
   }
 
   // =========================================================================
+  if (bespoke) {
+    // Dress the perimeter, leaving the central aisle and exit free.
+    const prop = (slot:ModelSlotId,x:number,z:number,h:number,w:number,y=0,yaw=0) => {
+      const holder=new THREE.Group();
+      holder.position.set(x,y,z);
+      holder.rotation.y=yaw;
+      holder.userData.noBatch=true;
+      group.add(holder);
+      void tryAttachGlbModel(slot,holder,{targetHeight:h,maxExtent:w});
+      if(!y)contact(x,z,w*1.1,w*.86);
+    };
+    const pool=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.22,
+      color:hemp?0xb6f383:cave?0x66cbff:0xffae56,depthWrite:false,blending:THREE.AdditiveBlending});
+    const halo=new THREE.SpriteMaterial({map:glowTex,transparent:true,color:pool.color,opacity:.62,
+      depthWrite:false,blending:THREE.AdditiveBlending});
+    localSpriteMats.push(halo);
+    function lamp(x:number,z:number,y:number) {
+      prop('prop_bookshop_lamp',x,z,.88,1,y);
+      const sprite=new THREE.Sprite(halo);
+      sprite.position.set(x,y+.67,z);
+      sprite.scale.setScalar(2.6);
+      const light=new THREE.Mesh(new THREE.PlaneGeometry(6.6,6.6),pool);
+      light.rotation.x=-Math.PI/2;
+      light.position.set(x,.04,z);
+      group.add(sprite,light);
+    }
+    function table(x:number,z:number,w:number,d:number) {
+      function slab(a:number,b:number,c:number,xx:number,y:number,zz:number,mat:THREE.Material) {
+        const part=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),mat);
+        part.position.set(xx,y,zz);
+        group.add(part);
+      }
+      slab(w,.16,d,x,1.19,z,planksMat);
+      slab(w-.15,.08,d-.15,x,1.07,z,goldTrimMat);
+      for(const s of [-1,1])for(const t of [-1,1]){
+        const xx=x+s*(w/2-.24), zz=z+t*(d/2-.24);
+        slab(.21,1,.21,xx,.53,zz,darkWoodMat);
+        slab(.26,.13,.26,xx,.09,zz,goldTrimMat);
+      }
+      contact(x,z,w+.6,d+.48);
+    }
+    if(hemp) {
+      contact(-2,-2.1,1.5,1.2);
+      contact(4,-1,6.2,2);
+      table(-8.4,-1,2.4,6);
+      lamp(-8.2,-3.3,1.27);
+      prop('prop_cash_register',-8.6,-2,.87,1.1,1.27,1.2);
+      prop('prop_produce_scale',-8.4,-.23,1.1,1.4,1.27,.95);
+      prop('prop_produce_basket',-8.25,1.15,.62,1,1.27);
+      prop('prop_produce_jars_shelf',-10.4,-6,3.8,3.2,0,Math.PI/2);
+      for(const side of [-1,1]){
+        contact(6.8*side,-8.5,6.8,2);
+        prop('prop_botanical_plant',side*9.7,5.9,3.6,2.6,0,side);
+        prop('prop_botanical_plant',side*9,3.5,2.2,1.64);
+        prop('prop_brass_urn',side*7.9,6.4,1.53,1.08);
+        prop('prop_botanical_plant',side*2.35,-8,2.9,2.1);
+        for(let i=0;i<2;i++){
+          const x=side*(4.4+i*4.6), z=-7.65, y=6.9-.48*(i%2);
+          const cord=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,9-y,6),goldTrimMat);
+          cord.position.set(x,(9+y)/2,z);
+          const pot=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),goldTrimMat);
+          pot.position.set(x,y,z);pot.scale.y=.74;
+          group.add(cord,pot);
+          prop('prop_botanical_plant',x,z,1.15+i*.13,1.5,y,side*i);
+        }
+      }
+      lamp(6.45,-1.38,1.24);
+    } else if(kennel) {
+      contact(0,-3,1.6,1.2);
+      for(const s of [-1,1]){
+        contact(s*7,-5.7,6.5,2);
+        prop('prop_wooden_barrel',s*10.1,-7.7,1.65,1.35);
+      }
+      table(-9,-.35,2.65,5.6);
+      lamp(-9,-2.44,1.27);
+      prop('prop_bookshop_open_book',-9,-.95,.36,1.28,1.27,1.22);
+      prop('prop_book_stack_tall',-9.36,1.64,.72,1.05,1.27);
+      prop('interior_prop_armchair',-8.8,5.95,2.38,2.9,0,2.5);
+      prop('interior_prop_chest',-5.8,7.3,1.14,2.4);
+      table(8.9,6,2.6,1.95);
+      lamp(9.55,6.2,1.27);
+      prop('prop_bookshop_open_book',8.4,6,.45,1.19,1.27,-1);
+    } else {
+      contact(0,-5,7.4,2.5);
+      contact(-7,-.6,5.1,2.7);
+      contact(5,2.6,4.7,2.4);
+      contact(-10.55,-.5,1.75,13.8);
+      prop('interior_prop_armchair',.4,-2.6,2.1,2.32,0,-2.75);
+      prop('prop_bookshop_ladder',-9.15,3.3,4.4,1.8,0,Math.PI/2);
+      for(let i=0;i<5;i++){
+        prop('prop_book_stack_tall',-8.75+i*.91,-6.84+.4*Math.sin(i*3),.86+i*.26,.91,0,i*1.67);
+      }
+      prop('prop_bookshop_open_book',-7,-5,.25,1.6,.02,-.41);
+      table(8,-4.8,4.55,2.45);
+      lamp(9.67,-5.34,1.27);
+      prop('prop_book_stack_tall',-2.85,-4.35,.72,.72,1.3);
+      prop('prop_brass_goblet',2.93,-4.35,.42,.3,1.3);
+      prop('interior_prop_armchair',8.9,5.8,2.64,2.5,0,-2.1);
+    }
+  }
+
   // 5B. PER-BUILDING SIGNATURE COLOR CARPET, SIDE BANNERS & MOOD LIGHTING
   //     Every house gets its own unmistakable color mood & distinct atmosphere
   // =========================================================================
   if (houseProfile) {
     if (theme !== 'parlour') {
-      const carpetMat = theme === 'cinema' ? furnitureMat('cloth',houseProfile.carpetColor) : wovenRug(houseProfile.carpetColor);
+      const carpetMat = theme === 'cinema' ? furnitureMat('cloth',houseProfile.carpetColor) : wovenRug(houseProfile.carpetColor,cave?2:0);
       sharedCachedMaterials.add(carpetMat);
       const carpetTrimMat = furnitureMat('cloth',houseProfile.carpetBorderColor);
-      const carpetRunner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, roomD - 5.4), carpetMat);
+      const carpetRunner = new THREE.Mesh(new THREE.PlaneGeometry(bespoke?5.4:4.2, bespoke?10:roomD - 5.4), carpetMat);
       carpetRunner.rotation.x = -Math.PI / 2;
       carpetRunner.position.set(0, 0.024, 0.4);
       carpetRunner.renderOrder = 2;
-      const carpetBorder = new THREE.Mesh(new THREE.PlaneGeometry(4.56, roomD - 5.0), carpetTrimMat);
+      const carpetBorder = new THREE.Mesh(new THREE.PlaneGeometry(bespoke?5.7:4.56, bespoke?10.3:roomD - 5.0), carpetTrimMat);
       carpetBorder.rotation.x = -Math.PI / 2;
       carpetBorder.position.set(0, 0.018, 0.4);
       carpetBorder.renderOrder = 1;
@@ -3651,7 +3782,7 @@ export function createInteriorScene(
 
   // Place gothic interior furniture alcoves & altar-flanking candelabras in occult rooms (skipped in parlours, Dillon's bookshop, and enterable stores)
   if (
-    !gallery && theme !== 'parlour' &&
+    !bespoke && !gallery && theme !== 'parlour' &&
     theme !== 'dillon_shop' &&
     theme !== 'bookstore_shop' &&
     theme !== 'produce_shop'
@@ -3764,7 +3895,7 @@ export function createInteriorScene(
         tall: false
       });
     }
-  } else if (!gallery) {
+  } else if (!gallery && !bespoke) {
     // Place 2 tall antique pieces (bookshelf / gothic cabinet / grandfather clock) on back/side walls
     const tallCount = Math.min(2, tallAnchors.length, shuffledTallProps.length);
     for (let i = 0; i < tallCount; i++) {
@@ -3782,7 +3913,6 @@ export function createInteriorScene(
   // =========================================================================
   // 8. ENTERABLE 3D BOOKSTORES (12) & PRODUCE SHOPS (4) — INTERACTIVE IN 3D!
   // =========================================================================
-  const shopStations: InteriorShopStation[] = [];
   let glowingTomatoMat: THREE.MeshStandardMaterial | null = null;
   let glowingTomatoHalo: THREE.Sprite | null = null;
   if (theme === 'bookstore_shop' || theme === 'produce_shop') {
@@ -4510,6 +4640,8 @@ export function createInteriorScene(
       maxZ: roomD / 2 - 1.2
     },
     update(dt: number, time: number) {
+      pulseStudio?.(time);
+      pack?.update(time,dt);
       surround.material.uniforms.time.value=time;
       for(const actor of roomActors){
         actor.pose(time,dt,false);
@@ -4555,7 +4687,11 @@ export function createInteriorScene(
       for (let i = 0; i < animatedProps.length; i++) {
         const p = animatedProps[i];
         const ud = p.userData;
-        if (ud?.isHecticSewer) {
+        if (ud?.haze) {
+          const i=ud.haze-1;
+          p.position.x=i*7%19-9+1.4*Math.sin(time*.27+i);
+          p.position.y=1+i%5+.52*Math.sin(time*.41+i);
+        } else if (ud?.isHecticSewer) {
           const ph = (ud.phase as number) || 0;
           p.rotation.x = 0.14 + Math.sin(time * 13.5 + ph) * 0.16;
           p.position.y = Math.abs(Math.sin(time * 13.5 + ph)) * 0.06;
@@ -4607,6 +4743,8 @@ export function createInteriorScene(
         cinemaVideoEl = null;
       }
       group.remove(shadows.mesh);
+      pack?.dispose();
+      for(const actor of roomActors) actor.mesh.skeleton.dispose();
       shadows.dispose();
       unregisterModelMixersInSubtree(group);
       for (const npc of npcs) npc.actor?.dispose();

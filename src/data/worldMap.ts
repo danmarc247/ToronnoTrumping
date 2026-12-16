@@ -1,6 +1,9 @@
 import { THELEMA_MEETUP_BUILDINGS } from './thelemaQuarrelLines';
 import type { BuildingId, BuildingSpec, DistrictId, DistrictSpec, StreetSpec } from '../types/game';
 import { PARLOUR_BUILDINGS } from './crowleySalonNpcs';
+import { KENNEL } from './phelan';
+import { CAVE } from './specialVisits';
+import { EMPORIUM } from './greenParsley';
 import { NEIGHBOURHOOD_HOUSES } from './extraEnterableBuildings';
 import { CINEMA_BUILDINGS } from './cinemaDirectors';
 import { BOOKSTORES, PRODUCE_SHOPS } from './shopsAndEvents';
@@ -748,7 +751,17 @@ export const BUILDINGS: BuildingSpec[] = [
   }
 ];
 
+// The existing Queen’s Park façade has a single late-game entrance.
+export const ORDO: BuildingSpec = {
+  id:'ordo_templi_orientis', name:'Ordo Templi Orientis', districtId:'queens_park',
+  torontoCounterpart:'Ontario Legislative Building', x:-20, z:-52, width:17, depth:9,
+  height:18.5, doorSide:'south', purpose:'A private exhibition of six portraits.',
+  interiorTheme:'crypt', accentColor:'#efb667', musicMode:'indoor_traditional',
+  ambientQuote:{text:'Six faces. One man. No audience.', author:'Dillon', source:'Queen’s Park'}
+};
+
 export const SPECIAL_BUILDINGS: BuildingSpec[] = [
+  EMPORIUM, KENNEL, CAVE,
   {
     id: 'thelema_lodge',
     name: 'Toronno Thelema Meetup Hall',
@@ -790,7 +803,8 @@ export const SPECIAL_BUILDINGS: BuildingSpec[] = [
       author: 'Dillon',
       source: 'Spad-Aina Notebook'
     }
-  }
+  },
+  ORDO
 ];
 
 export function getBuildingDoorPosition(b: BuildingSpec): { x: number; z: number } {
@@ -858,17 +872,7 @@ export const STORE_INTERIOR_BUILDINGS: BuildingSpec[] = [
   )
 ];
 
-// The existing Queen’s Park façade has a single late-game entrance.
-export const ORDO: BuildingSpec = {
-  id:'ordo_templi_orientis', name:'Ordo Templi Orientis', districtId:'queens_park',
-  torontoCounterpart:'Ontario Legislative Building', x:-20, z:-52, width:17, depth:9,
-  height:18.5, doorSide:'south', purpose:'A private exhibition of six portraits.',
-  interiorTheme:'crypt', accentColor:'#efb667', musicMode:'indoor_traditional',
-  ambientQuote:{text:'Six faces. One man. No audience.', author:'Dillon', source:'Queen’s Park'}
-};
-
 export function getBuildingById(id: string): BuildingSpec | undefined {
-  if (id === ORDO.id) return ORDO;
   return (
     BUILDINGS.find((b) => b.id === id) ??
     SPECIAL_BUILDINGS.find((b) => b.id === id) ??

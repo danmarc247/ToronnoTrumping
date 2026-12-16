@@ -16,6 +16,14 @@ it('keeps bars sparse, single use and independent of collectible ids', () => {
   const x = transform.elements[12], z = transform.elements[14];
   expect(Math.hypot(x,z)).toBeGreaterThanOrEqual(65);
   expect(bars.update(.01,x,z,false)).toBe(false);
+  const next = new Matrix4();
+  bars.update(.5,x,z,false);
+  bars.mesh.getMatrixAt(0,next);
+  expect(next.elements.slice(0,3)).not.toEqual(transform.elements.slice(0,3));
+  bars.update(.5,x,z,false);
+  const later = new Matrix4();
+  bars.mesh.getMatrixAt(0,later);
+  expect(new Set([transform,next,later].map(m=>m.elements[13])).size).toBeGreaterThan(1);
   expect(bars.update(.01,x,z,true)).toBe(true);
   expect(bars.update(.01,x,z,true)).toBe(false);
   expect(bars.mesh.count).toBe(count-1);

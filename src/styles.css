@@ -4209,6 +4209,8 @@ summary:focus-visible {
 .ending-card .fate-copy p { margin: .6em 0; }
 .ending-card .fate-kicker { margin-top: .6em; text-wrap: balance; }
 .ending-card footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .6rem 5% 1.2rem; }
+.ending-card [data-milestone-actions] { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem }
+.replay-credits { width:100%; margin-top:1rem }
 .ending-card footer button { white-space: normal; font-size: .82rem; }
 .ending-progress { color: var(--ink); margin-top: .55rem; }
 .cinematic-tour-overlay .ending-seal { width: clamp(32px,6vh,54px); color: #f4d282; }
@@ -4226,7 +4228,7 @@ summary:focus-visible {
   .cinematic-tour-line, .cinematic-tour-sub { font-size: .95rem; line-height: 1.3; }
 }
 
-.debug-role-icon {
+.debug-action-icon, .debug-role-icon {
   display: inline-block;
   width: 1.65em;
   font: normal 1em/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
@@ -4410,4 +4412,58 @@ summary:focus-visible {
   .steady-shop-modal .tab-panel-animated { overflow:visible; flex:none; }
   .press-ads { grid-template-columns:1fr; gap:.35rem; }
   .press-ads p + p { border:0; }
+}
+
+.disbar-inbox {
+  display:grid;
+  gap:.45rem;
+  padding:.65rem;
+  margin-bottom:.65rem;
+  background:#262141;
+  border:1px solid #9487ff;
+  border-radius:.6rem;
+  color:#eeeaff;
+}
+.disbar-inbox button { text-align:left; white-space:normal; }
+.phone-screen .disbar-highlight { outline:2px solid #b5a7ff; outline-offset:2px; }
+
+/* The closing roll floats over the city. Both edges dissolve into the skyline. */
+.final-credits {
+  position:fixed; inset:0; z-index:99990; pointer-events:none; overflow:hidden;
+  color:#fff6e3; text-align:center;
+  background:linear-gradient(90deg,rgba(13,9,24,.14),rgba(14,9,24,.76) 29%,rgba(14,9,24,.86) 50%,rgba(14,9,24,.76) 71%,rgba(13,9,24,.14));
+  text-shadow:0 2px 6px #080510;
+}
+.final-credits::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(#100a1b 0%,transparent 14% 86%,#100a1b);
+}
+.credits-roll {
+  width:min(96vw,1020px); margin:auto; font:600 clamp(17px,2.52vh,31px)/1.2 var(--font-serif);
+}
+.credits-roll h2 {
+  display:flex; align-items:center; justify-content:center; gap:1em;
+  font:500 clamp(24px,3vw,48px)/1.4 var(--font-display);
+  color:#ffda90; letter-spacing:.12em; margin:0 0 1.4em;
+}
+.credits-roll h2::before,.credits-roll h2::after {
+  content:""; width:9vw; height:1px; background:linear-gradient(90deg,transparent,#e0b56d);
+}
+.credits-roll h2::after {transform:rotate(180deg)}
+.credits-pairs {display:grid; gap:.36em}
+.credits-roll section>div:not(.credits-pairs) {line-height:1.55; color:#f0d7b4; font-style:italic}
+.credits-roll section>strong+div {margin-top:1.2em}
+.credits-pairs>div {display:grid; grid-template-columns:1fr 1fr; align-items:baseline; gap:1.35em; position:relative}
+.credits-pairs>div::before {content:'✧'; position:absolute; left:50%; transform:translateX(-50%); color:#e7bf76; font-size:.72em; top:.22em}
+.credits-pairs span {text-align:right; color:#f1d3a6; font-style:italic}
+.credits-pairs strong {text-align:left}
+.credits-roll section+section {margin-top:22vh}
+.credits-roll section>strong {display:block; font-size:clamp(23px,2.4vw,36px); margin:.4em 0}
+.credits-roll p {font:500 clamp(14px,1.1vw,20px)/1.4 var(--font-sans); letter-spacing:.14em; text-transform:uppercase; color:#efd3b2; margin:2em 0 .4em}
+.credits-roll p.credits-aside {font-size:clamp(12px,.92vw,16px)}
+.credits-roll section>strong.credits-aside {font-size:clamp(18px,1.9vw,28px)}
+.credits-roll i {display:block; margin-top:1.6em; color:#ffdb8d; font-size:2em}
+@media(max-width:980px){
+  .credits-pairs {gap:.3em}
+  .final-credits {background:rgb(13 8 24 / 76%)}
 }

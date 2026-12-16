@@ -7,6 +7,12 @@ export interface DowntownMicroDetail {
 }
 
 export const DOWNTOWN_PLACE_MICRO_DETAILS: Record<string, DowntownMicroDetail[]> = {
+  hemp_emporium: [
+    {id:'hemp_cups',buttonLabel:'Count the teacups',observation:'Two porcelain cups sit on the counter. Only one has a tea stain.',
+      dillonComment:'He keeps the clean one nearest the door.',torontoInspiration:'High Park neighbourhood tea shops'},
+    {id:'hemp_sign',buttonLabel:'Read the opening hours',observation:'The sign says “Open until the conversation ends.” No closing time is given.',
+      dillonComment:'A difficult business model in this part of town.',torontoInspiration:'Independent storefronts along Bloor West'}
+  ],
   sweatshop: [
     {
       id: 'det_sweatshop_freight_shaft',

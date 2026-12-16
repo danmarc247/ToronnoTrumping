@@ -1,3 +1,4 @@
+import { FinaleScore, SONG_SECONDS } from './FinaleScore';
 import {
   BURNING_SECTIONS,
   CITADEL_SECTIONS,
@@ -663,6 +664,9 @@ const FLAT_DAYTIME_BARS = flattenSongBars(DAYTIME_SECTIONS);
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private worldGate?: GainNode;
+  private finalOutput?: AudioNode;
+  private finale?: FinaleScore;
   private masterGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private modeFadeGain: GainNode | null = null;
@@ -1053,7 +1057,10 @@ export class SoundEngine {
     masterLimiter.ratio.value = 12.0;
     masterLimiter.attack.value = 0.003;
     masterLimiter.release.value = 0.14;
-    this.masterGain.connect(masterLimiter);
+    this.worldGate = this.ctx.createGain();
+    this.masterGain.connect(this.worldGate);
+    this.worldGate.connect(masterLimiter);
+    this.finalOutput = masterLimiter;
     masterLimiter.connect(this.ctx.destination);
 
     this.eerieSfx.attach(this.ctx, this.sfxGain, this.sfxWetScale);
@@ -1623,6 +1630,7 @@ export class SoundEngine {
     this.musicVolume = Math.max(0, Math.min(1, music));
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.muted = muted;
+    this.adjustFinaleVolume();
     if (muted && this.activeChoir !== null) {
       this.stopChoir(0.25);
     }
@@ -1662,6 +1670,7 @@ export class SoundEngine {
 
   /** Smoothly stops all active music, choirs, voices, ambient beds, and pending timers cleanly. */
   public stopAll(fadeSec = 0.35): void {
+    this.endFinale();
     const fade = Math.max(0.05, fadeSec);
     if (this.modeTransitionTimer !== null) {
       window.clearTimeout(this.modeTransitionTimer);
@@ -3489,7 +3498,32 @@ export class SoundEngine {
     });
   }
 
-  public playFireBurst(): void {
+  public beginFinale(): void {
+    this.endFinale();
+    if (!this.ctx || !this.worldGate || !this.finalOutput) return;
+    this.finale = new FinaleScore(this.ctx,this.worldGate,this.finalOutput);
+    this.adjustFinaleVolume();
+    void this.loadChoirBuffer('daylight');
+  }
+
+  private adjustFinaleVolume(){
+    if(!this.finale) return;
+    this.finale.intro.gain.value=this.muted ? 0 : this.mainVolumeBoost;
+    this.finale.song.gain.value=this.muted ? 0 : this.musicVolume*this.mainVolumeBoost;
+  }
+
+  public creditsClock(fallback:number){
+    return this.finale?.clock(fallback) ?? {seconds:fallback,duration:SONG_SECONDS};
+  }
+
+  public endFinale():void {
+    if(!this.finale) return;
+    this.stopChoir(0.1);
+    this.finale.dispose();
+    this.finale=undefined;
+  }
+
+  public playFireBurst(ending=false): void {
     if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.muted || this.ctx.state !== 'running') return;
     if (!this.canPlayVoice(true)) return;
     const now = this.ctx.currentTime;
@@ -3500,11 +3534,11 @@ export class SoundEngine {
     filter.frequency.value = 640;
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(0.0005, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.45);
+    gain.gain.linearRampToValueAtTime(ending ? 0.18 * this.sfxVolume : 0.18, now + 0.45);
     gain.gain.exponentialRampToValueAtTime(0.0005, now + 2.2);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.sfxGain);
+    gain.connect(ending && this.finale ? this.finale.intro : this.sfxGain);
     const cleanup = this.attachVoiceCleanup(src, [filter, gain]);
     try {
       src.start(now, 0, 2.25);
@@ -5531,7 +5565,8 @@ export class SoundEngine {
       }
 
       const startAt = ctxRef.currentTime + 0.15;
-      const dest = this.modeFadeGain ?? this.masterGain;
+      const exclusive = kind==='daylight' && this.finale;
+      const dest = exclusive ? exclusive.intro : this.modeFadeGain ?? this.masterGain;
       const peakGain = Math.max(0.015, this.musicVolume * prominenceScale);
 
       const choirGain = ctxRef.createGain();
@@ -5547,7 +5582,7 @@ export class SoundEngine {
       entry.nodes.push(choirGain);
 
       // Extra lush cathedral / concert hall reverb send
-      if (this.reverbNode) {
+      if (this.reverbNode && !exclusive) {
         const wet = ctxRef.createGain();
         wet.gain.setValueAtTime(kind === 'tree' ? 0.68 : 0.62, startAt);
         choirGain.connect(wet);
@@ -5618,7 +5653,7 @@ export class SoundEngine {
           if (this.activeChoir !== entry || this.choirEventToken !== token) return;
           this.activeChoir = null;
           entry.cleanup();
-          if (this.started && this.ctx && this.musicGain && this.mode !== 'silent') {
+          if (!this.finale && this.started && this.ctx && this.musicGain && this.mode !== 'silent') {
             this.swellMusicGain(this.ctx.currentTime, 2.0, 1.0);
             this.startActiveMusicEngine();
           }
@@ -5872,6 +5907,33 @@ export class SoundEngine {
   }
 
   // ===== DISTINCT PHONE APP SOUNDS =====
+
+  private bark?: Promise<AudioBuffer>;
+  private lastBark = -10;
+  public playBark() {
+    const ctx=this.ctx, gain=this.sfxGain;
+    if(!ctx || !gain || this.muted || ctx.state!=='running' || ctx.currentTime-this.lastBark<2) return;
+    this.lastBark=ctx.currentTime;
+    this.bark ??= fetch(resolveAssetUrl('audio/sfx/kennel-bark.mp3')).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b));
+    void this.bark.then(buffer=>{
+      if(this.muted || ctx.state!=='running') return;
+      const src=ctx.createBufferSource(), level=ctx.createGain();
+      level.gain.value=.52;
+      src.buffer=buffer;
+      src.playbackRate.value=.85+Math.random()*.42;
+      src.connect(level).connect(gain);
+      src.start();
+    }).catch(()=>{this.bark=undefined;});
+  }
+  public playPhelan() {
+    if(!this.ctx || this.muted || this.ctx.state!=='running')return;
+    [52,59,64,65].forEach((m,i)=>this.playStringNote(this.ctx!.currentTime+i*.20,m,'nylon_acoustic',.14,i===3?-42:0,0,true));
+  }
+
+  public playCough(): void {
+    this.playPhoneNoiseBurst(0,.14,1150,360,1.3,.19,.04);
+    this.playPhoneNoiseBurst(.22,.23,940,290,1.5,.14,.04);
+  }
 
   private playPhoneNoiseBurst(
     delaySec: number,

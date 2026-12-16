@@ -2,6 +2,22 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Build 252 · GitHub Pages release
+
+Daniel authorized this release. Future deployments require fresh approval. The production build passed locally with 502 tests and all 20 Electron checks. Build 252 adds a synthetic fixture without changing the save schema or old fixtures.
+
+- Special buildings include the moving lodge, Dillon’s storefront and the gallery. Keep the gallery out of map markers, lists, public clues, Debug and totals before all 22 Major Arcana. Passing the block still controls map discovery. The street plan alone does not grant discovery.
+- Granola uses a single instanced batch. Only nearby bars animate. Walk over one to consume it once.
+- For common interiors, compare all 20 homes and eight parlours with a fixed camera. Nighttime plank and parquet floors have separate tint adjustments. Keep the existing art and cinema lighting.
+- Run shopInteractions, extendedUiFlows and sideQuestsAudit together to cover payments, conversation controls, counter replies and catalogue coverage. Run the full suite including archived saves before release.
+
+- GreenParsley, Phelan and Coalbucket have optional interiors. Keep the two gift books outside progression checks. Art and sound attribution lives in public/kennel-credits.txt and public/textures/cave/credits.txt. Check all three storefronts and interiors, the entry cough, dog barks and studio sign rotation.
+- Check the Tree gate for Uncle Al. Nollid, Uncle Al, Myhat and drones share exclusion rules in GameSceneController. Debug may bypass the waiting period but must respect an active encounter. Only a completed Nollid parody gets a game-aware thought. Keep scripted thoughts ahead of ambient chatter with 12 seconds of quiet after fading.
+- Conversation pagination belongs to its modal. Completed insights use optional nextInsight_<npcId> entries in patchFlags with stable exchange IDs. A missing or retired ID starts at the first exchange. Disbar should focus one selected unread item without clearing the rest. Do not mark the entire inbox read on entry.
+- See [Dillon’s sources](docs/dillon-reading.md) for all 30 published post mappings and the limits of the lore review. Preserve the existing hypnosis rotation IDs. Keep readingNotes in the same Vite chunk as dillonSelfBooks. A circular chunk can pass unit tests and fail before the title screen. Verify production output in both Firefox and Chrome, check the console, and run FULL WALKTHROUGH in a disposable profile.
+
+- The real ending gives each of four lake captions nine seconds before the song. Keep “Maybe later…” outside the locked typewriter controls. The Debug warning also leaves all 78 cards unscattered until final confirmation. Options replay is exclusive to modern_toronto, starts at the tree and must never commit a second ending, move Dillon or overwrite the backup. Escape stops replay. Hold the original camera, sightlines and night materials until ClosingTour has rendered full white. Keep the vertical lift and descent over the avenue clear of the corner townhouse. Coalbucket’s smaller credit follows the three production entries. ClosingTour runs the subsequent camera path against FinaleScore’s Web Audio clock. Keep public/audio/endsong.mp3 out of ordinary playback. The exclusive song lasts about 210.106 s. Show one cast column from 15 s, then production and stack, and restore the world bus only at the end. Cancellation must dispose the score. The cast shares the NPC identity table, with explicit overrides in src/ui/endingCast.ts. Keep the final Crowley reveal last. Run tests/closingTour.test.ts and check the actual ending separately from the automated quest walkthrough.
+
 ## Release 251
 
 The user approved production deployment through 251. Future pushes to main require fresh approval. Builds 248–251 preserve the save schema and existing fixture files.

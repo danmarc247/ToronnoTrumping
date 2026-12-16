@@ -7,6 +7,9 @@ export type SephirahId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type QabalisticWorld = 'atziluth' | 'briah' | 'yetzirah' | 'assiah';
 
 export type BuildingId =
+  | 'guitar_kennel'
+  | 'coalbucket_cave'
+  | 'hemp_emporium'
   | 'ordo_templi_orientis'
   | 'sweatshop'
   | 'citadel'

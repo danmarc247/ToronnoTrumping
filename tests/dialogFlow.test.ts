@@ -212,6 +212,29 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     expect(new GameStore().loadFromStorage()?.phase).toBe('modern_toronto');
   });
 
+  it('keeps the complete deck at night when postponing and unlocks replay only after the ending',()=>{
+    const {root,store,scene,ui}=setupStartedUI();
+    const click=(id:string)=>root.querySelector<HTMLButtonElement>(`[data-action="${id}"]`)!.click();
+    store.debugTriggerTrueEnding(false);
+    ui.render();
+    for(let i=0;i<3;i++) click('milestone-next');
+    const later=root.querySelector<HTMLButtonElement>('footer [data-action="close-modal"]')!;
+    expect(later.textContent).toBe('Maybe later…');
+    expect(later.closest('[data-milestone-actions]')).toBeNull();
+    later.click();
+    expect(store.isReadyToScatterArcana()).toBe(true);
+    expect(new GameStore().loadFromStorage()?.phase).toBe('tree_awakened');
+    click('open-settings');
+    expect(root.querySelector('[data-action="replay-credits"]')).toBeNull();
+    store.debugTriggerTrueEnding(true);
+    ui.render();
+    scene.playCreditsReplay=vi.fn();
+    const before=JSON.stringify(store.state);
+    click('replay-credits');
+    expect(scene.playCreditsReplay).toHaveBeenCalledOnce();
+    expect(JSON.stringify(store.state)).toBe(before);
+  });
+
   it('leaves the queued milestone locked after clicking outside a card reveal', () => {
     const {root, ui, store} = setupStartedUI();
     Object.assign(ui,{modal:{kind:'card_reveal',card:store.cardMap.values().next().value},

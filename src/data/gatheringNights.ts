@@ -50,23 +50,34 @@ const looseThreads=[
   'Ninety-three stitches to the inch. No, inches to the… hand me that pencil.'
 ];
 const fragments=[
-  'Ewk. Ink. Ain Soph. One hand clapping in the lining.',
-  'Coalbucket under Nuit. Black sun, brass handle. Io!',
-  'Hod to Yesod by night car. Transfer at the veil.',
-  'Buttonhole. Eye of Horus. The thread through the eye through the I.',
-  'Aleph, ox, oxblood, red lining. Babalon.',
-  'Tiphareth in the foam. Six little suns. Six.',
-  'Daleth. Door. Darron. Darroneth.',
-  'Ewk in the East. Enochian east. Eee.',
-  'Thoth, moth, cloth. A wing in the ledger.',
-  'Malkuth. Malt. The crown at the bottom of the glass.',
-  'Samekh. Spindle. Spiral. The serpent round the bobbin.',
-  'Abrahadabra. A hem, a hymn. Amen.'
+  'Ewk… the citation’s I, 3. I said star. I’m pointing at the ceiling because there’s a roof in the way.',
+  'Coalbucket, write down the guess before you turn the card… oh. Beer mat.',
+  'Hod. Mercury. Eight. Eight of you and I still have to spell it.',
+  'Teth. Leo. Lust. Lovely word to say. Teth. You try.',
+  'Aleph, the Fool, Air… somebody please open a window.',
+  'Tiphareth. Six. The Sun. Why are there two of them in the beer?',
+  'Daleth. Door. Venus. If she’s outside, for mercy’s sake let her in.',
+  'Ayin means eye. One eye. Will somebody hold the other one still?',
+  'Fortune. Jupiter. Kaph. I can do this all night. What was the question?',
+  'Malkuth. Ten. The Kingdom. At present I’d settle for the corner stool.',
+  'Samekh… Art… fire into water. That was my water.',
+  'ABRAHADABRA. Eleven letters. Lend me a finger.'
 ];
-const syllables=['IAO','Nuit','Ewk','Vau','Hadit','Coalbucket','Ayin','Shin','Ra-Hoor','AUM','Chokmah','Babalon'];
+const lastGlass=[
+  'Ewk… I, 3. Stars. All of us. Even… yes, you too.',
+  'Coalbucket… leave the card down. My guess first. Pencil…',
+  'Hod… eight… Mercury. Eight of you. Nine with me. Oh.',
+  'Teth… Teth… no, my teeth are fine. Leo.',
+  'Aleph. Air. Window. Please.',
+  'Six… one Sun… two glasses. I see.',
+  'Daleth. Venus. Door… I’ll get it.',
+  'Ayin… eye… I know. I’m winking.',
+  'Kaph. Palm… my change was here.',
+  'Ten. Kingdom… stool. Thank you.',
+  'Art… Samekh… that was water once.',
+  'Eleven… ABRAHADABRA… ten fingers. Help.'
+];
 export function looseSpeech(drinks:number,turn:number){
-  if(drinks<9) return looseThreads[turn%looseThreads.length];
-  if(drinks<12) return fragments[turn%fragments.length];
-  const i=turn%syllables.length;
-  return syllables[i]+'… '+fragments[(turn*5+drinks)%fragments.length]+' '+syllables[(i+drinks+1)%syllables.length]+'.';
+  const lines=drinks<9 ? looseThreads : drinks<12 ? fragments : lastGlass;
+  return lines[turn%lines.length];
 }

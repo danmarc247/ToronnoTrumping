@@ -21,7 +21,7 @@ export function roomSurround(id:string, width:number, depth:number, theme:Theme=
     uniforms:{
       time:{value:0}, seed:{value:seed},
       bounds:{value:new THREE.Vector2(width/2,depth/2)},
-      tint:{value:new THREE.Color(roomTints[theme])}
+      tint:{value:new THREE.Color(id==='hemp_emporium'?0x0a481d:id==='guitar_kennel'?amber:id==='coalbucket_cave'?blue:roomTints[theme])}
     },
     vertexShader:`
       varying vec2 p;

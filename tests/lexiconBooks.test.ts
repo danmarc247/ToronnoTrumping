@@ -10,6 +10,7 @@ import {
 } from '../src/data/lexiconBooks';
 import { BOOKSTORES, BOOK_RARITY_META, EDGY_BOOKS, getBookRarity, type BookRarity } from '../src/data/shopsAndEvents';
 import { EXTRA_BOOKSTORES, EXTRA_EDGY_BOOKS } from '../src/data/bookstoreExpanded';
+import { GIFT_BOOKS } from '../src/data/specialVisits';
 import { CINEMA_DIRECTOR_BOOKS } from '../src/data/cinemaDirectors';
 import { DILLON_SELF_BOOKS } from '../src/data/dillonSelfBooks';
 import { NPCS } from '../src/data/npcs';
@@ -1170,7 +1171,7 @@ describe('Lexicon Books collection & game integration', () => {
       EDGY_BOOKS.length +
         EXTRA_EDGY_BOOKS.length +
         LEXICON_BOOKS.length +
-        CINEMA_DIRECTOR_BOOKS.length +
+        GIFT_BOOKS.length + CINEMA_DIRECTOR_BOOKS.length +
         DILLON_SELF_BOOKS.length
     );
   });

@@ -75,6 +75,7 @@ import {
   type ThoughtId,
   type VoiceContextTag
 } from '../data/toronnoMindAndFate';
+import { reflections, GIFT_BOOKS } from '../data/specialVisits';
 import { BUILDINGS, PLAYER_START_POS, WORLD_BOUNDS, getBuildingById, getDistrictAt } from '../data/worldMap';
 import { computeEconomyProgress, getDynamicBookPrice, getDynamicProducePrice } from '../data/economyPricing';
 import { BUILD_NUMBER } from '../buildInfo';
@@ -1712,7 +1713,42 @@ export class GameStore {
     this.emit({ type: 'state_changed' });
   }
 
+  public receiveVisitBook(id:string) {
+    if (!GIFT_BOOKS.some(b=>b.id===id) || this.state.ownedBookIds.includes(id)) return false;
+    this.state.ownedBookIds.push(id);
+    this.saveToStorage();
+    return true;
+  }
+
+  public nextVisitEvent(now:number): string | undefined {
+    const f=this.state.patchFlags;
+    if(!f || this.state.currentBuildingId || this.state.phase==='title' || now<Number(f.visitQuietUntil || 0))return;
+    if(Number(f.caveContactAt)>0 && now>=Number(f.caveContactAt)){
+      f.caveContactAt=0;
+      f.caveContacted=true;
+      f.visitQuietUntil=now+20000;
+      this.saveToStorage();
+      return 'cave-message';
+    }
+    for(const id of Object.keys(reflections) as (keyof typeof reflections)[]){
+      const due=Number(f[id+'Due']);
+      if(!(due>0 && now>=due))continue;
+      const i=Number(f[id+'Line'])||0;
+      f[id+'Line']=(i+1)%3;
+      f[id+'Due']=i===2?0:now+(i===0?125000:105000);
+      f.visitQuietUntil=now+20000;
+      this.saveToStorage();
+      return reflections[id][i];
+    }
+  }
+
   public exitBuilding(): void {
+    const room=this.state.currentBuildingId;
+    if(room && Object.hasOwn(reflections,room)){
+      const f=this.state.patchFlags ??= {};
+      if(!f[room+'Due']) f[room+'Due']=Date.now()+6500;
+      if(room==='coalbucket_cave' && !f.caveContactAt && !f.caveContacted) f.caveContactAt=Date.now()+175000;
+    }
     if(this.state.currentBuildingId==='thelema_lodge') this.state.gatheringVisits++;
     this.state.currentBuildingId = null;
     this.saveToStorage();
@@ -2406,7 +2442,7 @@ export class GameStore {
   }
 
   public getUnreadCoalbucketCount(): number {
-    return this.winningProgress().unread + this.state.unlockedCoalbucketIds.filter((id) => !this.state.readCoalbucketIds.includes(id)).length;
+    return Number(!!this.state.patchFlags?.caveContacted && !this.state.patchFlags.caveRead) + this.winningProgress().unread + this.state.unlockedCoalbucketIds.filter((id) => !this.state.readCoalbucketIds.includes(id)).length;
   }
 
   public checkRitualRequirements(cardId: string): {
@@ -2754,10 +2790,10 @@ export class GameStore {
     this.state.collectedCardIds = Array.from(new Set([...this.state.collectedCardIds, ...allIds]));
     this.state.discoveredQuestCardIds = Array.from(new Set([...this.state.discoveredQuestCardIds, ...allIds]));
     this.state.treeAwakenedSeen = true;
-    this.state.endingSeen = true;
-    this.state.deckCompleteScatterReady = false;
+    this.state.endingSeen = instantDaylight;
+    this.state.deckCompleteScatterReady = !instantDaylight;
     this.state.activeQuestCardId = null;
-    this.state.phase = instantDaylight ? 'modern_toronto' : 'burning_finale';
+    this.state.phase = instantDaylight ? 'modern_toronto' : 'tree_awakened';
     this.saveToStorage();
     if (!instantDaylight) {
       this.emit({ type: 'full_deck_finale' });

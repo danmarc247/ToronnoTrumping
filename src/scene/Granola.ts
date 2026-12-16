@@ -9,6 +9,8 @@ const limit = 14;
 export class Granola {
   private bars: {x:number; z:number; angle:number}[] = [];
   private wait = 0;
+  private time = 0;
+  private readonly matrix = new THREE.Matrix4();
   readonly mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
   constructor(private colliders: readonly ColliderBox[]) {
@@ -21,10 +23,10 @@ export class Granola {
       g.setAttribute('color',colors);
       parts.push(g);
     }
-    piece(0,0,0,.96,.22,.46,0xffcb71);
-    piece(0,.01,0,.58,.24,.48,0x96402b);
-    piece(0,.14,0,.31,.02,.22,0xffedb2);
-    for(const sign of [-1,1]) piece(sign*.53,0,0,.12,.06,.5,0xffedb2);
+    piece(0,0,0,.96,.22,.46,0xab7139);
+    piece(0,.01,0,.58,.24,.48,0x612333);
+    piece(0,.14,0,.31,.02,.22,0xd3a864);
+    for(const sign of [-1,1]) piece(sign*.53,0,0,.12,.06,.5,0xd3a864);
     this.mesh = new THREE.InstancedMesh(mergeGeometries(parts),new THREE.MeshBasicMaterial({vertexColors:true}),limit);
     this.mesh.name = 'Granola bars';
     this.mesh.raycast = () => {};
@@ -32,9 +34,9 @@ export class Granola {
   }
 
   update(dt:number,px:number,pz:number,walking:boolean) {
+    this.time += dt;
     if ((this.wait -= dt) <= 0) {
       this.wait = 35 + Math.random()*35;
-      const before = this.bars.length;
       for(let k=0;k<120 && this.bars.length<limit;k++) {
         const st = STREETS[Math.floor(Math.random()*STREETS.length)];
         const along = st.start + Math.random()*(st.end-st.start);
@@ -46,8 +48,17 @@ export class Granola {
           this.colliders.some(c=>x>c.minX-1 && x<c.maxX+1 && z>c.minZ-1 && z<c.maxZ+1)) continue;
         this.bars.push({x,z,angle:Math.random()*Math.PI});
       }
-      if(before!==this.bars.length) this.refresh();
+      this.refresh();
     }
+    // Rotate only nearby wrappers. Upload one batch and reuse its matrix.
+    let dirty = false;
+    for (let i=0; i<this.bars.length; i++) {
+      const b = this.bars[i];
+      if ((px-b.x)**2 + (pz-b.z)**2 > 85**2) continue;
+      this.place(i);
+      dirty = true;
+    }
+    if (dirty) this.mesh.instanceMatrix.needsUpdate = true;
     if (!walking) return false;
     for(let i=0;i<this.bars.length;i++) {
       const b=this.bars[i];
@@ -59,10 +70,15 @@ export class Granola {
     return false;
   }
 
+  private place(i:number) {
+    const {x,z,angle} = this.bars[i];
+    const y = .84 + Math.sin(this.time * 2.4 + z) * .12;
+    this.mesh.setMatrixAt(i,this.matrix.makeRotationY(this.time * 1.2 + angle).setPosition(x,y,z));
+  }
+
   private refresh() {
     this.mesh.count = this.bars.length;
-    const matrix = new THREE.Matrix4();
-    this.bars.forEach(({x,z,angle},i)=>this.mesh.setMatrixAt(i,matrix.makeRotationY(angle).setPosition(x,.38,z)));
+    for(let i=0;i<this.bars.length;i++) this.place(i);
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.computeBoundingSphere();
   }

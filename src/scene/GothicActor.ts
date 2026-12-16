@@ -49,9 +49,9 @@ export function makeActor({id,gender,accent,hat,coat}: Design) {
   const broad = hero ? 1 : (feminine ? .83 : .92) + (seed%11)*.023;
   const skin = hero ? 0xedb081 : skins[(seed>>>9)%skins.length];
   const hair = hero ? 0x291e29 : elder ? 0xd5c4af : hairColors[(seed>>>12)%hairColors.length];
-  const dye = hero ? 0x302a49 : coat ?? dyes[(seed>>>6)%dyes.length];
+  const dye = hero ? coat ?? 0x302a49 : coat ?? dyes[(seed>>>6)%dyes.length];
   const trim = hero ? brass : new THREE.Color(accent).lerp(new THREE.Color(ivory),.21);
-  const lining = hero ? 0xad1938 : trim;
+  const lining = hero ? coat ? accent : 0xad1938 : trim;
   const style = (seed>>>16)%8;
   const temperament = (seed>>>25)%4;
   const strideLength = hero ? 1 : elder ? .72 : .85+temperament*.09;
@@ -168,7 +168,7 @@ export function makeActor({id,gender,accent,hat,coat}: Design) {
   }
   if(hero) {
     // Tall swept cowl, brooch and an embroidered sunburst readable from behind.
-    cowl(0x483454,brass,[[1.55,.248,.18,-.034],[1.71,.221,.199,-.015],[1.845,.218,.204,-.004],
+    cowl(coat ?? 0x483454,brass,[[1.55,.248,.18,-.034],[1.71,.221,.199,-.015],[1.845,.218,.204,-.004],
       [1.971,.199,.196,-.007],[2.027,.179,.167,-.019],[2.104,.126,.13,-.049],[2.187,.018,.029,-.15],
       [2.193,.001,.001,-.157]],[1.08,1.12,1.05,.73,.11,0,0,0],32);
     gem(head,brass,0,2.025,.153,.026,.026,.015,8);

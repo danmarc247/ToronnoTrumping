@@ -25,7 +25,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'foreman_ex_1',
       topicTag: 'Apophatic Velvet & Sweatshop Labour',
       dillonSpeech:
-        'Foreman, I was just realizing that Pseudo-Dionysius’s via negativa maps disturbingly well onto our third-floor cutting tables—we spend twelve hours defining a wizard solely by what his velvet overgarment conceals, which is basically negative theology with a basting stitch—',
+        'Foreman, you’ve marked this robe “no pockets, no buttons, no visible seams”. At this rate you’ll arrive at negative theology before I’ve finished the—',
       npcInterrupt:
         'Unless negative theology can overcast forty-two storm-proof necromancer hems before the midnight bell, Dillon, kindly return your soul to bobbin station four.',
       dillonQuietNote:
@@ -78,7 +78,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tahuti_ex_1',
       topicTag: 'Umberto Eco & the Lying Logos',
       dillonSpeech:
-        'Brother Tahuti, it just hit me like lightning: Umberto Eco defined semiotics as the discipline studying everything that can be used in order to lie, which explains why Atu I, The Magus—Beth, Mercury—is simultaneously the creative Word of Kether and the cosmic trickster juggling—',
+        'Brother Tahuti, I’ve a footnote on the ape of Thoth. I’d leave it out, only every time I try to explain what the Magus means I find myself doing a very fair impression of—',
       npcInterrupt:
         'Enough footnotes, tailor—Cynocephalus is already trying to eat your shoelace! If you explain the joke of Mercury aloud, the baboon has to rewrite the whole observation deck.',
       dillonQuietNote:
@@ -131,7 +131,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'mesmer_ex_1',
       topicTag: 'Mesmer-Eyes, Fluid & Briah',
       dillonSpeech:
-        'Dr. Mesmer-Eyes, I’ve been mapping your 1779 propositions onto Hermetic Qabalah, and your Universal Magnetic Fluid behaves identically to Yesod’s Astral Light and Briah’s Cups—an unbroken sympathetic medium tying the planets to the human nervous system like an invisible harbour tide—',
+        'Doctor, would you let me watch your hands again? I’m trying to distinguish the effect of the pass from the effect of telling me in advance what I’m going to—',
       npcInterrupt:
         'Splendid, young tailor—now STOP gesturing with your elbows or you’ll knock over my oak baquet and demagnetize three perfectly good drumsticks!',
       dillonQuietNote:
@@ -184,7 +184,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'babalon_ex_1',
       topicTag: 'Atu XI Lust & Nietzschean Affirmation',
       dillonSpeech:
-        'Madame Babalon, putting Atu XI—Lust, Teth, Leo—right beside Knee-Ache’s Amor Fati completely blows apart old-Aeon prudery: you aren’t suppressing the seven-headed beast like some Victorian "Strength" card, you’re riding the fierce creative surge of existence with open hands—',
+        'I was going to ask you about rapture and then I remembered the beginning of LOE. Two pillars of flame, a chariot of white fire. I’ve written it all down in the order it—',
       npcInterrupt:
         'Darling, you speak of rapture as if you’re presenting a thesis defense to an anxious committee! Sit on the velvet divan and let your collar relax before you faint.',
       dillonQuietNote:
@@ -237,7 +237,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'zarathustra_ex_1',
       topicTag: 'Atu IX The Hermit & Yod',
       dillonSpeech:
-        'Herr Zarathustra, I love how Atu IX, The Hermit—Yod, Virgo, the secret seed linking Chesed to Tiphareth—completely reframes your ten years in the mountain cave: solitude isn’t sulking in a damp cloister, it’s incubating a solar grain of wheat until it’s bright enough to share—',
+        'I brought you a drawing of the Tree. There’s the passage from Chesed across the Abyss, and I thought if I laid it alongside your account of coming down the mountain—',
       npcInterrupt:
         'Halt, tailor! If you turn my mountain cave into a tidy Qabalistic diagram, my eagle will drop a damp pinecone straight onto your head!',
       dillonQuietNote:
@@ -290,7 +290,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'ignis_ex_1',
       topicTag: 'Atu XIV Art & Solve et Coagula',
       dillonSpeech:
-        'Ignis, watching your copper alembic actually makes Atu XIV, Art—Samekh, Sagittarius, linking Yesod to Tiphareth—click visually: unlike stale "Temperance," Crowley’s Art is the double-headed alchemical figure fusing Fire and Water, Red Lion and White Eagle, inside the cauldron—',
+        'Ignis, in Art the fire and water go into the same vessel. I’ve been meaning to ask somebody with practical experience of heating a cauldron—',
       npcInterrupt:
         'ROAR—quiet! Say "cauldron" too loudly near the Distillery windows and the municipal inspector will try to reclassify my crucible as a commercial soup kitchen!',
       dillonQuietNote:
@@ -343,7 +343,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'quack_ex_1',
       topicTag: 'Lévi-Strauss & Unfeathered Chicken Currency',
       dillonSpeech:
-        'Dr. Jung-Quack, I was reading Claude Lévi-Strauss on totemism—"good to think" rather than merely "good to eat"—and it explains Kensington Market’s entire poultry-barter economy: the unfeathered chicken drumstick is a floating Saussurean signifier linking Assiah to—',
+        'I know what the Moon means in the pack, Doctor. I’m asking why in my dream I got past both towers and discovered I’d come all that way for a piece of—',
       npcInterrupt:
         'Aha! Classic intellectualization of poultry hunger! Lie down on this crate of beeswax tapers, Dillon, and tell me why your mother never bought you a proper dodecahedron!',
       dillonQuietNote:
@@ -396,7 +396,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'brenda_ex_1',
       topicTag: 'The Stele of Revealing & Boulak 666',
       dillonSpeech:
-        'Curator Brenda, it still gives me goosebumps that the Stele of Ankh-af-na-Khonsu—inventory 666 in Boulak—literally gave Crowley the threefold structure of Liber AL: Nuit arching overhead, Hadit as the winged solar disk, and Ra-Hoor-Khuit enthroned, turning ancient Theban funerary art into—',
+        'Brenda, would you turn the prism a fraction? I’m trying to show you what struck me about Harris’s Priestess. The light itself makes the veil, so more light—',
       npcInterrupt:
         'Shhh! Lower your voice beneath the crystal prism, Dillon! If the museum trustees hear "666" echoing off the limestone, they’ll lock me back in the dinosaur basement!',
       dillonQuietNote:
@@ -449,7 +449,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'maat_ex_1',
       topicTag: 'Atu VIII Adjustment vs. Moralistic Justice',
       dillonSpeech:
-        'Justice Ma’at, Crowley renaming Atu VIII from "Justice" to Adjustment—Lamed, Libra, ruled by Venus with Saturn exalted—is pure genius: nature isn’t a courtroom handing out petty grudges, it’s dynamic equilibrium balancing on the tip of a diamond sword, which is why the feather—',
+        'Your Honour, I should like to withdraw the word justice. In the chapter on Adjustment Crowley makes a distinction that’s rather awkward for counsel for the—',
       npcInterrupt:
         'Objection—sustained by the Bench! Counselor Dillon, you are arguing settled Hermetic precedent in front of the very Magistrate who authored it. Next docket item!',
       dillonQuietNote:
@@ -502,7 +502,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vespera_ex_1',
       topicTag: 'Atu XVIII The Moon & Khephra',
       dillonSpeech:
-        'Vespera, standing beside the Lower Don canal makes Atu XVIII, The Moon—Qoph, Pisces—so viscerally clear: it isn’t sentimental moonlight, it’s the midnight Duat where Khephra the scarab pushes the hidden sun through thick crimson silt past the twin jackal towers—',
+        'Vespera, I keep thinking about the beginning of NIA. That armoured angel has dogs and scorpions at his feet. Does anything ever come up out of your canal that—',
       npcInterrupt:
         'Hush, tailor! You’re waking the canal-rats with your tidy Egyptian footnotes! Listen to the water instead—the beetle hates being narrated while he’s pushing mud.',
       dillonQuietNote:
@@ -555,7 +555,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'barnaby_ex_1',
       topicTag: 'Atu XV The Devil, Ayin & Pan',
       dillonSpeech:
-        'Barnaby, what I adore about Atu XV, The Devil—Ayin, the Eye, Capricorn—is how Crowley rips off the grim medieval moralism and restores Hellenic Pan: pure ecstatic creative force leaping up the sheer cliff of matter, laughing right in the face of—',
+        'Barnaby, I’ve been trying out a line for your audience. You show them the goat on the Devil, give them a moment to be scandalised, then ask them what grows out of—',
       npcInterrupt:
         'WHOA THERE, PROFESSOR SPADINA! Don’t steal my best street-corner pitch while the Yonge-Dundas crowd is staring! IO PAN! Two chicken wings for a geomantic roll, step right up!',
       dillonQuietNote:
@@ -608,7 +608,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'vau_ex_1',
       topicTag: 'Atu V The Hierophant & Vau the Nail',
       dillonSpeech:
-        'Friar Vau, I love how Atu V, The Hierophant—Vau, Taurus, bridging Chokmah to Chesed—holds the dancing golden child of the new Aeon inside the central pentagram: real tradition isn’t a fossilized museum, it’s the nail fastening heaven to earth so fresh life can—',
+        'Friar, I wanted to hear the organ from here. The Hierophant belongs to Taurus and I’ve a private theory about the very lowest note on your—',
       npcInterrupt:
         '[BWWOOOOOOMMMM!] Forgive me, my son—I leaned on the thirty-two-foot Taurus sub-bass pedal! The plaster in the crypt needed shaking loose before Vespers!',
       dillonQuietNote:
@@ -661,7 +661,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'tzaddi_ex_1',
       topicTag: 'Liber AL I:57 & the Double-Loop Math',
       dillonSpeech:
-        'Archon Tzaddi, the topological beauty of Liber AL I:57—"Tzaddi is not the Star"—still amazes me: assigning Tzaddi to Atu IV The Emperor (Aries) and Heh to Atu XVII The Star (Aquarius) resolves the Zodiacal sequence into a symmetrical double-loop across the Tree—',
+        'Sir, I grant you Tzaddi and I grant you Aries. But the verse only tells us where the letter doesn’t go. For the Emperor we have to turn to—',
       npcInterrupt:
         'AT EASE, TAILOR! I do not need a Spadina seamster validating my own battlements with topology! Straighten your spine into an alchemical Sulfur cross when addressing Aries!',
       dillonQuietNote:
@@ -714,7 +714,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'daleth_ex_1',
       topicTag: 'Atu III The Empress & Chokmah–Binah',
       dillonSpeech:
-        'Sister Daleth, the path of Atu III, The Empress—Daleth, the Door, Venus joining Chokmah and Binah across the Supernal crown—is so breathtaking because it makes Love the highest horizontal bridge on the Tree, just like Empedocles’s Philotes binding cosmic elements—',
+        'Sister, I’ve brought you the Empress. See the pelican feeding her young? I wondered if that’s why you’ve been coming out here every morning with a pocketful of—',
       npcInterrupt:
         'Shhh, sweet tailor—you’re startling the albino squirrel on my shoulder! Look at the white birch bark drinking crimson mist instead of reciting Greeks at the branches.',
       dillonQuietNote:
@@ -767,7 +767,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'porter_ex_1',
       topicTag: 'Atu XII The Hanged Man & Wu-Wei',
       dillonSpeech:
-        'Porter Mem, people misread Atu XII, The Hanged Man—Mem, Water, spanning Geburah to Hod—as gloomy punishment, whereas in the Thoth deck he’s nailed calmly to the Ankh of Life, suspended upside down in pure detachment from what Crowley calls "lust of result"—',
+        'Mem, I’ve been trying to see the Hanged Man from his own point of view. If I could just lean out over the edge of the platform and—',
       npcInterrupt:
         'ALL ABOARD—oh wait, everything’s cancelled! Stop nodding right-side-up at me, Dillon, you’re making my ceiling beam sway and my remaining dime just rolled into Yesod!',
       dillonQuietNote:
@@ -820,7 +820,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'nuit_ex_1',
       topicTag: 'Atu XVII The Star, Heh & Aquarius',
       dillonSpeech:
-        'Keeper Heh, restoring Heh—the Window—to Atu XVII, The Star, in Aquarius per Liber AL I:57 completely transforms the card: Nuit isn’t merely weeping pretty water onto grass, she’s pouring infinite spiral energy out of two cups between cosmos and matter—',
+        'Heh, look at the two vessels on the Star. I came down to the water to see if I could draw the spiral with a single stroke, but every time I breathe—',
       npcInterrupt:
         'Kneel still beside the stone rim, tailor. Your breath is rippling the star-water—how can Aquarius mirror the sky if you keep stirring the cistern with footnotes?',
       dillonQuietNote:
@@ -873,7 +873,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'twins_ex_1',
       topicTag: 'Atu VI The Lovers & Zain the Sword',
       dillonSpeech:
-        'Zain and Solve, what makes Atu VI, The Lovers—Zain, the Sword, Gemini—so much sharper than Hallmark romance decks is that unity deliberately splits itself with a blade—"divided for love’s sake, for the chance of union"—creating the Chemical Wedding of—',
+        'Zain, Solve, would you stand either side of this drawing? I want to show you how the two figures in the Lovers turn up again in Art, only by then they’re—',
       npcInterrupt:
         'Zain: "Hold it—you’re stealing our duet!" — Solve: "Mind the night-blooming mandrake by your ankle; it gets jealous whenever anyone explains Gemini better than us!"',
       dillonQuietNote:
@@ -926,7 +926,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'shiva_ex_1',
       topicTag: 'Atu XVI The Tower, Peh & Shiva’s Eye',
       dillonSpeech:
-        'Broker Peh, looking up at these obsidian Bay Street spires makes Atu XVI, The Tower—Peh, the Mouth, Mars—feel terrifyingly cathartic: the Eye of Shiva opens at the top not out of malice, but because any stone fortress clinging to false permanence—',
+        'Peh, if you’re selling permanence, do take the Tower out of the window. Even at this distance I can see the eye of Shiva about to—',
       npcInterrupt:
         'SELL PERMANENCE! BUY LIGHTNING! Don’t whisper about "catharsis" on the trading floor, Dillon—my ticker tape just caught Martian fire and my silk hat is smoking again!',
       dillonQuietNote:
@@ -979,7 +979,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'charioteer_ex_1',
       topicTag: 'Atu VII The Chariot & the Motionless Driver',
       dillonSpeech:
-        'Conductor Cheth, the brilliance of Atu VII, The Chariot—Cheth, Cancer, linking Binah to Geburah—is that the Charioteer never whips the four kerubic sphinxes; he sits completely motionless inside amber armour holding the spinning Sangraal, proving true mastery—',
+        'Cheth, the Charioteer has both hands occupied with the Grail. I can’t find a rein anywhere. If you’re going to tell me these doors close by themselves—',
       npcInterrupt:
         'MIND THE CLOSING DOORS! Step behind the yellow occult line, Dillon—if I drop concentration for two seconds while you lecture, the Bull sphinx tries to turn left down Parliament!',
       dillonQuietNote:
@@ -1032,7 +1032,7 @@ export const DILLON_NPC_EXCHANGES: Record<string, DillonNpcExchange[]> = {
       id: 'kether_ex_1',
       topicTag: 'Atu 0 The Fool & Formula 0 = 2',
       dillonSpeech:
-        'Hoor-paar-kraat—I finally see why Atu 0, The Fool, Aleph, Air, isn’t foolish ignorance at all: it’s Crowley’s formula 0 = 2, where balanced opposites cancel cleanly back into pregnant zero, uniting Ain Soph Aur with Meister Eckhart’s silent ground of—',
+        'Hoor-paar-kraat, I’ve prepared a short explanation of the significance of silence. It was twelve pages this morning. I’m down to—',
       npcInterrupt:
         '[The hooded child gently lifts one small finger to his lips; a single silver ripple expands from the blue lotus in his violin case, and Dillon’s next word simply melts into bright spring quiet.]',
       dillonQuietNote:
@@ -1087,7 +1087,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_01_tzaddi_heh',
     topic: 'Liber AL I:57 — Tzaddi Is IV The Emperor, Heh Is XVII The Star',
     dillonPreach:
-      'Guys, please listen for thirty seconds—in Liber AL I:57, Crowley explicitly declares "Tzaddi is not the Star"! That swaps Tzaddi onto Atu IV The Emperor in Aries and Heh onto Atu XVII The Star in Aquarius, locking the entire Zodiacal double-loop cleanly—',
+      'I, 57 gives us a puzzle. Tzaddi isn’t the Star. To see how Crowley gets the double loop you have to put the Emperor beside the Star and—',
     darronCut:
       '93/93, bro! Have a warm Toronno lager—I swapped my own Tzaddi into a double-loop behind the Beer Store last Friday and achieved pure Aries buzz!',
     dirronCut:
@@ -1107,7 +1107,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_02_do_what_thou_wilt',
     topic: 'True Will vs. Whim (Liber AL I:40 & I:44)',
     dillonPreach:
-      'Okay, guys, seriously—"Do what thou wilt" from Liber AL I:40 does NOT mean impulsive chaos! Paired with I:44, "pure will, unassuaged of purpose, delivered from the lust of result," True Will is rigorous self-discovery, like finding a star’s exact orbital trajectory—',
+      'I can want another pint and still have a perfectly good reason to go home. When I, 44 speaks of pure will, it asks rather more of me than ordering whatever I—',
     darronCut:
       'BRO! My exact orbital trajectory right now is chugging two cold ones clockwise while yelling 93 at oncoming taxis—pure unassuaged True Will, baby!',
     dirronCut:
@@ -1127,7 +1127,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_03_nuit_hadit',
     topic: 'Nuit (Infinite Space) & Hadit (Zero-Point Flame)',
     dillonPreach:
-      'Look how philosophically gorgeous Liber AL is: Nuit is infinite space and the infinite stars thereof, while Hadit is the unextended fiery point at the core of every single thing—endless circumference embracing the zero-point centre without erasing either—',
+      'Nuit gives the circumference nowhere. Hadit speaks as the centre. If you draw a circle round my beer you’ve already given it a boundary, so—',
     darronCut:
       '93! Dude, I ALREADY explained this: Nuit is the entire patio at King & Spadina and Hadit is the lime wedge wedged in the neck of my bottle—boom, macrocosm!',
     dirronCut:
@@ -1147,7 +1147,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_04_disks_court',
     topic: 'Disks (Not Pentacles) & Thoth Court Cards (YHVH)',
     dillonPreach:
-      'Please tell me you guys at least know the Thoth Minor Arcana basics! Crowley uses Disks—NOT Pentacles—for Earth, and the Court Cards are Knight, Queen, Prince, and Princess corresponding to Yod, Heh, Vau, and Heh final—never King or Page—',
+      'Look at the courts before you shuffle. Knight, Queen, Prince, Princess. The suit is Disks. Who’s written “King of Money” on the—',
     darronCut:
       'Bro, chill—of course I know Disks! That’s literally what we use for beer coasters down here, and I’m definitely the King of Coasters—wait, Knight! 93/93!',
     dirronCut:
@@ -1167,7 +1167,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_05_lust_not_strength',
     topic: 'Atu XI Lust (Teth, Leo) vs. Old-Aeon "Strength"',
     dillonPreach:
-      'Think about why Crowley renamed Atu XI from "Strength" to Lust—Teth, the Serpent, Leo! It’s not sleazy frat-boy nonsense; it’s Babalon riding the seven-headed Beast in ecstatic cosmic union, affirming fierce joy of existence instead of Victorian repression—',
+      'The title Lust matters. Crowley is interested in the joy of exercising strength. Look at the woman on the Beast and tell me whether she’s trying to—',
     darronCut:
       'YOOO! ATU ELEVEN LUST! That’s literally my bench-press playlist, bro! Teth means lifting heavy in Leo while slamming two Toronno lagers between sets—93!',
     dirronCut:
@@ -1187,7 +1187,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_06_adjustment',
     topic: 'Atu VIII Adjustment (Lamed, Libra) & Ma’at',
     dillonPreach:
-      'Look at Atu VIII, Adjustment—Lamed, Libra, ruled by Venus with Saturn exalted! Crowley replaced "Justice" because cosmic equilibrium isn’t human vengeance; it’s Ma’at’s exact feather balancing every force cleanly on the point of a sword, paired with Atu 0 The Fool—',
+      'Adjustment, VIII. Libra. Watch the feet. If I were balancing like that and somebody nudged my elbow the way you’ve just—',
     darronCut:
       'Bro, I achieved total Adjustment last night—I drank three lagers on my left side and three lagers on my right side so I walked down Spadina in flawless equilibrium!',
     dirronCut:
@@ -1207,7 +1207,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_07_art_alchemy',
     topic: 'Atu XIV Art (Samekh, Sagittarius) & Solve et Coagula',
     dillonPreach:
-      'Atu XIV isn’t timid "Temperance," guys—it’s Art! Samekh, Sagittarius, linking Yesod to Tiphareth: the alchemical crucible reconciling Fire and Water, Red Lion and White Eagle, Solve et Coagula, burning away dross until opposite natures sing as one—',
+      'Put the Lovers next to Art. Now follow the colours of the two figures into the single figure over the cauldron. You can actually see the marriage—',
     darronCut:
       'BOOM! Solve et Coagula! That’s literally what I do when I pour dark stout into cheap Toronno lager at the Distillery—call me the Master of Samekh, 93/93!',
     dirronCut:
@@ -1227,7 +1227,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_08_aeon_horus',
     topic: 'Atu XX The Aeon (Shin) & the Crowned and Conquering Child',
     dillonPreach:
-      'Atu XX replaces medieval "Judgement" with The Aeon—Shin, Fire and Spirit! Instead of skeletons crawling from graves in guilt, Nuit bends over Hadit and Ra-Hoor-Khuit rises as the Crowned and Conquering Child while Harpocrates stands silent within—',
+      'In the Aeon Crowley replaces the old Last Judgement scene. That great arch over the figures is Nuit. If you’d just lift your glass off—',
     darronCut:
       'HECK YEAH! NO MORE GUILT! If the Aeon of Horus means zero skeletons and maximum fire, then skipping my 9 a.m. shift to day-drink in Trinity Bellwoods is basically prophecy!',
     dirronCut:
@@ -1247,7 +1247,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_09_universe_malkuth',
     topic: 'Atu XXI The Universe (Tau, Saturn) & Malkuth',
     dillonPreach:
-      'Every climb up the Tree starts right under our soaked boots: Atu XXI, The Universe—Tau, Saturn, Earth, linking Malkuth to Yesod! The Great Work isn’t fleeing matter in disgust; it’s awakening the cosmic dance inside ordinary damp brick and street-mud—',
+      'Tau joins Yesod to Malkuth. Follow it down with your finger. The Universe is the last trump and the first one you’d meet coming up from—',
     darronCut:
       'Dude, I’m ALREADY dancing in the street-mud! Watch this—one boot in the red puddle, one tallboy in the air, pure Saturnian footwork, 93/93!',
     dirronCut:
@@ -1267,7 +1267,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_10_fool_zero',
     topic: 'Atu 0 The Fool (Aleph, Air) & the Formula 0 = 2',
     dillonPreach:
-      'Atu 0, The Fool—Aleph, Air, joining Kether to Chokmah—holds Crowley’s entire metaphysical equation: 0 = 2! Infinite Nothing splits into balanced positive and negative polarity without ever losing its zero-sum perfection, just like Ain Soph Aur—',
+      'The Fool is zero. When I write zero equals two I mean a pair of opposites whose sum is zero. I’m quite happy to demonstrate with two entries in your—',
     darronCut:
       'ZERO EQUALS TWO! Bro, that’s literally what happens when I tell myself I’m having zero beers tonight and magically end up double-fisting two tallboys! Math checks out!',
     dirronCut:
@@ -1287,7 +1287,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_11_magus_beth',
     topic: 'Atu I The Magus (Beth, Mercury) & Cynocephalus',
     dillonPreach:
-      'Look at Atu I, The Magus—Beth, Mercury, bridging Kether to Binah! Notice the Cynocephalus baboon right beside him: every creative Word spoken into the universe is instantly distorted by its own shadow-echo, which is why the Magus laughs at his own illusions—',
+      'The Magus belongs to Mercury. That little ape is an occupational hazard for anyone who tries to put an idea into words. For example, I said—',
     darronCut:
       'OH! That’s why whenever I drop a deep 93 truth bomb at the bar, Dirron repeats it slightly wrong and takes all the credit—Dirron is literally my sacred baboon!',
     dirronCut:
@@ -1307,7 +1307,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_12_priestess_abyss',
     topic: 'Atu II The Priestess (Gimel), Da’ath & the Abyss',
     dillonPreach:
-      'Atu II, The Priestess—Gimel, the Camel, Moon—is the sole high path crossing straight over the Abyss from Tiphareth to Kether! That’s why Da’ath isn’t a cozy club; it’s the gulf where egoic chatter disperses into Choronzon unless pure silent intuition carries you—',
+      'Gimel crosses the Abyss on the way from Tiphareth to Kether. Now look at the veil of light on the Priestess. You’ve taken the word veil to mean—',
     darronCut:
       'Choronzon?! Bro, I already told you I beat Choronzon in an alley behind Queen Street when I refused to let that raccoon steal my onion rings! Easy cross, 93!',
     dirronCut:
@@ -1327,7 +1327,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_13_stele_revealing',
     topic: 'The Stele of Revealing (Boulak 666) & Ankh-af-na-Khonsu',
     dillonPreach:
-      'Guys, the actual historical root of Thelema is right up on Bloor in the ROM Vault—the Stele of Ankh-af-na-Khonsu, exhibit 666 in Cairo’s Boulak Museum! Painted funerary wood depicting Nuit, Hadit, and Ra-Hoor-Khuit that triggered the 1904 Cairo Working—',
+      'Ankh-af-na-Khonsu is the priest on the stele. Six hundred and sixty-six was the museum number. The reason I keep the March notes separate from the April ones—',
     darronCut:
       '666 IN A MUSEUM?! Bro, let’s grab a twelve-pack and go salute the exhibit right now—they legally HAVE to let us in for free if we shout "93" at the ticket desk!',
     dirronCut:
@@ -1347,7 +1347,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_14_mesmer_fluid',
     topic: 'Mesmer-Eyes’s Universal Fluid & Puysé-Gourd’s Lucid Somnambulism',
     dillonPreach:
-      'Okay, shifting slightly to Animal Magnetism—Franz Anton Mesmer-Eyes’s 1779 propositions describe a Universal Fluid linking planets and nerves, and then the Marquis de Puysé-Gourd stripped away the theatrical convulsions to discover calm lucid somnambulism—"Believe and Want"—',
+      'The theory of a magnetic fluid and the observation of a person speaking in apparent sleep are two different things. You can doubt the fluid and still—',
     darronCut:
       'UNIVERSAL FLUID! Bro, THAT’S what I’ve been calling Toronno lager all night! "Believe and Want" means believing the bar is still open and wanting one more pitcher—93!',
     dirronCut:
@@ -1367,7 +1367,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_15_du_potet_mirror',
     topic: 'Baron du Pot-Kettle’s Charcoal Magic Mirror & Astral Light',
     dillonPreach:
-      'Listen to this bridge between Magnetism and Hermeticism: Baron du Pot-Kettle sifted powdered charcoal into a chalk circle as an absorbent Magic Mirror to catch projections of Éliphas Lévi’s Astral Light—meaning hypnosis and ceremonial scrying share the exact same mechanism—',
+      'I’d like to try the charcoal mirror without telling you what I expect you to see. Unfortunately I’ve just seen the invitation and you’ve printed—',
     darronCut:
       'CHARCOAL MIRROR! Dude, I stared into the blackened bottom of my buddy’s barbecue grill after six lagers and saw my future—it told me to order garlic bread, 93/93!',
     dirronCut:
@@ -1387,7 +1387,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_16_four_worlds',
     topic: 'The Four Qabalistic Worlds (Atziluth, Briah, Yetzirah, Assiah)',
     dillonPreach:
-      'If you remember ONE structural map from Hermetic Qabalah, make it the Four Worlds: Atziluth of Fire and Wands, Briah of Water and Cups, Yetzirah of Air and Swords, and Assiah of Earth and Disks—four nested octaves of reality descending from pure Will into matter—',
+      'Atziluth, Briah, Yetzirah, Assiah. I was going to use the making of a coat as an illustration. The paper pattern alone—',
     darronCut:
       'Easy, bro, memorized it! Fire is shots, Water is lager, Air is yelling on the patio, and Earth is passing out on the couch—four worlds mastered before midnight, 93!',
     dirronCut:
@@ -1407,7 +1407,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_17_tower_shiva',
     topic: 'Atu XVI The Tower (Peh, Mars) & the Eye of Shiva',
     dillonPreach:
-      'Look closely at Atu XVI, The Tower—Peh, the Mouth, ruled by Mars! The Eye of Shiva opens and blasts the cramped stone fortress apart not out of cruelty, but to liberate the dove and serpent trapped inside egoic walls—just like Knee-Ache’s hammer breaking hollow idols—',
+      'Peh means mouth. In the Tower there’s an eye above and a great mouth below. If you turn the card the right way up you’ll see why I mentioned Shiva—',
     darronCut:
       'SMASH THE TOWER! Bro, I literally do Atu XVI every Saturday when I kick over my own stack of empty tallboy cans at 3 a.m.—pure Martian liberation, 93/93!',
     dirronCut:
@@ -1427,7 +1427,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_18_hanged_man',
     topic: 'Atu XII The Hanged Man (Mem, Water) & Non-Grasping',
     dillonPreach:
-      'Atu XII, The Hanged Man—Mem, Water, spanning Geburah to Hod—isn’t defeat, guys! In the Thoth deck he’s serenely suspended from the Ankh of Life over dark water, inverting ordinary panic so the ego surrenders its stubborn grasping and sees the city upside down—',
+      'Mem is Water. Before you make a virtue out of hanging upside down, read what Crowley says about the formula of sacrifice in the chapter on—',
     darronCut:
       'UPSIDE DOWN?! Bro, that’s literally a keg-stand! Tell me hanging by your ankles over a stainless-steel barrel while chanting 93 isn’t peak Atu XII initiation!',
     dirronCut:
@@ -1447,7 +1447,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_19_hermit_yod',
     topic: 'Atu IX The Hermit (Yod, Virgo) & Solitude vs. Resentment',
     dillonPreach:
-      'Atu IX, The Hermit—Yod, the solitary fiery seed, Virgo, linking Chesed to Tiphareth—teaches that real solitude isn’t sulking in bitterness; it’s carrying a small lantern inside your cloak like Zarathustra descending the mountain to kindle a dancing star—',
+      'Yod, Virgo, the Hermit. Solitude I understand. What I don’t understand is why you’ve advertised a group retreat for—',
     darronCut:
       'DUDE! I totally respect the Hermit—every Sunday I lock myself in my room with curtains drawn, cold pizza, and zero texts until 4 p.m.! Pure Virgo attainment, 93!',
     dirronCut:
@@ -1467,7 +1467,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_20_empress_emperor',
     topic: 'Atu III The Empress (Daleth) & Atu IV The Emperor (Tzaddi)',
     dillonPreach:
-      'Look at the breathtaking symmetry of the top of the Tree: Atu III The Empress—Daleth, Venus, alchemical Salt, lush generation—paired with Atu IV The Emperor—Tzaddi, Aries, alchemical Sulfur, crisp solar authority—holding Chokmah, Binah, and Tiphareth in live tension—',
+      'The Empress has Venus, the Emperor has Aries. Yes, I see the two chairs. No, the point of putting the cards together was—',
     darronCut:
       'SALT AND SULFUR! Bro, that’s literally a margarita rim plus striking a match in the pub—we’re basically summoning Chokmah and Binah every Taco Tuesday, 93/93!',
     dirronCut:
@@ -1487,7 +1487,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_21_abrahadabra',
     topic: 'ABRAHADABRA (418) & Union of Microcosm (5) and Macrocosm (6)',
     dillonPreach:
-      'Please understand why you keep shouting 418! ABRAHADABRA isn’t a cheesy stage-magician slogan—it’s the Word of the Aeon, eleven letters summing to 418 in Hebrew gematria, uniting the fivefold Microcosm of the Pentagram with the sixfold Macrocosm of the Hexagram—',
+      'ABRAHADABRA adds to 418 in the Hebrew spelling. Eleven letters, five and six. If you’re counting along in English you’ll need to—',
     darronCut:
       'FIVE PLUS SIX EQUALS ELEVEN, BRO! That means drinking five shots and six lagers is literally the Word of the Aeon! Someone write that on a napkin—418!',
     dirronCut:
@@ -1507,7 +1507,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_22_every_star',
     topic: 'Every Man and Every Woman Is a Star (Liber AL I:3)',
     dillonPreach:
-      'Liber AL I:3—"Every man and every woman is a star"—is one of the most humane lines in modern mysticism! It means every single person has their own sovereign orbit and dignity, so real Thelema requires courtesy, curiosity, and never colliding into someone else’s sky—',
+      'I, 3 includes every man and every woman. You can’t put a velvet rope across the door and announce that only paid members are—',
     darronCut:
       'HECK YEAH, WE’RE ALL STARS! Which means when I walk straight down the middle of the Spadina sidewalk five abreast with the boys, pedestrians just gotta respect my gravity well, 93!',
     dirronCut:
@@ -1527,7 +1527,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_23_eckhart_ain_soph',
     topic: 'Apophatic Silence — Meister Eckhart, Pseudo-Dionysius & Ain Soph',
     dillonPreach:
-      'Look how astonishingly the traditions converge at the summit: Qabalistic Ain Soph Aur, Pseudo-Dionysius’s luminous Darkness beyond knowing, Meister Eckhart praying "that God may make me free of God," and Crowley’s Harpocrates—every single system ends in humble silence—',
+      'I can compare the way a negative theologian speaks with the way we speak about Ain Soph. If I say that proves they had the same experience, I’ve gone—',
     darronCut:
       'SILENCE! YES! Everybody shut up for three seconds so we can crush our cans in TOTAL APOPHATIC SILENCE—ONE, TWO, THREE, WOOOOO, 93/93!!',
     dirronCut:
@@ -1547,7 +1547,7 @@ export const DILLON_THELEMA_PREACHING: DillonThelemaPreach[] = [
     id: 'preach_24_nietzsche_thelema',
     topic: 'Knee-Ache’s Amor Fati & Crowley’s New Aeon',
     dillonPreach:
-      'Putting Friedrich Knee-Ache right beside Aleister Crowley unlocks the whole city: Zarathustra’s Amor Fati—loving your fate cleanly without whining—and burning away stale resentment in your own flame is the exact ethical twin of Liber AL’s joyful warrior of the New Aeon—',
+      'There’s something I like in the idea of loving one’s fate. Whether I’d call that doing my Will depends very much on what you mean by—',
     darronCut:
       'AMOR FATI, BRO! I love my fate so much I’m buying another round of lukewarm Toronno lagers in ankle-deep crimson rain! Who’s burning in their own flame tonight?! 93!',
     dirronCut:

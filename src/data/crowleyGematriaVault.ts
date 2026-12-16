@@ -754,7 +754,7 @@ export const GEMATRIA_EQUATIONS: GematriaEquationEntry[] = [
     transliteration: 'Heh',
     meaning: 'Window (5); Aquarius, Path 28 (Netzach to Yesod), Atu XVII The Star',
     crowleyNote:
-      'Confirmed by Liber AL I:57 ("All these old letters of my Book are aright; but Tzaddi is not the Star"), Heh (value 5) governs Path 28, Aquarius, and Atu XVII The Star, alongside Geburah (5th Sephirah) and the Pentagram.',
+      'In Crowley’s Tarot solution to Liber AL I:57, Heh (value 5) governs Path 28, Aquarius, and Atu XVII The Star, alongside Geburah (5th Sephirah) and the Pentagram.',
     dillonSpark:
       'Heh means Window, and it holds The Star. Even a cramped basement apartment becomes an observatory if you wipe the steam off the glass.',
     coalbucketDeadpan:
@@ -874,7 +874,7 @@ export const GEMATRIA_EQUATIONS: GematriaEquationEntry[] = [
     transliteration: 'Nu = Yom',
     meaning: 'Nuit (50+6 = 56) equals Day (10+6+40 = 56); the 56 Minor Arcana',
     crowleyNote:
-      'In Liber AL I:24 ("Divide, add, multiply, and understand") and Liber 500, Nu (Nuit, Nun 50 + Vau 6 = 56) equals Yom ("Day", 10+6+40 = 56) and matches the exact count of the 56 Minor Arcana cards.',
+      'In Liber AL I:25 ("Divide, add, multiply, and understand") and Liber 500, Nu (Nuit, Nun 50 + Vau 6 = 56) equals Yom ("Day", 10+6+40 = 56) and matches the exact count of the 56 Minor Arcana cards.',
     dillonSpark:
       'Nuit’s night-sky name equals "Day" at fifty-six, the exact number of Minor cards scattered through Toronno’s alleys.',
     coalbucketDeadpan:

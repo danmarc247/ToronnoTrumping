@@ -4,7 +4,7 @@ import {
   DOWNTOWN_PLACE_MICRO_DETAILS,
   getDowntownDetailsForPlace
 } from '../src/data/downtownToronnoDetails';
-import { BUILDINGS, SPECIAL_BUILDINGS, WORLD_BOUNDS } from '../src/data/worldMap';
+import { BUILDINGS, SPECIAL_BUILDINGS, ORDO, WORLD_BOUNDS } from '../src/data/worldMap';
 import { PARLOUR_BUILDINGS } from '../src/data/crowleySalonNpcs';
 import { NEIGHBOURHOOD_HOUSES } from '../src/data/extraEnterableBuildings';
 import { BOOKSTORES, PRODUCE_SHOPS } from '../src/data/shopsAndEvents';
@@ -116,16 +116,18 @@ describe('Downtown Toronno Alley Chalk Expansion & Place Micro-Details', () => {
     }
   });
 
-  it('provides 2-3 clickable downtown micro-details for all 14 core buildings, 2 special buildings, 8 parlours, 8 bookstores, and 5 produce shops', () => {
+  it('provides 2-3 clickable downtown micro-details for all 14 core buildings, 3 special buildings with street details, 8 parlours, 8 bookstores, and 5 produce shops', () => {
     const requiredIds = [
       ...BUILDINGS.map((b) => b.id),
-      ...SPECIAL_BUILDINGS.map((b) => b.id),
+      ...SPECIAL_BUILDINGS.filter(b => ![ORDO.id,'guitar_kennel','coalbucket_cave'].includes(b.id)).map(b => b.id),
       ...PARLOUR_BUILDINGS.map((b) => b.id),
       ...BOOKSTORES.map((b) => b.id),
       ...PRODUCE_SHOPS.map((p) => p.id)
     ];
 
-    expect(requiredIds.length).toBe(37);
+    // The secret gallery has only portrait interactions. No public clues.
+    expect(getDowntownDetailsForPlace(ORDO.id)).toEqual([]);
+    expect(requiredIds.length).toBe(38);
     const detailIds = new Set<string>();
 
     for (const placeId of requiredIds) {
