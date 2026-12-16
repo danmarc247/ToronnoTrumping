@@ -5039,7 +5039,7 @@ export class GameUI {
         <div class="phone-status-bar">
           <span>ToronnoCell 5G</span>
           <span><span data-game-clock>${esc(this.getCosmeticClock())}</span> | 🔋13%</span>
-          <button class="modal-close" style="width:22px;height:22px;font-size:0.74rem;border-radius:999px" data-action="close-phone" title="Put Phone Away">✕</button>
+          <button class="modal-close" data-action="close-phone" title="Put Phone Away">✕</button>
         </div>
         ${
           this.phoneApp !== 'home' && currentAppMeta
@@ -10071,7 +10071,7 @@ export class GameUI {
           <div style="display:flex;gap:5px;align-items:center">
             <button class="btn-secondary" style="font-size:0.76rem;padding:3px 8px" data-action="open-tutorial">Guide</button>
             <button type="button" class="hud-collapse-icon-btn" data-action="toggle-hud-quests-collapse" title="Collapse Quest &amp; Pointer HUD" aria-label="Collapse Guide HUD">▾</button>
-            <button class="modal-close" style="width:22px;height:22px;font-size:0.76rem" data-action="dismiss-tutorial" title="Hide Guide">✕</button>
+            <button class="modal-close" data-action="dismiss-tutorial" title="Hide Guide">✕</button>
           </div>
         </div>
         <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin:5px 0 6px">
@@ -11489,7 +11489,7 @@ export class GameUI {
           ).join('')}
         </div>
         <div style="font-size:0.8rem;color:#e6c280;margin:12px 0 6px;text-transform:uppercase;letter-spacing:0.06em">Neighbourhood Houses (${NEIGHBOURHOOD_HOUSES.length})</div>
-        <div class="debug-grid" style="max-height:220px;overflow-y:auto;padding-right:4px">
+        <div class="debug-grid" style="padding-right:4px">
           ${NEIGHBOURHOOD_HOUSES.map(
             (nh) => `
             <button class="btn-secondary" style="text-align:left;border-left:4px solid ${esc(nh.accentColor)};padding:8px 10px" data-action="debug-enter-building" data-building="${esc(nh.id)}">
@@ -11540,7 +11540,7 @@ export class GameUI {
           }).join('')}
         </div>
         <div style="font-size:0.84rem;color:var(--gold);margin:10px 0 6px;text-transform:uppercase;letter-spacing:0.06em">🃏 Full 22-Step Main Arcana Questline &amp; Included NPCs</div>
-        <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;padding-right:4px">
+        <div style="display:flex;flex-direction:column;gap:5px;padding-right:4px">
           ${this.store.majorCards
             .map((c) => {
               const done = s.collectedCardIds.includes(c.id);
@@ -11594,7 +11594,7 @@ export class GameUI {
       const renderWandererGroup = (title: string, color: string, list: typeof STREET_WANDERERS, openByDefault = false) => `
         <details class="lore-disclosure" ${openByDefault ? 'open' : ''} style="margin-bottom:8px">
           <summary style="color:${color};font-weight:600">${title} (${list.length})</summary>
-          <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;margin-top:6px;padding-right:4px">
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;padding-right:4px">
             ${list
               .map(
                 (w) => `
@@ -11623,7 +11623,7 @@ export class GameUI {
             </button>
           </div>
         </div>
-        <div style="max-height:430px;overflow-y:auto;padding-right:4px">
+        <div style="padding-right:4px">
           <details class="lore-disclosure" open><summary>Rare encounters</summary>
             <div class="item-card"><strong>${roleIcon('✦')}Nollid</strong>
               <button class="btn-secondary" data-action="debug-nollid">Summon here</button>
@@ -11672,7 +11672,7 @@ export class GameUI {
 
           <details class="lore-disclosure" style="margin-bottom:8px">
             <summary style="color:#a8e6b8;font-weight:600">🏪 Bookstore &amp; Produce Clerks (${allBookstores.length + PRODUCE_SHOPS.length})</summary>
-            <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;margin-top:6px;padding-right:4px">
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;padding-right:4px">
               ${allBookstores
                 .map(
                   (bs) => `
@@ -11707,7 +11707,7 @@ export class GameUI {
 
           <details class="lore-disclosure" style="margin-bottom:8px">
             <summary style="color:#ffd882;font-weight:600">🃏 Core Arcana Keepers (${allCoreNpcs.length})</summary>
-            <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;margin-top:6px;padding-right:4px">
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;padding-right:4px">
               ${allCoreNpcs
                 .map((n) => {
                   const loc = n.buildingId ? (getBuildingById(n.buildingId)?.name ?? n.buildingId) : `${getDistrictAt(n.x, n.z).name} (${n.x}, ${n.z})`;
@@ -11727,7 +11727,7 @@ export class GameUI {
 
           <details class="lore-disclosure" style="margin-bottom:8px">
             <summary style="color:#7fd4c8;font-weight:600">🏛️ Historical Salon &amp; Indoor Residents (${CROWLEY_SALON_NPCS.length + INDOOR_RESIDENTS.length})</summary>
-            <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;margin-top:6px;padding-right:4px">
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;padding-right:4px">
               ${[...CROWLEY_SALON_NPCS, ...INDOOR_RESIDENTS]
                 .map((r) => {
                   const bName = getBuildingById(r.buildingId)?.name ?? r.buildingId;
@@ -11819,7 +11819,7 @@ export class GameUI {
 
         <details class="lore-disclosure" open style="margin-bottom:10px">
           <summary style="color:#ffd882;font-weight:600">📊 Complete World Content Breakdown (NPCs, Quests, Buildings, Books by Rarity &amp; Lines)</summary>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:8px;font-size:0.82rem;line-height:1.55">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin-top:8px;font-size:0.82rem;line-height:1.55">
             <div class="item-card" style="padding:8px 10px">
               <strong style="color:#ffd882">👥 Characters (${totalChars})</strong>
               <div>• Core Arcana Keepers: <strong>${allCoreNpcs.length}</strong></div>
@@ -11870,13 +11870,13 @@ export class GameUI {
 
         <details class="lore-disclosure" open style="margin-bottom:10px">
           <summary style="color:#ffd882;font-weight:600">🎸 Music Samples (${GUITAR_SAMPLE_TRACKS.length} Guitar Tracks — click original name to play)</summary>
-          <div style="display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto;margin-top:8px;padding-right:4px">
+          <div style="display:flex;flex-direction:column;gap:4px;margin-top:8px;padding-right:4px">
             ${GUITAR_SAMPLE_TRACKS.map((t, idx) => {
               const fname = t.url.split('/').pop() ?? t.url;
               return `
-                <button class="btn-secondary" style="text-align:left;padding:6px 10px;font-size:0.82rem;display:flex;justify-content:space-between;gap:8px;align-items:center" data-action="debug-play-guitar" data-idx="${idx}">
-                  <span><strong>#${idx + 1}</strong> ${esc(t.source)} <span style="opacity:0.7">(${esc(fname)})</span></span>
-                  <span style="color:var(--gold);white-space:nowrap">▶ ${esc(t.title)}</span>
+                <button class="btn-secondary debug-track" data-action="debug-play-guitar" data-idx="${idx}">
+                  <strong>▶ ${idx + 1} · ${esc(t.title)}</strong>
+                  <span>${esc(t.source)} · ${esc(fname)}</span>
                 </button>
               `;
             }).join('')}
@@ -11885,7 +11885,7 @@ export class GameUI {
 
         <details class="lore-disclosure" style="margin-bottom:10px">
           <summary style="color:#ffd882;font-weight:600">🔊 Sound Effects (${sfxEntries.length} Gothic Cues + ${CROW_CAW_SAMPLE_URLS.length} Crow Caws — click to play)</summary>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:210px;overflow-y:auto;margin-top:8px;padding-right:4px">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-right:4px">
             ${sfxEntries
               .map(([cue, spec]) => {
                 const fname = spec.url.split('/').pop() ?? spec.url;
@@ -11898,7 +11898,7 @@ export class GameUI {
 
         <details class="lore-disclosure" style="margin-bottom:8px">
           <summary style="color:#ffd882;font-weight:600">💬 Dialogue Samples by Character</summary>
-          <div style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;margin-top:8px;padding-right:4px">
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-right:4px">
             <div style="font-size:0.82rem;color:#7fd4c8;text-transform:uppercase;letter-spacing:0.06em">Core Arcana NPCs (${allCoreNpcs.length})</div>
             ${allCoreNpcs
               .map((n) => {
@@ -11991,9 +11991,7 @@ export class GameUI {
       `;
     } else {
       bodyHtml = `
-        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:10px">
-          Trigger any Toronno event, gathering, apparition, phone app, or shop immediately.
-        </div>
+        <h3>Travel and world</h3>
         <div class="debug-grid">
           <button class="btn-primary" data-action="debug-thelema-port">🔥 Enter Toronno Thelema Meetup Hall</button>
           <button class="btn-primary" style="background:linear-gradient(135deg,#664c22,#b5893a)" data-action="debug-enter-bookstore">📚 Enter Dillon’s Bookshop</button>
@@ -12003,6 +12001,9 @@ export class GameUI {
           <button class="btn-secondary" data-action="debug-board-streetcar">🚃 Board Nearest Streetcar</button>
           <button class="btn-secondary" data-action="debug-jump-pier">🌊 Jump to Lake Aleister Boardwalk &amp; Pier</button>
           <button class="btn-secondary" data-action="debug-jump-turing">🧮 Jump to Alan Tur-Ring (Forest Hill)</button>
+        </div>
+        <h3>Street encounters</h3>
+        <div class="debug-grid">
           <button class="btn-secondary" data-action="debug-event-payphone">☎️ Answer Random Payphone</button>
           <button class="btn-secondary" data-action="debug-event-marginalia">✏️ Read Random Chalk Marginalia</button>
           <button class="btn-secondary" data-action="debug-toggle-hungry">🥬 Toggle Hungry Mood (${this.store.getOrganicNourishment()}%)</button>
@@ -12013,10 +12014,14 @@ export class GameUI {
           <button class="btn-secondary" data-action="debug-event-thought">💭 Trigger Inner Thought</button>
           <button class="btn-secondary" data-action="debug-trigger-misadventure" data-misadventure="misadv_atlas_shrugged">🧱 Atlas Shrugged Detour</button>
           <button class="btn-secondary" data-action="debug-trigger-not-die">🛡️ Trigger "YOU DID NOT DIE" Parody</button>
+          <button class="btn-secondary" data-action="debug-drones">✧ Launch drone flyby</button>
           <button class="btn-secondary" data-action="debug-nollid">✦ Summon Nollid Here</button>
           <button class="btn-secondary" data-action="debug-summon-hidden-npc">🕊️ Summon Hidden NPC (Myhat Mycandy) Here</button>
           <button class="btn-secondary" data-action="debug-unlock-citadel">🗼 Unlock &amp; Open The Citadel (Bypass 20 Cards)</button>
           <button class="btn-secondary" data-action="debug-discover-all-thoughts">🧠 Discover All Overcoat Thoughts</button>
+        </div>
+        <h3>Apps and shops</h3>
+        <div class="debug-grid">
           <button class="btn-secondary" data-action="debug-event-finstergram">🐈‍⬛ Open FinsterGram (${FINSTERGRAM_POSTS.length} Black Cats)</button>
           <button class="btn-secondary" data-action="debug-event-rabbit">🐇 Open Rabbit (r/zen Bans)</button>
           <button class="btn-secondary" data-action="debug-event-y">𝐘 Open Y App (${Y_APP_BARKS.length} Conspiracies)</button>
@@ -12024,6 +12029,9 @@ export class GameUI {
           <button class="btn-secondary" data-action="debug-event-produce">🥬 Open Random Vegetarian Produce Shop</button>
           <button class="btn-secondary" data-action="debug-event-wanderer">🦉 Talk to Random Outer-Edge Philosopher</button>
           <button class="btn-secondary" data-action="debug-space-zoom">🚀 Replay Space Zoom-In</button>
+        </div>
+        <h3>Collection and progress</h3>
+        <div class="debug-grid">
           <button class="btn-secondary" data-action="debug-add-all-books">📚 Add All Books in Game to Collection</button>
           <button class="btn-secondary" data-action="debug-unlock-all-books">📖 Unlock All Books &amp; Produce</button>
           <button class="btn-secondary" data-action="debug-spawn-all-secrets">✨ Start All ${SECRET_QUESTS.length} Secret Quests</button>
@@ -12042,28 +12050,26 @@ export class GameUI {
       `;
     }
 
+    const tabs = [
+      ['events','Events'], ['npcs','NPCs'], ['quests','Quests'], ['buildings','Buildings'],
+      ['stats','Stats'], ['arcana','Arcana'], ['perf','Perf']
+    ] as const;
     return `
       <div class="modal-backdrop pointer-auto">
-        <div class="modal-box" style="max-width:820px">
+        <div class="modal-box debug-panel">
           <div class="modal-header">
-            <div class="modal-title">🛠️ DEBUG MENU (Active Build Tools)</div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            <div class="modal-title">Debug</div>
+            ${m.progress ? '' : `<button type="button" class="btn-primary" data-action="debug-walkthrough"
+              title="Run a fresh temporary game without changing your saves">FULL WALKTHROUGH</button>`}
+            <button class="modal-close" data-action="close-modal" aria-label="Close Debug">✕</button>
           </div>
+          ${m.progress ? '' : `<nav class="debug-tabs" aria-label="Debug sections">
+            ${tabs.map(([id,label]) => `<button class="tab-btn ${m.tab === id ? 'active' : ''}"
+              aria-pressed="${m.tab === id}" data-action="debug-tab" data-tab="${id}">${label}</button>`).join('')}
+          </nav>`}
           <div class="modal-body">
-            ${m.progress ? this.renderWalkthrough(m.progress, !!m.feedback) : `
-            <button type="button" class="btn-primary" data-action="debug-walkthrough">FULL WALKTHROUGH</button>
-            <small>Fresh temporary game · Your saves stay untouched</small>
-            <div class="tabs-row">
-              <button class="tab-btn ${m.tab === 'events' ? 'active' : ''}" data-action="debug-tab" data-tab="events">🎭 Events</button>
-              <button class="tab-btn ${m.tab === 'npcs' ? 'active' : ''}" data-action="debug-tab" data-tab="npcs">👥 NPCs by Group</button>
-              <button class="tab-btn ${m.tab === 'quests' ? 'active' : ''}" data-action="debug-tab" data-tab="quests">🗺️ Questlines</button>
-              <button class="tab-btn ${m.tab === 'buildings' ? 'active' : ''}" data-action="debug-tab" data-tab="buildings">🏛️ Buildings</button>
-              <button class="tab-btn ${m.tab === 'stats' ? 'active' : ''}" data-action="debug-tab" data-tab="stats">📊 Stats &amp; Media</button>
-              <button class="tab-btn ${m.tab === 'arcana' ? 'active' : ''}" data-action="debug-tab" data-tab="arcana">🃏 Arcana &amp; Endings</button>
-              <button class="tab-btn ${m.tab === 'perf' ? 'active' : ''}" data-action="debug-tab" data-tab="perf">⚡ Perf</button>
-            </div>
-            ${bodyHtml}`}
-            ${m.feedback ? `<div style="margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--gold);background:rgba(232,189,104,0.12);font-size:0.85rem;color:#fff0d4">${esc(m.feedback)}</div>` : ''}
+            ${m.feedback ? `<div class="debug-feedback" role="status">${esc(m.feedback)}</div>` : ''}
+            ${m.progress ? this.renderWalkthrough(m.progress, !!m.feedback) : bodyHtml}
           </div>
         </div>
       </div>
@@ -13622,6 +13628,10 @@ export class GameUI {
       this.advanceShift(this.modal);
     } else if(action==='shift-guide'){
       this.guideShift();
+    } else if (action === 'debug-drones' && this.modal?.kind === 'debug') {
+      if (this.scene.launchDrones()) this.modal = null;
+      else this.modal.feedback = 'Try again on foot outdoors after the current event.';
+      this.render();
     } else if (action === 'debug-nollid') {
       this.modal=null;
       if(!this.scene.summonNollid(true)) this.pushToast('Nollid','No clear spot nearby. Try another street.','info');

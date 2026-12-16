@@ -2,6 +2,14 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Local build 244
+
+Keep deployment paused. Build 244 adds no save fields. Keep its synthetic fixture alongside all older versions.
+
+- Debug → Events → Street encounters → Launch drone flyby. On foot outdoors, three quadcopters loop twice and climb over 5.2 seconds. They share a lazily loaded [Mint CC0 quadcopter](https://mint.gg/free-3d-models/quadcopter-drone), stay out of picking and use the SFX bus. The scheduler favors the shoreline and outskirts. Interrupt on modal, travel or interior entry. Check for a single musing on completion and none on interruption.
+- Rotate the district roof geometry before scaling it to the footprint. A rotation after nonuniform instance scaling leaves corners exposed. Check pitched, hipped and mansard buildings on long narrow lots.
+- Keep the 44px dialog controls, fixed Debug navigation and single scrolling body. Expand all seven Debug panels at narrow widths and verify filenames wrap.
+
 ## Local build 243
 
 The release hold still applies. Never push to main or deploy without explicit permission. Keep the serialized saves compatible and all older fixtures immutable. Build 243 uses optional patchFlags for new progression, timestamps and dialogue counters. Preserve stable IDs, including the legacy force-spawn setting whose Debug control is retired. Never seed new rewards from old quest completions.

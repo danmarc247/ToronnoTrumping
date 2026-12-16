@@ -3335,9 +3335,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const dummy = new THREE.Object3D();
   const blockTintColor = new THREE.Color();
   const blockUnitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const blockMansardGeo = new THREE.CylinderGeometry(0.48, 0.72, 1, 4);
-  const blockHippedGeo = new THREE.CylinderGeometry(0.28, 0.74, 1, 4);
-  const blockPitchedGeo = new THREE.ConeGeometry(0.75, 1, 4);
+  // Align the unit eaves before scaling. Rotating a stretched diamond
+  // afterwards makes a rhombus that misses two corners of a rectangular lot.
+  const blockMansardGeo = districtRoofGeometry(.66);
+  const blockHippedGeo = districtRoofGeometry(.38);
+  const blockPitchedGeo = districtRoofGeometry(0);
   const blockGablePrismGeo = createGablePrismGeometry();
   const blockTurretGeo = new THREE.ConeGeometry(0.54, 1, 6);
   const blockWaterTankGeo = new THREE.CylinderGeometry(0.92, 0.98, 1, 8);
@@ -3430,8 +3432,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   storeMansardInst.count = storeSpecs.length;
   storeSpecs.forEach((b, i) => {
     dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
-    dummy.scale.set(b.w, b.roofH, b.d);
-    dummy.rotation.set(0, Math.PI / 4, 0);
+    dummy.scale.set(b.w + .54, b.roofH, b.d + .54);
+    dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     storeMansardInst.setMatrixAt(i, dummy.matrix);
     addDetail(b, storeMansardInst, i);
@@ -3470,8 +3472,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   vicRoofInst.count = hippedVicBlocks.length;
   hippedVicBlocks.forEach((b, i) => {
     dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
-    dummy.scale.set(b.w, b.roofH, b.d);
-    dummy.rotation.set(0, Math.PI / 4, 0);
+    dummy.scale.set(b.w + .54, b.roofH, b.d + .54);
+    dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     vicRoofInst.setMatrixAt(i, dummy.matrix);
     addDetail(b, vicRoofInst, i);
@@ -3524,8 +3526,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   limeCopperRoofInst.count = limeSpecs.length;
   limeSpecs.forEach((b, i) => {
     dummy.position.set(b.x, b.h + b.roofH * 0.5, b.z);
-    dummy.scale.set(b.w, b.roofH, b.d);
-    dummy.rotation.set(0, Math.PI / 4, 0);
+    dummy.scale.set(b.w + .54, b.roofH, b.d + .54);
+    dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     limeCopperRoofInst.setMatrixAt(i, dummy.matrix);
     addDetail(b, limeCopperRoofInst, i);
@@ -7883,4 +7885,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       void WORLD_BOUNDS;
     }
   };
+}
+
+
+export function districtRoofGeometry(topRatio: number) {
+  return new THREE.CylinderGeometry(topRatio * Math.SQRT1_2, Math.SQRT1_2, 1, 4)
+    .rotateY(Math.PI / 4);
 }

@@ -1,3 +1,4 @@
+import { DroneFlyby } from './DroneFlyby';
 import { LensEffects } from './LensEffects';
 import { setSurfaceRelief } from './PbrMaterials';
 import {walkSurfaceY,nearestPierX} from './WalkSurface';
@@ -306,6 +307,7 @@ export interface SceneCallbacks {
   onWeatherChanged?: (mode: ToronnoWeatherMode) => void;
   onBookstoreSigh?: (bookstore: BookstoreSpec) => void;
   onTramBump?: (tramName: string) => void;
+  onDroneThought?: (text:string) => void;
   onAmbientThought?: () => void;
   onThelemaGatheringSpawned?: (spotName: string, x: number, z: number) => void;
   onEnterBuilding: (buildingId: BuildingId) => void;
@@ -346,6 +348,13 @@ export class GameSceneController {
 
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
+  private drones: DroneFlyby;
+
+  public launchDrones() {
+    return !this.currentInterior && !this.cinematicTourMode && !this.astralTeleportActive &&
+      this.ridingTramIndex === null && this.drones.launch();
+  }
+
   private camera: THREE.PerspectiveCamera;
   private lens?: LensEffects;
   private lensDepth = false;
@@ -1054,6 +1063,8 @@ export class GameSceneController {
 
     // Welcoming, romantic nocturnal velvety-indigo sky (odd yet warm and inviting!)
     this.scene = new THREE.Scene();
+    this.drones = new DroneFlyby(this.scene, () => this.sound.playRotorBuzz(),
+      text => this.callbacks.onDroneThought?.(text));
     this.scene.background = this.bgColorScratch.setHex(0x17142c);
     this.fog = new THREE.FogExp2(0x161226, 0.0072);
     this.scene.fog = this.fog;
@@ -4183,6 +4194,9 @@ export class GameSceneController {
 
     // Update avatars, world, critters, crows, skeletal GLB mixers, interiors
     const speaker = this.dialogZoomActive && this.elapsed < this.speechEnd ? this.speaker : '';
+    this.drones.update(dt, this.player.group.position, !uiBlocking && !this.currentInterior &&
+      !this.cinematicTourMode && !this.astralTeleportActive && this.ridingTramIndex === null &&
+      (currentPhase === 'exploring_night' || currentPhase === 'tree_awakened' || currentPhase === 'modern_toronto'));
     this.updateNollid(dt,uiBlocking);
     this.player.update(dt, isMoving, this.elapsed, Number(speaker === 'dillon'));
     // Smoothly turn any recently clicked NPC/wanderer/acolyte toward Dillon
@@ -6085,6 +6099,7 @@ export class GameSceneController {
   }
 
   public dispose(): void {
+    this.drones.dispose();
     cancelAnimationFrame(this.animId);
     window.clearTimeout(this.fadeTimer);
     if (this.currentInterior) {

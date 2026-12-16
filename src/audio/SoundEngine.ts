@@ -4016,6 +4016,32 @@ export class SoundEngine {
     });
   }
 
+  public playRotorBuzz(): (() => void) | undefined {
+    const ctx = this.ctx, bus = this.sfxGain;
+    if (!ctx || !bus || this.muted || ctx.state !== 'running') return;
+    const gain = ctx.createGain();
+    const start = ctx.currentTime;
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(.022,start+.55);
+    gain.gain.linearRampToValueAtTime(.016,start+4.4);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+5.1);
+    gain.connect(bus);
+    for (const hz of [139,143,151]) {
+      const motor = ctx.createOscillator();
+      motor.type = 'triangle';
+      motor.frequency.setValueAtTime(hz*.75,start);
+      for (let i=0;i<5;i++) motor.frequency.linearRampToValueAtTime(hz+(i%2 ? 12 : 0),start+.45+i*.96);
+      motor.frequency.exponentialRampToValueAtTime(hz*2,start+5);
+      motor.connect(gain);
+      motor.start(start);
+      motor.stop(start+5.15);
+    }
+    return () => {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setTargetAtTime(0,ctx.currentTime,.025);
+    };
+  }
+
   public playSaxBreak(): void {
     const ctx=this.ctx, bus=this.sfxGain;
     if(!ctx || !bus || this.muted || ctx.state !== 'running')return;

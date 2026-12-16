@@ -160,6 +160,7 @@ function bootstrap(): void {
       onTramBump(tramName) {
         ui?.triggerTramBump(tramName);
       },
+      onDroneThought(text) { ui?.showInnerThought(text); },
       onAmbientThought() {
         ui?.triggerAmbientThought();
       },
