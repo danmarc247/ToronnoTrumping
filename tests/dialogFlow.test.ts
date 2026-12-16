@@ -586,7 +586,11 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     store.startHighGraphics();
     root.querySelector<HTMLButtonElement>('[data-action="open-settings"]')!.click();
     const click = (selector: string) => root.querySelector<HTMLButtonElement>(selector)!.click();
-    expect(root.querySelectorAll('.visual-mode')).toHaveLength(3);
+    const selected = () => [...root.querySelectorAll<HTMLElement>('.visual-mode[aria-pressed=true]')].map(el => el.dataset.preset);
+    expect(root.querySelectorAll('.visual-mode')).toHaveLength(4);
+    expect(root.querySelectorAll('.effect-switch')).toHaveLength(1);
+    expect(selected()).toEqual(['very-high']);
+    expect(store.worldReflections).toBe(false);
     expect(root.querySelector('.settings-modal-wide')?.textContent).not.toMatch(/daylight|daytime|daybreak|sunlit|before dawn/i);
     click('[data-action="worldReflections"]');
     click('[data-preset="balanced"]');
@@ -597,5 +601,11 @@ describe('Toronno Trumping — Dialog Flow, Disbar Live-Chat, Bookstores, Thelem
     click('[data-preset="high-gothic"]');
     expect(scene.applyGraphicsQuality).toHaveBeenLastCalledWith('high','high');
     expect([store.shadowsEnabled,store.worldReflections]).toEqual([true,false]);
+    expect(selected()).toEqual(['high-gothic']);
+    expect(Object.values(store.visualExtras)).toEqual([false,false,false]);
+    click('[data-preset="very-high"]');
+    expect(selected()).toEqual(['very-high']);
+    expect(scene.applyGraphicsQuality).toHaveBeenLastCalledWith('high','high');
+    expect(Object.values(store.visualExtras)).toEqual([true,true,true]);
   });
 });

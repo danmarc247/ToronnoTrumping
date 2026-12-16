@@ -1124,7 +1124,7 @@ export function createInteriorScene(
     : new THREE.PlaneGeometry(roomW, roomD), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.name = 'interior_floor';
-  const surround=roomSurround(building.id,roomW,roomD);
+  const surround=roomSurround(building.id,roomW,roomD,theme);
   group.add(floorMesh,surround);
   // Narrow perimeter inlay leaves the central floor sigils and rugs unobstructed.
   for(const inset of [1.55,1.73]){

@@ -1,3 +1,4 @@
+import { jewel, jewelLight, piercedPillar, treeCalyx } from './TreeJewels';
 import { royalYork } from './RoyalYork';
 import {DistrictStream} from './DistrictStream';
 import {railBed} from './RailBed';
@@ -4192,8 +4193,9 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Three Luminous Qabalistic Pillars (lightweight MeshLambertMaterial — 3x faster on Firefox with identical radiant glow!)
   const centerTrunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.82, 2.55, 46, 10),
+    piercedPillar([10, 9, 6, 1], 0, 46, 2.25, .82),
     new THREE.MeshLambertMaterial({
+      vertexColors: true,
       map: treeBarkTex,
       color: 0x8b6a46,
       emissive: 0xc99632,
@@ -4201,12 +4203,12 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       emissiveIntensity: 0.48
     })
   );
-  centerTrunk.position.y = 23;
   growingTree.add(centerTrunk);
 
   const mercyPillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.36, 0.58, 34, 8),
+    piercedPillar([7, 4, 2], 7, 41, .58, .36),
     new THREE.MeshLambertMaterial({
+      vertexColors: true,
       map: treeMarbleTex,
       color: 0x5c9eff,
       emissive: 0x3c88e8,
@@ -4214,10 +4216,11 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       emissiveIntensity: 0.6
     })
   );
-  mercyPillar.position.set(6.2, 24, 0);
+  mercyPillar.position.set(6.16, 0, 0);
   const severityPillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.36, 0.58, 34, 8),
+    piercedPillar([8, 5, 3], 7, 41, .58, .36),
     new THREE.MeshLambertMaterial({
+      vertexColors: true,
       map: treeMarbleTex,
       color: 0xe66575,
       emissive: 0xd9384a,
@@ -4225,7 +4228,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       emissiveIntensity: 0.6
     })
   );
-  severityPillar.position.set(-6.2, 24, 0);
+  severityPillar.position.set(-6.16, 0, 0);
   growingTree.add(mercyPillar, severityPillar);
 
   // Golden-emerald Malkuth roots curling across Queen's Park plinth (batched into 1 mesh!)
@@ -4253,8 +4256,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const sephPositions3D = new Map<SephirahId, THREE.Vector3>();
   const sephRings: THREE.Mesh[] = [];
   const sephRingTransforms: { pos: THREE.Vector3; baseRotX: number; scale: number; speed: number }[] = [];
-  const sephOrbStdGeo = new THREE.SphereGeometry(1.65, 12, 10);
-  const sephRingStdGeo = new THREE.TorusGeometry(2.45, 0.1, 6, 16);
+  const sephOrbStdGeo = new THREE.SphereGeometry(1.65, 40, 28);
+  const sephRingStdGeo = new THREE.TorusGeometry(2.45, 0.057, 8, 64);
   const sephOrbInst = new THREE.InstancedMesh(
     sephOrbStdGeo,
     new THREE.MeshLambertMaterial({
@@ -4266,6 +4269,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     }),
     10
   );
+  sephOrbInst.name = 'Sephiroth jewels';
+  const nightJewels = jewelLight(sephOrbInst.material);
   const sephRingSharedMat = new THREE.MeshLambertMaterial({
     map: treeGoldTex,
     color: 0xffe49e,
@@ -4290,22 +4295,20 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const treeOrbHalos: { sprite: THREE.Sprite; baseScale: number; nightHex: number; neonHex: number }[] = [];
   ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as SephirahId[]).forEach((id, idx) => {
     const s = SEPHIROTH[id];
-    const px = ((s.treeX - 50) / 50) * 11;
-    const py = 5 + ((100 - s.treeY) / 100) * 42;
-    const pz = Math.sin(id * 1.1) * 2.2;
-    const vec = new THREE.Vector3(px, py, pz);
+    const { x, y, radius } = jewel(id);
+    const vec = new THREE.Vector3(x, y, 0);
     sephPositions3D.set(id, vec);
     const isMajorSeph = id === 1 || id === 6;
 
     sephDummy.position.copy(vec);
     sephDummy.rotation.set(0, 0, 0);
-    sephDummy.scale.setScalar(isMajorSeph ? 1.24 : 1.0);
+    sephDummy.scale.setScalar(radius / 1.65);
     sephDummy.updateMatrix();
     sephOrbInst.setMatrixAt(idx, sephDummy.matrix);
     sephOrbInst.setColorAt(idx, sephCol.set(s.color));
 
     const ringScale = isMajorSeph ? 1.3 : 1.0;
-    const baseRotX = Math.PI / 2 + id * 0.25;
+    const baseRotX = Math.PI / 2 + (id % 2 ? .46 : -.46);
     sephRingTransforms.push({ pos: vec, baseRotX, scale: ringScale, speed: 0.4 + (idx % 3) * 0.2 });
     sephDummy.position.copy(vec);
     sephDummy.rotation.set(baseRotX, 0, 0);
@@ -4368,16 +4371,22 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Radiant Kether Crown Canopy & Concentric Solar-Emerald Textured Filigree (opaque Lambert for zero Firefox overdraw!)
   const canopy = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(7.8, 1),
+    treeCalyx(),
     new THREE.MeshLambertMaterial({
-      map: treeCanopyTex,
+      vertexColors: true,
+      map: treeGoldTex,
       color: 0x3d9968,
-      emissive: 0x45b876,
-      emissiveMap: treeCanopyTex,
+      emissive: 0xbafadc,
+      emissiveMap: treeGoldTex,
       emissiveIntensity: 0.64
     })
   );
-  canopy.position.y = 45.5;
+  // Lambert normally drops vertex tint from the emissive contribution.
+  canopy.material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');
+  };
+  canopy.position.y = 45.85;
   const ketherCrown = new THREE.Mesh(
     new THREE.TorusGeometry(5.6, 0.22, 6, 18),
     new THREE.MeshLambertMaterial({
@@ -4387,7 +4396,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       emissiveIntensity: 0.58
     })
   );
-  ketherCrown.position.y = 47;
+  ketherCrown.position.y = 50.5;
   ketherCrown.rotation.x = Math.PI / 2;
   // Luminous pastel/light-color daytime crown halos (compact scale so Firefox stays silky smooth!)
   const treeDayTopHaloA = new THREE.Sprite(
@@ -4448,10 +4457,10 @@ export function createToronnoWorld(): ToronnoWorldHandle {
 
   // Invisible raycast-only hit cylinder covering the Tree of Life so clicking it launches the hovering aerial circling showcase!
   const treeHitMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(8.8, 10.2, 48, 10),
+    new THREE.CylinderGeometry(8.8, 10.2, 52, 16),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  treeHitMesh.position.y = 24;
+  treeHitMesh.position.y = 26;
   treeHitMesh.userData = { interactType: 'tree_of_life' };
   growingTree.add(treeHitMesh);
   treeMonument.userData = { interactType: 'tree_of_life' };
@@ -6857,6 +6866,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
     beaconRing,
     ...rovingLights,
     ...sephRings,
+    ...treeOrbHalos.map(h => h.sprite),
+    treeDayTopHaloA, treeDayTopHaloB,
     sephRingInst,
     ...thelemaTorchFlames,
     ladyFlameInst,
@@ -7142,6 +7153,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         pineFoliageMat.emissiveIntensity = isDay ? 0 : .7;
 
         // In daytime (modern Toronno), the Qabalistic Tree of Life becomes vivid NEON-COLORED (never dark!)
+        nightJewels.value = !isDay;
         const trunkMat = centerTrunk.material as THREE.MeshLambertMaterial;
         const mercyMat = mercyPillar.material as THREE.MeshLambertMaterial;
         const sevMat = severityPillar.material as THREE.MeshLambertMaterial;
@@ -7166,7 +7178,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           treeRootMat.emissiveIntensity = 1.05;
           canopyMat.color.setHex(0xfff8f2);
           canopyMat.emissive.setHex(0xdaf6ff);
-          canopyMat.emissiveMap = treeCanopyTex;
+          canopyMat.map = canopyMat.emissiveMap = treeCanopyTex;
           canopyMat.emissiveIntensity = 1.72;
           canopyMat.opacity = 0.92;
           canopyMat.needsUpdate = true;
@@ -7188,6 +7200,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           (treeSparkMat.uniforms.uColor.value as THREE.Color).setHex(0x00f5ff);
           for (let i = 0; i < treeOrbHalos.length; i++) {
             const h = treeOrbHalos[i];
+            h.sprite.scale.set(h.baseScale, h.baseScale, 1);
+            h.sprite.material.opacity = .85;
             h.sprite.material.color.setHex(h.neonHex);
             sephOrbInst.setColorAt(i, sephCol.setHex(h.neonHex));
           }
@@ -7206,8 +7220,8 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           treeRootMat.emissive.setHex(0x6b8c42);
           treeRootMat.emissiveIntensity = 0.38;
           canopyMat.color.setHex(0x3d9968);
-          canopyMat.emissive.setHex(0x45b876);
-          canopyMat.emissiveMap = treeCanopyTex;
+          canopyMat.emissive.setHex(0xbafadc);
+          canopyMat.map = canopyMat.emissiveMap = treeGoldTex;
           canopyMat.emissiveIntensity = 0.58;
           canopyMat.opacity = 0.82;
           canopyMat.needsUpdate = true;
@@ -7707,7 +7721,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
         (sephOrbInst.material as THREE.MeshLambertMaterial).emissiveIntensity = (currentDaylight >= 0.5 ? 1.25 : 0.45) + boost * 1.65;
         sephRingSharedMat.emissiveIntensity = (currentDaylight >= 0.5 ? 1.25 : 0.45) + boost * 1.4;
         treeSparkMat.uniforms.uOpacity.value = Math.min(1.0, 0.85 + boost * 0.25);
-        for (let i = 0; i < treeOrbHalos.length; i++) {
+        if (!nightJewels.value) for (let i = 0; i < treeOrbHalos.length; i++) {
           const h = treeOrbHalos[i];
           const sc = h.baseScale * (1 + boost * 0.42);
           h.sprite.scale.set(sc, sc, 1);
@@ -7716,7 +7730,16 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
       const treeAnimRangeSq = currentTreeScale > 0.15 || isHighOrbit || treeRadiantCurrent > 0.05 ? 140 * 140 : 58 * 58;
       if (distTreeSq < treeAnimRangeSq || treeRadiantCurrent > 0.05) {
-        growingTree.rotation.y = time * (treeRadiantCurrent > 0.1 ? 0.26 : 0.14);
+        if (nightJewels.value && runAmbientTick) {
+          for (let i = 0; i < treeOrbHalos.length; i++) {
+            const h = treeOrbHalos[i];
+            const wave = Math.sin(time * 1.55 + i * .78);
+            const size = h.baseScale * (1.25 + .075 * wave + .22 * treeRadiantCurrent);
+            h.sprite.scale.set(size, size, 1);
+            h.sprite.material.opacity = .68 + .09 * wave + .14 * treeRadiantCurrent;
+          }
+        }
+        growingTree.rotation.y += dt * (.14 + .12 * treeRadiantCurrent);
         for (let i = 0; i < sephRings.length; i++) {
           sephRings[i].rotation.z = time * (0.4 + (i % 3) * 0.2);
         }
@@ -7725,7 +7748,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
           for (let i = 0; i < sephRingTransforms.length; i++) {
             const rt = sephRingTransforms[i];
             sephDummy.position.copy(rt.pos);
-            sephDummy.rotation.set(rt.baseRotX, 0, time * rt.speed);
+            sephDummy.rotation.set(rt.baseRotX, time * rt.speed, 0, 'YXZ');
             sephDummy.scale.setScalar(rt.scale);
             sephDummy.updateMatrix();
             sephRingInst.setMatrixAt(i, sephDummy.matrix);

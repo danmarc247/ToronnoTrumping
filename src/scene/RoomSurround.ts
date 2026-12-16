@@ -1,15 +1,27 @@
 import * as THREE from 'three';
 
+import type { BuildingSpec } from '../types/game';
+
+type Theme = BuildingSpec['interiorTheme'];
+const indigo=0x1e2049, wine=0x451831, teal=0x0d393e, moss=0x143924,
+      amber=0x402419, violet=0x331953, blue=0x102b50;
+export const roomTints: Record<Theme,number> = {
+  cinema:indigo, vault:indigo, salon:wine, parlour:wine, cistern:teal, crypt:teal,
+  glasshouse:moss, produce_shop:moss, sweatshop:amber, shop:amber, crucible:amber,
+  bookstore_shop:amber, dillon_shop:amber, thelema_hall:violet, chapel:violet,
+  nave:violet, citadel:violet, court:blue, bastion:blue, cloister:blue
+};
+
 // A single opaque backdrop just below the floor. World coordinates keep the
 // edge of the fire registered to the walls through camera turns.
-export function roomSurround(id:string, width:number, depth:number) {
+export function roomSurround(id:string, width:number, depth:number, theme:Theme='thelema_hall') {
   const fire=id==='ordo_templi_orientis';
   const seed=Array.from(id).reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0);
   const material=new THREE.ShaderMaterial({
     uniforms:{
       time:{value:0}, seed:{value:seed},
       bounds:{value:new THREE.Vector2(width/2,depth/2)},
-      tint:{value:new THREE.Color([0x211637,0x10243d,0x112732,0x291632][seed%4])}
+      tint:{value:new THREE.Color(roomTints[theme])}
     },
     vertexShader:`
       varying vec2 p;

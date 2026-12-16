@@ -1,3 +1,4 @@
+import { Granola } from './Granola';
 import { DroneFlyby } from './DroneFlyby';
 import { LensEffects } from './LensEffects';
 import { setSurfaceRelief } from './PbrMaterials';
@@ -365,6 +366,7 @@ export class GameSceneController {
 
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
+  private granola: Granola;
   private drones: DroneFlyby;
 
   public launchDrones() {
@@ -1101,7 +1103,8 @@ export class GameSceneController {
     this.world = createToronnoWorld();
     this.exteriorGroup = new ExteriorGroup(this.world.group);
     this.streetPicking = new StreetPicking(this.world);
-    this.exteriorGroup.add(this.world.group);
+    this.granola = new Granola(this.world.colliders);
+    this.exteriorGroup.add(this.world.group, this.granola.mesh);
     const quiet:QuietStretch[]=[];
     this.pedestrians=createPedestrians(this.world,quiet);
     this.exteriorGroup.add(this.pedestrians.group);
@@ -4211,9 +4214,11 @@ export class GameSceneController {
 
     // Update avatars, world, critters, crows, skeletal GLB mixers, interiors
     const speaker = this.dialogZoomActive && this.elapsed < this.speechEnd ? this.speaker : '';
-    this.drones.update(dt, this.player.group.position, !uiBlocking && !this.currentInterior &&
+    const freeRoaming = !uiBlocking && !this.currentInterior &&
       !this.cinematicTourMode && !this.astralTeleportActive && this.ridingTramIndex === null &&
-      (currentPhase === 'exploring_night' || currentPhase === 'tree_awakened' || currentPhase === 'modern_toronto'));
+      (currentPhase === 'exploring_night' || currentPhase === 'tree_awakened' || currentPhase === 'modern_toronto');
+    this.drones.update(dt, this.player.group.position, freeRoaming);
+    if (freeRoaming && this.granola.update(dt,px,pz,isMoving)) this.store.eatGranola();
     this.updateNollid(dt,uiBlocking);
     this.player.update(dt, isMoving, this.elapsed, Number(speaker === 'dillon'));
     // Smoothly turn any recently clicked NPC/wanderer/acolyte toward Dillon
@@ -6121,6 +6126,7 @@ export class GameSceneController {
   }
 
   public dispose(): void {
+    this.granola.dispose();
     this.drones.dispose();
     cancelAnimationFrame(this.animId);
     window.clearTimeout(this.fadeTimer);

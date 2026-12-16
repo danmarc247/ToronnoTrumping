@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore, createInitialSaveState } from '../src/engine/gameState';
 import { BILLIONAIRE_SPECS } from '../src/data/billionairesNpcs';
 import { NOBLE_SPECS } from '../src/data/noblesNpcs';
-import { argumentsWithNollid } from '../src/data/nollid';
+import { argumentsWithNollid, afterNollid } from '../src/data/nollid';
 import { EDGY_BOOKS } from '../src/data/shopsAndEvents';
 import { GameUI } from '../src/ui/GameUI';
 import { PRODUCE_SHOPS } from '../src/data/shopsAndEvents';
@@ -176,13 +176,9 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(store.state).toEqual(before);
   });
 
-  it('persists optional rendering locally and disables it in low performance mode', () => {
+  it('persists Very High locally and disables its effects in low performance mode', () => {
     const {store} = setupNight();
-    const before = structuredClone(store.state);
-    store.toggleVisualExtra('surfaceRelief');
-    store.toggleVisualExtra('bloom');
-    store.toggleVisualExtra('depthOfField');
-    expect(store.state).toEqual(before);
+    store.updateGraphicsQuality('high','high',false,true);
     const fresh = new GameStore(createInitialSaveState());
     expect(fresh.visualExtras).toEqual({bloom:true,depthOfField:true,surfaceRelief:true});
     fresh.setLowPerformanceMode(true);
@@ -243,8 +239,9 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     expect(scene.pointWayTo).toHaveBeenCalledTimes(8);
   });
 
-  it('cycles five doubles and remembers a linked call, a newspaper and a shop customer', () => {
+  it('cycles fifteen doubles and remembers a linked call, a newspaper and a shop customer', () => {
     const {ui, root, store, click, scene} = setupNight();
+    expect(new Set(afterNollid).size).toBe(argumentsWithNollid.length);
     for (const lines of argumentsWithNollid) {
       ui.openNollid();
       const cross = root.querySelector('.modal-close[data-action="close-modal"][aria-label="Leave"] svg');
@@ -252,7 +249,7 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
       expect(cross?.getAttribute('height')).toBe('26');
       for (const _line of lines) click('nollid-next');
     }
-    expect(scene.vanishNollid).toHaveBeenCalledTimes(5);
+    expect(scene.vanishNollid).toHaveBeenCalledTimes(15);
     ui.openPaper();
     click('close-modal');
     ui.openPayphone('pp_spadina_dundas');
@@ -264,7 +261,7 @@ describe('Toronno Trumping — Extended UI Flows & Living-City Features', () => 
     ui.visitOwnShop();
     click('customer-answer');
     expect(store.loadFromStorage()?.patchFlags).toMatchObject({
-      nollidVisits:5, wireTarget:'pp_harbourfront_pier', customers:1, pressSeen:expect.any(String)
+      nollidVisits:15, wireTarget:'pp_harbourfront_pier', customers:1, pressSeen:expect.any(String)
     });
   });
 

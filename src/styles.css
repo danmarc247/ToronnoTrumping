@@ -3400,6 +3400,23 @@ summary:focus-visible {
   color: #e6d5b2;
 }
 
+/* Let the native disclosure share the action row and expand below it. */
+.noble-greeting > .dialog-submenu { flex-basis: 100%; }
+@supports selector(details::details-content) {
+  .noble-greeting > .dialog-submenu { display: contents; }
+  .noble-greeting .dialog-submenu-summary {
+    min-height: 2.6rem;
+    border: 1px solid var(--gold-soft);
+    border-radius: .3rem;
+  }
+  .noble-greeting > .dialog-submenu::details-content {
+    order: 1;
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  .noble-greeting > .dialog-submenu:not([open])::details-content { display: none; }
+}
+
 .dialog-submenu-summary::-webkit-details-marker {
   display: none;
 }
@@ -4375,4 +4392,22 @@ summary:focus-visible {
   .debug-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); padding: .35rem; }
   .debug-tabs .tab-btn { padding-block: .42rem; font-size: .72rem; }
   .debug-panel [data-action="debug-walkthrough"] { font-size: .68rem; padding: .45rem; }
+}
+
+.press-ads { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:.55rem 0; }
+.press-ads p { text-align:left; font: .9rem/1.35 Georgia,serif; margin:0; padding:0 .6rem; }
+.press-ads b { text-transform: uppercase; font-size:.8rem; letter-spacing:.04em; }
+.press-ads p + p { border-left:1px solid; }
+.shop-notice { padding:.65rem; margin-bottom:.65rem; border-left:3px solid var(--gold); background:#2b2034; }
+.steady-shop-modal .tabs-row { display:flex; gap:.3rem; flex-wrap:wrap; }
+.steady-shop-modal .tab-btn { flex:1 1 auto; padding:.55rem .4rem; }
+.steady-shop-modal .item-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.65rem; }
+.steady-shop-modal .item-grid .item-card { display:flex; flex-direction:column; gap:.35rem; min-width:0; }
+.steady-shop-modal [data-action="buy-book"] { margin-top:auto; }
+.steady-shop-modal [data-action="buy-book"]:disabled { opacity:.62; cursor:default; }
+@media(max-width:520px), (max-height:520px) {
+  .steady-shop-modal .modal-body { overflow:auto; }
+  .steady-shop-modal .tab-panel-animated { overflow:visible; flex:none; }
+  .press-ads { grid-template-columns:1fr; gap:.35rem; }
+  .press-ads p + p { border:0; }
 }

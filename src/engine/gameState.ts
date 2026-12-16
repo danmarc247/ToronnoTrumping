@@ -711,17 +711,17 @@ export class GameStore {
   public worldReflections = false;
   public readonly visualExtras = { bloom:false, depthOfField:false, surfaceRelief:false };
 
-  public toggleVisualExtra(key: keyof GameStore['visualExtras']) {
-    this.visualExtras[key] = !this.visualExtras[key];
-    this.rememberGraphics();
-    this.emit({type:'state_changed'});
+  private setPresetEffects(enabled: boolean) {
+    this.visualExtras.bloom = enabled;
+    this.visualExtras.depthOfField = enabled;
+    this.visualExtras.surfaceRelief = enabled;
   }
 
-  // Temporary showcase startup. Keep the saved preferences intact until the
-  // player changes a control, and keep the session preset through slot loads.
+  // Keep the launch preset through slot loads until the player changes a control.
   private showcaseGraphics=false;
   public startHighGraphics(){
     this.showcaseGraphics=true;
+    this.setPresetEffects(true);
     this.state.settings.textureQuality='high';
     this.state.settings.detailQuality='high';
     this.state.settings.lowPerformanceMode=false;
@@ -742,9 +742,8 @@ export class GameStore {
       if (isQualityTier(prefs.detailQuality)) settings.detailQuality = prefs.detailQuality;
       if (typeof prefs.lowPerformanceMode === 'boolean') settings.lowPerformanceMode = prefs.lowPerformanceMode;
       if (isBrowserEngineMode(prefs.browserEngineMode)) settings.browserEngineMode = prefs.browserEngineMode;
-      for (const key of Object.keys(this.visualExtras) as (keyof GameStore['visualExtras'])[]) {
-        if (typeof prefs[key] === 'boolean') this.visualExtras[key] = prefs[key];
-      }
+      this.setPresetEffects(settings.textureQuality === 'high' && settings.detailQuality === 'high' &&
+        !settings.lowPerformanceMode && prefs.bloom === true && prefs.depthOfField === true && prefs.surfaceRelief === true);
       if(typeof prefs.worldReflections==='boolean') this.worldReflections=prefs.worldReflections;
       if (typeof prefs.shadows === 'boolean') this.shadowsEnabled = prefs.shadows;
     } catch { /* Storage can be unavailable in private windows. */ }
@@ -1418,6 +1417,14 @@ export class GameStore {
 
   public isVeryHungry(): boolean {
     return this.getOrganicNourishment() < 25;
+  }
+
+  public eatGranola(): void {
+    const before = this.getOrganicNourishment();
+    this.restoreNourishment(5);
+    this.saveToStorage();
+    this.emit({type:'state_changed'});
+    this.emit({type:'toast', title:'Granola bar', body:'+' + (this.getOrganicNourishment()-before) + '% energy', tone:'gold'});
   }
 
   private restoreNourishment(points: number): void {
@@ -2652,17 +2659,16 @@ export class GameStore {
   public updateGraphicsQuality(
     textureQuality: QualityTier,
     detailQuality: QualityTier,
-    lowPerformanceMode?: boolean
+    lowPerformanceMode?: boolean,
+    veryHigh = false
   ): void {
     const nextLowPerf =
       typeof lowPerformanceMode === 'boolean'
         ? lowPerformanceMode
         : textureQuality === 'low' && detailQuality === 'low';
     this.shadowsEnabled = !nextLowPerf && detailQuality !== 'low';
-    if (nextLowPerf) {
-      this.worldReflections = false;
-      Object.assign(this.visualExtras,{bloom:false,depthOfField:false,surfaceRelief:false});
-    }
+    this.setPresetEffects(veryHigh && !nextLowPerf && textureQuality === 'high' && detailQuality === 'high');
+    if (nextLowPerf) this.worldReflections = false;
     this.state.settings = {
       ...this.state.settings,
       textureQuality,

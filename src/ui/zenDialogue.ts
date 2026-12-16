@@ -1,3 +1,4 @@
+import { leaveButton } from './modalClose';
 import type {ZenMaster} from '../data/zenMasters';
 
 // Each argument is cut off on its own beat. The choice at beat four
@@ -18,7 +19,7 @@ export function zenDialogue(master:ZenMaster,step:number,choice:number|undefined
         <div><div class="modal-title" style="color:${accent}">${master.name}</div>
           <div style="font-size:.86rem;color:var(--text-muted)">Zen Master · ${master.district}</div>
         </div>
-        <button class="modal-close" data-action="close-modal" aria-label="Leave">✕</button>
+        ${leaveButton}
       </div>
       <div class="modal-body">
         <div class="rpg-dialog-card" style="border-left-color:${dillon?'var(--gold)':accent}">

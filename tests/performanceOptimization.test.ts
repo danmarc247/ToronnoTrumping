@@ -251,6 +251,22 @@ describe('Toronno Trumping — Intensive Optimization, Poly-Reduction, 32-Song &
       const mat = node.material;
       if (mat.map?.name.startsWith('Tree of Life · ')) maps.set(mat.map.name, mat);
     });
+    const orbs = world.treeMonumentGroup.getObjectByName('Sephiroth jewels') as THREE.InstancedMesh;
+    expect(orbs.count).toBe(10);
+    const matrix = new THREE.Matrix4();
+    const ray = new THREE.Raycaster();
+    world.treeMonumentGroup.updateMatrixWorld(true);
+    for (let i=0; i<orbs.count; i++) {
+      orbs.getMatrixAt(i, matrix);
+      const center = new THREE.Vector3().setFromMatrixPosition(matrix).applyMatrix4(orbs.matrixWorld);
+      const radius = 1.65 * matrix.getMaxScaleOnAxis() * orbs.matrixWorld.getMaxScaleOnAxis();
+      for (const offset of [-.95, 0, .95]) {
+        ray.set(new THREE.Vector3(center.x, center.y + offset * radius, center.z + 2), new THREE.Vector3(0,0,-1));
+        const hits = ray.intersectObjects(orbs.parent!.children.filter(obj => obj instanceof THREE.Mesh), false).filter(hit =>
+          hit.object instanceof THREE.Mesh && hit.object.material.visible && !hit.object.material.transparent);
+        expect(hits[0]?.instanceId).toBe(i);
+      }
+    }
     const bark = maps.get('Tree of Life · bark')!;
     const roots = maps.get('Tree of Life · roots')!;
     const marble = maps.get('Tree of Life · marble')!;

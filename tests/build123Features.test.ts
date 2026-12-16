@@ -117,7 +117,7 @@ describe('Build 123 — A.C. Epigraph, Shortcuts & Guide, Book/Arcana Paging, In
     // O toggles Menu & Options (with Guide inside!)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o' }));
     expect(root.textContent).toContain('Menu & Options');
-    expect(root.querySelectorAll('[data-action="graphics-preset"]')).toHaveLength(3);
+    expect(root.querySelectorAll('[data-action="graphics-preset"]')).toHaveLength(4);
 
     // Open Field Guide from Menu and verify shortcuts are listed WITHOUT any Debug shortcut mention
     root.querySelector<HTMLButtonElement>('[data-action="open-tutorial"]')!.click();

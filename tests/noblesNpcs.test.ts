@@ -206,6 +206,8 @@ describe('Noble Characters Line (8 Map-Edge & Waterside Nobles)', () => {
       const spec = getNobleById(id)!;
       ui.openWanderer(id);
       expect(root.textContent).toContain(spec.name);
+      expect(root.querySelector('.modal-close svg')?.getAttribute('width')).toBe('26');
+      expect(root.querySelector('[data-action="noble-next-stage"] + details summary')?.textContent).toContain('Other topics');
       // Greeting -> Stage 0
       root.querySelector<HTMLButtonElement>('[data-action="noble-next-stage"]')!.click();
       for (let i = 0; i < spec.stages.length; i++) {

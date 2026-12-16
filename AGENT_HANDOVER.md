@@ -2,6 +2,21 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Release 251
+
+The user approved production deployment through 251. Future pushes to main require fresh approval. Builds 248–251 preserve the save schema and existing fixture files.
+
+- Use the shared modalClose SVG for every dialog header. Noble greetings use the native Other Topics disclosure next to Speak.
+- TreeJewels builds sockets from the same coordinates as the ten orbs. Test the upper and lower edges as well as the centres. Keep the animated halos out of static matrix freezing.
+- Nollid has 15 paired encounters and thoughts. Preserve their order and the existing nollidVisits counter. The ten new parodies draw on Liber AL I.2, 6, 10, 13, 34, 35 and II.24, 26, 28, 42.
+- Seven room tints follow interior themes. The gallery keeps its fire. Granola uses one instanced batch of up to 14 temporary pickups. Each restores five points through the existing nourishment system. Do not assign persistent collectible IDs.
+- Newspaper classifieds and rare shore postcards carry no quest state. The postcard cooldown is session-only. Book buttons display the actual payment method. Produce is eaten at checkout.
+- Verify the Very High lens after a rendered frame. Settings menus throttle rendering, so two animation callbacks can occur before a draw. Run browser checks separately from Vitest on busy machines.
+
+## Local build 248
+
+Each launch starts on Very High with world reflections off. Very High uses High for both saved quality tiers and enables surface relief, bloom and depth of field together. Lower presets clear those three effects. Selecting Low also clears reflections. Preserve the existing local graphics keys and save tiers. Firefox and Chrome verified all four presets, slot loading, 224 NPCs and 84 walkthrough steps. Deployment remains on hold.
+
 ## Build 247
 
 The user explicitly authorized publishing through build 247. Future deployments still require approval. Build 246 enlarged Nollid’s close icon. Build 247 reuses frozen city transforms, skips distant label lookups and passes null for missing decal maps. Moving a frozen object requires calling updateMatrix(). Keep actor re-entry and parent movement covered in sceneLifecycle.test.ts.

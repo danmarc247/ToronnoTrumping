@@ -1,3 +1,4 @@
+import { classifieds, shoreCards } from '../data/streetPrint';
 import { laycreek, laycreekMusings } from '../data/laycreek';
 import { fullWalkthrough, type WalkthroughStep } from '../engine/fullWalkthrough';
 import { winning } from '../data/winning';
@@ -271,11 +272,7 @@ import { getRelationshipOpinionsForNpc } from '../data/npcRelationships';
 import type { FloatingWorldLabel, GameSceneController } from '../scene/GameSceneController';
 import type { BrowserEngineMode, BuildingId, OccultAspect, QualityTier, SephirahId, TarotCard, TarotSuit } from '../types/game';
 
-const leaveButton = `<button type="button" class="modal-close" data-action="close-modal" aria-label="Leave">
-  <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" pointer-events="none">
-    <path d="M3 3L23 23M23 3L3 23" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-  </svg>
-</button>`;
+import { closeButton, leaveButton, modalClose } from './modalClose';
 
 type ActiveModal =
   | null
@@ -612,6 +609,8 @@ export class GameUI {
   private showQuestMapPins = true;
   private pinnedMapBuildingId: string | null = null;
   private zenBanterCursor = 0;
+  private nextPostcardAt = 0;
+  private postcardIndex = Math.floor(Math.random()*shoreCards.length);
   private laycreekCursor = 0;
   private laycreekThought = Math.floor(Math.random() * laycreekMusings.length);
   private coalbucketBickerCursor = 0;
@@ -1417,13 +1416,14 @@ export class GameUI {
     if(this.modal?.kind==='nollid'){
       const s=this.store.state;
       const f=s.patchFlags ??= {};
+      const thought = afterNollid[this.modal.variant];
       const count=Number(f.nollidVisits)||0;
       f.nollidVisits=count+1;
       this.store.saveToStorage();
       this.scene.vanishNollid?.();
       window.setTimeout(()=>{
         if(s===this.store.state && s.phase!=='title' && !this.modal && !this.phoneOpen)
-          this.showInnerThought(afterNollid[count%afterNollid.length]);
+          this.showInnerThought(thought);
       },1900);
     }
     if (this.modal && this.replayModal === this.modal) {
@@ -3089,12 +3089,15 @@ export class GameUI {
       const [headline,report]=stories[m.index];
       return `<div class="modal-backdrop pointer-auto press-veil">
         <article class="modal-box press-sheet" role="dialog" aria-label="Toronno Tattler">
-        <button class="modal-close" data-action="close-modal" aria-label="Close newspaper">×</button>
+        ${modalClose('Close newspaper')}
         <div class="press-extra">★ EXTRA ★</div>
         <header>Toronno Tattler</header>
         <div class="press-rule"><span>Vol. XCIII</span><span>City Edition</span><span>Free</span></div>
         <h2>${esc(headline)}</h2>
         <div class="press-report"><span aria-hidden="true">${['☞','✵','☾'][m.index%3]}</span><p>${esc(report)}</p></div>
+        <div class="press-rule">Classifieds</div>
+        <div class="press-ads">${classifieds(m.index).map(([label,copy]) =>
+          `<p><b>${esc(label)}.</b> ${esc(copy)}</p>`).join('')}</div>
         <div class="press-rule">All the news that fits the box</div>
         <button class="btn-secondary" data-action="close-modal">Fold paper</button></article></div>`;
     }
@@ -3365,6 +3368,13 @@ export class GameUI {
         ++this.animalGap >= animalThoughtGap(this.store.state.collectedCardIds.length)) {
       this.animalGap=0;
       this.showInnerThought(animalMusings[this.animalCursor++ % animalMusings.length]);
+      return;
+    }
+
+    if (!force && !this.store.state.currentBuildingId && this.store.state.playerZ >= WORLD_BOUNDS.lakeStartZ - 15 &&
+        Date.now() >= this.nextPostcardAt && Math.random() < .025) {
+      this.nextPostcardAt = Date.now() + 15 * 60_000;
+      this.showInnerThought('✉ ' + shoreCards[this.postcardIndex++ % shoreCards.length]);
       return;
     }
 
@@ -4706,7 +4716,7 @@ export class GameUI {
               <div class="modal-title">💾 All Save Slots Are Full</div>
               <div style="font-size:0.84rem;color:var(--text-muted)">Starting a new game will overwrite a slot. Choose which save to replace, or load one instead.</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="dialogue-bubble" style="border-left-color:#f0a24b;margin-bottom:12px;color:#ffe6bd">
@@ -5057,7 +5067,7 @@ export class GameUI {
         <div class="phone-status-bar">
           <span>ToronnoCell 5G</span>
           <span><span data-game-clock>${esc(this.getCosmeticClock())}</span> | 🔋13%</span>
-          <button class="modal-close" data-action="close-phone" title="Put Phone Away">✕</button>
+          ${modalClose('Put Phone Away', 'close-phone')}
         </div>
         ${
           this.phoneApp !== 'home' && currentAppMeta
@@ -5609,7 +5619,7 @@ export class GameUI {
     return `
       <div class="modal-backdrop pointer-auto fate-veil">
         <section class="modal-box fate-card ${isTriumph ? 'fate-gold' : ''}" role="dialog" aria-modal="true" aria-labelledby="fate-title">
-          <button class="modal-close" aria-label="Close" data-action="close-modal">✕</button>
+          ${closeButton}
           <div class="modal-body">
             <svg class="fate-seal" viewBox="-50 -50 100 100" aria-hidden="true" fill="none" stroke="currentColor">
               <circle r="46"/><circle r="42" stroke-dasharray="1 3.4" stroke-width="4"/>
@@ -5647,7 +5657,7 @@ export class GameUI {
               <div class="modal-title">🔒 The Citadel Gates Are Sealed</div>
               <div style="font-size:0.84rem;color:var(--text-muted)">Obsidian Spire · Reserved for Atu I: The Magus</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="rpg-dialog-card" style="border-left-color:#f5c542">
@@ -6069,7 +6079,7 @@ export class GameUI {
         <div class="modal-box fixed-tabbed-modal">
           <div class="modal-header">
             <div class="modal-title">✦ Liber Toronno — Grimoire</div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="tabs-row">
@@ -6591,7 +6601,7 @@ export class GameUI {
         <div class="modal-box fixed-tabbed-modal">
           <div class="modal-header">
             <div class="modal-title">🕯️ Relics, Provisions &amp; Book Collection</div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="tabs-row">
@@ -6638,7 +6648,7 @@ export class GameUI {
               <div class="modal-title" style="color:#d6f0ff">☀️ ${esc(name)}</div>
               <div style="font-size:0.84rem;color:var(--text-muted)">${esc(conv.daytimeTitle)} | <span style="color:${meta.color}">${meta.label}</span></div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${
@@ -7067,7 +7077,7 @@ export class GameUI {
               <div class="modal-title">${esc(npc.name)}</div>
               <div style="font-size:0.78rem;color:var(--text-muted)">${esc(npc.title)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">${stageHtml}</div>
         </div>
@@ -7136,7 +7146,7 @@ export class GameUI {
         <div class="modal-box" style="max-width:680px">
           <div class="modal-header">
             <div class="modal-title">🕯️ ${esc(b.name)}</div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${noteCardHtml}
@@ -7251,13 +7261,13 @@ export class GameUI {
       tabBody = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px">
           <span style="font-size:0.88rem;color:var(--gold)">
-            Unbought Editions on Tonight’s Table
+            Buy a book to read it in Relics → Books.
           </span>
           <span class="hud-pill" style="border-color:${esc(econTier.accentColor)};color:${esc(econTier.accentColor)}" title="${esc(econTier.description)}">
             🏷️ ${esc(econTierLabel)} (${multiplierTag})
           </span>
         </div>
-        ${renderNightStampCardHtml(totalStamps, true)}
+        <details class="lore-disclosure"><summary>Stamp card · ${totalStamps} purchases</summary>${renderNightStampCardHtml(totalStamps, true)}</details>
         ${
           unownedCount === 0
             ? `
@@ -7275,26 +7285,23 @@ export class GameUI {
               const price = getDynamicBookPrice(book.dollarDisplay, book.chickenPrice, econProgress);
               const rarity = getBookRarity(book.id, parseBaseDollar(book.dollarDisplay) || bIdx);
               const rMeta = BOOK_RARITY_META[rarity];
-              const priceNote =
-                price.multiplier > 1.05
-                  ? `<span style="color:#ff9e9e;font-size:0.78rem"> (cover ${esc(book.dollarDisplay)})</span>`
-                  : price.multiplier < 0.95
-                    ? `<span style="color:#8ee8a6;font-size:0.78rem"> (was ${esc(book.dollarDisplay)})</span>`
-                    : '';
+              const cash = this.store.state.dollars >= price.dollarCost;
+              const barter = this.store.state.chickenCount >= price.chickenCost;
               return `
               <div class="item-card" style="border-left:3px solid ${esc(rMeta.color)}">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
                   <strong style="color:${esc(rMeta.color)};font-family:var(--font-serif);font-size:1.02rem">${esc(book.title)}</strong>
                   <span class="book-rarity-badge" style="color:${esc(rMeta.color)};background:${esc(rMeta.bg)}">${esc(rMeta.label)}</span>
                 </div>
-                <div style="font-size:0.84rem;color:var(--text-muted);margin:3px 0 8px">${esc(book.author)} | <strong style="color:${esc(econTier.accentColor)}">${esc(price.dollarDisplay)}</strong>${priceNote}</div>
+                <div style="font-size:0.84rem;color:var(--text-muted);margin:3px 0 8px">${esc(book.author)}</div>
                 <details class="lore-disclosure" style="margin-bottom:8px">
                   <summary>📖 Synopsis &amp; Excerpt</summary>
                   <div style="font-size:0.86rem;line-height:1.5;margin-top:6px">${esc(book.synopsis)}</div>
                   <div class="quote-block" style="font-size:0.84rem;margin:6px 0 0">“${esc(book.quote.text)}”<span class="quote-attr">— ${esc(book.quote.author)}</span></div>
                 </details>
-                <button class="btn-secondary" style="width:100%;margin-top:2px" data-action="buy-book" data-book="${esc(book.id)}">
-                  Buy (${esc(price.dollarDisplay)} / 🍗 ${price.chickenCost})
+                <button class="btn-primary" data-action="buy-book" data-book="${esc(book.id)}"
+                  data-mode="${cash ? 'cash' : 'barter'}" ${cash || barter ? '' : 'disabled'}>
+                  ${cash ? `Buy · ${esc(price.dollarDisplay)}` : barter ? `Trade · 🍗 ${price.chickenCost}` : `Need ${esc(price.dollarDisplay)} or 🍗 ${price.chickenCost}`}
                 </button>
               </div>
             `;
@@ -7409,7 +7416,7 @@ export class GameUI {
               <div class="modal-title">📚 ${esc(bs.name)}</div>
               <div style="font-size:0.86rem;color:var(--text-muted)">${esc(bs.streetLabel)}: ${esc(charMeta?.tagline ?? bs.specialty)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 13px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(232,189,104,0.45);background:linear-gradient(135deg,rgba(42,28,16,0.72),rgba(18,14,24,0.88))">
@@ -7423,13 +7430,13 @@ export class GameUI {
               </div>
             </div>
             <div class="tabs-row" style="margin-bottom:10px">
-              <button class="tab-btn ${activeTab === 'books' ? 'active' : ''}" data-action="bookstore-tab" data-tab="books">📚 Front Table</button>
-              <button class="tab-btn ${activeTab === 'shopkeeper' ? 'active' : ''}" data-action="bookstore-tab" data-tab="shopkeeper">🕯️ Shopkeeper</button>
-              <button class="tab-btn ${activeTab === 'lore' ? 'active' : ''}" data-action="bookstore-tab" data-tab="lore">📜 Quotes &amp; Lore</button>
-              <button class="tab-btn ${activeTab === 'errands' ? 'active' : ''}" data-action="bookstore-tab" data-tab="errands">🍗 Sell Poultry</button>
+              <button class="tab-btn ${activeTab === 'books' ? 'active' : ''}" data-action="bookstore-tab" data-tab="books">Books</button>
+              <button class="tab-btn ${activeTab === 'shopkeeper' ? 'active' : ''}" data-action="bookstore-tab" data-tab="shopkeeper">Shopkeeper</button>
+              <button class="tab-btn ${activeTab === 'lore' ? 'active' : ''}" data-action="bookstore-tab" data-tab="lore">Lore</button>
+              <button class="tab-btn ${activeTab === 'errands' ? 'active' : ''}" data-action="bookstore-tab" data-tab="errands">Trade</button>
             </div>
             <div class="tab-panel-animated" data-tab-key="${esc(activeTab)}">
-              ${m.feedback ? `<div class="disbar-msg coalbucket" style="margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
+              ${m.feedback ? `<div class="shop-notice" role="status">${esc(m.feedback)}</div>` : ''}
               ${tabBody}
               ${activeTab === 'lore' ? this.renderPlaceMicroDetailsSection(bs.id) : ''}
             </div>
@@ -7508,17 +7515,8 @@ export class GameUI {
               </div>`
             : ''
         }
-        <div class="item-card" style="border-color:rgba(123,227,150,0.42);background:rgba(16,32,22,0.58);padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <div style="font-size:0.84rem;line-height:1.45;color:#d6f5df">
-            <strong style="color:#8ee8a6">🧑‍🌾 ${esc(ps.clerkName)}</strong> <span style="color:var(--text-muted)">(${esc(ps.clerkTitle)})</span>: “We sell healthy organic food here, NOT fast food.”
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px" data-action="produce-object-price">🤨 Object to Prices</button>
-            <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px" data-action="produce-tab" data-tab="trade">💬 Talk to Clerk</button>
-          </div>
-        </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <span style="font-size:0.84rem;color:#8ee8a6">Step 1: Pick healthy organic items for your basket</span>
+          <span style="font-size:0.84rem;color:#8ee8a6">Add to your basket, then check out to eat.</span>
           <span style="font-size:0.8rem;color:${esc(econTier.accentColor)}">🏷️ ${esc(econTierLabel)} (${multiplierTag})</span>
         </div>
         ${
@@ -7541,7 +7539,7 @@ export class GameUI {
                       </div>
                       <div style="display:flex;gap:6px">
                         <button class="${inBasket ? 'btn-secondary' : 'btn-primary'}" style="flex:1;font-size:0.82rem;padding:7px 10px" data-action="produce-toggle-basket" data-produce="${esc(p.id)}">
-                          ${inBasket ? '✓ In Basket (Remove)' : `+ Add to Basket (${esc(price.dollarDisplay)} / 🍗 ${price.chickenCost})`}
+                          ${inBasket ? 'Remove from basket' : `Add · ${esc(price.dollarDisplay)} or 🍗 ${price.chickenCost}`}
                         </button>
                       </div>
                     </div>
@@ -7626,6 +7624,15 @@ export class GameUI {
               })()
             : ''
         }
+        <div class="item-card" style="border-color:rgba(123,227,150,0.42);background:rgba(16,32,22,0.58);padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="font-size:0.84rem;line-height:1.45;color:#d6f5df">
+            <strong style="color:#8ee8a6">🧑‍🌾 ${esc(ps.clerkName)}</strong> <span style="color:var(--text-muted)">(${esc(ps.clerkTitle)})</span>: “We sell healthy organic food here, NOT fast food.”
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px" data-action="produce-object-price">🤨 Object to Prices</button>
+            <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px" data-action="produce-tab" data-tab="trade">💬 Talk to Clerk</button>
+          </div>
+        </div>
         ${
           basketEntries.length > 0
             ? `<div style="margin-top:12px;display:flex;justify-content:flex-end">
@@ -7664,7 +7671,7 @@ export class GameUI {
         const canCash = curDollars >= basketCashTotal;
         const canBarter = curChicken >= basketPoultryTotal;
         tabBody = `
-          <div style="font-size:0.86rem;color:#8ee8a6;margin-bottom:8px">Step 2: Review your basket and choose how to pay</div>
+          <div style="font-size:0.86rem;color:#8ee8a6;margin-bottom:8px">Choose one payment method to eat everything in your basket.</div>
           <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
             ${basketEntries
               .map(
@@ -7769,21 +7776,21 @@ export class GameUI {
               <div class="modal-title">🥬 ${esc(ps.name)}</div>
               <div style="font-size:0.84rem;color:var(--text-muted)">${esc(ps.streetLabel)} | Vegetarian Organic Produce</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(123,227,150,0.42);background:linear-gradient(135deg,rgba(18,42,28,0.74),rgba(12,18,16,0.9))">
               <span style="font-size:0.94rem;color:#b8f7c8">💵 Cash: <strong style="color:#e6ffec">$${curDollars}</strong></span>
               <span style="font-size:0.9rem;color:#ffd8a6">🍗 Poultry: <strong style="color:#fff0d4">${curChicken}</strong></span>
-              <span style="font-size:0.88rem;color:#9de8bc">🌿 Energy: <strong>${this.store.getOrganicNourishment()}%</strong> (${this.store.getWalkSpeedMultiplier().toFixed(2)}×)</span>
+              <span style="font-size:0.88rem;color:#9de8bc">🌿 Energy: <strong>${this.store.getOrganicNourishment()}%</strong></span>
             </div>
             <div class="tabs-row" style="margin-bottom:10px">
-              <button class="tab-btn ${activeTab === 'browse' ? 'active' : ''}" data-action="produce-tab" data-tab="browse">🛒 Browse Crates</button>
-              <button class="tab-btn ${activeTab === 'basket' ? 'active' : ''}" data-action="produce-tab" data-tab="basket">🧺 Basket &amp; Checkout${basketEntries.length > 0 ? ` (${basketEntries.length})` : ''}</button>
-              <button class="tab-btn ${activeTab === 'trade' ? 'active' : ''}" data-action="produce-tab" data-tab="trade">🧑‍🌾 Clerk &amp; Trade</button>
+              <button class="tab-btn ${activeTab === 'browse' ? 'active' : ''}" data-action="produce-tab" data-tab="browse">Produce</button>
+              <button class="tab-btn ${activeTab === 'basket' ? 'active' : ''}" data-action="produce-tab" data-tab="basket">${basketEntries.length ? `Checkout (${basketEntries.length}) · $${basketCashTotal}` : 'Basket'}</button>
+              <button class="tab-btn ${activeTab === 'trade' ? 'active' : ''}" data-action="produce-tab" data-tab="trade">Clerk &amp; Trade</button>
             </div>
             <div class="tab-panel-animated" data-tab-key="${esc(activeTab)}">
-              ${m.feedback ? `<div class="disbar-msg coalbucket" style="margin-bottom:10px"><div class="disbar-text">${esc(m.feedback)}</div></div>` : ''}
+              ${m.feedback ? `<div class="shop-notice" role="status">${esc(m.feedback)}</div>` : ''}
               ${tabBody}
             </div>
           </div>
@@ -7881,7 +7888,7 @@ export class GameUI {
               <div class="modal-title">🪧 ${esc(m.streetLabel)}</div>
               <div style="font-size:0.86rem;color:var(--text-muted)">Toronno Historical Brass Plaque | ${esc(joke.year)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${bodyHtml}
@@ -7903,7 +7910,7 @@ export class GameUI {
               <div class="modal-title">🍗 ${esc(mission.title)}</div>
               <div style="font-size:0.76rem;color:var(--text-muted)">${esc(mission.neighborhood)} | ${esc(mission.client)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <p style="font-size:0.9rem;line-height:1.58;margin-top:0">${esc(mission.prompt)}</p>
@@ -8013,7 +8020,7 @@ export class GameUI {
               <div class="modal-title" style="color:${accent}">🐭 ${esc(qm.name)}</div>
               <div style="font-size:0.86rem;color:var(--text-muted)">${esc(qm.subtitle)} | Toronno Street Mouse</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">${bodyHtml}</div>
         </div>
@@ -8117,7 +8124,7 @@ export class GameUI {
               <div class="modal-title" style="color:${accent}">✦ ${esc(displayName)}</div>
               <div style="font-size:0.84rem;color:var(--text-muted)">${esc(displaySub)} | ${esc(entity.locationLabel)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${
@@ -8276,7 +8283,7 @@ export class GameUI {
                   <span class="hairy-magg-counter-pill">🔥 ${barsDropped === 0 ? 'Open Mic Ready' : 'Live Cipher Flowing'}</span>
                 </div>
               </div>
-              <button class="modal-close" data-action="close-modal">✕</button>
+              ${closeButton}
             </div>
             <div class="modal-body">
               <div class="rpg-dialog-card hairy-magg-bars-card">
@@ -8346,7 +8353,7 @@ export class GameUI {
                 <div class="modal-title" style="color:#f7dfb0">🕊️ ${esc(w.name)}</div>
                 <div style="font-size:0.84rem;color:var(--text-muted)">${esc(w.title)} · ${esc(curSpot.label)}</div>
               </div>
-              <button class="modal-close" data-action="close-modal">✕</button>
+              ${closeButton}
             </div>
             <div class="modal-body">
               ${
@@ -8408,6 +8415,7 @@ export class GameUI {
         const poultryLabel = tofuOn ? 'Organic Tofu' : 'Poultry';
         let bodyHtml = '';
 
+        let topics = stageIdx === -1 && !m.nobleRewardClaimed ? this.audienceOptions('noble', spec.id) : '';
         const shiftButton = flags?.shiftTarget === w.id
           ? '<button class="btn-primary" data-action="shift-next">Tell him about my twelve-hour shift</button>' : '';
         if (alreadyDone && !spec.revisitable && !m.nobleRewardClaimed) {
@@ -8472,12 +8480,14 @@ export class GameUI {
               <div class="rpg-dialog-line">“${esc(applyTofuText(spec.greeting, tofuOn))}”</div>
             </div>
             <div class="dialog-action-deck">
-              <div class="dialog-actions-primary">
+              <div class="dialog-actions-primary noble-greeting">
                 ${shiftButton}<button class="btn-primary" data-action="noble-next-stage">Speak →</button>
+                ${topics}
                 <button class="btn-secondary dialog-leave-btn" data-action="close-modal">Step Back</button>
               </div>
             </div>
           `;
+          topics = '';
         } else if (stageIdx < spec.stages.length) {
           const st = spec.stages[stageIdx];
           if (chosenOptIdx === null) {
@@ -8560,11 +8570,11 @@ export class GameUI {
                   <div class="modal-title" style="color:${esc(spec.accentColor)}">👑 ${esc(spec.name)}</div>
                   <div style="font-size:0.84rem;color:var(--text-muted)">${esc(spec.title)} · ${esc(spec.locationLabel)}</div>
                 </div>
-                <button class="modal-close" data-action="close-modal">✕</button>
+                ${closeButton}
               </div>
               <div class="modal-body">
                 ${bodyHtml}
-                ${stageIdx === -1 && !m.nobleRewardClaimed ? this.audienceOptions('noble', spec.id) : ''}</div>
+                ${topics}</div>
             </div>
           </div>
         `;
@@ -8687,7 +8697,7 @@ export class GameUI {
                   <div class="modal-title" style="color:${esc(spec.accentColor)}">💰 ${esc(spec.name)}</div>
                   <div style="font-size:0.84rem;color:var(--text-muted)">${esc(spec.title)} · ${esc(spec.locationLabel)}</div>
                 </div>
-                <button class="modal-close" data-action="close-modal">✕</button>
+                ${closeButton}
               </div>
               <div class="modal-body">${bodyHtml}</div>
             </div>
@@ -8869,7 +8879,7 @@ export class GameUI {
                 <div class="modal-title" style="color:${accent}">💼 ${esc(w.name)}</div>
                 <div style="font-size:0.86rem;color:var(--text-muted)">${esc(w.title)} | ${hasRecurringDue ? `Next Rent Due: $${currentRent} CAD` : isRented ? 'Tenant in Good Standing' : `Current Lease Asking: $${currentRent} CAD`}</div>
               </div>
-              <button class="modal-close" data-action="close-modal">✕</button>
+              ${closeButton}
             </div>
             <div class="modal-body">${andyBody}</div>
           </div>
@@ -8897,7 +8907,7 @@ export class GameUI {
                 <div class="modal-title" style="color:${accent}">🎣 ${esc(w.name)}</div>
                 <div style="font-size:0.86rem;color:var(--text-muted)">${esc(w.title)} | ${esc(node.heading)}</div>
               </div>
-              <button class="modal-close" data-action="close-modal">✕</button>
+              ${closeButton}
             </div>
             <div class="modal-body">
               ${beat ? `
@@ -9375,7 +9385,7 @@ export class GameUI {
               <div class="modal-title" style="color:${accent}">${esc(w.name)}</div>
               <div style="font-size:0.86rem;color:var(--text-muted)">${esc(w.title)} | ${discLabel}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${bodyHtml}
@@ -9401,7 +9411,7 @@ export class GameUI {
               <div class="modal-title">🌹 ${esc(IMMACULATE_LADY_BENCH_POS.label)}</div>
               <div class="bench-count">${esc(IMMACULATE_LADY_BENCH_POS.districtHint)} · ${lit} steady candle${lit === 1 ? '' : 's'} lit</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="rpg-dialog-card">
@@ -9434,7 +9444,7 @@ export class GameUI {
               <div class="modal-title">💾 Savegames — Multiple Slots &amp; Local File</div>
               <div style="font-size:0.76rem;color:var(--text-muted)">Save across 6 browser slots or export/import a local .json savegame file</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${
@@ -9518,7 +9528,7 @@ export class GameUI {
               <div class="modal-title">🍺 Toronno Thelema Gathering</div>
               <div style="font-size:0.78rem;color:var(--text-muted)">${esc(spotLabel)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div id="thelema-live-feed" style="display:flex;flex-direction:column;gap:8px;height:clamp(110px,35vh,360px);overflow-y:auto;padding-right:4px">
@@ -9628,7 +9638,7 @@ export class GameUI {
                 · Cats <strong>${(s.spottedCats ?? []).length}</strong>
               </div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="toronno-map-toolbar">
@@ -10089,7 +10099,7 @@ export class GameUI {
           <div style="display:flex;gap:5px;align-items:center">
             <button class="btn-secondary" style="font-size:0.76rem;padding:3px 8px" data-action="open-tutorial">Guide</button>
             <button type="button" class="hud-collapse-icon-btn" data-action="toggle-hud-quests-collapse" title="Collapse Quest &amp; Pointer HUD" aria-label="Collapse Guide HUD">▾</button>
-            <button class="modal-close" data-action="dismiss-tutorial" title="Hide Guide">✕</button>
+            ${modalClose('Hide Guide', 'dismiss-tutorial')}
           </div>
         </div>
         <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin:5px 0 6px">
@@ -10513,7 +10523,7 @@ export class GameUI {
                 Main (${audit.majorDone}/22) · Side (${audit.minorDone}/56)${audit.secretDone > 0 ? ` · Secrets (${audit.secretDone} solved)` : ''}
               </div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="tabs-row" style="margin-bottom:12px">
@@ -10553,7 +10563,7 @@ export class GameUI {
               <div class="modal-title" style="color:#8ed0ff">☎️ ${esc(spot.label)}</div>
               <div style="font-size:0.82rem;color:var(--text-muted)">${esc(call.callerLabel)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${
@@ -10611,7 +10621,7 @@ export class GameUI {
               <div class="modal-title">✏️ ${esc(title)}</div>
               <div style="font-size:0.82rem;color:var(--text-muted)">${esc(item.locationLabel)} | Chalk mark: ${esc(glyph)} | ${m.step === 0 ? '1 / 2' : '2 / 2'}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             ${
@@ -10643,7 +10653,7 @@ export class GameUI {
               <div class="modal-title" style="color:#f5c2da">🐈‍⬛ ${esc(m.name)}</div>
               <div style="font-size:0.82rem;color:var(--text-muted)">Black cat near ${esc(m.locationLabel)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="dialogue-bubble">${esc(m.whisperText)}</div>
@@ -10696,7 +10706,7 @@ export class GameUI {
               <div class="modal-title">${isInside ? '📚' : isRented ? '🔑' : '🪟'} ${esc(shopName)}</div>
               <div style="font-size:0.84rem;color:var(--text-muted)">${isInside ? 'Your Leased Spad-Aina Bookshop' : isRented ? (hasRecurringDue ? `Next Rent Due: $${currentRent} CAD | ` : 'Leased Storefront (Open!) | ') + 'Books collected: ' + booksOwned : 'For Lease ($' + currentRent + ' CAD Initial Rent) | Cash on hand: $' + cash}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="dialogue-bubble dillon-note-large">${esc(stageDesc)}</div>
@@ -10824,7 +10834,7 @@ export class GameUI {
               <div style="font-size:0.82rem;color:var(--text-muted)">${esc(dir.title)} · ${esc(cinema?.name ?? 'Art-House Cinema')}</div>
               <div style="font-size:0.74rem;color:#ffd882;margin-top:2px">🎞️ Silver Screen Loop: ${esc(reel.title)} (${reel.year}) · archive.org</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">${bodyHtml}</div>
         </div>
@@ -11142,7 +11152,7 @@ export class GameUI {
               <div class="modal-title">📖 Toronno Field Guide</div>
               <div style="font-size:0.78rem;color:var(--text-muted)">Controls, Economy, Occult Reference &amp; Acquaintances</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="tabs-row" style="margin-bottom:12px">
@@ -11166,10 +11176,12 @@ export class GameUI {
 
   private renderSettingsModal(): string {
     const { musicVolume, sfxVolume, muted, detailQuality = 'high' } = this.store.state.settings;
+    const activeMode = this.store.visualExtras.bloom ? 'very-high' : detailQuality;
     const modes = [
       ['low-end', 'low', 'Low', 'Shorter views, lighter textures and no shadows. Turns off reflections.'],
       ['balanced', 'medium', 'Medium', 'Balanced detail and soft contact shadows. Recommended for smoother play.'],
-      ['high-gothic', 'high', 'High', 'Full textures, longer views, detailed water and soft contact shadows.']
+      ['high-gothic', 'high', 'High', 'Full textures, longer views, detailed water and soft contact shadows.'],
+      ['very-high', 'very-high', 'Very High', 'High with surface relief, bloom and depth of field.']
     ] as const;
     const fps = typeof this.scene.getFps === 'function' ? this.scene.getFps() : 60;
     return `
@@ -11180,7 +11192,7 @@ export class GameUI {
               <div class="modal-title">⚙️ Menu &amp; Options</div>
               <div style="font-size:0.74rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:2px">${esc(BUILD_LABEL)}</div>
             </div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="settings-two-col">
@@ -11227,28 +11239,19 @@ export class GameUI {
                     <div class="visual-heading">Graphics <small>~${fps} FPS</small></div>
                     <div role="group" aria-label="Graphics quality">
                       ${modes.map(([preset,tier,label,description]) => `
-                        <button class="visual-mode" data-action="graphics-preset" data-preset="${preset}" aria-pressed="${detailQuality===tier}">
+                        <button class="visual-mode" data-action="graphics-preset" data-preset="${preset}" aria-pressed="${activeMode===tier}">
                           <strong>${label}</strong><span>${description}</span>
                         </button>`).join('')}
                     </div>
                     <div class="effect-list" role="group" aria-label="Optional effects">
-                      ${([
-                        ['surfaceRelief','Surface relief','Accentuate texture detail.'],
-                        ['bloom','Bloom','Add a soft halo to lights.'],
-                        ['depthOfField','Depth of field','Blur distant scenery.'],
-                        ['worldReflections','World reflections','⚠ May significantly reduce frame rate.']
-                      ] as const).map(([key,title,note]) => {
-                        const reflections = key === 'worldReflections';
-                        const enabled = reflections ? this.store.worldReflections : this.store.visualExtras[key];
-                        const description = reflections ? 'reflections-warning' : key + '-note';
-                        return `<div class="effect-row">
-                          <div><span id="${key}-label">${title}</span><small id="${description}">${note}</small></div>
-                          <button type="button" class="effect-switch" data-action="${reflections ? key : 'visual-extra'}" data-extra="${key}"
-                            aria-labelledby="${key}-label" aria-describedby="${description}" aria-pressed="${enabled}">${enabled ? 'ON' : 'OFF'}</button>
-                        </div>`;
-                      }).join('')}
+                      <div class="effect-row">
+                        <div><span id="worldReflections-label">World reflections</span><small id="reflections-warning">⚠ May significantly reduce frame rate.</small></div>
+                        <button type="button" class="effect-switch" data-action="worldReflections"
+                          aria-labelledby="worldReflections-label" aria-describedby="reflections-warning"
+                          aria-pressed="${this.store.worldReflections}">${this.store.worldReflections ? 'ON' : 'OFF'}</button>
+                      </div>
                     </div>
-                    <small>Each launch starts on High with reflections off.</small>
+                    <small>Each launch starts on Very High with reflections off.</small>
                     ${(() => {
                       const diag = typeof this.scene.getEngineDiagnostics === 'function' ? this.scene.getEngineDiagnostics() : null;
                       const activeEngineMode: BrowserEngineMode = this.store.state.settings.browserEngineMode ?? diag?.mode ?? 'auto';
@@ -12079,7 +12082,7 @@ export class GameUI {
             <div class="modal-title">Debug</div>
             ${m.progress ? '' : `<button type="button" class="btn-primary" data-action="debug-walkthrough"
               title="Run a fresh temporary game without changing your saves">FULL WALKTHROUGH</button>`}
-            <button class="modal-close" data-action="close-modal" aria-label="Close Debug">✕</button>
+            ${modalClose('Close Debug')}
           </div>
           ${m.progress ? '' : `<nav class="debug-tabs" aria-label="Debug sections">
             ${tabs.map(([id,label]) => `<button class="tab-btn ${m.tab === id ? 'active' : ''}"
@@ -12100,7 +12103,7 @@ export class GameUI {
         <div class="modal-box" style="max-width:740px">
           <div class="modal-header">
             <div class="modal-title">✦ Arcana Bound: ${esc(card.romanOrRank)} — ${esc(card.title)}</div>
-            <button class="modal-close" data-action="close-modal">✕</button>
+            ${closeButton}
           </div>
           <div class="modal-body">
             <div class="card-detail-layout">
@@ -12142,7 +12145,7 @@ export class GameUI {
       <div class="modal-backdrop pointer-auto fate-veil">
         <section class="modal-box cinematic-milestone-box fate-card ending-card ending-${seal}"
           role="dialog" aria-modal="true" aria-labelledby="ending-heading">
-          ${seal === 'lake' || (this.modal?.kind === 'ending_milestone' && this.modal.pendingScatter) ? '<button class="modal-close" aria-label="Close" data-action="close-modal">✕</button>' : ''}
+          ${seal === 'lake' || (this.modal?.kind === 'ending_milestone' && this.modal.pendingScatter) ? closeButton : ''}
           <div class="modal-body">
             ${endingSeal(seal)}
             <div class="fate-kicker">${esc(title)}</div>
@@ -14127,17 +14130,14 @@ export class GameUI {
         this.pushToast('🧭 Following Professor Com-Pleted', `Walking toward ${lbl}.`, 'gold');
         this.render();
       }
-    } else if (action === 'visual-extra') {
-      const key = el.dataset.extra;
-      if (key === 'bloom' || key === 'depthOfField' || key === 'surfaceRelief') this.store.toggleVisualExtra(key);
-      this.render();
     } else if (action === 'worldReflections') {
       this.store.setWorldReflections(!this.store.worldReflections);
       this.render();
     } else if (action === 'graphics-preset') {
+      const veryHigh = el.dataset.preset === 'very-high';
       const tier: QualityTier = el.dataset.preset === 'low-end' ? 'low'
-        : el.dataset.preset === 'high-gothic' ? 'high' : 'medium';
-      this.store.updateGraphicsQuality(tier, tier);
+        : veryHigh || el.dataset.preset === 'high-gothic' ? 'high' : 'medium';
+      this.store.updateGraphicsQuality(tier, tier, tier === 'low', veryHigh);
       this.scene.applyGraphicsQuality(tier, tier);
       this.render();
     } else if (action === 'set-browser-engine') {
