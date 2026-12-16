@@ -9,6 +9,33 @@ import {
 import { resolveEngineProfile } from '../src/scene/BrowserEngineProfile';
 
 describe('Exterior transform and mixer budgets', () => {
+  it('reuses static city transforms while tracking animation and parent movement', () => {
+    const city = new THREE.Group();
+    const street = new ExteriorGroup(city);
+    const wall = new THREE.Object3D();
+    const door = new THREE.Object3D();
+    street.add(city);
+    city.add(wall, door);
+    for (const obj of [city, wall]) {
+      obj.matrixAutoUpdate = false;
+      obj.updateMatrix();
+    }
+    street.updateMatrixWorld(true);
+    const multiply = vi.spyOn(wall.matrixWorld, 'multiplyMatrices');
+    door.position.x = 2;
+    street.updateMatrixWorld(true);
+    expect(multiply).not.toHaveBeenCalled();
+    expect(door.matrixWorld.elements[12]).toBe(2);
+    street.position.x = 4;
+    street.updateMatrixWorld(true);
+    expect(wall.matrixWorld.elements[12]).toBe(4);
+    expect(door.matrixWorld.elements[12]).toBe(6);
+    wall.position.x = 1;
+    wall.updateMatrix();
+    street.updateMatrixWorld();
+    expect(wall.matrixWorld.elements[12]).toBe(5);
+  });
+
   it('updates only visible actors, then catches up on the first frame back outside', () => {
     const street = new ExteriorGroup();
     const actors = Array.from({length: 200}, (_, i) => {

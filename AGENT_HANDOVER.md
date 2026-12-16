@@ -2,6 +2,12 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Build 247
+
+The user explicitly authorized publishing through build 247. Future deployments still require approval. Build 246 enlarged Nollid’s close icon. Build 247 reuses frozen city transforms, skips distant label lookups and passes null for missing decal maps. Moving a frozen object requires calling updateMatrix(). Keep actor re-entry and parent movement covered in sceneLifecycle.test.ts.
+
+Local checks passed for 434 tests, 20 Electron bundle checks and both Firefox and Chrome walkthroughs (84 completed, live deck unchanged). Both browsers reported 224 NPCs and no overflow in the seven Debug panels. No save format changes.
+
 ## Local build 245
 
 Keep deployment paused. Five Laycreek exchanges rotate independently under Disbar → Coalbucket → More topics. Eight occasional outdoor musings share the existing ambient thought cadence. Both cursors are session-only. Keep the two standard bickering choices and the quest hint queue independent. No new save keys.

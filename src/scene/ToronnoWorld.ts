@@ -793,7 +793,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
       }
     }
     const mat = new THREE.MeshBasicMaterial({
-      map: tex ?? undefined,
+      map: tex ?? null,
       color: 0xffffff,
       transparent: true,
       opacity: 0.96,
@@ -5421,7 +5421,7 @@ export function createToronnoWorld(): ToronnoWorldHandle {
   const chalkTex = createVisibleChalkTexture();
   const chalkDecalGeo = new THREE.PlaneGeometry(2.35, 2.35);
   const chalkDecalMat = new THREE.MeshBasicMaterial({
-    map: chalkTex ?? undefined,
+    map: chalkTex ?? null,
     color: 0xfff8e6,
     side: THREE.DoubleSide,
     transparent: true,

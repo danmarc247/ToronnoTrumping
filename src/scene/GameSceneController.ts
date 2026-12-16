@@ -328,14 +328,31 @@ export interface SceneCallbacks {
 
 /** Three normally walks even invisible skeletons before rendering. Street actors
  * are culled by local position, so we can skip their entire transform trees.
- * Refresh all visible roots to catch up immediately on re-entry. */
+ * Refresh all visible actor roots to catch up immediately on re-entry. */
 export class ExteriorGroup extends THREE.Group {
-  override updateMatrixWorld(force?: boolean): void {
+  private readonly cityParent = new THREE.Matrix4();
+  private cityReady = false;
+
+  constructor(private readonly city?: THREE.Group) { super(); }
+
+  override updateMatrixWorld(_force?: boolean): void {
     if (!this.visible) return;
     this.updateWorldMatrix(false, false);
     for (let i = 0; i < this.children.length; i++) {
       const child = this.children[i];
-      if (child.visible) child.updateMatrixWorld(true);
+      if (!child.visible) continue;
+      if (child !== this.city) {
+        child.updateMatrixWorld(true);
+        continue;
+      }
+      // The city freezes static matrices. Keep dirty and animated branches
+      // live, forcing the entire city only when its parent transform changes.
+      const moved = !this.cityReady || !this.cityParent.equals(this.matrixWorld);
+      if (moved) {
+        this.cityParent.copy(this.matrixWorld);
+        this.cityReady = true;
+      }
+      child.updateMatrixWorld(moved);
     }
   }
 }
@@ -1081,8 +1098,8 @@ export class GameSceneController {
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
 
     // Build exterior Toronno world
-    this.exteriorGroup = new ExteriorGroup();
     this.world = createToronnoWorld();
+    this.exteriorGroup = new ExteriorGroup(this.world.group);
     this.streetPicking = new StreetPicking(this.world);
     this.exteriorGroup.add(this.world.group);
     const quiet:QuietStretch[]=[];
@@ -5165,6 +5182,8 @@ export class GameSceneController {
         if (!n.group.visible) continue;
         const dx = px - n.group.position.x;
         const dz = pz - n.group.position.z;
+        const distanceSq = dx * dx + dz * dz;
+        if (distanceSq > 1296) continue;
         this.streetNpcLabels[i].text = resolveStrangerWorldName(
           n.spec.id,
           n.spec.name,
@@ -5176,7 +5195,7 @@ export class GameSceneController {
           n.group.position.x,
           4.1,
           n.group.position.z,
-          dx * dx + dz * dz,
+          distanceSq,
           36,
           1296,
           this.streetNpcLabels[i]
@@ -5187,6 +5206,8 @@ export class GameSceneController {
         if (!w.group.visible) continue;
         const dx = px - w.group.position.x;
         const dz = pz - w.group.position.z;
+        const distanceSq = dx * dx + dz * dz;
+        if (distanceSq > 841) continue;
         this.wandererLabels[i].text = resolveStrangerWorldName(
           w.spec.id,
           w.spec.name,
@@ -5198,29 +5219,30 @@ export class GameSceneController {
           w.group.position.x,
           3.7,
           w.group.position.z,
-          dx * dx + dz * dz,
+          distanceSq,
           29,
           841,
           this.wandererLabels[i]
         );
       }
-      if (this.store.getMajorCollectedCount() >= 22 || this.store.state.treeAwakenedSeen) {
-        const dx = px - TREE_OF_LIFE_POS.x;
-        const dz = pz - TREE_OF_LIFE_POS.z;
+      const treeDistSq = (px - TREE_OF_LIFE_POS.x) ** 2 + (pz - TREE_OF_LIFE_POS.z) ** 2;
+      if (treeDistSq <= 3136 && (this.store.state.treeAwakenedSeen || this.store.getMajorCollectedCount() >= 22)) {
         this.pushLabelIfOnScreen(
           TREE_OF_LIFE_POS.x,
           12.0,
           TREE_OF_LIFE_POS.z,
-          dx * dx + dz * dz,
+          treeDistSq,
           56,
           3136,
           this.treeOfLifeLabel
         );
       }
       if (
-        this.store.getCollectedSet().size >= 78 &&
+        (px + 36) ** 2 + (pz - 132) ** 2 <= 8100 &&
         !this.store.state.endingSeen &&
-        this.store.state.phase !== 'modern_toronto'
+        this.store.state.phase !== 'modern_toronto' &&
+        this.store.state.collectedCardIds.length >= 78 &&
+        this.store.getCollectedSet().size >= 78
       ) {
         const dx = px - -36;
         const dz = pz - 132;
