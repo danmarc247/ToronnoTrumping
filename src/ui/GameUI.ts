@@ -1,3 +1,4 @@
+import { laycreek, laycreekMusings } from '../data/laycreek';
 import { fullWalkthrough, type WalkthroughStep } from '../engine/fullWalkthrough';
 import { winning } from '../data/winning';
 import { stephen, stephenLines } from '../data/stephen';
@@ -605,6 +606,8 @@ export class GameUI {
   private showQuestMapPins = true;
   private pinnedMapBuildingId: string | null = null;
   private zenBanterCursor = 0;
+  private laycreekCursor = 0;
+  private laycreekThought = Math.floor(Math.random() * laycreekMusings.length);
   private coalbucketBickerCursor = 0;
   private activeBickerId: string | null = null;
   private coalbucketRumorCursor = 0;
@@ -3359,6 +3362,11 @@ export class GameUI {
       return;
     }
 
+    if (!this.store.state.currentBuildingId && step % 23 === 7) {
+      this.showInnerThought(laycreekMusings[this.laycreekThought++ % laycreekMusings.length]);
+      return;
+    }
+
     // Reactive "Word on the Street" gossip reflecting Dillon's recent deeds in Toronno
     const dynamicRumors = getDynamicWordOnTheStreet(this.store.state);
     if (dynamicRumors.length > 0 && step > 1 && step % 5 === 3) {
@@ -4900,8 +4908,9 @@ export class GameUI {
           ${(() => {
             const lastMsg = this.coalbucketChat[this.coalbucketChat.length - 1];
             const awaitingInlineReply = Boolean(lastMsg && lastMsg.replies && lastMsg.replies.length > 0 && lastMsg.hintId);
+            const bandTopic = laycreek[this.laycreekCursor % laycreek.length];
             const activeB = this.activeBickerId
-              ? COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === this.activeBickerId)
+              ? laycreek.find(b => b.id === this.activeBickerId) ?? COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === this.activeBickerId)
               : null;
             const activeR = this.activeRumorId
               ? COALBUCKET_CROWLEY_RUMOR_THREADS.find((r) => r.id === this.activeRumorId)
@@ -4934,7 +4943,7 @@ export class GameUI {
               return `
                 <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08)">
                   <button class="disbar-reply-btn" style="border-color:rgba(232,189,104,0.65);background:rgba(232,189,104,0.16);color:#ffeab8" data-action="cb-bicker-continue" data-bicker="${esc(activeB.id)}">
-                    🔮 Push back on Zen (${esc(activeB.topic)}) →
+                    ${activeB.id.startsWith('laycreek_') ? '♪ Reply about Laycreek' : `🔮 Push back on Zen (${esc(activeB.topic)})`} →
                   </button>
                   <button class="disbar-reply-btn" style="opacity:0.8" data-action="pester-coalbucket">
                     💬 Change subject${activeCard ? ` (${esc(activeCard.title)})` : ''}
@@ -4974,6 +4983,9 @@ export class GameUI {
                     </button>
                     <button class="disbar-reply-btn" style="border-color:rgba(155,134,245,0.35);background:rgba(155,134,245,0.08);color:#d0c6f7" data-action="cb-bicker-start" data-bicker="${esc(b2.id)}">
                       ✦ ${esc(b2.triggerLabel)}
+                    </button>
+                    <button class="disbar-reply-btn" data-action="laycreek-start" data-bicker="${bandTopic.id}">
+                      ♪ ${esc(bandTopic.triggerLabel)}
                     </button>
                     ${
                       this.tomatoMiseryActive
@@ -11964,7 +11976,7 @@ export class GameUI {
 
             <div style="font-size:0.82rem;color:#ffd099;text-transform:uppercase;letter-spacing:0.06em;margin-top:6px">coalbucket (Disbar)</div>
             <details class="item-card" style="padding:7px 10px">
-              <summary style="cursor:pointer;font-size:0.88rem;color:#ffd8a8"><strong>coalbucket</strong> — ${COALBUCKET_ENTRIES.length} quest hints, ${COALBUCKET_BICKERING_EXCHANGES.length} bickering threads, ${COALBUCKET_CROWLEY_RUMOR_THREADS.length} Crowley-identity rumors, ${winning.length} Winning exchanges</summary>
+              <summary style="cursor:pointer;font-size:0.88rem;color:#ffd8a8"><strong>coalbucket</strong> — ${COALBUCKET_ENTRIES.length} quest hints, ${COALBUCKET_BICKERING_EXCHANGES.length} bickering threads, ${COALBUCKET_CROWLEY_RUMOR_THREADS.length} Crowley-identity rumors, ${winning.length} Winning exchanges, ${laycreek.length} Laycreek chats and ${laycreekMusings.length} band musings</summary>
               <div style="font-size:0.84rem;margin-top:6px;line-height:1.5">
                 ${COALBUCKET_BICKERING_EXCHANGES.slice(0, 12).map((b) => `<div style="margin-top:4px"><strong>${esc(b.topic)}:</strong> ${esc(b.turns[0].text)} → <em>${esc(b.turns[1].text)}</em></div>`).join('')}
               </div>
@@ -13066,13 +13078,15 @@ export class GameUI {
         author: 'coalbucket',
         text: moment.coalbucketGentleReply
       });
-    } else if (action === 'cb-bicker-start') {
+    } else if (action === 'cb-bicker-start' || action === 'laycreek-start') {
       if (this.coalbucketTyping) return;
       const bid = el.dataset.bicker ?? '';
-      const ex =
+      const band = laycreek.find(b => b.id === bid);
+      const ex = band ??
         COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === bid) ??
         COALBUCKET_BICKERING_EXCHANGES[this.coalbucketBickerCursor % COALBUCKET_BICKERING_EXCHANGES.length];
-      this.coalbucketBickerCursor = (this.coalbucketBickerCursor + 2) % COALBUCKET_BICKERING_EXCHANGES.length;
+      if (band) this.laycreekCursor++;
+      else this.coalbucketBickerCursor = (this.coalbucketBickerCursor + 2) % COALBUCKET_BICKERING_EXCHANGES.length;
       this.activeBickerId = ex.id;
       this.coalbucketChat.push({
         id: `d_bk1_${Date.now()}`,
@@ -13087,7 +13101,7 @@ export class GameUI {
     } else if (action === 'cb-bicker-continue') {
       if (this.coalbucketTyping) return;
       const bid = el.dataset.bicker ?? this.activeBickerId ?? '';
-      const ex = COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === bid);
+      const ex = laycreek.find(b => b.id === bid) ?? COALBUCKET_BICKERING_EXCHANGES.find((b) => b.id === bid);
       this.activeBickerId = null;
       if (ex) {
         this.coalbucketChat.push({

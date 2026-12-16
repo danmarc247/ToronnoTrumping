@@ -2,6 +2,10 @@
 
 This handover document is structured for automated coding and QA agents inspecting, debugging, or extending **Toronno Trumping**. Follow the invariants, verification commands, and targeted bug-checklists below before making edits.
 
+## Local build 245
+
+Keep deployment paused. Five Laycreek exchanges rotate independently under Disbar → Coalbucket → More topics. Eight occasional outdoor musings share the existing ambient thought cadence. Both cursors are session-only. Keep the two standard bickering choices and the quest hint queue independent. No new save keys.
+
 ## Local build 244
 
 Keep deployment paused. Build 244 adds no save fields. Keep its synthetic fixture alongside all older versions.

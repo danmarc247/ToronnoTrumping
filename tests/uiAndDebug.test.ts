@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { laycreek, laycreekMusings } from '../src/data/laycreek';
 import { GameStore } from '../src/engine/gameState';
 import { GameUI } from '../src/ui/GameUI';
 import { STREET_WANDERERS } from '../src/data/extraWanderers';
@@ -191,6 +192,38 @@ describe('UI Loading, DEBUG Menu, Y App, Coalbucket Bickering, Interiors & Thele
     expect(topbar).not.toContain('𝐘 Y');
     expect(topbar).not.toContain('Y Y');
     expect(root.textContent).toContain(`(${Y_APP_BARKS.length})`);
+  });
+
+  it('cycles the Laycreek chats independently and gives Dillon a passing musical thought', () => {
+    vi.useFakeTimers();
+    try {
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+      const store = new GameStore();
+      store.startGame();
+      store.state.totalStepsInBlood = 36;
+      const ui = new GameUI(root, store, createMockScene(), createMockSound());
+      const thought = vi.spyOn(ui,'showInnerThought');
+      for (let i=0;i<8;i++) ui.triggerAmbientThought(true);
+      expect(thought.mock.calls.some(([line])=>laycreekMusings.some(m=>line.includes(m)))).toBe(true);
+      const button = (action: string) => root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!;
+      button('toggle-phone').click();
+      root.querySelector<HTMLButtonElement>('[data-app="disbar"]')!.click();
+      const original = button('cb-bicker-start').dataset.bicker;
+      const before = store.getQuestCompletionAudit();
+      for (const chat of laycreek) {
+        expect(button('laycreek-start').dataset.bicker).toBe(chat.id);
+        button('laycreek-start').click();
+        vi.advanceTimersByTime(1000);
+        expect(button('cb-bicker-continue').textContent).toContain('Laycreek');
+        button('cb-bicker-continue').click();
+        vi.advanceTimersByTime(1000);
+        for (const turn of chat.turns) expect(root.textContent).toContain(turn.text);
+      }
+      expect(button('laycreek-start').dataset.bicker).toBe(laycreek[0].id);
+      expect(button('cb-bicker-start').dataset.bicker).toBe(original);
+      expect(store.getQuestCompletionAudit()).toEqual(before);
+    } finally { vi.useRealTimers(); }
   });
 
   it('wires 60+ endless Coalbucket vs Dillon bickering exchanges into lower Disbar options', () => {
